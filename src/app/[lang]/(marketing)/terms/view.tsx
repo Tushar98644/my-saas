@@ -3,19 +3,21 @@ import Link from "next/link";
 import { ROUTES } from "@/components/site/routes";
 import { BRAND } from "@/config/brand";
 import {
-  AI_TOKEN_BUDGETS,
+  AI_TOKEN_BUDGET,
   applicationLimit,
   FEATURES,
   FIRST_MONTH,
   FREE_JOB_MATCHES,
+  FREE_TOOLS,
+  MAX_TAILORED_COPIES,
   PLAN_ORDER,
   PLANS,
   PRICES_USD,
-  PRO_TRIAL,
   resumeLimit,
+  SAVED_JOB_LIMITS,
 } from "@/config/plans";
 import { TOPUP_LIMITS } from "@/config/topup";
-import { creditOffered, trialOffered } from "@/features/billing/lib/intervals";
+import { creditOffered } from "@/features/billing/lib/intervals";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
 import { englishMessages } from "@/i18n/messages";
@@ -62,15 +64,12 @@ const MAILTO = `mailto:${BRAND.supportEmail}`;
 
 type TermsMessages = LegalMessages["terms"];
 
+// "5 million".
 const LONG_COMPACT: Intl.NumberFormatOptions = {
   notation: "compact",
   compactDisplay: "long",
   maximumFractionDigits: 1,
 };
-
-function tokensInWords(t: TermsMessages, format: Format, tokens: number): string {
-  return tokens === 500_000 ? t.plans.atLimit.halfMillion : format.number(tokens, LONG_COMPACT);
-}
 
 function Limit({ value, t, format }: { value: number; t: TermsMessages; format: Format }) {
   if (value > 0) return format.number(value);
@@ -94,9 +93,6 @@ function LimitsTable({ t, format }: { t: TermsMessages; format: Format }) {
               {PLANS[plan].name}
             </th>
           ))}
-          <th scope="col" className="sm:whitespace-nowrap">
-            {table.trial}
-          </th>
         </tr>
       </thead>
       <tbody>
@@ -108,9 +104,6 @@ function LimitsTable({ t, format }: { t: TermsMessages; format: Format }) {
                 <Limit value={PLANS[plan].limits[feature]} t={t} format={format} />
               </td>
             ))}
-            <td>
-              <Limit value={PRO_TRIAL.limits[feature]} t={t} format={format} />
-            </td>
           </tr>
         ))}
       </tbody>
@@ -125,7 +118,6 @@ function termsSections({ t, format, href }: TermsProps): LegalSection[] {
   const terms = t.terms;
   const { plans, payments } = terms;
   const count = (value: number) => format.number(value);
-  const trialPrice = usd(format, PRO_TRIAL.priceUsd);
   const values = {
     brand: BRAND.name,
     email: BRAND.supportEmail,
@@ -149,7 +141,10 @@ function termsSections({ t, format, href }: TermsProps): LegalSection[] {
     matches: count(FREE_JOB_MATCHES),
     applications: format.plural(plans.trackedApplications, applicationLimit("free")),
     proResumes: count(resumeLimit("pro")),
+    copies: count(MAX_TAILORED_COPIES),
     proApplications: count(applicationLimit("pro")),
+    savedJobs: count(SAVED_JOB_LIMITS.free),
+    proSavedJobs: count(SAVED_JOB_LIMITS.pro),
   };
   return [
     {
@@ -221,12 +216,18 @@ function termsSections({ t, format, href }: TermsProps): LegalSection[] {
           <p>{plans.resets.next}</p>
           <LimitsTable t={terms} format={format} />
           <h3>{plans.atLimit.title}</h3>
-          <p>{plans.atLimit.pauses}</p>
+          <p>
+            {fmt(plans.atLimit.pauses, {
+              freeUploads: count(FREE_TOOLS.import.free),
+              proUploads: count(FREE_TOOLS.import.pro),
+              freeChecks: count(FREE_TOOLS.check.free),
+              proChecks: count(FREE_TOOLS.check.pro),
+            })}
+          </p>
           <p>
             {fmt(plans.atLimit.budget, {
               ...values,
-              proTokens: tokensInWords(terms, format, AI_TOKEN_BUDGETS.pro),
-              trialTokens: tokensInWords(terms, format, AI_TOKEN_BUDGETS.trial),
+              proTokens: format.number(AI_TOKEN_BUDGET, LONG_COMPACT),
             })}
           </p>
           <h3>{plans.voice.title}</h3>
@@ -257,16 +258,6 @@ function termsSections({ t, format, href }: TermsProps): LegalSection[] {
               {fmt(payments.firstMonth, {
                 price: usd(format, FIRST_MONTH.priceUsd),
                 month: usd(format, PRICES_USD.pro.month),
-              })}
-            </li>
-          ) : null}
-          {/* The $1 trial is off (trialSwitch); its terms show again only while it is sold. */}
-          {trialOffered() ? (
-            <li>
-              {fmt(payments.trial, {
-                days: PRO_TRIAL.days,
-                price: trialPrice,
-                proMonth: usd(format, PRICES_USD.pro.month),
               })}
             </li>
           ) : null}

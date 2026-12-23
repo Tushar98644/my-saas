@@ -1,5 +1,6 @@
 "use client";
 
+import { refusedWith } from "../data/ask";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { answerQuery, companyQuery, foundersQuery } from "../data/queries";
@@ -100,6 +101,7 @@ export function useCompanies(
   return {
     data: list ? { ...list, facets: list.facets ?? first.data?.facets } : null,
     failed: answer.isError && !list,
+    refused: refusedWith(answer.error),
     loading:
       params !== null &&
       (params !== asked || (!answer.isError && (!list || answer.isPlaceholderData))),

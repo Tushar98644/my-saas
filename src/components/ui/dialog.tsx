@@ -25,6 +25,8 @@ export type DialogProps = {
   size?: DialogSize;
   // The close button's name; pages without a provider pass their language's.
   closeLabel?: string;
+  // For a dialog in a root of its own: on a light page two roots make the same ids.
+  id?: string;
   className?: string;
 };
 
@@ -49,14 +51,16 @@ export function Dialog({
   media,
   size = "md",
   closeLabel,
+  id,
   className,
 }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const pressStartedOnBackdrop = useRef(false);
-  const titleId = useId();
-  const descriptionId = useId();
+  const ownId = useId();
+  const titleId = `${id ?? ownId}-title`;
+  const descriptionId = `${id ?? ownId}-text`;
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;

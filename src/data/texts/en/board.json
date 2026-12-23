@@ -160,7 +160,7 @@
     "alert": "Job alert",
     "saved": "Saved",
     "savedN": "Saved {count}",
-    "savePro": "Save the jobs you like and come back to them, with Pro",
+    "saveFull": "Free keeps {free} saved jobs. Remove some to save more, or keep {pro} with Pro",
     "sort": "Sort",
     "newest": "Newest",
     "bestPay": "Best pay",
@@ -202,11 +202,11 @@
     "moreNone": "No more matches today. New jobs come in every day.",
     "morePro": "{line} Pro shows them all.",
     "lockFree": {
-      "title": "Pages 2 to 10 are free with an account",
-      "line": "It takes a minute and costs nothing. You can also read every full description.",
+      "title": "Pages 2 to 120 are free with an account",
+      "line": "It takes a minute and costs nothing. You can also read the full job descriptions.",
       "button": "Create a free account"
     },
-    "lockTitle": "Pages after 10 are on Pro",
+    "lockTitle": "Pages after 120 are on Pro",
     "lockLine": {
       "one": "Pro opens all {count} job in this search, with apply links and your fit for each.",
       "other": "Pro opens all {count} jobs in this search, with apply links and your fit for each."
@@ -322,6 +322,7 @@
     "postLocked": "Sign in to read the full description",
     "postFailed": "The description didn't load.",
     "noPost": "We don't have this job's description. It's on the original posting.",
+    "noRest": "The rest is on the original posting.",
     "postLoading": "Loading the description",
     "aboutCompany": "About {company}",
     "industry": "Industry",

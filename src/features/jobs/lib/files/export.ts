@@ -13,19 +13,10 @@ import {
   skills,
   titles,
 } from "@/db/schema";
-import {
-  boardOfId,
-  employmentTypeOf,
-  FLAG,
-  hash32,
-  jobUrlOf,
-  levelCode,
-  readFlags,
-  statedTypeOf,
-  toMinutes,
-  TYPE_BITS,
-} from "@/features/jobs/lib/store/codes";
-import { readStoredCounts } from "@/features/jobs/lib/match/match-index";
+import { boardOfId, FLAG, hash32, jobUrlOf, toMinutes } from "@/features/jobs/lib/store/codes";
+import { builtByTheseRules, readStoredCounts } from "@/features/jobs/lib/match/match-index";
+import { commonTitles, type SharedTitle } from "@/features/jobs/lib/match/title-vectors";
+import { labelsNow } from "@/features/jobs/lib/store/labels";
 import {
   coldOf,
   SHOWN_FOR_MS,
@@ -39,10 +30,7 @@ import { decodePay, payCodeOf } from "@/features/jobs/lib/facts/pay";
 import { packPost } from "@/features/jobs/lib/store/post-bytes";
 import { rowsOf } from "@/features/jobs/lib/read/records";
 import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
-import { jobSeniority } from "@/features/jobs/lib/match/level";
 import { NO_POST } from "@/features/jobs/lib/match/paywall";
-import { jobType } from "@/features/jobs/lib/facts/job-type";
-import { SENIORITIES, type Seniority } from "@/features/jobs/lib/types";
 import { SHARDS } from "@/features/jobs/lib/companies/company-page-files";
 import { companyKey } from "@/features/jobs/lib/facts/visa";
 import { dataOfScan, rowsOfDocs } from "@/features/board/lib/data";
@@ -92,6 +80,8 @@ export type ExportStats = {
   jobs: number;
   files: number;
   bytes: Record<string, number>;
+  // For the app's database (title-vectors.ts shareTitles).
+  titles: SharedTitle[];
 };
 
 type Out = { bucket: Bucket; key: string; bytes: Uint8Array; type: string };
@@ -176,38 +166,6 @@ function dictionary() {
   };
 }
 
-// Workday's list gives no level, so what an older rule stored for one of its jobs ("tenant/site/job/...") is only the
-// old rule's guess: "mid" or "senior" with no years asked, "junior" for an associate ("Associate Veterinarian"), or a
-// level the title no longer says.
-const FROM_WORKDAY = /^[^/]+\/[^/]+\/job\//;
-const GUESSED: ReadonlySet<Seniority> = new Set(["intern", "lead", "director"]);
-
-// A job's level by today's rules: jobs stored before a rule changed keep their old one until they are read again.
-export function levelNow(
-  job: Pick<PackJob, "ext" | "title" | "level" | "flags" | "minYears">,
-): number {
-  if (!job.title) return job.level;
-  const internship = employmentTypeOf(job.flags) === "internship";
-  const stored = SENIORITIES[job.level] ?? null;
-  const guess =
-    stored !== null &&
-    FROM_WORKDAY.test(job.ext) &&
-    (stored === "mid" || stored === "senior"
-      ? job.minYears === 0
-      : GUESSED.has(stored) || /\bassociate\b/i.test(job.title));
-  // Years an older rule read without setting the level by them; from 8 on it also took the employer's own age.
-  const senior = stored === "mid" && job.minYears >= 5 && job.minYears < 8;
-  const board = guess ? null : senior ? "senior" : stored;
-  return levelCode(jobSeniority(job.title, { board, internship }));
-}
-
-// Its type the same way: the one stored, corrected or filled by what the title says ("Software Engineer Intern").
-export function flagsNow({ title, flags }: Pick<PackJob, "title" | "flags">): number {
-  if (!title) return flags;
-  const employmentType = jobType(title, statedTypeOf(flags), "");
-  return (flags & ~TYPE_BITS) | readFlags({ remote: false, evergreen: false, employmentType });
-}
-
 // The scan's arrays from jobs in id order (packs.ts packBoard's hot values).
 export function scanOf(jobs: readonly PackJob[]): ScanData {
   const n = jobs.length;
@@ -243,7 +201,7 @@ export function scanOf(jobs: readonly PackJob[]): ScanData {
     data.id[i] = job.id;
     data.board[i] = boardOfId(job.id);
     data.posted[i] = Math.min(job.posted, job.seen);
-    data.facts[i] = hotFacts({ ...job, level: levelNow(job), flags: flagsNow(job) });
+    data.facts[i] = hotFacts(job);
     data.occ[i] = job.occ;
     data.city[i] = job.city;
     data.grp[i] = job.grp;
@@ -321,7 +279,9 @@ export async function exportJobFiles(
   const counts = await readStoredCounts(db);
   const boards = await db.select().from(jobBoards).orderBy(asc(jobBoards.id));
   const boardById = new Map(boards.map((board) => [board.id, board]));
-  const stored = await allJobs(db);
+  let stored = await allJobs(db);
+  // Older jobs keep an old rule's level and type until a whole index build; if today's failed, they are read here.
+  if (!(await builtByTheseRules(db))) stored = stored.map((job) => ({ ...job, ...labelsNow(job) }));
   const oldest = toMinutes(now - OLD_AFTER_MS);
   const jobs = stored.filter((job) => Math.min(job.posted, job.seen) >= oldest);
   log(
@@ -603,5 +563,11 @@ export async function exportJobFiles(
     type: "application/json",
     cache: POINTER_CACHE,
   });
-  return { version, jobs: jobs.length, files: out.length + 1, bytes };
+  return {
+    version,
+    jobs: jobs.length,
+    files: out.length + 1,
+    bytes,
+    titles: commonTitles(jobs),
+  };
 }

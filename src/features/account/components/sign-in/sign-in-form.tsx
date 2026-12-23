@@ -7,6 +7,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { track } from "@/lib/analytics/client";
 import { api, isApiError } from "@/lib/api/client";
+import { tools } from "@/lib/api/tools";
 import type { SessionUser } from "@/features/auth/lib/types";
 import { fmt } from "@/i18n/format";
 import { rich } from "@/i18n/rich";
@@ -100,7 +101,7 @@ export function SignInForm({
 
   async function sendCode(address: string, kind: "send" | "resend") {
     try {
-      const response = await api.requestCode(address);
+      const response = await tools.requestCode(address);
       setEmail(address);
       setCode("");
       setDevCode(response.devCode);

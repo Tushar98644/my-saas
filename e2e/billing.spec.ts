@@ -73,7 +73,7 @@ const yourPlan = (page: Page, plan: PlanId) =>
 // Everything that opens the billing portal, which mock billing turns into a cancel.
 const portalButtons = (page: Page) =>
   planPanel(page).getByRole("button", {
-    name: /^(Cancel (trial|plan)|Resume (trial|plan)|Update card)$/,
+    name: /^(Cancel plan|Resume plan|Update card)$/,
   });
 const TEST_MODE_PAID = "Cancelling or updating your card switches you back to Free.";
 
@@ -107,7 +107,7 @@ async function signInHere(page: Page, email: string) {
 const toasts = (page: Page) => page.getByRole("region", { name: "Notifications" });
 
 test.describe("pricing page", () => {
-  test("shows Free and Pro, and each length's price, with no trial @mobile", async ({ page }) => {
+  test("shows Free and Pro, and each length's price @mobile", async ({ page }) => {
     await page.goto("/pricing");
     const main = page.getByRole("main");
     await expect(
@@ -116,7 +116,6 @@ test.describe("pricing page", () => {
     await expect(main.getByRole("link", { name: "Browse jobs" })).toHaveAttribute("href", "/");
     await expect(main.getByRole("heading", { level: 2, name: "Pro", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Max", exact: true })).toHaveCount(0);
-    await expect(main.getByText(/trial/i)).toHaveCount(0);
 
     const lengths = main.getByRole("group", { name: "How long do you need it?" });
     await expect(lengths.getByRole("radio")).toHaveCount(BILLING_INTERVALS.length);
@@ -146,7 +145,6 @@ test.describe("pricing page", () => {
       cycles: 1,
       interval: "month",
       plans: [{ plan: "pro", interval: null }],
-      trial: null,
       expiresAt: null,
       customers: "any",
     };
@@ -276,7 +274,6 @@ test.describe("account page", () => {
     await expect(plan.getByText("Current plan", { exact: true })).toBeVisible();
     await expect(plan.getByText("No real payment. Your plan switches right away.")).toBeVisible();
     await expect(plan.getByRole("button", { name: UPGRADE })).toBeVisible();
-    await expect(planPanel(page).getByText(/trial/i)).toHaveCount(0);
     await expect(plan.getByRole("link", { name: "Compare plans" })).toHaveAttribute(
       "href",
       "/pricing",
@@ -348,7 +345,6 @@ test.describe("account page", () => {
       const plan = planSummary(page);
       await expect(plan.getByText("Active", { exact: true })).toBeVisible();
       await expect(plan.getByText(per, { exact: true })).toBeVisible();
-      await expect(plan.getByText(/trial/i)).toHaveCount(0);
       await expect(panelTitles(page)).toHaveText([
         "Your plan: Pro",
         "Usage",

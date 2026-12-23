@@ -3,7 +3,6 @@ import {
   nextPlan,
   PLANS,
   planIncludes,
-  planLimits,
   type Feature,
   type UsagePeriod,
 } from "@/config/plans";
@@ -11,7 +10,7 @@ import { budgetReachedText } from "@/features/billing/lib/usage/ai-budget-copy";
 import { fail } from "@/lib/api/respond";
 import type { CreditNote } from "@/lib/api/types";
 import type { SessionUser } from "@/features/auth/lib/types";
-import { upgradeHeadline } from "@/features/billing/lib/upgrade-headline";
+import { upgradeHeadline } from "@/features/billing/lib/prices";
 import { log } from "@/lib/log";
 import { retryAfterHeader } from "@/lib/limits/rate-limit";
 import { metered } from "@/lib/ai/token-meter";
@@ -23,12 +22,13 @@ import {
   type RefusedUnit,
   type TakenUnit,
 } from "@/features/billing/lib/usage/call";
-import { perPeriod, resetSentence, thisPeriod } from "@/features/billing/lib/usage/usage-copy";
+import { resetSentence } from "@/features/billing/lib/usage/usage-copy";
 
 const COMES_WITH_PRO: Record<Feature, string> = {
   fix: "More line fixes and summaries come with Pro.",
   tailor: "Tailoring comes with Pro.",
-  letter: "Cover letters and answers come with Pro.",
+  letter: "Cover letters come with Pro.",
+  answer: "Form answers come with Pro.",
   import: "AI reading of uploads comes with Pro.",
   draft: "Build with Otto comes with Pro.",
 };
@@ -107,7 +107,7 @@ export function refusedUnit(
 }
 
 function budgetReached(user: SessionUser, period: UsagePeriod, now: number): Response {
-  log.warn("ai_budget.reached", { plan: user.plan, period: period.kind });
+  log.warn("ai_budget.reached", { plan: user.plan });
   return fail(
     "limit_reached",
     budgetReachedText(period, "UTC"),
@@ -122,10 +122,10 @@ function limitReached(
   feature: Feature,
   period: UsagePeriod,
   now: number,
-  limit = planLimits(user.plan, period.kind)[feature],
+  limit: number = PLANS[user.plan].limits[feature],
 ): Response {
   if (!planIncludes(user.plan, feature)) return upgradeRequired(user, feature);
-  log.info(`${feature}.limit_reached`, { plan: user.plan, period: period.kind });
+  log.info(`${feature}.limit_reached`, { plan: user.plan });
   return fail(
     "limit_reached",
     limitMessage(user, feature, period, limit),
@@ -139,16 +139,12 @@ export function limitMessage(
   user: SessionUser,
   feature: Feature,
   period: UsagePeriod,
-  limit = planLimits(user.plan, period.kind)[feature],
+  limit: number = PLANS[user.plan].limits[feature],
 ): string {
-  const used = `You've used ${thisPeriod(period)}'s ${limit} ${FEATURE_LABELS[feature]}.`;
-  if (period.kind === "trial") {
-    const monthly = planLimits(user.plan, "month")[feature];
-    return `${used} ${PLANS[user.plan].name} has ${monthly} ${perPeriod("month")}. ${resetSentence(period, "UTC")}`;
-  }
+  const used = `You've used this month's ${limit} ${FEATURE_LABELS[feature]}.`;
   const next = nextPlan(user.plan);
   const more = next
-    ? ` ${PLANS[next].name} has ${planLimits(next, "month")[feature]} ${perPeriod("month")}.`
+    ? ` ${PLANS[next].name} has ${PLANS[next].limits[feature]} a month.`
     : ` ${resetSentence(period, "UTC")}`;
   return `${used}${more}`;
 }

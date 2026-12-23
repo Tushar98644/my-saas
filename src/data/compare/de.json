@@ -12,7 +12,7 @@
   "otto": {
     "what": {
       "answer": "Komplette Jobsuche-Pipeline",
-      "detail": "Prüfe und erstelle deinen Lebenslauf und finde dann offene Jobs, die passend dazu gerankt sind. Pro bringt für jeden Job eine angepasste Kopie, ein Anschreiben und Kontaktnachrichten, bis zu {proApplications} Bewerbungen, die sich über deine E-Mails aktualisieren, Interviewvorbereitung und eine Portfolio-Website."
+      "detail": "Prüfe und erstelle deinen Lebenslauf und finde dann jeden Tag offene Jobs, die passend dazu gerankt sind. Eine Chrome-Erweiterung zeigt deinen Abgleich auf jeder Stellenanzeige und füllt die Bewerbung aus."
     },
     "score": {
       "answer": "Jeder Punkt erklärt",

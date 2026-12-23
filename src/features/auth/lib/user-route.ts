@@ -5,7 +5,9 @@ import { withApiLocale } from "@/lib/api/localize";
 import { fail, NO_STORE } from "@/lib/api/respond";
 import { readJson } from "@/lib/http";
 import { log } from "@/lib/log";
-import type { RateLimitResult } from "@/lib/limits/rate-limit";
+import { burstLimit } from "@/lib/limits/burst-limit";
+import { retryAfterHeader, waitLong, type RateLimitResult } from "@/lib/limits/rate-limit";
+import { DAY_MS, MINUTE_MS } from "@/lib/time";
 import { rejectCrossSite, rejectNonJson } from "./route-guards";
 import { signedIn, type AccountId, type AccountLimit, type SignedIn } from "./session";
 import type { SessionUser } from "./types";
@@ -38,7 +40,8 @@ type AccountRoute<P extends Parts, Args extends unknown[]> = UserRoute & {
   limit?: (...args: NoInfer<Args>) => Limits | Promise<Limits>;
   // The plans the limit counts: the others are refused by the route itself.
   counted?: (plan: PlanId) => boolean;
-  tooMany?: (result: RateLimitResult) => Response;
+  // `shared`: many accounts' total refused it.
+  tooMany?: (result: RateLimitResult, shared: boolean, plan: PlanId) => Response;
 };
 
 class BadBody extends Error {
@@ -98,7 +101,12 @@ export function accountRoute<P extends Parts = NoParts, Args extends unknown[] =
         limits: limit && (async () => [(await limit(...args)) ?? []].flat()),
       });
       if (!account) return fail("unauthorized", signIn, 401, NO_STORE);
-      if (account.refused && route.tooMany) return route.tooMany(account.refused.result);
+      const tooFast = limitAccount(account.user.id);
+      if (tooFast) return tooFast;
+      const { refused } = account;
+      if (refused && route.tooMany) {
+        return route.tooMany(refused.result, refused.shared, account.user.plan);
+      }
       return await run(account, ...args);
     } catch (error) {
       if (error instanceof BadBody) {
@@ -111,6 +119,25 @@ export function accountRoute<P extends Parts = NoParts, Args extends unknown[] =
       return fail("server_error", failed, 500, NO_STORE);
     }
   });
+}
+
+// Every call of one account together, on top of a route's own limit. The longest day of a person is about 900 calls,
+// saving a resume as they type included. In this server's memory: a row written per call would cost more than the call.
+const ACCOUNT_CALLS = { minute: 90, day: 2_000 } as const;
+
+function limitAccount(id: string): Response | null {
+  const hit = [
+    burstLimit(`account:${id}`, ACCOUNT_CALLS.minute, MINUTE_MS),
+    burstLimit(`account:day:${id}`, ACCOUNT_CALLS.day, DAY_MS),
+  ].find(({ allowed }) => !allowed);
+  if (!hit) return null;
+  log.warn("account.rate_limited", {});
+  return fail(
+    "rate_limited",
+    `That's a lot at once. Try again in ${waitLong(hit.retryAfterMs)}.`,
+    429,
+    { ...NO_STORE, ...retryAfterHeader(hit.retryAfterMs) },
+  );
 }
 
 // The same, for a route that needs no more than who is asking.

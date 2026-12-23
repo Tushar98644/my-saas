@@ -518,7 +518,7 @@ describe("job store", () => {
       { snapshot: false },
     );
     const one = await jobOf("1");
-    expect((await saveJob(db, user.id, one!.id, NOW)).status).toBe("saved");
+    expect((await saveJob(db, user.id, one!.id, 1, NOW)).status).toBe("saved");
 
     expect(await tidyJobs(db, NOW + 2 * DAY)).toMatchObject({ expired: 1, aged: 1 });
     expect((await rows()).map((row) => row.ext)).toEqual(["2"]);

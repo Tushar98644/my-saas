@@ -43,14 +43,12 @@ function resetDay(format: Format, period: UsagePeriod | null): string | null {
 
 function usageWindow(words: UsageWords, format: Format, period: UsagePeriod | null): string {
   const day = resetDay(format, period);
-  if (period?.kind === "trial") return day ? fmt(words.trialEnds, { day }) : words.trial;
   return day ? fmt(words.monthResets, { day }) : words.month;
 }
 
 function allUsed(words: UsageWords, format: Format, period: UsagePeriod | null): string {
   const day = resetDay(format, period);
-  if (!day) return words.allUsed;
-  return fmt(period?.kind === "trial" ? words.allUsedTrial : words.allUsedOn, { day });
+  return day ? fmt(words.allUsedOn, { day }) : words.allUsed;
 }
 
 const usedText = (words: UsageWords, format: Format, usage: Usage) =>

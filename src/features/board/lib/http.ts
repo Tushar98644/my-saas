@@ -4,28 +4,23 @@ import { jobsMadeAt } from "@/features/jobs/lib/files/read";
 import { dailyJobs, tooManyJobs } from "@/features/jobs/lib/match/daily-jobs";
 import { seesFullJobs } from "@/features/jobs/lib/match/paywall";
 import { listingIdOf } from "@/features/jobs/lib/store/codes";
+import { usedUp } from "@/lib/api/limits";
 import { withApiLocale } from "@/lib/api/localize";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
-import { clientIp, ipBucket } from "@/lib/http";
+import { clientNetwork } from "@/lib/http";
 import { burstLimit } from "@/lib/limits/burst-limit";
-import { retryAfterHeader, waitText, type RateLimitResult } from "@/lib/limits/rate-limit";
+import { pastCeiling, pastShutDoor } from "@/lib/limits/ceiling";
+import { tooBusy } from "@/lib/limits/flood";
 import { log } from "@/lib/log";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
-import type { PageDoor } from "./page-door";
+import { FREE_PAGES, type PageDoor } from "./page-door";
 
-// Per network only: a device cookie would make every answer uncacheable. Only CDN misses reach here. Counted in this
-// server's memory: a row written per question made the database the slowest part of an answer that needs no database.
-export const BOARD_LIMITS = { perIpPerHour: 300 } as const;
-
-export function limitBoard(req: Request, now = Date.now()): RateLimitResult | null {
-  const limit = burstLimit(
-    `board:ip:${ipBucket(clientIp(req))}`,
-    BOARD_LIMITS.perIpPerHour,
-    HOUR_MS,
-    now,
-  );
-  return limit.allowed ? null : limit;
-}
+// Answers worked out for one network, all else on the board coming from copies: past them, an account is needed. Per
+// network only, as a device cookie would make every answer uncacheable, and in this server's memory: a row written per
+// question made the database the slowest part of an answer that needs no database.
+export const WORKED_OUT = { hour: 60, day: 300 } as const;
+// Of those, job searches (owner, 2026-12-23): the common ones have ready answers, which aren't counted.
+export const SEARCHES_PER_DAY = 50;
 
 // The same answer for everyone, and the jobs change once a day: the CDN keeps each answer until the next run's files
 // are due, then asks again every `least` seconds, serving the old answer meanwhile for as long as `stale`. Browsers
@@ -55,26 +50,44 @@ export const redirectTo = (location: string) =>
     headers: { Location: location, "Cache-Control": REDIRECT_CACHE },
   });
 
-// One board read for anyone: too many at once is a 429, nothing found a 404 with `missing`, and a thrown error is
+// Before an answer is worked out for one question: one network's questions have a limit, and everybody's a ceiling.
+class Shut extends Error {
+  constructor(
+    readonly retryAfterMs: number,
+    readonly answer: (retryAfterMs: number, signedOut: boolean) => Response = tooBusy,
+  ) {
+    super("The board is past its ceiling");
+  }
+}
+export async function mayWorkOut(req: Request, jobSearch = false): Promise<void> {
+  const network = clientNetwork(req);
+  if (jobSearch) {
+    const searches = burstLimit(`board:searches:${network}`, SEARCHES_PER_DAY, DAY_MS);
+    if (!searches.allowed && !(await pastShutDoor(network, { req })))
+      throw new Shut(searches.retryAfterMs, usedUp);
+  }
+  const own = [
+    burstLimit(`board:worked-out:${network}`, WORKED_OUT.hour, HOUR_MS),
+    burstLimit(`board:worked-out:day:${network}`, WORKED_OUT.day, DAY_MS),
+  ].find(({ allowed }) => !allowed);
+  if (own) {
+    if (await pastShutDoor(network, { req })) return;
+    throw new Shut(own.retryAfterMs);
+  }
+  const wait = await pastCeiling("board", network, { req });
+  if (wait !== null) throw new Shut(wait);
+}
+
+// One board read for anyone: too many (mayWorkOut) is a 429, nothing found a 404 with `missing`, and a thrown error is
 // logged as `<name>_failed` and answered with `failed`.
 export async function boardAnswer(
-  req: Request,
   { name, missing = "", failed }: { name: string; missing?: string; failed: string },
   read: () => Promise<Response | null>,
 ): Promise<Response> {
   try {
-    const hit = limitBoard(req);
-    if (hit) {
-      log.info(`${name}_rate_limited`, {});
-      return fail(
-        "rate_limited",
-        `That's a lot at once. Try again in ${waitText(hit.retryAfterMs)}.`,
-        429,
-        { ...NO_STORE, ...retryAfterHeader(hit.retryAfterMs) },
-      );
-    }
     return (await read()) ?? fail("not_found", missing, 404, { "Cache-Control": BAD_CACHE });
   } catch (error) {
+    if (error instanceof Shut) return error.answer(error.retryAfterMs, !(await hasSessionCookie()));
     log.error(`${name}_failed`, error);
     return fail("server_error", failed, 500, NO_STORE);
   }
@@ -90,6 +103,7 @@ export function boardSearch<Query, Answer extends object>({
   ready,
   size,
   door,
+  jobSearch,
 }: {
   name: string;
   failed: string;
@@ -102,6 +116,8 @@ export function boardSearch<Query, Answer extends object>({
   // The answer worked out ahead of time, when there is one.
   ready?: (canonical: string) => Promise<Answer | null>;
   size: (answer: Answer) => number;
+  // Counted in SEARCHES_PER_DAY.
+  jobSearch?: boolean;
 }) {
   return withApiLocale(async function GET(req: Request): Promise<Response> {
     const url = new URL(req.url);
@@ -110,20 +126,27 @@ export function boardSearch<Query, Answer extends object>({
     const { query, canonical } = parsed;
     if (url.search.replace(/^\?/, "") !== canonical)
       return redirectTo(canonical ? `${url.pathname}?${canonical}` : url.pathname);
-    return boardAnswer(req, { name, failed }, async () => {
+    return boardAnswer({ name, failed }, async () => {
       const needs = door?.(query) ?? null;
       const started = performance.now();
-      const reading = async () => (await ready?.(canonical)) ?? read(await getDb(), query);
+      const reading = async () => {
+        const kept = await ready?.(canonical);
+        if (kept) return kept;
+        // A later page counts in its account's day instead.
+        await mayWorkOut(req, jobSearch && !needs);
+        return read(await getDb(), query);
+      };
       // Beside the check of who asks, which decides whether they see it: each waits for its own network.
       const early = needs && (await hasSessionCookie()) ? reading() : null;
       early?.catch(() => undefined);
       if (needs) {
-        const account = await signedIn({ limits: async () => [dailyJobs("pages")] });
+        const account = await signedIn({ limits: async () => dailyJobs("pages") });
         if (!account)
           return fail("unauthorized", "Sign in to see more pages. It's free.", 401, NO_STORE);
         if (needs === "pro" && !seesFullJobs(account.user))
-          return fail("upgrade_required", "Pages after the tenth are on Pro.", 403, NO_STORE);
-        if (account.refused) return tooManyJobs(account.refused.result);
+          return fail("upgrade_required", `Pages after ${FREE_PAGES} are on Pro.`, 403, NO_STORE);
+        const { refused } = account;
+        if (refused) return tooManyJobs(refused.result, refused.shared);
       }
       const answer = await (early ?? reading());
       log.info(`${name}_served`, {
@@ -152,6 +175,9 @@ export function boardJob(
     const { id } = await context.params;
     if (listingIdOf(id) === null)
       return fail("not_found", missing, 404, { "Cache-Control": BAD_CACHE });
-    return boardAnswer(req, { name, missing, failed }, async () => read(await getDb(), id));
+    return boardAnswer({ name, missing, failed }, async () => {
+      await mayWorkOut(req);
+      return read(await getDb(), id);
+    });
   });
 }

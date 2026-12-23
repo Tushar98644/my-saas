@@ -7,27 +7,24 @@ import { Alert } from "@/components/ui/alert";
 import { SiteButton, siteButton } from "@/components/site/button";
 import { BRAND } from "@/config/brand";
 import { PLANS, type PlanId } from "@/config/plans";
-import { useFormat, useMessages } from "@/i18n/client";
+import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { rich } from "@/i18n/rich";
 import { planArrived, type UpgradeWatch } from "./use-upgrade-watch";
 
 export function UpgradeStatus({
   plan,
-  trialEndsAt,
   target,
   watch,
   next = null,
 }: {
   plan: PlanId;
-  trialEndsAt?: number | null;
   target: PlanId | null;
   watch: UpgradeWatch;
   next?: string | null;
 }) {
   const words = useMessages("account").status;
   const otto = useOtto();
-  const format = useFormat();
   if (planArrived(plan, target)) {
     const onward = (
       <Link href={next ?? ROUTES.dashboard} className={siteButton()}>
@@ -37,9 +34,7 @@ export function UpgradeStatus({
     );
     return (
       <Alert variant="success" action={onward}>
-        {plan !== "free" && trialEndsAt
-          ? otto.upgrade.trialStarted(format.date(trialEndsAt, { month: "short", day: "numeric" }))
-          : otto.upgrade.done(PLANS[plan].name)}
+        {otto.upgradeDone(PLANS[plan].name)}
       </Alert>
     );
   }

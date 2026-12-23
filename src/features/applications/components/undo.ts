@@ -10,8 +10,8 @@ export function deleteWithUndo(
   application: Application,
   { title, cantDelete, onUndo }: { title: string; cantDelete: string; onUndo?: () => void },
 ): void {
-  hideApplication(application);
-  undoToast({
+  hideApplication(application, () => toastHandle.commit());
+  const toastHandle = undoToast({
     title,
     description: application.company,
     onUndo: () => {

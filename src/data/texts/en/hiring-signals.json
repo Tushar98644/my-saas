@@ -15,8 +15,8 @@
     "company": "Company",
     "roles": "Openings, last {days} days",
     "titles": "Example roles",
-    "careers": "Careers page",
-    "careersLink": "{company} careers page",
+    "careers": "Open jobs",
+    "careersLink": "{company} jobs on Otto,",
     "via": "via {source}",
     "more": {
       "one": "and {count} more company",
@@ -40,7 +40,7 @@
       },
       "link": {
         "title": "Where to look",
-        "text": "A link to the company's own careers page, with the hiring software it uses. No job descriptions are copied."
+        "text": "A link to the company's page on Otto with its open jobs, and the hiring software it uses. No job descriptions are copied."
       }
     }
   },

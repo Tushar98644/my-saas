@@ -14,6 +14,8 @@ import {
   startupSlice,
 } from "./public-pages";
 import { facetBySlug, startupFacets } from "./public-pages-load";
+import { hiringReport } from "./hiring-report";
+import { buildPages } from "../files/pages";
 import { listingRows } from "../read/records";
 import { saveJobs, syncBoards } from "../store/store";
 import { storedJobs } from "../test-fixtures";
@@ -154,6 +156,28 @@ describe("public job pages", () => {
     const yc = await startupSlice(db, { kind: "yc" }, NOW);
     expect(yc.total).toBe(3);
     expect(yc.jobs.every((item) => item.yc === "W24")).toBe(true);
+  });
+
+  it("gives every startup page the same data from the jobs collected once, and the rest every job", async () => {
+    const db = await seed();
+    const hub = await startupSlice(db, { kind: "all" }, NOW);
+    const [repeat] = (await storedJobs(db)).filter((item) => item.ext === "r2");
+    const repeats = [repeat!.id];
+    // Twice: nothing of the first is left behind.
+    for (let run = 0; run < 2; run++) {
+      const pages = await buildPages(db, NOW, repeats);
+      expect(Object.keys(pages.slices).length).toBeGreaterThan(startupFacets(hub).length);
+      for (const [key, slice] of Object.entries(pages.slices))
+        expect(slice, key).toEqual({
+          ...(await startupSlice(db, JSON.parse(key), NOW, { repeats })),
+          builtAt: NOW,
+        });
+      expect(pages.report).toEqual({ ...(await hiringReport(db, NOW)), builtAt: NOW });
+      expect(pages.companies).toEqual({
+        companies: await companyEntries(db, NOW),
+        builtAt: NOW,
+      });
+    }
   });
 
   it("lists every company with open jobs, startups and others, with its facts", async () => {

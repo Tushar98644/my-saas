@@ -6,21 +6,19 @@ import {
   type PaidPlanId,
   type PlanId,
 } from "@/config/plans";
-import { getDb, type Db, type Tx } from "@/db/client";
-import { lockUser } from "@/db/locks";
+import { getDb, type Db } from "@/db/client";
 import { billingLog, users, type UserRow } from "@/db/schema";
 import { normalizeEmail } from "@/features/auth/lib/policy";
 import type { AccountBilling, SessionUser } from "@/features/auth/lib/types";
 import { carryUsageOver, type PeriodAccount } from "@/features/billing/lib/usage/usage";
 import { isUserId } from "@/features/auth/lib/users";
-import { eventKey, eventRow, replacementKey, replacementRow } from "./log";
-import { isTrialEligible, recordTrialHistory } from "./trial";
+import { eventKey, eventRow } from "./log";
+import { recordPaid } from "./paid-before";
 
 type StatusGrant = "paid" | "free";
 
 // The app's own status words; the billing adapter maps the provider's statuses onto them.
 const PLAN_BY_STATUS: Record<string, StatusGrant> = {
-  trialing: "paid",
   active: "paid",
   past_due: "paid",
   scheduled_cancel: "paid",
@@ -53,12 +51,7 @@ export type SubscriptionState = {
   renewsAt: number | null;
   periodStartsAt: number | null;
   periodEndsAt: number | null;
-  // Undefined keeps what is stored for the same subscription.
-  trialEndsAt?: number | null;
   eventAt: number | null;
-  replacesSubscriptionId?: string | null;
-  // Trialing, or past_due before the first full charge: a trial nobody has paid for, one per person.
-  unpaidTrial?: boolean;
 };
 
 export type WebhookSource = { eventId: string; eventType: string };
@@ -68,7 +61,7 @@ export type ApplyOptions = {
 };
 
 export type IgnoreReason =
-  "unknown_status" | "no_user" | "other_product" | "superseded" | "replaced" | "unsigned";
+  "unknown_status" | "no_user" | "other_product" | "superseded" | "unsigned";
 
 export type ApplyResult =
   | {
@@ -76,16 +69,14 @@ export type ApplyResult =
       userId: string;
       plan: PlanId;
       interval: BillingInterval | null;
-      trialing: boolean;
       // status is this subscription's own status before, null when it wasn't the tracked one.
-      before: { plan: PlanId; trialing: boolean; status: string | null };
+      before: { plan: PlanId; status: string | null };
       // A different live subscription the user was on before this one took over.
       otherLiveSubscriptionId: string | null;
     }
   | { outcome: "duplicate" }
   // userId: recorded for this user, but a newer event had already set the state.
-  | { outcome: "ignored"; reason: IgnoreReason; userId?: string }
-  | { outcome: "rejected"; reason: "trial_reused"; userId: string };
+  | { outcome: "ignored"; reason: IgnoreReason; userId?: string };
 
 export type UserLookup = {
   userId?: string;
@@ -105,7 +96,6 @@ export function findUserQuery(db: Db, lookup: UserLookup) {
       planInterval: users.planInterval,
       planStatus: users.planStatus,
       planRenewsAt: users.planRenewsAt,
-      trialEndsAt: users.trialEndsAt,
       planPeriodStartsAt: users.planPeriodStartsAt,
       planPeriodEndsAt: users.planPeriodEndsAt,
       billingCustomerId: users.billingCustomerId,
@@ -150,17 +140,6 @@ export async function findBillingUserId(lookup: UserLookup): Promise<string | nu
   return (await findBillingUser(lookup))?.id ?? null;
 }
 
-type FoundUser = NonNullable<Awaited<ReturnType<typeof findUser>>>;
-
-function trialEndFor(state: SubscriptionState, user: FoundUser, plan: PlanId): number | null {
-  if (plan === "free" || state.status === "active") return null;
-  if (state.trialEndsAt !== undefined) return state.trialEndsAt;
-  if (state.status === "trialing") {
-    return state.periodEndsAt ?? state.renewsAt ?? user.trialEndsAt ?? null;
-  }
-  return user.billingSubscriptionId === state.subscriptionId ? user.trialEndsAt : null;
-}
-
 export async function applySubscriptionState(
   state: SubscriptionState,
   source: WebhookSource,
@@ -171,8 +150,6 @@ export async function applySubscriptionState(
   if (grant === null) return { outcome: "ignored", reason: "unknown_status" };
 
   const db = await getDb();
-  // A late "trialing" or first payment on the replaced trial would otherwise overwrite its plan.
-  if (await isReplaced(db, state.subscriptionId)) return { outcome: "ignored", reason: "replaced" };
   // Dodo never revives an ended subscription, so a paid event of one is a late retry, whatever its time.
   if (grant === "paid" && (await hasEnded(db, state.subscriptionId))) {
     return { outcome: "ignored", reason: "superseded" };
@@ -195,21 +172,10 @@ export async function applySubscriptionState(
     grant === "free" ? "free" : (state.pricePlan ?? (user.plan === "free" ? "pro" : user.plan));
   const planInterval: BillingInterval | null =
     plan === "free" ? null : (state.priceInterval ?? user.planInterval);
-  const trialEndsAt = trialEndFor(state, user, plan);
-  const before = {
-    plan: user.plan,
-    trialing: user.plan !== "free" && user.trialEndsAt !== null,
-    status: own ? user.planStatus : null,
-  };
+  const before = { plan: user.plan, status: own ? user.planStatus : null };
   const tracked = chargeableSubscriptionId(user);
-  // A paid replacement's own trial stays live until it's cancelled, so it's no second subscription.
   const otherLiveSubscriptionId =
-    plan !== "free" &&
-    tracked !== null &&
-    tracked !== state.subscriptionId &&
-    tracked !== state.replacesSubscriptionId
-      ? tracked
-      : null;
+    plan !== "free" && tracked !== state.subscriptionId ? tracked : null;
   const periodOf = (reported: number | null, stored: number | null) =>
     plan === "free" ? null : (reported ?? (own ? stored : null));
   const after: PeriodAccount = {
@@ -217,7 +183,6 @@ export async function applySubscriptionState(
     plan,
     planInterval,
     planRenewsAt: plan === "free" ? null : state.renewsAt,
-    trialEndsAt,
     planPeriodStartsAt: periodOf(state.periodStartsAt, user.planPeriodStartsAt),
     planPeriodEndsAt: periodOf(state.periodEndsAt, user.planPeriodEndsAt),
   };
@@ -237,24 +202,6 @@ export async function applySubscriptionState(
         .values(eventRow(endedKey(state.subscriptionId), "subscription_ended", now))
         .onConflictDoNothing();
     }
-    if (plan !== "free" && state.unpaidTrial) {
-      if (!(await lockUser(tx, user.id))) return { outcome: "ignored", reason: "no_user" };
-      if (!(await mayTrial(tx, user.id, state.subscriptionId))) {
-        // Nothing on the user; the row keeps its later events out and lets the cron retry the cancel.
-        await tx
-          .insert(billingLog)
-          .values(
-            replacementRow({
-              replacedSubscriptionId: state.subscriptionId,
-              subscriptionId: state.subscriptionId,
-              userId: user.id,
-              createdAt: now,
-            }),
-          )
-          .onConflictDoNothing();
-        return { outcome: "rejected", reason: "trial_reused", userId: user.id };
-      }
-    }
     const updated = await tx
       .update(users)
       .set({
@@ -262,7 +209,6 @@ export async function applySubscriptionState(
         planInterval,
         planStatus: state.status,
         planRenewsAt: after.planRenewsAt,
-        trialEndsAt,
         planPeriodStartsAt: after.planPeriodStartsAt,
         planPeriodEndsAt: after.planPeriodEndsAt,
         billingCustomerId: state.customerId,
@@ -291,58 +237,17 @@ export async function applySubscriptionState(
       .returning({ id: users.id, email: users.email });
     const [row] = updated;
     if (!row) return { outcome: "ignored", reason: "superseded", userId: user.id };
-    const paying =
-      plan !== "free" &&
-      trialEndsAt === null &&
-      (state.status === "active" || state.status === "scheduled_cancel");
-    // Anyone can set checkout metadata, so only the trial this user is on gets cancelled.
-    const replaces =
-      paying && state.replacesSubscriptionId === user.billingSubscriptionId
-        ? state.replacesSubscriptionId
-        : null;
-    if (replaces && replaces !== state.subscriptionId) {
-      await tx
-        .insert(billingLog)
-        .values(
-          replacementRow({
-            replacedSubscriptionId: replaces,
-            subscriptionId: state.subscriptionId,
-            userId: user.id,
-            createdAt: now,
-          }),
-        )
-        .onConflictDoNothing();
-    }
     await carryUsageOver(tx, user, after, now);
-    if (plan !== "free") {
-      await recordTrialHistory(tx, row.email, trialEndsAt === null ? "paid" : "trial", now);
-    }
+    if (plan !== "free") await recordPaid(tx, row.email, now);
     return {
       outcome: "applied",
       userId: user.id,
       plan,
       interval: planInterval,
-      trialing: plan !== "free" && trialEndsAt !== null,
       before,
       otherLiveSubscriptionId,
     };
   });
-}
-
-// Read under the row lock, so parallel events of one new trial agree.
-async function mayTrial(tx: Tx, userId: string, subscriptionId: string): Promise<boolean> {
-  const [row] = await tx
-    .select({
-      id: users.id,
-      email: users.email,
-      plan: users.plan,
-      billingSubscriptionId: users.billingSubscriptionId,
-    })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-  if (!row) return false;
-  return row.billingSubscriptionId === subscriptionId || (await isTrialEligible(soldPlan(row), tx));
 }
 
 // Once per key: false when it was already claimed.
@@ -358,15 +263,6 @@ export async function claimBillingEvent(
     .onConflictDoNothing()
     .returning({ id: billingLog.key });
   return claimed.length > 0;
-}
-
-async function isReplaced(db: Db, subscriptionId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ id: billingLog.key })
-    .from(billingLog)
-    .where(replacementKey(subscriptionId))
-    .limit(1);
-  return row !== undefined;
 }
 
 const endedKey = (subscriptionId: string) => `ended:${subscriptionId}`;
@@ -424,7 +320,6 @@ export async function markSubscriptionCancelled(
       planInterval: null,
       planStatus: "canceled",
       planRenewsAt: null,
-      trialEndsAt: null,
       planPeriodStartsAt: null,
       planPeriodEndsAt: null,
       updatedAt: now,

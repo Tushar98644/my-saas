@@ -10,7 +10,7 @@ import { fixErrorMessage, type FixProblem } from "./fix-text";
 // `halt`: the next line would fail the same way.
 export type Asked = { response: FixResponse } | { problem: FixProblem; halt: boolean };
 
-// The problem behind an error the account gate took: it opened sign-in or the trial prompt.
+// The problem behind an error the account gate took: it opened sign-in or the upgrade prompt.
 export function gateProblem(error: unknown): FixProblem {
   return isApiError(error, "limit_reached") || isApiError(error, "upgrade_required")
     ? { kind: "limit", budget: isBudgetReached(error) }

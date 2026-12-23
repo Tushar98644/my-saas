@@ -79,10 +79,6 @@ export function payAmountPath(slug: string): string {
   return `${SEO_PATHS.salaryCalculator}/${slug}`;
 }
 
-export function payAmountBySlug(slug: string, locale: Locale = "en"): PayAmount | undefined {
-  return payAmountsFor(locale).find((item) => item.slug === slug);
-}
-
 // The amounts either side in the same list, for links between pages.
 export function nearbyAmounts(item: PayAmount, each = 3, locale: Locale = "en"): PayAmount[] {
   const same = payAmountsFor(locale).filter((other) => other.period === item.period);

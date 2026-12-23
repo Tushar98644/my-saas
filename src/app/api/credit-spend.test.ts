@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AI_TOKEN_BUDGETS, PLANS } from "@/config/plans";
+import { AI_TOKEN_BUDGET, PLANS } from "@/config/plans";
 import { creditCents } from "@/config/topup";
 import { getDb } from "@/db/client";
 import { usage, users } from "@/db/schema";
@@ -112,7 +112,7 @@ describe("a metered call past the allowance", () => {
 
   it("runs on credit once the AI budget is spent, and without credit says so as before", async () => {
     const user = await setPlan(await signInAs("pro@example.com"), "pro");
-    await spendAllowance(user, AI_TOKENS, AI_TOKEN_BUDGETS.pro);
+    await spendAllowance(user, AI_TOKENS, AI_TOKEN_BUDGET);
     await setBalance(user, FIX);
     expect((await fix()).status).toBe(200);
     expect(await balanceOf(user)).toBe(0);

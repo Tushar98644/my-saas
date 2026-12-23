@@ -1,32 +1,22 @@
 {
   "prices": {
     "cancelAnytime": "Cancel anytime.",
-    "perInterval": {
-      "week": "a week",
-      "month": "a month",
-      "3month": "every 3 months"
-    },
     "priceLabel": {
       "week": "{price}/week",
       "month": "{price}/month",
       "3month": "{price}/3 months"
     },
-    "trialOffer": "{plan} for {days} days",
-    "trialHeadline": "Try {offer}",
-    "trialSentence": "{price} for {days} days, then {planPrice} {perInterval}. Cancel anytime before the trial ends.",
     "monthly": "{price} a month. Cancel anytime.",
     "weekly": "{price} a week. Cancel anytime.",
     "threeMonths": "{price} every 3 months, about {perMonth} a month. {saved} less than paying monthly.",
     "threeMonthsFlat": "{price} every 3 months. Cancel anytime.",
-    "perPeriod": {
-      "month": "a month",
-      "trial": "during the trial"
-    }
+    "perPeriod": "a month"
   },
   "features": {
     "fix": "line fixes",
     "tailor": "tailored versions",
-    "letter": "cover letters and answers",
+    "letter": "cover letters",
+    "answer": "form answers",
     "import": "AI reads of an uploaded resume",
     "draft": "Build with Otto drafts"
   },
@@ -35,14 +25,16 @@
     "item": "{count} {label}",
     "labels": {
       "tailor": "tailored versions",
-      "letter": "letters",
+      "letter": "cover letters",
+      "answer": "form answers",
       "fix": "line fixes",
       "import": "AI resume reads",
       "draft": "Build with Otto drafts"
     },
     "each": {
       "tailor": "{price} per tailored version",
-      "letter": "{price} per letter",
+      "letter": "{price} per cover letter",
+      "answer": "{price} per form answer",
       "fix": "{price} per line fix",
       "import": "{price} per AI resume read",
       "draft": "{price} per Build with Otto draft"
@@ -71,7 +63,10 @@
           "one": "Otto fixes lines and tailors your resume to {count} job a month",
           "other": "Otto fixes lines and tailors your resume to {count} jobs a month"
         },
-        "track": "Track every application, with follow-up reminders"
+        "track": {
+          "one": "Track {count} application, with follow-up reminders",
+          "other": "Track up to {count} applications, with follow-up reminders"
+        }
       }
     },
     "pro": {
@@ -85,8 +80,8 @@
         "apply": "Fill with Otto fills in application forms, and Draft with Otto writes the answers",
         "links": "The apply link on every job",
         "formats": "All {formats} formats, up to {resumes} resumes and Word downloads",
-        "jobs": "Every match from {open} open jobs, with filters and saved jobs",
-        "jobsNoCount": "Open jobs matched to your resume, with filters and saved jobs"
+        "jobs": "Every match from {open} open jobs, with filters",
+        "jobsNoCount": "Open jobs matched to your resume, with filters"
       }
     },
     "resumes": {
@@ -101,15 +96,10 @@
     "quota": {
       "free": "{resumes} · {fix} {fixLabel} · {tailor} {tailorLabel} {period} from Otto",
       "paid": "{items} {period}",
-      "item": "{count} {label}",
-      "letters": "letters and messages"
+      "item": "{count} {label}"
     }
   },
   "faq": {
-    "trial": {
-      "question": "How does the Pro trial work?",
-      "answer": "New accounts can try Pro for {days} days, once per person. You add a card at checkout and pay {price} (plus any tax) when the trial starts. When it ends, Pro starts at {priceLabel}. Cancel anytime before the trial ends and you pay nothing more."
-    },
     "free": {
       "question": "What stays free?",
       "answer": "Your {matches} closest job matches, your match on job posts with Otto for Chrome, uploading with the basic reader, the recruiter view, editing and fixing by hand, {fix} line fixes and {tailor} tailored versions a month with Otto, {resumes}, the Classic and Compact formats, PDF downloads and up to {applications} with follow-up reminders. No card, no time limit. The full list of job matches with filters, Fill with Otto and Draft with Otto, more line fixes and tailored versions, the rest of Otto's AI help, the other formats, up to {proResumes} resumes, Word downloads and the work-rights check come with Pro. If a paid plan ends, everything you made stays: you can still open, edit and download it."
@@ -135,10 +125,8 @@
       "free": "Free has {fix} {fixLabel} (summary help counts as one) and {tailor} {tailorLabel} a month, reset at the start of each month, and no other AI help.",
       "monthly": "Pro limits reset when your plan renews (on the 3-month plan, each month on the day it started): {list}.",
       "monthlyItem": "{label}: {pro} on Pro",
-      "trial": "The {days}-day Pro trial has its own allowance for the whole trial: {list}.",
-      "trialItem": "{count} {label}",
-      "kept": "Resumes: {freeResumes} on Free, plus your tailored versions; {proResumes} on Pro and the trial, tailored versions counted. Tracked applications: {freeApplications} on Free, {proApplications} on Pro and the trial.",
-      "uploads": "Uploads always work: on Free, or past the AI reads, the basic reader reads them instead."
+      "kept": "Resumes: {freeResumes} on Free, {proResumes} on Pro, plus {copies} tailored versions on each. Tracked applications: {freeApplications} on Free, {proApplications} on Pro. Saved jobs: {freeSaved} on Free, {proSaved} on Pro, and as many again with Otto for Chrome.",
+      "uploads": "Uploads a day: {freeUploads} on Free, {proUploads} on Pro. Recruiter checks a day: {freeChecks} on Free, {proChecks} on Pro. On Free, or past the AI reads, the basic reader reads your uploads."
     },
     "switch": {
       "question": "Can I change how often I pay?",
@@ -150,7 +138,7 @@
     },
     "credit": {
       "question": "What if I run out before my plan renews?",
-      "answer": "On {pro} you can add credit from {min} to {maxUsd} at a time, in whole dollars, plus any tax. {buys}: {prices}. Credit is used only once that month's allowance for the feature runs out, or once the AI budget runs out, at the prices shown at the time it's used. It's prepaid and not refundable once used, never expires while your account exists, works only on a paid plan (not Free or the trial), and is removed if you delete your account. A balance holds up to {balance}."
+      "answer": "On {pro} you can add credit from {min} to {maxUsd} at a time, in whole dollars, plus any tax. {buys}: {prices}. Credit is used only once that month's allowance for the feature runs out, or once the AI budget runs out, at the prices shown at the time it's used. It's prepaid and not refundable once used, never expires while your account exists, works only on a paid plan (not Free), and is removed if you delete your account. A balance holds up to {balance}."
     }
   }
 }

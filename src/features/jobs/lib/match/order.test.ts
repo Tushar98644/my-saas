@@ -3,14 +3,12 @@ import {
   capPerCompany,
   closeness,
   compareRanked,
-  freshness,
   levelFactor,
   levelGap,
   placeFactor,
 } from "./order";
 import type { JobMatch, MatchLabel } from "../types";
 
-const DAY = 24 * 60 * 60 * 1_000;
 const matchOf = (label: MatchLabel): JobMatch => ({
   label,
   found: [],
@@ -19,7 +17,6 @@ const matchOf = (label: MatchLabel): JobMatch => ({
   notes: [],
   blocked: false,
 });
-const NOW = Date.UTC(2026, 10, 9, 12);
 
 describe("closeness", () => {
   const weights = new Map([
@@ -90,14 +87,6 @@ describe("level and place in the order", () => {
       { match: good, company: "Product", postedAt: 1, closeness: 2 },
     ];
     expect(list.sort(compareRanked).map((item) => item.company)).toEqual(["Product", "Ops"]);
-  });
-});
-
-describe("freshness", () => {
-  it("is a small nudge that shrinks with age", () => {
-    expect(freshness(NOW - 2 * DAY, NOW)).toBe(1);
-    expect(freshness(NOW - 20 * DAY, NOW)).toBe(0.9);
-    expect(freshness(NOW - 90 * DAY, NOW)).toBe(0.75);
   });
 });
 

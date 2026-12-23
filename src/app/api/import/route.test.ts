@@ -8,7 +8,9 @@ import {
   vi,
   type MockInstance,
 } from "vitest";
-import { ANON_LIMITS, IP_LIMITS, PRO_TRIAL, UPLOAD_LIMITS } from "@/config/plans";
+import { FREE_TOOLS, UPLOAD_LIMITS } from "@/config/plans";
+import { getDb } from "@/db/client";
+import { usage } from "@/db/schema";
 import { structureResume } from "@/lib/ai/structure";
 import { AIError } from "@/lib/ai/types";
 import type { ApiErrorBody, ImportResponse } from "@/lib/api/types";
@@ -17,10 +19,10 @@ import {
   fakeAuth,
   resetDb,
   signInAs,
-  signInOnTrial,
+  signInOnPro,
 } from "@/features/auth/lib/test-helpers";
 import { resetEnvForTests } from "@/lib/env";
-import { getUsage } from "@/features/billing/lib/usage/usage";
+import { getUsage, monthKey } from "@/features/billing/lib/usage/usage";
 import {
   blankPdf,
   cleanResumePdf,
@@ -42,7 +44,6 @@ vi.mock("@/lib/ai/structure", async (importOriginal) => {
 });
 
 const NOW = Date.UTC(2026, 10, 7, 12, 0, 0, 7);
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 let resumePdf: File;
 let scanPdf: File;
@@ -106,7 +107,6 @@ describe("POST /api/import", () => {
     expect(body.report.readText).toContain("Jane Doe");
     expect(body.report.checks).toHaveLength(13);
     expect(body.report.counts.fail).toBe(0);
-    expect(cookieJar.get("otto_did")?.value).toMatch(UUID);
   });
 
   it("reads Word files too", async () => {
@@ -240,30 +240,27 @@ describe("POST /api/import", () => {
     expect(error.message).not.toContain("internal detail");
   });
 
-  it(`allows ${ANON_LIMITS.uploadsPerDay} imports a day per device, then answers 429 with Retry-After`, async () => {
-    for (let i = 0; i < ANON_LIMITS.uploadsPerDay; i++) {
-      expect((await POST(upload(scanPdf))).status).toBe(200);
+  it("allows a few imports a day signed out from one address, and more with an account", async () => {
+    const send = (ip: string) => POST(upload(scanPdf, { ip }));
+    for (let i = 0; i < FREE_TOOLS.import.signedOut; i++) {
+      cookieJar.clear();
+      expect((await send("198.51.100.4")).status).toBe(200);
     }
-    const res = await POST(upload(scanPdf));
-    expect(res.status).toBe(429);
-    expect(res.headers.get("Retry-After")).toBe(String(12 * 60 * 60));
-    expect(await errorOf(res)).toEqual({
+    const refused = await send("198.51.100.4");
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get("Retry-After")).toBe(String(12 * 60 * 60));
+    expect(await errorOf(refused)).toEqual({
       code: "rate_limited",
-      message: "You've uploaded a lot of files today. Try again in 12 hours.",
+      message:
+        "That's all for today without an account. Sign in for free to go on, or try again in 12 hours.",
     });
 
-    cookieJar.clear();
-    expect((await POST(upload(scanPdf))).status).toBe(200);
-  });
-
-  it("caps a whole network across devices", async () => {
-    for (let i = 0; i < IP_LIMITS.uploadsPerDay; i++) {
-      cookieJar.clear();
-      expect((await POST(upload(scanPdf, { ip: "198.51.100.4" }))).status).toBe(200);
-    }
-    cookieJar.clear();
-    expect((await POST(upload(scanPdf, { ip: "198.51.100.4" }))).status).toBe(429);
-    expect((await POST(upload(scanPdf, { ip: "198.51.100.5" }))).status).toBe(200);
+    await signInAs();
+    for (let i = 0; i < FREE_TOOLS.import.free; i++)
+      expect((await send("198.51.100.4")).status).toBe(200);
+    const enough = await send("198.51.100.4");
+    expect(enough.status).toBe(429);
+    expect((await errorOf(enough)).message).toBe("That's all for today. Try again in 12 hours.");
   });
 
   it("turns away uploads another website's page sent, before reading or counting them", async () => {
@@ -278,7 +275,7 @@ describe("POST /api/import", () => {
         body: form,
       });
     };
-    for (let i = 0; i < ANON_LIMITS.uploadsPerDay; i++) {
+    for (let i = 0; i < FREE_TOOLS.import.signedOut; i++) {
       const res = await POST(
         fromElsewhere({ "sec-fetch-site": "cross-site", origin: "https://evil.example" }),
       );
@@ -287,22 +284,22 @@ describe("POST /api/import", () => {
     }
     expect((await POST(fromElsewhere({ origin: "https://evil.example" }))).status).toBe(403);
     expect(structureResume).not.toHaveBeenCalled();
-    expect(cookieJar.has("otto_did")).toBe(false);
 
-    for (let i = 0; i < ANON_LIMITS.uploadsPerDay; i++) {
+    for (let i = 0; i < FREE_TOOLS.import.signedOut; i++) {
       expect((await POST(fromElsewhere({ "sec-fetch-site": "same-origin" }))).status).toBe(200);
     }
     warn.mockRestore();
   });
 
-  it("doesn't count uploads it turned away before reading them", async () => {
-    for (let i = 0; i < ANON_LIMITS.uploadsPerDay + 2; i++) {
-      expect((await POST(upload(null))).status).toBe(400);
-      expect(
-        (await POST(upload(file(new Uint8Array(UPLOAD_LIMITS.maxBytes + 1), "big.pdf")))).status,
-      ).toBe(413);
+  it("doesn't count files its size alone turns away, and counts the rest before reading them", async () => {
+    for (let i = 0; i < FREE_TOOLS.import.signedOut + 2; i++) {
+      const big = upload(null);
+      big.headers.set("content-length", String(UPLOAD_LIMITS.maxBytes * 2));
+      expect((await POST(big)).status).toBe(413);
     }
-    expect((await POST(upload(resumePdf))).status).toBe(200);
+    for (let i = 0; i < FREE_TOOLS.import.signedOut; i++)
+      expect((await POST(upload(null))).status).toBe(400);
+    expect((await POST(upload(resumePdf))).status).toBe(429);
   });
 });
 
@@ -337,24 +334,27 @@ describe("AI reads of uploads", () => {
     weakFile = file(await twoColumnPdf(), "two-column.pdf", "application/pdf");
   });
 
-  it(`gives the trial ${PRO_TRIAL.limits.import} AI reads for weak reads, then never blocks`, async () => {
-    const maya = await signInOnTrial("maya@example.com");
-    for (let i = 0; i < PRO_TRIAL.limits.import; i++) {
-      expect(await read(await POST(upload(weakFile)))).toMatchObject({
-        usedAI: true,
-        basicReader: false,
-        readWell: false,
-      });
-    }
+  it("gives Pro 100 AI reads a month for weak reads, then never blocks", async () => {
+    const maya = await signInOnPro("maya@example.com");
+    await (
+      await getDb()
+    )
+      .insert(usage)
+      .values({ subject: maya.id, feature: "import", period: monthKey(NOW), count: 99 });
+    expect(await read(await POST(upload(weakFile)))).toMatchObject({
+      usedAI: true,
+      basicReader: false,
+      readWell: false,
+    });
     const past = await read(await POST(upload(weakFile)));
     expect(past).toMatchObject({ usedAI: false, basicReader: true, readWell: false });
     expect(past.resume.basics.email).toBe("alex.morgan@example.com");
     expect(structureResume).toHaveBeenLastCalledWith(expect.any(String), NOW, { ai: false });
-    expect((await getUsage(maya)).import).toEqual({ used: 5, limit: 5 });
+    expect((await getUsage(maya)).import).toEqual({ used: 100, limit: 100 });
   });
 
   it("keeps a good rules read without spending an AI read, even with reads left", async () => {
-    const maya = await signInOnTrial("maya@example.com");
+    const maya = await signInOnPro("maya@example.com");
     const body = await read(await POST(upload(cleanFile())));
     expect(body).toMatchObject({ usedAI: false, basicReader: false, readWell: true });
     expect(body.resume.experience).toHaveLength(2);
@@ -365,7 +365,7 @@ describe("AI reads of uploads", () => {
   });
 
   it("never asks Supabase who's uploading when the rules read is good", async () => {
-    await signInOnTrial("maya@example.com");
+    await signInOnPro("maya@example.com");
     const getUser = vi.spyOn(fakeAuth.server, "getUser");
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     expect(await read(await POST(upload(cleanFile())))).toMatchObject({ readWell: true });
@@ -376,7 +376,7 @@ describe("AI reads of uploads", () => {
   });
 
   it("reads a good file with the AI when asked to (Let Otto re-read it)", async () => {
-    const maya = await signInOnTrial("maya@example.com");
+    const maya = await signInOnPro("maya@example.com");
     const body = await read(await POST(upload(cleanFile(), { reader: "ai" })));
     expect(body).toMatchObject({ usedAI: true, basicReader: false, readWell: false });
     expect(structureResume).toHaveBeenLastCalledWith(expect.any(String), NOW, {
@@ -407,7 +407,7 @@ describe("AI reads of uploads", () => {
   });
 
   it("gives the read back when the AI fell back, and never counts a scan", async () => {
-    const maya = await signInOnTrial("maya@example.com");
+    const maya = await signInOnPro("maya@example.com");
     vi.mocked(structureResume).mockImplementation(async (text, now) => {
       const { heuristicParse } = await import("@/features/resume/lib/heuristic-parse");
       return { resume: heuristicParse(text, now), usedAI: false };

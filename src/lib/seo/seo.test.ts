@@ -5,7 +5,6 @@ import { CHROME_STORE_URL } from "@/features/extension/lib/store";
 import { createElement, Fragment } from "react";
 import {
   browserExtensionJsonLd,
-  faqJsonLd,
   freeToolJsonLd,
   jsonLdScript,
   organizationProfiles,
@@ -107,18 +106,6 @@ describe("browserExtensionJsonLd", () => {
     expect(data.inLanguage).toBe("de");
     expect(data).not.toHaveProperty("aggregateRating");
     expect(data).not.toHaveProperty("review");
-  });
-});
-
-describe("faqJsonLd", () => {
-  it("stands alone with its own context", () => {
-    expect(faqJsonLd([{ question: "Q?", answer: "A." }])).toEqual({
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: [
-        { "@type": "Question", name: "Q?", acceptedAnswer: { "@type": "Answer", text: "A." } },
-      ],
-    });
   });
 });
 

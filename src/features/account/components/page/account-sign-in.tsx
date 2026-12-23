@@ -39,10 +39,9 @@ export function AccountSignIn({
           current: "free",
           offer: billing.offer,
           picked: interval ?? "month",
-          trial: billing.trial === true,
         }).cards.find((offered) => offered.plan === plan)
       : undefined;
-  const title = card ? (card.trial ? t.upgrade.trial : t.upgrade.upgrade) : words.signIn;
+  const title = card ? t.upgrade.upgrade : words.signIn;
 
   return (
     <div data-sign-in className="mx-auto flex w-full max-w-lg flex-col gap-8">

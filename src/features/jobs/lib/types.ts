@@ -141,19 +141,6 @@ export const ROLE_FAMILIES = [
   "legal",
 ] as const;
 export type RoleFamily = (typeof ROLE_FAMILIES)[number];
-export const ROLE_LABELS: Record<RoleFamily, string> = {
-  engineering: "Engineering",
-  data: "Data and AI",
-  design: "Design",
-  product: "Product",
-  marketing: "Marketing",
-  sales: "Sales",
-  support: "Customer support",
-  operations: "Operations",
-  people: "People and recruiting",
-  finance: "Finance",
-  legal: "Legal",
-};
 
 export const EMPLOYMENT_TYPES = [
   "full_time",
@@ -395,7 +382,6 @@ export type JobPostResponse = {
   posting?: Omit<JobPosting, "text"> | null;
 };
 
-export const SAVED_JOBS_LIMIT = 500;
 export type SavedJobResponse = { ok: true; saved: boolean; savedCount: number };
 export type SavedJob = FeedJob & { savedAt: number };
 

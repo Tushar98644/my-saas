@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AI_TOKEN_BUDGETS } from "@/config/plans";
+import { AI_TOKEN_BUDGET } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { usage } from "@/db/schema";
 import type { ApiErrorBody, FixRequestBody, FixResponse } from "@/lib/api/types";
@@ -13,13 +13,7 @@ import {
 } from "@/features/auth/lib/test-helpers";
 import type { SessionUser } from "@/features/auth/lib/types";
 import { resetEnvForTests } from "@/lib/env";
-import {
-  AI_TOKENS,
-  getUsage,
-  getUsageState,
-  monthKey,
-  TRIAL_PERIOD_KEY,
-} from "@/features/billing/lib/usage/usage";
+import { AI_TOKENS, getUsage, getUsageState, monthKey } from "@/features/billing/lib/usage/usage";
 import { POST as fixRoute } from "./fix/route";
 import { claimAiRead } from "./import/ai-reads";
 import { payerFor } from "@/features/billing/lib/usage/testing";
@@ -35,7 +29,6 @@ vi.mock("@/lib/ai/moderation", async (importOriginal) => ({
 
 const NOW = Date.UTC(2026, 10, 7, 12);
 const DEC_1 = Date.UTC(2026, 11, 1);
-const TRIAL_END = Date.UTC(2026, 10, 10, 12);
 const BODY: FixRequestBody = {
   bullet: "Responsible for managing the company blog",
   role: { title: "Marketing Manager", company: "Northwind" },
@@ -124,7 +117,7 @@ describe("recording", () => {
     expect(await storedTokens(user, monthKey(NOW))).toBe(2_750);
     expect((await getUsageState(user)).aiBudget).toEqual({
       used: 2_750,
-      limit: AI_TOKEN_BUDGETS.pro,
+      limit: AI_TOKEN_BUDGET,
     });
   });
 
@@ -152,7 +145,7 @@ describe("refusing at the budget", () => {
   it("answers 429 limit_reached with the reset day, without taking a fix or calling the AI", async () => {
     withAIKey();
     const user = await setPlan(await signInAs("pro@example.com"), "pro");
-    await useTokens(user, monthKey(NOW), AI_TOKEN_BUDGETS.pro);
+    await useTokens(user, monthKey(NOW), AI_TOKEN_BUDGET);
 
     const res = await fix();
     expect(res.status).toBe(429);
@@ -169,7 +162,7 @@ describe("refusing at the budget", () => {
   it("still turns away a bad request first, and the burst limit before both", async () => {
     withAIKey();
     const user = await setPlan(await signInAs("pro@example.com"), "pro");
-    await useTokens(user, monthKey(NOW), AI_TOKEN_BUDGETS.pro);
+    await useTokens(user, monthKey(NOW), AI_TOKEN_BUDGET);
     const bad = () => fixRoute(jsonRequest("/api/fix", { bullet: 42 }));
     expect((await bad()).status).toBe(400);
     expect((await errorOf(await fix())).reason).toBe("ai_budget");
@@ -182,25 +175,12 @@ describe("refusing at the budget", () => {
   it("lets a call that starts just under the budget finish over it", async () => {
     withAIKey();
     const user = await setPlan(await signInAs("pro@example.com"), "pro");
-    await useTokens(user, monthKey(NOW), AI_TOKEN_BUDGETS.pro - 1);
+    await useTokens(user, monthKey(NOW), AI_TOKEN_BUDGET - 1);
     openRouterReplies(completion({ total_tokens: 2_000 }));
 
     expect((await fix()).status).toBe(200);
-    expect(await storedTokens(user, monthKey(NOW))).toBe(AI_TOKEN_BUDGETS.pro + 1_999);
+    expect(await storedTokens(user, monthKey(NOW))).toBe(AI_TOKEN_BUDGET + 1_999);
     expect((await fix()).status).toBe(429);
-  });
-
-  it("tells the trial when its full allowance starts", async () => {
-    const user = await setPlan(await signInAs("trial@example.com"), "trial", TRIAL_END);
-    await useTokens(user, TRIAL_PERIOD_KEY, AI_TOKEN_BUDGETS.trial);
-
-    const res = await fix();
-    expect(res.status).toBe(429);
-    expect(await errorOf(res)).toEqual({
-      code: "limit_reached",
-      message: "You've used this trial's AI budget. Your full allowance starts on Nov 10.",
-      reason: "ai_budget",
-    });
   });
 
   it("gives Free no AI budget: its line fixes are capped by count alone", async () => {
@@ -213,7 +193,7 @@ describe("refusing at the budget", () => {
     withAIKey();
     const user = await setPlan(await signInAs("pro@example.com"), "pro");
     expect((await claimAiRead(await payerFor(user, NOW))).unit).not.toBeNull();
-    await useTokens(user, monthKey(NOW), AI_TOKEN_BUDGETS.pro);
+    await useTokens(user, monthKey(NOW), AI_TOKEN_BUDGET);
 
     expect(await claimAiRead(await payerFor(user, NOW))).toEqual({ unit: null, limited: true });
     expect((await getUsage(user)).import.used).toBe(1);

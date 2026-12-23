@@ -6,14 +6,19 @@ import {
   resetDb,
   setPlan,
   signInAs as signInFree,
-  signInOnTrial,
+  signInOnPro,
 } from "@/features/auth/lib/test-helpers";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { users } from "@/db/schema";
+import { users, writings as letters } from "@/db/schema";
 import { COVER_LETTER_CHARS } from "@/features/resume/lib/schema";
-import type { Writing, WritingResponse, WritingsResponse } from "@/features/letters/lib/schema";
-import { PATCH } from "./[id]/route";
+import {
+  WRITING_LIMITS,
+  type Writing,
+  type WritingResponse,
+  type WritingsResponse,
+} from "@/features/letters/lib/schema";
+import { DELETE, PATCH } from "./[id]/route";
 import { GET, POST } from "./route";
 
 vi.mock(
@@ -47,8 +52,10 @@ function patch(id: string, body: unknown) {
   );
 }
 
-async function list(): Promise<WritingsResponse> {
-  return (await (await GET()).json()) as WritingsResponse;
+async function list(query = ""): Promise<WritingsResponse> {
+  return (await (
+    await GET(new Request(`http://localhost/api/writings${query}`))
+  ).json()) as WritingsResponse;
 }
 
 async function kept(body: unknown): Promise<Writing> {
@@ -67,19 +74,19 @@ describe("/api/writings", () => {
     cookieJar.clear();
   });
 
-  it("offers the trial on Free instead of saving, like the letter route", async () => {
+  it("offers Pro on Free instead of saving, like the letter route", async () => {
     await signInFree("maya@example.com");
     const res = await create(LETTER);
     expect(res.status).toBe(402);
     expect(await errorOf(res)).toEqual({
       code: "upgrade_required",
-      message: "Cover letters and answers come with Pro. Get Pro from $6.",
+      message: "Cover letters come with Pro. Get Pro from $6.",
     });
     expect(await list()).toEqual({ ok: true, writings: [], total: 0 });
   });
 
-  it("saves letters on the trial, newest first, with a clean link", async () => {
-    await signInOnTrial("maya@example.com");
+  it("saves letters on Pro, newest first, with a clean link", async () => {
+    await signInOnPro("maya@example.com");
     const saved = await kept(LETTER);
     expect(saved).toMatchObject({
       kind: "letter",
@@ -94,6 +101,55 @@ describe("/api/writings", () => {
     const { writings, total } = await list();
     expect(total).toBe(2);
     expect(new Set(writings.map((item) => item.id))).toEqual(new Set([saved.id, second.id]));
+  });
+
+  it("refuses one more at the number, says so, and lets every letter kept be read and deleted", async () => {
+    const maya = await signInAs("maya@example.com");
+    const db = await getDb();
+    const rows = Array.from({ length: WRITING_LIMITS.perUser + 1 }, (_, at) => ({
+      id: crypto.randomUUID(),
+      userId: maya.id,
+      kind: "letter" as const,
+      body: "Dear team",
+      createdAt: at,
+      updatedAt: at,
+    }));
+    await db.insert(letters).values(rows);
+    const refused = await create(LETTER);
+    expect(refused.status).toBe(400);
+    expect(await errorOf(refused)).toEqual({
+      code: "bad_request",
+      message:
+        "You can keep up to 500 cover letters. Delete some old ones on your Applications page to save more.",
+    });
+    expect((await patch(rows[0]!.id, { text: "Dear team, again" })).status).toBe(200);
+
+    // All of them can be read, a part at a time, and the oldest removed, which makes room for a new one.
+    const read: Writing[] = [];
+    for (let left = rows.length; left > 0;) {
+      const last = read.at(-1);
+      const part = await list(last && `?before=${last.createdAt}.${last.id}`);
+      expect(part.total).toBe(left);
+      expect(part.writings.length).toBeLessThanOrEqual(WRITING_LIMITS.listed);
+      read.push(...part.writings);
+      left -= part.writings.length;
+    }
+    expect(read.map(({ id }) => id)).toEqual(rows.map(({ id }) => id).reverse());
+    expect((await list("?before=nonsense")).ok).toBe(false);
+
+    const remove = (id: string) =>
+      DELETE(new Request("http://localhost/x", { method: "DELETE" }), {
+        params: Promise.resolve({ id }),
+      });
+    cookieJar.clear();
+    await signInFree("sam@example.com");
+    await remove(rows[0]!.id);
+    cookieJar.clear();
+    await signInAs("maya@example.com");
+    expect((await list()).total).toBe(rows.length);
+    for (const { id } of rows.slice(0, 2)) expect((await remove(id)).status).toBe(200);
+    expect((await list()).total).toBe(rows.length - 2);
+    expect((await create(LETTER)).status).toBe(201);
   });
 
   it("turns away bodies that break the rules", async () => {

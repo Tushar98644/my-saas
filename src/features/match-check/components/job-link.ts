@@ -1,5 +1,6 @@
 import type { ReadJob } from "@/features/tailor/components/session";
-import { api, isApiError } from "@/lib/api/client";
+import { isApiError } from "@/lib/api/account";
+import { tools } from "@/lib/api/tools";
 import { hiringSystemOf } from "@/features/jobs/lib/ats/detect";
 import { HIRING_SYSTEMS } from "@/features/jobs/lib/ats/systems";
 import type { MatchCheckMessages } from "@/features/match-check/lib/copy";
@@ -35,7 +36,7 @@ const OWN_MESSAGES = new Set(["bad_request", "parse_failed", "rate_limited"]);
 // The reader works signed out and is rate-limited per device.
 export async function readJobLink(link: string, t: MatchCheckMessages): Promise<LinkRead> {
   try {
-    const { text, ...posting } = (await api.readJob({ url: link })).posting;
+    const { text, ...posting } = (await tools.readJob({ url: link })).posting;
     return { ok: true, link, posting, text, system: hiringSystemLink(posting, link) };
   } catch (error) {
     let message: string = t.link.problems.failed;

@@ -15,6 +15,7 @@ import { part, selecting, together } from "@/db/together";
 import { creditExport, ledgerPart } from "@/features/billing/lib/credit";
 import { STATUS_NAMES } from "@/features/applications/lib/status";
 import { EXTENSION_LIMITS } from "@/features/extension/lib/types";
+import { lockJob, seesFullJobs } from "@/features/jobs/lib/match/paywall";
 import { candidatesOf, savedJobsPart } from "@/features/jobs/lib/read/records";
 import { MAX_APPLICATIONS_PER_USER, MAX_RESUMES_PER_USER } from "@/config/plans";
 import { WRITING_LIMITS } from "@/features/letters/lib/schema";
@@ -61,7 +62,7 @@ function csvCell(value: string | number | null): string {
 
 // Everything the ZIP holds, in one statement.
 const exportReads = (userId: string) => ({
-  account: part({ creditCents: users.creditCents }, (row) =>
+  account: part({ creditCents: users.creditCents, plan: users.plan }, (row) =>
     selecting.select(row).from(users).where(eq(users.id, userId)),
   ),
   ledger: ledgerPart(userId),
@@ -87,7 +88,7 @@ const exportReads = (userId: string) => ({
         .from(writings)
         .where(and(eq(writings.userId, userId), eq(writings.demo, false)))
         .orderBy(asc(writings.createdAt))
-        .limit(WRITING_LIMITS.perUser),
+        .limit(WRITING_LIMITS.read),
   ),
   tracked: part(
     {
@@ -160,8 +161,11 @@ export async function buildDataExport(userId: string, now = Date.now()): Promise
   const read = await together(db, exportReads(userId));
   const { resumes: resumeRows, letters: writingRows, tracked: applicationRows } = read;
   const { posts: postRows, feedback: feedbackRows } = read;
-  // An open job as it is now, a closed one as it was when saved.
-  const savedJobRows = (await candidatesOf(db, read.savedJobs))
+  const [account] = read.account;
+  // An open job as it is now, a closed one as it was when saved; its link only on Pro, as everywhere (paywall.ts).
+  const full = seesFullJobs(account);
+  const savedJobRows = (await candidatesOf(db, read.savedJobs, { liveLinks: true }))
+    .map((job) => (full ? job : lockJob(job)))
     .map(({ title, company, location, url, savedAt }) => ({
       title,
       company,
@@ -173,7 +177,7 @@ export async function buildDataExport(userId: string, now = Date.now()): Promise
   const [given] = read.answers;
   const answers = given?.answers == null ? null : given;
   const settings = read.settings[0] ?? null;
-  const credit = creditExport(read.account[0]?.creditCents ?? 0, read.ledger);
+  const credit = creditExport(account?.creditCents ?? 0, read.ledger);
 
   const zip = new JSZip();
   zip.file(

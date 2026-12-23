@@ -14,7 +14,7 @@ import type { SavedPost } from "@/features/extension/lib/types";
 import { savedJobUrl } from "@/features/applications/lib/saved-job";
 import type { SavedJob } from "@/features/jobs/lib/types";
 import { resumeTitle } from "@/features/resume/lib/ops";
-import type { Resume } from "@/features/resume/lib/schema";
+import type { CopyRef } from "@/features/resume/lib/sync/api-types";
 import { DAY_MS } from "@/lib/time";
 
 export const BOARD_COLUMNS = ["to_apply", "applied", "interview", "offer", "closed"] as const;
@@ -29,7 +29,7 @@ export function columnOf(status: ApplicationStatus): BoardColumn {
 export type ToApplyItem = {
   key: string;
   job: SavedJob | null;
-  copy: Resume | null;
+  copy: CopyRef | null;
   company: string;
   role: string;
   jobUrl: string;
@@ -41,18 +41,25 @@ export type ToApplyItem = {
 };
 
 export type BoardCard =
-  | { kind: "application"; key: string; application: Application; copy: Resume | null }
+  | { kind: "application"; key: string; application: Application; copy: CopyRef | null }
   | { kind: "to_apply"; key: string; item: ToApplyItem };
 
 const urlKey = (url: string) => normalizeJobUrl(url) || null;
 
 export function toApplyItems(
-  savedJobs: readonly SavedJob[],
-  resumes: readonly Resume[],
-  applications: readonly Application[],
+  jobs: readonly SavedJob[],
+  resumes: readonly CopyRef[],
+  logged: readonly Application[],
   posts: readonly SavedPost[] = [],
 ): ToApplyItem[] {
   const items: ToApplyItem[] = [];
+  // Free gets a job on Otto without its link; one also saved from the extension has it from that post, and matches by it.
+  const links = new Map(posts.map((post) => [post.jobId, post.url]));
+  const linkOf = (jobId: string | null) => (jobId && links.get(jobId)) || "";
+  const savedJobs = jobs.map((job) => (job.url ? job : { ...job, url: linkOf(job.id) }));
+  const applications = logged.map((item) =>
+    item.jobUrl ? item : { ...item, jobUrl: linkOf(item.jobId) },
+  );
   const taken = new Set<string>();
   // A post saved from the extension waits here until a saved job or an application has its link.
   const known = new Set(
@@ -60,7 +67,7 @@ export function toApplyItems(
       (url) => urlKey(url) ?? [],
     ),
   );
-  const copies = new Map<string, Resume>();
+  const copies = new Map<string, CopyRef>();
   for (const copy of resumes) {
     const key = copy.tailor ? urlKey(savedJobUrl(copy)) : null;
     if (key && !copies.has(key)) copies.set(key, copy);
@@ -143,7 +150,7 @@ export function isOverdue(card: BoardCard, now: number): boolean {
 export function boardColumns(
   applications: readonly Application[],
   toApply: readonly ToApplyItem[],
-  resumes: readonly Resume[],
+  resumes: readonly CopyRef[],
   now: number,
 ): Record<BoardColumn, BoardCard[]> {
   const columns: Record<BoardColumn, BoardCard[]> = {
@@ -226,7 +233,7 @@ export function createBody(
   item: ToApplyItem,
   status: ApplicationStatus,
   now: number,
-  fallback: Resume | null,
+  fallback: CopyRef | null,
   interviewAt: number | null = null,
   interviewTime: number | null = null,
 ): CreateApplicationBody | null {

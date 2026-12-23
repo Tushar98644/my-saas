@@ -3,6 +3,7 @@ import { billingLog, usage } from "@/db/schema";
 import { part, selecting, type Parts, type RowsOf } from "@/db/together";
 import type { AccountId, SignedIn } from "@/features/auth/lib/session";
 import { DAY_MS } from "@/lib/time";
+import { paidKey } from "../log";
 import type { Payer } from "./call";
 import { COUNTED, cycleKey, monthKey, resolvePeriod } from "./usage";
 
@@ -23,7 +24,7 @@ export const countReads = (id: AccountId, now: number) => ({
           and(
             eq(usage.subject, id),
             inArray(usage.feature, COUNTED),
-            // Months are "2026-12"; the rest sort after "cycle:", the trial's "trial" too.
+            // Months are "2026-12"; billing months sort after "cycle:".
             or(
               eq(usage.period, monthKey(now)),
               gte(usage.period, cycleKey(now - LONGEST_PERIOD_MS)),
@@ -60,7 +61,7 @@ export const topupReads = (id: AccountId, now: number) => ({
   ),
 });
 
-// The email's fingerprint (trial.ts emailFingerprint), worked out where only the statement knows the email.
+// The email's fingerprint (paid-before.ts emailFingerprint), worked out where only the statement knows the email.
 const SIGNED_IN_FINGERPRINT = sql<string>`(select encode(sha256(convert_to("email", 'UTF8')), 'hex') from "user")`;
 
 export const meterReads = (
@@ -70,24 +71,20 @@ export const meterReads = (
 ) => ({
   ...countReads(id, now),
   ...topupReads(id, now),
-  ...trialReads(fingerprint),
+  ...paidReads(fingerprint),
 });
 
-// Whether this email had a trial or paid before, under any account.
-export const trialReads = (fingerprint: string | SQL<string> = SIGNED_IN_FINGERPRINT) => ({
-  trials: part({ kind: billingLog.ref }, (row) =>
-    selecting
-      .select(row)
-      .from(billingLog)
-      .where(and(eq(billingLog.kind, "trial"), eq(billingLog.key, fingerprint)))
-      .limit(1),
+// Whether this email paid before, under any account.
+export const paidReads = (fingerprint: string | SQL<string> = SIGNED_IN_FINGERPRINT) => ({
+  paid: part({ at: billingLog.at }, (row) =>
+    selecting.select(row).from(billingLog).where(paidKey(fingerprint)).limit(1),
   ),
 });
 
 export type MeterRows = Omit<Payer, "user"> &
-  Pick<RowsOf<ReturnType<typeof meterReads>>, "topups" | "trials">;
+  Pick<RowsOf<ReturnType<typeof meterReads>>, "topups" | "paid">;
 
 export const metersOf = (account: Read<ReturnType<typeof meterReads>>): MeterRows => {
-  const { topups, trials } = account.rows;
-  return { ...payerOf(account), topups, trials };
+  const { topups, paid } = account.rows;
+  return { ...payerOf(account), topups, paid };
 };

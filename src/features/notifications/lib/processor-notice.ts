@@ -34,7 +34,7 @@ export const NOTICE_USAGE = `Usage: bun scripts/billing/send-processor-notice.ts
   --date         The day Dodo Payments starts taking live payments, named in the email (UTC). Required
                  with --apply, and it must be after today, so the notice arrives before the change.
   --limit N      Sends at most N this run. Without it, a run sends at most what is left of the day's
-                 optional email allowance (OPTIONAL_EMAILS_PER_DAY, 25 by default), so sign-in codes
+                 optional email allowance (OPTIONAL_EMAILS_PER_DAY, 20 by default), so sign-in codes
                  keep their room on Resend. Run it again on later days for the rest.
   --apply        Emails every account with an email address that hasn't had the notice, whatever its
                  email choices. Each one is logged before it is sent, so a rerun never emails anyone

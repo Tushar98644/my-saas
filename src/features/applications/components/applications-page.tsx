@@ -5,17 +5,14 @@ import { ViewLink } from "@/features/dashboard/components/view-link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { deleteWithUndo } from "@/features/applications/components/undo";
 import { failToast } from "@/features/account/components/fail-toast";
-import {
-  roomForApplication,
-  useProTools,
-  useTryProLabel,
-} from "@/features/account/components/upgrade/pro-tools";
+import { roomForApplication, useProTools } from "@/features/account/components/upgrade/pro-tools";
 import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { useOtto } from "@/components/mascot/use-otto";
 import { ROUTES } from "@/components/site/routes";
 import { CONNECT_PATH } from "@/features/extension/lib/links";
 import { CHROME_STORE_URL } from "@/features/extension/lib/store";
 import { OttoNote } from "@/components/mascot/otto-note";
+import { AllLetters } from "@/features/letters/components/all-letters";
 import { useNow } from "@/features/studio/components/use-now";
 import { applicationLimit } from "@/config/plans";
 import { Alert } from "@/components/ui/alert";
@@ -29,6 +26,7 @@ import type { ApplicationStatus } from "@/features/applications/lib/status";
 import { browserStorage } from "@/lib/browser-storage";
 import { resumeTitle } from "@/features/resume/lib/ops";
 import { useResumeList } from "@/features/resume/lib/store/resume-store";
+import { useWithOlder } from "@/features/resume/lib/sync/older-copies";
 import { useJobFacts } from "@/features/jobs/components/use-job-facts";
 import { PAINT, TAG } from "@/features/dashboard/components/paint";
 import { cn } from "@/lib/utils";
@@ -78,6 +76,7 @@ export function ApplicationsPage({ stage }: { stage?: BoardColumn } = {}) {
   const format = useFormat();
   const now = useNow();
   const resumes = useResumeList();
+  const copies = useWithOlder(resumes);
   const { status, items, retry } = useApplications();
   const [filter, setFilter] = useState<ApplicationFilter>("all");
   const [rows, setRows] = useState(PAGE_ROWS);
@@ -89,25 +88,25 @@ export function ApplicationsPage({ stage }: { stage?: BoardColumn } = {}) {
   const [announcement, setAnnouncement] = useState("");
   const opened = useRef(0);
   const full = pro === false && items.length >= applicationLimit("free");
-  const tryPro = useTryProLabel();
+  const tryPro = useMessages("app").seePro;
   const otto = useOtto();
 
   const versions = useMemo(
     () =>
       new Map<string, VersionInfo>(
-        resumes.map((resume) => [
+        copies.map((resume) => [
           resume.id,
           { title: resumeTitle(resume), tailored: resume.tailor !== null },
         ]),
       ),
-    [resumes],
+    [copies],
   );
   const counts = useMemo(() => filterCounts(items), [items]);
   const shown = useMemo(() => filterApplications(items, filter), [items, filter]);
   const totals = useMemo(() => tally(items), [items]);
   const toApply = useMemo(
-    () => toApplyItems(extras.savedJobs, resumes, items, extras.savedPosts),
-    [extras.savedJobs, resumes, items, extras.savedPosts],
+    () => toApplyItems(extras.savedJobs, copies, items, extras.savedPosts),
+    [extras.savedJobs, copies, items, extras.savedPosts],
   );
   const waiting = toApply.length;
   const due = items.filter((application) =>
@@ -183,7 +182,7 @@ export function ApplicationsPage({ stage }: { stage?: BoardColumn } = {}) {
       ) : null}
 
       {full ? (
-        <OttoNote live={false} message={otto.limit.tool("tracker", false)}>
+        <OttoNote live={false} message={otto.limit.tool("tracker")}>
           <Button onClick={() => openUpgradePrompt("tracker")}>{tryPro}</Button>
         </OttoNote>
       ) : null}
@@ -216,6 +215,7 @@ export function ApplicationsPage({ stage }: { stage?: BoardColumn } = {}) {
             <ApplicationsBoard
               applications={items}
               resumes={resumes}
+              copies={copies}
               toApply={toApply}
               writings={extras.writings}
               now={now}
@@ -270,6 +270,8 @@ export function ApplicationsPage({ stage }: { stage?: BoardColumn } = {}) {
           )}
         </section>
       )}
+
+      <AllLetters />
 
       <LazyApplicationDialog target={dialog} resumes={resumes} onClose={() => setDialog(null)} />
     </div>

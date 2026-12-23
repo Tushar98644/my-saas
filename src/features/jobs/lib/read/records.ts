@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, max, sql, type SQL } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
+import { SAVED_JOB_LIMITS } from "@/config/plans";
 import { roomPart } from "@/db/locks";
 import {
   applications,
@@ -31,14 +32,7 @@ import { unpackPost } from "../store/post-bytes";
 import { boardJobs, boardOfId, SHOWN_FOR_MS, jobsByIds, type PackJob } from "../store/packs";
 import { titleCodeFrom, type TitleCode } from "../match/title-code";
 import { titleId, titleVectorKey } from "../match/title-vectors";
-import {
-  SAVED_JOBS_LIMIT,
-  type FeedJob,
-  type JobSnapshot,
-  type JobSourceId,
-  type RoleFamily,
-  type SavedJob,
-} from "../types";
+import type { FeedJob, JobSnapshot, JobSourceId, RoleFamily, SavedJob } from "../types";
 
 export const CANDIDATE_POOL = 300;
 // A job counts as posted when the board says, or when first read if that's earlier or the date is missing.
@@ -192,20 +186,36 @@ export type SearchRow = Pick<
 >;
 
 // The open jobs with these ids, from their parts (a warm instance keeps decoded parts: packs.ts partJobs).
-// posts: false for readers that never show a post, which the job files keep in files of their own.
+// posts, links: false for readers that never show one: the job files keep each in files of its own.
 export async function listingRows(
   db: Db | Tx,
   ids: readonly number[],
-  { posts = true }: { posts?: boolean } = {},
+  { posts = true, links = true }: { posts?: boolean; links?: boolean } = {},
 ): Promise<CandidateRow[]> {
   if (!jobFilesOn()) return packRows(db, await jobsByIds(db, ids));
+  const { fileJobsByIds } = await import("@/features/jobs/lib/files/read");
   // Side by side: a job's id alone says which files hold its card, link and post.
-  const [jobs, texts] = await Promise.all([jobsByIds(db, ids), posts ? postsOf(ids) : NO_POSTS]);
+  const [jobs, texts] = await Promise.all([
+    fileJobsByIds(ids, { withLinks: links }),
+    posts ? postsOf(ids) : NO_POSTS,
+  ]);
   return fileRows(jobs, texts);
 }
 
+const CARD_ONLY = { posts: false, links: false };
+// The rows of a pool: linksOf brings the links of the few a page shows.
+export const poolRows = (db: Db | Tx, ids: readonly number[]) => listingRows(db, ids, CARD_ONLY);
+
+// These jobs' apply links by public id, for rows read without them. None from the database, whose rows have theirs.
+export async function linksOf(ids: readonly string[]): Promise<ReadonlyMap<string, string>> {
+  if (!jobFilesOn()) return new Map();
+  const { fileLinks } = await import("@/features/jobs/lib/files/read");
+  const links = await fileLinks(ids.flatMap((id) => listingIdOf(id) ?? []));
+  return new Map([...links].map(([id, [, url]]) => [publicJobId(id), url]));
+}
+
 export async function searchRows(db: Db | Tx, ids: readonly number[]): Promise<SearchRow[]> {
-  return (await listingRows(db, ids)).map(searchRowOf);
+  return (await poolRows(db, ids)).map(searchRowOf);
 }
 
 const searchRowOf = (row: CandidateRow): SearchRow => ({
@@ -327,7 +337,7 @@ async function fileRows(
 }
 
 // places: the place list the openings were ranked for (match-index.ts), so the job files read only its regions
-// (job-files/regions.ts keeps an opening's copies in its file); undefined reads every job.
+// (job-files/regions.ts keeps an opening's copies in its file); undefined reads every job. Without links or posts.
 async function packCopies(
   db: Db | Tx,
   groups: readonly Group[],
@@ -340,7 +350,7 @@ async function packCopies(
       run.copiesOf(group.board, group.grp).map((row) => run.scan.id[row]!),
     );
     // In id order, as the whole scan gives them (a merged region scan is not in id order).
-    return listingRows(
+    return poolRows(
       db,
       ids.sort((a, b) => a - b),
     );
@@ -455,28 +465,31 @@ export const savedJobsPart = (id: AccountId) =>
       .from(savedJobs)
       .where(eq(savedJobs.userId, id))
       .orderBy(...SAVED_JOBS_ORDER)
-      .limit(SAVED_JOBS_LIMIT),
+      .limit(SAVED_JOB_LIMITS.pro),
   );
 
 export const SAVED_JOBS_ORDER = [desc(savedJobs.savedAt), desc(savedJobs.jobId)];
 export type SavedJobRow = Pick<typeof savedJobs.$inferSelect, "jobId" | "savedAt" | "job">;
 
-// The saved jobs' rows, newest first: the listing while it's open, the snapshot once it's gone.
+// The saved jobs' rows, newest first: the listing while it's open, the snapshot once it's gone. An open job's link is
+// the one saved with it, which costs no read; liveLinks: the one it has now.
 export async function candidatesOf(
   db: Db,
   saved: readonly SavedJobRow[],
+  { liveLinks = false } = {},
 ): Promise<(CandidateRow & { savedAt: number })[]> {
-  const live = new Map(
-    (
-      await listingRows(
-        db,
-        saved.flatMap((row) => listingIdOf(row.jobId) ?? []),
-      )
-    ).map((row) => [row.id, row]),
-  );
-  return saved.flatMap((row) => {
-    const found = live.get(row.jobId) ?? (row.job ? snapshotRow(row.jobId, row.job) : null);
-    return found ? [{ ...found, savedAt: row.savedAt }] : [];
+  const [rows, links] = await Promise.all([
+    poolRows(
+      db,
+      saved.flatMap((row) => listingIdOf(row.jobId) ?? []),
+    ),
+    linksOf(saved.filter(({ job }) => liveLinks || !job?.url).map(({ jobId }) => jobId)),
+  ]);
+  const live = new Map(rows.map((row) => [row.id, row]));
+  return saved.flatMap(({ jobId, job, savedAt }) => {
+    const open = live.get(jobId);
+    if (open) return [{ ...open, url: links.get(jobId) || open.url || (job?.url ?? ""), savedAt }];
+    return job ? [{ ...snapshotRow(jobId, job), savedAt }] : [];
   });
 }
 
@@ -541,10 +554,12 @@ export async function jobStats(
 
 export type SaveJobResult = "saved" | "already_saved" | "not_found" | "limit_reached" | "no_user";
 
+// `limit`: the plan's number (SAVED_JOB_LIMITS). An account past it keeps them all; one more is refused.
 export async function saveJob(
   db: Db,
   userId: string,
   jobId: string,
+  limit: number,
   now = Date.now(),
 ): Promise<{ status: SaveJobResult; savedCount: number }> {
   const listing = listingIdOf(jobId);
@@ -554,7 +569,7 @@ export async function saveJob(
     room: roomPart(userId, "saved_jobs", jobId),
     saved: insertFrom(savedJobs, {
       values: { userId, jobId, savedAt: now, job: job ? snapshotOf(job) : null },
-      from: sql`from "room" where not "mine" and "held" < ${SAVED_JOBS_LIMIT} and ${job !== undefined}`,
+      from: sql`from "room" where not "mine" and "held" < ${limit} and ${job !== undefined}`,
       conflict: { on: [savedJobs.userId, savedJobs.jobId], set: null },
       returning: { jobId: savedJobs.jobId },
     }),

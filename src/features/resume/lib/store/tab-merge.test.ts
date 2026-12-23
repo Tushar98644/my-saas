@@ -28,6 +28,23 @@ function report(checkedAt: number): RecruiterReport {
 }
 
 describe("mergeSaves", () => {
+  it("lets go of a copy another tab let go, but not one changed, open or with saved versions here", () => {
+    const [open, versioned, changed, same] = ["Open", "Versioned", "Changed", "Same"].map((title) =>
+      resume(title),
+    ) as [Resume, Resume, Resume, Resume];
+    const mine = studio([open, versioned, { ...changed, updatedAt: NOW }, same], {
+      versions: { [versioned.id]: [version(versioned, "v1")] },
+    });
+    const removed = Object.fromEntries(
+      [open, versioned, changed, same].map(({ id, updatedAt }) => [`l:${id}`, updatedAt]),
+    );
+
+    const { state } = mergeSaves(mine, mine, saved(studio([])), removed, NOW);
+
+    expect(Object.keys(state.resumes)).toEqual([open.id, versioned.id, changed.id]);
+    expect(state.trash).toEqual([]);
+  });
+
   it("keeps a version and a trash entry saved in another tab when this tab never saw them", () => {
     const cv = resume("CV");
     const old = resume("Old");
@@ -97,6 +114,25 @@ describe("mergeSaves", () => {
     expect(state.trash.map((t) => t.resume.id)).toEqual([trashedHere.id]);
   });
 
+  it("keeps the older copy of a resume changed in both tabs as a saved version, once", () => {
+    const was = resume("CV", NOW - 9_000);
+    const here = { ...was, title: "Here", updatedAt: NOW - 1_000 };
+    const there = { ...was, title: "There", updatedAt: NOW - 2_000 };
+    const base = saved(studio([was]));
+
+    const { state, extra } = mergeSaves(studio([here]), base, saved(studio([there])), {}, NOW);
+    expect(state.resumes[was.id]).toBe(here);
+    expect(state.versions[was.id]?.map((v) => v.resume.title)).toEqual(["There"]);
+    expect(extra).toBe(true);
+
+    // The other tab takes that in as it is; only one of them had changed since.
+    const other = mergeSaves(studio([there]), saved(studio([there])), saved(state), {}, NOW);
+    expect(other.state.versions[was.id]).toHaveLength(1);
+    expect(other.extra).toBe(false);
+    const typing = mergeSaves(studio([here]), base, base, {}, NOW);
+    expect(typing.state.versions).toEqual({});
+  });
+
   it("merges saved versions by id, drops ones deleted there, and keeps the limit", () => {
     const cv = resume("CV");
     const here = Array.from({ length: VERSION_LIMIT }, (_, i) =>
@@ -113,7 +149,7 @@ describe("mergeSaves", () => {
     expect(ids.slice(0, 2)).toEqual(["there", "also"]);
     expect(ids).not.toContain("here-0");
     // Over the limit, the oldest copy kept for you goes first, as when saving one.
-    expect(ids).not.toContain("here-18");
+    expect(ids).not.toContain(`here-${VERSION_LIMIT - 1}`);
   });
 
   it("merges the trash by resume, drops entries removed there and ones past their time", () => {

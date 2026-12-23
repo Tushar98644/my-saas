@@ -15,6 +15,7 @@ import { copyLetter, writingsByApplication } from "@/features/applications/lib/t
 import { savedPostFromHash } from "@/features/extension/lib/links";
 import { resumeTitle } from "@/features/resume/lib/ops";
 import type { Resume } from "@/features/resume/lib/schema";
+import type { CopyRef } from "@/features/resume/lib/sync/api-types";
 import { cn } from "@/lib/utils";
 import type { Writing } from "@/features/letters/lib/schema";
 import { payLine, useJobFacts } from "@/features/jobs/components/use-job-facts";
@@ -73,6 +74,8 @@ function sentAt(): number {
 export type ApplicationsBoardProps = {
   applications: readonly Application[];
   resumes: readonly Resume[];
+  // The resumes and the older copies this browser knows by name.
+  copies: readonly CopyRef[];
   toApply: readonly ToApplyItem[];
   writings: readonly Writing[];
   now: number;
@@ -84,6 +87,7 @@ export type ApplicationsBoardProps = {
 export function ApplicationsBoard({
   applications,
   resumes,
+  copies,
   toApply,
   writings,
   now,
@@ -120,8 +124,8 @@ export function ApplicationsBoard({
   }, [focus]);
 
   const columns = useMemo(
-    () => boardColumns(applications, toApply, resumes, now),
-    [applications, toApply, resumes, now],
+    () => boardColumns(applications, toApply, copies, now),
+    [applications, toApply, copies, now],
   );
   const jobs = useMessages("jobs");
   const { factsOf, logoOf } = useJobFacts(
@@ -131,8 +135,8 @@ export function ApplicationsBoard({
     [...applications, ...toApply].map(({ company }) => company),
   );
   const titles = useMemo(
-    () => new Map(resumes.map((resume) => [resume.id, { title: resumeTitle(resume) }])),
-    [resumes],
+    () => new Map(copies.map((resume) => [resume.id, { title: resumeTitle(resume) }])),
+    [copies],
   );
   function cardFacts(card: BoardCard): CardFacts {
     const from = card.kind === "application" ? card.application : card.item;
@@ -164,7 +168,7 @@ export function ApplicationsBoard({
 
   function hasLetter(card: BoardCard): boolean {
     const copy = card.kind === "application" ? card.copy : card.item.copy;
-    if (copyLetter(copy)) return true;
+    if (copy?.letter || copyLetter(copy)) return true;
     if (card.kind !== "application") return false;
     return (letters.get(card.application.id) ?? []).some((writing) => writing.kind === "letter");
   }

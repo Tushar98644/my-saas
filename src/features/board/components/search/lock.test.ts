@@ -30,11 +30,11 @@ describe("the lock on a search's later pages", () => {
       expect(lockOf(linked, viewer)).toEqual({ question: linked, locked: null, holding: false });
   });
 
-  it("opens pages 2 to 10 with a free account, and the ones after with Pro alone", () => {
+  it("opens pages 2 to 120 with a free account, and the ones after with Pro alone", () => {
     const page = (page: number) => ({ ...EMPTY_QUERY, page });
-    expect(lockOf(page(10), free).locked).toBeNull();
-    for (const viewer of [out, free]) expect(lockOf(page(11), viewer).locked).toBe("pro");
-    expect(lockOf(page(11), pro).locked).toBeNull();
+    expect(lockOf(page(120), free).locked).toBeNull();
+    for (const viewer of [out, free]) expect(lockOf(page(121), viewer).locked).toBe("pro");
+    expect(lockOf(page(121), pro).locked).toBeNull();
   });
 
   it("locks a page the server refused, whatever the account said", () => {

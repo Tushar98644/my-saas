@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { JobReadError } from "@/features/jobs/lib/posting/errors";
 import { jobPlaceTokens } from "@/features/jobs/lib/facts/job-places";
 import { readHrmos } from "../hrmos";
-import { hrmosCompanyName, hrmosListUrl, japanPlace, parseHrmos } from "./hrmos";
+import { hrmosListUrl, japanPlace, parseHrmos } from "./hrmos";
 
 // Shaped like a company's HRMOS careers page (trimmed; made-up company and jobs).
 const card = (id: string, title: string, tags: string[], address: string, body = "仕事内容") => `
@@ -78,10 +78,6 @@ describe("HRMOS careers pages", () => {
     );
     expect(listed).toBe(4);
     expect(jobs.map((job) => job.title)).toEqual(["営業（カジュアル面談可）"]);
-  });
-
-  it("names the company from the page", () => {
-    expect(hrmosCompanyName(page([], 0))).toBe("株式会社サンプル & Co");
   });
 
   it("reads an empty page, and refuses one that is no job list", () => {

@@ -104,7 +104,7 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
 });
 
 // Link checkers open every link in an email, so GET changes nothing.
-export async function GET(req: Request): Promise<Response> {
+export const GET = withApiLocale(async function GET(req: Request): Promise<Response> {
   const url = new URL(req.url);
   if (!url.searchParams.has("l")) {
     return Response.redirect(new URL(accountSectionHref("reminders"), appUrl()), 303);
@@ -122,4 +122,4 @@ export async function GET(req: Request): Promise<Response> {
     `${UNSUBSCRIBE_PATH}?${action.toString()}`,
     list.press,
   );
-}
+});

@@ -3,7 +3,7 @@ import { and, eq, gt, gte, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import {
   aiTokenBudget,
   isPaidPlan,
-  planLimits,
+  PLANS,
   type Feature,
   type UsagePeriod,
   type UsageSnapshot,
@@ -73,8 +73,8 @@ export type TakenCall =
   // Another run has the key (its row), or a call that couldn't pay found none.
   | { claimed: false; stored: StoredRun | null; unit: RefusedUnit | null };
 
-export function budgetAllows({ user, counts, now }: Payer): boolean {
-  const budget = aiTokenBudget(user.plan, resolvePeriod(user, now, { quiet: true }).kind);
+export function budgetAllows({ user, counts }: Payer): boolean {
+  const budget = aiTokenBudget(user.plan);
   return budget === null || (counts.find((row) => row.feature === AI_TOKENS)?.count ?? 0) < budget;
 }
 
@@ -105,7 +105,7 @@ export async function takeCall(
 ): Promise<TakenCall> {
   const { user, counts, now } = payer;
   const period = resolvePeriod(user, now);
-  const limits = planLimits(user.plan, period.kind);
+  const { limits } = PLANS[user.plan];
   const budgetAllowed = budgetAllows(payer);
   const price = credit && creditUsable(user) ? creditCents(feature) : null;
   const refused: RefusedUnit = {

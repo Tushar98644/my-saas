@@ -1,11 +1,7 @@
 "use client";
 
 import { useId, useRef } from "react";
-import {
-  unlockProTool,
-  useProTools,
-  useTryProLabel,
-} from "@/features/account/components/upgrade/pro-tools";
+import { unlockProTool, useProTools } from "@/features/account/components/upgrade/pro-tools";
 import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { ResumeThumbnail } from "@/features/dashboard/components/resume-thumbnail";
 import { Button } from "@/components/ui/button";
@@ -40,7 +36,7 @@ export function FormatPicker({ resume, className }: FormatPickerProps) {
   const current = templateOf(resume);
   const offer = sectionOrderOffer(resume);
   const pro = useProTools();
-  const tryPro = useTryProLabel();
+  const tryPro = useMessages("app").seePro;
   const locked = (id: TemplateId) => pro === false && isProTemplate(id);
   const pageSize = usePageSize();
   const t = useMessages("studioDownload").format;

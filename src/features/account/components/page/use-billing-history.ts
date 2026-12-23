@@ -21,7 +21,6 @@ export function useBillingHistory(me: Me): BillingHistoryState {
         user.plan,
         user.planInterval,
         user.planRenewsAt,
-        user.trialEndsAt,
         me.billing.paymentIssue,
         me.billing.cancelScheduled,
       ].join(":")

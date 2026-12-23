@@ -1,10 +1,12 @@
+import { isPaidPlan, SAVED_JOB_LIMITS } from "@/config/plans";
+import { upgradeHeadline } from "@/features/billing/lib/prices";
 import { trackJobSaved } from "@/lib/analytics/retention";
 import { fail, ok } from "@/lib/api/respond";
 import { rejectNonJson } from "@/features/auth/lib/route-guards";
 import { savedPostBoardPath } from "@/features/extension/lib/links";
 import { savePost } from "@/features/extension/lib/posts";
 import { extensionPreflight, extensionRoute, SIGNED_OUT } from "@/features/extension/lib/route";
-import { EXTENSION_LIMITS, type SavePostResponse } from "@/features/extension/lib/types";
+import type { SavePostResponse } from "@/features/extension/lib/types";
 import { SavePostSchema } from "@/features/extension/lib/validation";
 import { readJson } from "@/lib/http";
 import { log } from "@/lib/log";
@@ -30,7 +32,8 @@ export async function POST(req: Request): Promise<Response> {
         headers,
       );
     }
-    const result = await savePost(user.id, body.data);
+    const max = SAVED_JOB_LIMITS[user.plan];
+    const result = await savePost(user.id, body.data, max);
     if (result.status === "no_user") return fail("unauthorized", SIGNED_OUT, 401, headers);
     if (result.status === "bad_url") {
       return fail(
@@ -43,7 +46,7 @@ export async function POST(req: Request): Promise<Response> {
     if (result.status === "limit_reached") {
       return fail(
         "limit_reached",
-        `You can keep up to ${EXTENSION_LIMITS.savedPosts.toLocaleString("en-US")} saved jobs. Remove some from To apply to save more.`,
+        `You can keep up to ${max} jobs from Otto for Chrome. Remove some on your Applications page to save more.${isPaidPlan(user.plan) ? "" : ` ${upgradeHeadline()}.`}`,
         429,
         headers,
       );

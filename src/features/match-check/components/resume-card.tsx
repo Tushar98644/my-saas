@@ -60,7 +60,7 @@ export function ResumeCard({
         label={t.resume.tabs}
         tabs={[
           { value: "paste", text: t.pasteText },
-          { value: "upload", text: t.resume.upload, warm: () => void import("@/lib/api/client") },
+          { value: "upload", text: t.resume.upload, warm: () => void import("@/lib/api/tools") },
         ]}
       />
       <TabPanel value="paste" tabIndex={-1}>

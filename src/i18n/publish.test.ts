@@ -22,7 +22,7 @@ describe("public pages", () => {
     expect(pageKey("/pricing?x=1#faq")).toBe("/pricing");
     expect(pageKey("/#how")).toBe("/");
     expect(pageKey("/compare/rezi")).toBe("/compare");
-    expect(pageKey("/login/trial")).toBe("/login");
+    expect(pageKey("/login/upgrade")).toBe("/login");
     for (const path of ["/studio", "/dashboard/jobs", "/pricing/x", "/privacyx", "/account"]) {
       expect(pageKey(path), path).toBeNull();
     }
@@ -43,7 +43,7 @@ describe("public pages", () => {
 describe("the publishing gate", () => {
   it("publishes every public page in English", async () => {
     expect(await isPublished("en", "/compare/rezi")).toBe(true);
-    expect(await isPublished("en", "/login/trial")).toBe(true);
+    expect(await isPublished("en", "/login/upgrade")).toBe(true);
   });
 
   it("publishes the guides (P5) in every language, each section with its whole page tree", async () => {

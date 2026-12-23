@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { useProTools, useTryProLabel } from "@/features/account/components/upgrade/pro-tools";
+import { useProTools } from "@/features/account/components/upgrade/pro-tools";
 import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { useOtto } from "@/components/mascot/use-otto";
 import { SECTION_SCROLL } from "@/features/account/components/settings/sections";
@@ -20,7 +20,7 @@ export function WorkProfileCard() {
   const work = useWorkProfile();
   const titleId = useId();
   const locked = useProTools() === false;
-  const tryPro = useTryProLabel();
+  const tryPro = useMessages("app").seePro;
   const otto = useOtto();
   if (work.status === "unknown" || work.status === "signed_out") return null;
 
@@ -39,7 +39,7 @@ export function WorkProfileCard() {
       </CardHeader>
       {locked ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm/6 text-muted">{otto.limit.tool("eligibility", false)}</p>
+          <p className="text-sm/6 text-muted">{otto.limit.tool("eligibility")}</p>
           <Button variant="secondary" onClick={() => openUpgradePrompt("eligibility")}>
             {tryPro}
           </Button>

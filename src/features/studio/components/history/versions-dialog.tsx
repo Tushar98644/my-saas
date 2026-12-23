@@ -91,7 +91,10 @@ function SaveVersionForm({
         error={error}
         hint={
           dropping
-            ? fmt(t.dropping, { count: versions.length, name: versionName(dropping.name, t) })
+            ? fmt(t.dropping, {
+                count: versions.filter((v) => dropping.auto || !v.auto).length,
+                name: versionName(dropping.name, t),
+              })
             : undefined
         }
       >

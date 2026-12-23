@@ -6,7 +6,8 @@ import { useProTools } from "@/features/account/components/upgrade/pro-tools";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { useMessages } from "@/i18n/client";
-import { api, isApiError } from "@/lib/api/client";
+import { isApiError } from "@/lib/api/account";
+import { tools } from "@/lib/api/tools";
 import type { Resume } from "@/features/resume/lib/schema";
 import { newVersion } from "@/features/resume/lib/store/history";
 import { useStudioStore } from "@/features/resume/lib/store/resume-store";
@@ -39,7 +40,7 @@ export function RereadNote({ resumeId }: { resumeId: string }) {
     setBusy(true);
     const before = useStudioStore.getState().resumes[resumeId]?.updatedAt;
     try {
-      const { resume, usedAI, basicReader } = await api.importFile(source, { reader: "ai" });
+      const { resume, usedAI, basicReader } = await tools.importFile(source, { reader: "ai" });
       const { resumes, putVersionBack } = useStudioStore.getState();
       const current = resumes[resumeId];
       if (usedAI && current && current.updatedAt !== before) {
@@ -66,7 +67,7 @@ export function RereadNote({ resumeId }: { resumeId: string }) {
     } catch (error) {
       toast({
         title: isApiError(error, "rate_limited") ? t.tooMany : t.failed,
-        description: t.failedNote,
+        description: isApiError(error, "rate_limited") ? error.message : t.failedNote,
         variant: "error",
       });
     } finally {

@@ -47,9 +47,6 @@ export type PromoCustomers = "any" | "new" | "existing";
 // A covered plan; interval names the one billing period covered when the plan sells more than one.
 export type PromoPlan = { plan: PaidPlanId; interval: BillingInterval | null };
 
-// "excluded": the paid monthly product has the code but the trial doesn't; "only": the reverse.
-export type PromoTrial = "excluded" | "only";
-
 // What the pricing page may say about a code: every field comes from Dodo or the products on sale.
 export type PromoOffer = {
   code: string;
@@ -57,7 +54,6 @@ export type PromoOffer = {
   cycles: number | null;
   interval: BillingInterval | null;
   plans: PromoPlan[];
-  trial: PromoTrial | null;
   expiresAt: string | null;
   customers: PromoCustomers;
 };

@@ -15,7 +15,6 @@ import {
   sameRun,
   saveTailorResult,
   saveTailorSession,
-  setTailorDraft,
   subscribeQueuedJob,
   type SavedResult,
   type TailorDraft,
@@ -366,16 +365,6 @@ describe("queued job from the Jobs tab", () => {
     expect(peekQueuedJob()?.compare).toBe(false);
     queueJobForTailor({ ...job, compare: true });
     expect(peekQueuedJob()).not.toHaveProperty("compare");
-  });
-
-  it("gives way to a post handed over from another page, and keeps the last result", () => {
-    saveTailorSession(EMPTY_DRAFT, saved);
-    queueJobForTailor(job);
-    const handed: TailorDraft = { title: "", company: "", text: "A pasted job post.", paste: true };
-    setTailorDraft(handed);
-    expect(peekQueuedJob()).toBeNull();
-    expect(loadDraft()).toEqual(handed);
-    expect(loadResult("resume-1")).toEqual(saved);
   });
 });
 

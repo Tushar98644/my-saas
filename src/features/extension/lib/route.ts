@@ -2,12 +2,16 @@ import { fail, NO_STORE } from "@/lib/api/respond";
 import type { Parts } from "@/db/together";
 import type { AccountLimit, Ask } from "@/features/auth/lib/session";
 import type { SessionUser } from "@/features/auth/lib/types";
-import { upgradeHeadline } from "@/features/billing/lib/upgrade-headline";
+import { upgradeHeadline } from "@/features/billing/lib/prices";
 import { env, isProduction } from "@/lib/env";
 import { log } from "@/lib/log";
+import { clientNetwork } from "@/lib/http";
+import { burstAllowed, burstSpent } from "@/lib/limits/burst-limit";
+import { refuseFlood } from "@/lib/limits/flood";
 import { retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
+import { DAY_MS, HOUR_MS } from "@/lib/time";
 import { extensionAccess } from "./plan";
-import { bearerToken, verifyExtensionToken } from "./tokens";
+import { bearerToken, hashToken, verifyExtensionToken } from "./tokens";
 
 // The unpacked dev build's id, fixed by the public key in extension/manifest.ts.
 export const DEV_EXTENSION_ID = "noofbknlfdjpiihgeghjeoalkjlfafeb";
@@ -52,6 +56,10 @@ export function extensionPreflight(req: Request): Response {
 
 export type ExtensionLimit = { name: string; limit: number; windowMs: number };
 
+// Tokens that don't work one network may try in an hour, each a question to the database. One this server has seen work
+// is always let through.
+const BAD_TOKENS_PER_HOUR = 60;
+
 export const SIGNED_OUT = "Connect the Otto extension to your account again.";
 
 // Bearer only, never cookies: a page the person visits can't borrow their session here.
@@ -76,23 +84,38 @@ export async function extensionRoute<P extends Parts = Record<never, never>>(
       headers,
     );
   }
+  const flood = await refuseFlood(req);
+  if (flood) {
+    for (const [name, value] of Object.entries(headers)) flood.headers.set(name, value);
+    return flood;
+  }
   const token = bearerToken(req);
   if (!token) return fail("unauthorized", SIGNED_OUT, 401, headers);
+  const network = `extension-bad:${clientNetwork(req)}`;
+  const worked = `extension-good:${hashToken(token)}`;
+  const full = `extension-full:${limit.name}:${hashToken(token)}`;
+  const tooMany = (retryAfterMs: number) =>
+    fail("rate_limited", `That's a lot at once. Try again in ${waitText(retryAfterMs)}.`, 429, {
+      ...headers,
+      ...retryAfterHeader(retryAfterMs),
+    });
+  // Past its limit it isn't counted again: one token shared by many addresses would keep the database busy.
+  if (burstSpent(full, 1, limit.windowMs))
+    return tooMany(limit.windowMs - (Date.now() % limit.windowMs));
+  // Never a 401, which makes the extension forget its account.
+  if (!burstSpent(worked, 1, DAY_MS) && burstSpent(network, BAD_TOKENS_PER_HOUR, HOUR_MS))
+    return tooMany(HOUR_MS - (Date.now() % HOUR_MS));
   try {
     const own = { key: `extension:${limit.name}:`, max: limit.limit, windowMs: limit.windowMs };
     const auth = await verifyExtensionToken<P>(token, Date.now(), {
       limits: [own, ...limits],
       reads,
     });
+    burstAllowed(auth ? worked : network, 1, auth ? DAY_MS : HOUR_MS);
     if (!auth) return fail("unauthorized", SIGNED_OUT, 401, headers);
     if (auth.refused?.index === 0) {
-      const rate = auth.refused.result;
-      return fail(
-        "rate_limited",
-        `That's a lot at once. Try again in ${waitText(rate.retryAfterMs)}.`,
-        429,
-        { ...headers, ...retryAfterHeader(rate.retryAfterMs) },
-      );
+      burstAllowed(full, 1, limit.windowMs);
+      return tooMany(auth.refused.result.retryAfterMs);
     }
     return await handler(auth, headers);
   } catch (error) {

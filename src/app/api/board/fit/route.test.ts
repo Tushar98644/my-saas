@@ -57,9 +57,13 @@ describe("a job list's one question about the account", () => {
     expect(vi.mocked(boardFounders).mock.calls).toEqual([["stripe", true]]);
   });
 
-  it("names no saved jobs on Free, and says nothing to nobody", async () => {
-    await signInAs("bob@example.com");
-    expect((await (await ask("&me=1")).json()).fit.saved).toBeUndefined();
+  it("names the saved jobs on Free too, by id alone, and says nothing to nobody", async () => {
+    const user = await signInAs("bob@example.com");
+    const db = await getDb();
+    await db
+      .insert(savedJobs)
+      .values({ userId: user.id, jobId: JOB, savedAt: Date.now() } as never);
+    expect((await (await ask("&me=1")).json()).fit.saved).toEqual([JOB]);
     cookieJar.clear();
     expect((await ask("&me=1")).status).toBe(401);
   });

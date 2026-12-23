@@ -192,7 +192,6 @@ export function canonicalQuery(query: BoardQuery): string {
   if (query.startup) out.push(["startup", "1"]);
   if (query.country?.length) out.push(["country", [...query.country].sort().join(",")]);
   if (query.role?.length) out.push(["role", [...query.role].sort().join(",")]);
-  if (query.job) out.push(["job", query.job]);
   return sortedParams(out);
 }
 

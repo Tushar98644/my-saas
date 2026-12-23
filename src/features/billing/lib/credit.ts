@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { FEATURES, isPaidPlan, isTrialing } from "@/config/plans";
+import { FEATURES, isPaidPlan } from "@/config/plans";
 import { TOPUP_LIMITS } from "@/config/topup";
 import { getDb } from "@/db/client";
 import { lockUser } from "@/db/locks";
@@ -22,9 +22,9 @@ const ACTIVITY_SHOWN = 30;
 
 const { kind, key, userId: owner, ref, cents: amount, at, doneAt } = billingLog;
 
-// Free and the trial can't buy or spend credit; a balance waits for a paid plan.
-export function creditUsable(user: Pick<SessionUser, "plan" | "trialEndsAt">): boolean {
-  return creditOffered() && isPaidPlan(user.plan) && !isTrialing(user);
+// Free can't buy or spend credit; a balance waits for a paid plan.
+export function creditUsable(user: Pick<SessionUser, "plan">): boolean {
+  return creditOffered() && isPaidPlan(user.plan);
 }
 
 // monthCents: credit bought since this allowance period began, to tell a busy Pro month that Max is cheaper.

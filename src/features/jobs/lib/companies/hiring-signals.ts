@@ -3,7 +3,6 @@ import type { Db } from "@/db/client";
 import { jobBoards, packedJobs } from "@/db/schema";
 import { jobFilesOn } from "@/features/jobs/lib/files/layout";
 import { DAY_MS } from "@/lib/time";
-import { careersUrl } from "../read/careers";
 import { FLAG, toMinutes } from "../store/codes";
 import { boardOfId, jobsByIds, searchDocs } from "../store/packs";
 import { OPENINGS, PUBLIC_SEARCH_LIMITS, remoteOnly } from "./public-search";
@@ -37,7 +36,6 @@ export type HiringCompany = {
   company: string;
   roles: number;
   titles: string[];
-  careersUrl: string;
   source: BoardSource;
 };
 
@@ -48,7 +46,6 @@ type Row = {
   roles: number;
   total: number;
   source: BoardSource;
-  token: string;
   ids: number[] | string;
 };
 
@@ -112,7 +109,7 @@ export async function companiesHiring(
           order by roles desc, newest desc, key, board
           limit ${HIRING_SIGNALS_LIMITS.companies}::int
         )
-        select top.company, top.roles, top.total, b.source, b.token,
+        select top.company, top.roles, top.total, b.source,
           -- Titles are in cold: the newest few jobs' ids, read below, so repeats of one title still leave enough.
           (select coalesce(json_agg(x.id order by x.at desc, x.id), '[]'::json) from (
             select m.id, m.at from matched m where m.key = top.key and m.board = top.board
@@ -132,23 +129,14 @@ export async function companiesHiring(
         )
       ).map((job) => [job.id, job.title]),
     );
-    const companies = rows.flatMap((row) => {
-      const url = careersUrl(row.source, row.token);
-      if (!url) return [];
-      return [
-        {
-          company: row.company,
-          roles: Number(row.roles),
-          titles: [
-            ...new Set(
-              idList(row.ids).flatMap((id) => (titleOf.get(id) ? [titleOf.get(id)!] : [])),
-            ),
-          ].slice(0, HIRING_SIGNALS_LIMITS.titles),
-          careersUrl: url,
-          source: row.source,
-        },
-      ];
-    });
+    const companies = rows.map((row) => ({
+      company: row.company,
+      roles: Number(row.roles),
+      titles: [
+        ...new Set(idList(row.ids).flatMap((id) => (titleOf.get(id) ? [titleOf.get(id)!] : []))),
+      ].slice(0, HIRING_SIGNALS_LIMITS.titles),
+      source: row.source,
+    }));
     return { companies, totalCompanies: Number(rows[0]?.total ?? 0) };
   });
 }
@@ -219,21 +207,14 @@ async function fileCompaniesHiring(
       )
     ).map((job) => [job.id, job.title]),
   );
-  const companies = picked.flatMap(({ group, company, ids }) => {
-    const board = run.boards.get(group.board)!;
-    const url = careersUrl(board.source as BoardSource, board.token);
-    if (!url) return [];
-    return [
-      {
-        company,
-        roles: group.jobs.length,
-        titles: [
-          ...new Set(ids.flatMap((id) => (titleOf.get(id) ? [titleOf.get(id)!] : []))),
-        ].slice(0, HIRING_SIGNALS_LIMITS.titles),
-        careersUrl: url,
-        source: board.source as BoardSource,
-      },
-    ];
-  });
+  const companies = picked.map(({ group, company, ids }) => ({
+    company,
+    roles: group.jobs.length,
+    titles: [...new Set(ids.flatMap((id) => (titleOf.get(id) ? [titleOf.get(id)!] : [])))].slice(
+      0,
+      HIRING_SIGNALS_LIMITS.titles,
+    ),
+    source: run.boards.get(group.board)!.source as BoardSource,
+  }));
   return { companies, totalCompanies: groups.size };
 }

@@ -9,6 +9,7 @@ import { AIError, type AIErrorCode } from "@/lib/ai/types";
 import { fail, ok } from "@/lib/api/respond";
 import type { ApiErrorCode, TranscribeResponse } from "@/lib/api/types";
 import { rejectCrossSite } from "@/features/auth/lib/route-guards";
+import { freeAiLimits, freeAiUsedUp } from "@/features/auth/lib/free-totals";
 import { signedIn } from "@/features/auth/lib/session";
 import { aiEnabled } from "@/lib/env";
 import { isContentLang, type ContentLang } from "@/i18n/languages";
@@ -40,9 +41,8 @@ const AI_FAILURES: Record<AIErrorCode, { code: ApiErrorCode; status: number; mes
   invalid_output: { code: "ai_unavailable", status: 502, message: FAILED },
 };
 
-// Outages and limits are given back freely; refusals and rejected audio only 3 times a day.
+// Limits are given back freely; the rest only 3 times a day, as a call that timed out may still be billed.
 const FREE_GIVE_BACKS: ReadonlySet<AIErrorCode> = new Set<AIErrorCode>([
-  "unavailable",
   "rate_limited",
   "too_long",
 ]);
@@ -57,12 +57,13 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     if (crossSite) return crossSite;
     const { calls: max, windowMs } = TRANSCRIBE_LIMITS.burst;
     const account = await signedIn({
-      limits: async () => (aiEnabled() ? [{ key: "transcribe:user:", max, windowMs }] : []),
+      limits: async () =>
+        aiEnabled() ? [{ key: "transcribe:user:", max, windowMs }, ...freeAiLimits()] : [],
     });
     if (!account) return fail("unauthorized", SIGN_IN, 401);
     if (!aiEnabled()) return fail("ai_unavailable", FAILED, 502);
     const { user, refused } = account;
-    if (refused) return tooFast(refused.result.retryAfterMs);
+    if (refused) return tooFast(refused.result.retryAfterMs, refused.shared);
 
     const clip = await readClip(req);
     if (clip instanceof Response) return clip;
@@ -104,10 +105,11 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
 
 const dayKey = (userId: string) => `transcribe:day:user:${userId}`;
 
-function tooFast(retryAfterMs: number): Response {
-  log.warn("transcribe.burst_limited");
+function tooFast(retryAfterMs: number, shared: boolean): Response {
+  log.warn("transcribe.burst_limited", { shared });
+  const wait = waitLong(retryAfterMs);
   return tooMany(
-    `That's a lot of voice typing at once. Try again in ${waitLong(retryAfterMs)}.`,
+    shared ? freeAiUsedUp(wait) : `That's a lot of voice typing at once. Try again in ${wait}.`,
     retryAfterMs,
   );
 }

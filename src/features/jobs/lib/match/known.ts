@@ -1,10 +1,10 @@
 import { desc, eq, and, inArray, sql } from "drizzle-orm";
+import { SAVED_JOB_LIMITS } from "@/config/plans";
 import type { Db } from "@/db/client";
 import { matchCache, matchEvents, savedJobs, titles } from "@/db/schema";
 import { part, selecting, together, type RowsOf } from "@/db/together";
 import type { AccountId } from "@/features/auth/lib/session";
 import { savedJobsPart, type SavedJobRow } from "../read/records";
-import { SAVED_JOBS_LIMIT } from "../types";
 import { noteTitleCodes, titleId, titleVectorKey } from "./title-vectors";
 
 // What a ranking needs to know about an account, as parts of the statement that signs it in: the jobs it saved and
@@ -16,7 +16,11 @@ const MAX_PASSES = 5_000;
 
 export const rankingReads = (id: AccountId) => ({
   saved: part({ jobId: savedJobs.jobId }, (row) =>
-    selecting.select(row).from(savedJobs).where(eq(savedJobs.userId, id)).limit(SAVED_JOBS_LIMIT),
+    selecting
+      .select(row)
+      .from(savedJobs)
+      .where(eq(savedJobs.userId, id))
+      .limit(SAVED_JOB_LIMITS.pro),
   ),
   passes: part(
     { jobId: matchEvents.jobId, reason: matchEvents.reason, at: matchEvents.createdAt },

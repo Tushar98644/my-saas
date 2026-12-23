@@ -1,9 +1,17 @@
 import { createHash, randomUUID } from "node:crypto";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, exists, isNotNull, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { roomPart } from "@/db/locks";
-import { savedPosts } from "@/db/schema";
-import { insertFrom, part, selecting, together, type FieldRow, type Part } from "@/db/together";
+import { applications, savedJobs, savedPosts } from "@/db/schema";
+import {
+  insertFrom,
+  part,
+  selecting,
+  together,
+  type FieldRow,
+  type Part,
+  type RowsOf,
+} from "@/db/together";
 import type { AccountId } from "@/features/auth/lib/session";
 import { cleanLine } from "@/features/applications/lib/schema";
 import { EXTENSION_LIMITS, type SavedPost, type SavedPostRef } from "./types";
@@ -28,7 +36,7 @@ export type SavePostResult =
   | { status: "limit_reached" }
   | { status: "no_user" };
 
-export const LIST_COLUMNS = {
+const LIST_COLUMNS = {
   id: savedPosts.id,
   url: savedPosts.url,
   site: savedPosts.site,
@@ -43,7 +51,7 @@ function readSite(value: string): JobSite {
   return (JOB_SITES as readonly string[]).includes(value) ? (value as JobSite) : "other";
 }
 
-export function toSavedPost(row: Omit<SavedPost, "site"> & { site: string }): SavedPost {
+function toSavedPost(row: Omit<SavedPost, "site"> & { site: string }): SavedPost {
   return { ...row, site: readSite(row.site) };
 }
 
@@ -51,10 +59,12 @@ function clip(value: string, max: number): string {
   return cleanLine(value).slice(0, max);
 }
 
-// Saving a link already saved refreshes its copy of the post and keeps its place on the board.
+// Saving a link already saved refreshes its copy of the post and keeps its place on the board, past `max` (the plan's
+// number, SAVED_JOB_LIMITS) too.
 export async function savePost(
   userId: string,
   input: PostInput,
+  max: number,
   now = Date.now(),
 ): Promise<SavePostResult> {
   const url = canonicalJobUrl(input.url);
@@ -73,7 +83,7 @@ export async function savePost(
     room: roomPart(userId, "saved_posts", key),
     saved: insertFrom(savedPosts, {
       values: { id: randomUUID(), userId, urlKey: key, savedAt: now, ...values },
-      from: sql`from "room" where "mine" or "held" < ${EXTENSION_LIMITS.savedPosts}`,
+      from: sql`from "room" where "mine" or "held" < ${max}`,
       conflict: { on: [savedPosts.userId, savedPosts.urlKey], set: values },
       returning: { id: savedPosts.id, savedAt: savedPosts.savedAt },
     }),
@@ -87,16 +97,54 @@ export async function savePost(
   };
 }
 
-export async function listSavedPosts(userId: string): Promise<SavedPost[]> {
-  const db = await getDb();
-  const rows = await db
-    .select(LIST_COLUMNS)
-    .from(savedPosts)
-    .where(eq(savedPosts.userId, userId))
-    .orderBy(desc(savedPosts.savedAt), desc(savedPosts.id))
-    .limit(EXTENSION_LIMITS.savedPosts);
-  return rows.map(toSavedPost);
+// The posts, and the links the account's saved jobs and applications on Otto were kept with, read only when it has a
+// post to compare them with.
+export const savedPostReads = (id: AccountId) => {
+  const any = exists(
+    selecting.select({ id: savedPosts.id }).from(savedPosts).where(eq(savedPosts.userId, id)),
+  );
+  const link = (job: typeof savedJobs.job | typeof applications.job) =>
+    sql<string | null>`${job}->>'url'`.as("url");
+  return {
+    postJobs: part({ jobId: sql<string>`job_id`, url: sql<string | null>`url` }, () =>
+      selecting
+        .select({ jobId: sql<string>`${savedJobs.jobId}`.as("job_id"), url: link(savedJobs.job) })
+        .from(savedJobs)
+        .where(and(eq(savedJobs.userId, id), any))
+        .unionAll(
+          selecting
+            .select({
+              jobId: sql<string>`${applications.jobId}`.as("job_id"),
+              url: link(applications.job),
+            })
+            .from(applications)
+            .where(and(eq(applications.userId, id), isNotNull(applications.jobId), any)),
+        ),
+    ),
+    savedPosts: part(LIST_COLUMNS, (row) =>
+      selecting
+        .select(row)
+        .from(savedPosts)
+        .where(eq(savedPosts.userId, id))
+        .orderBy(desc(savedPosts.savedAt), desc(savedPosts.id))
+        .limit(EXTENSION_LIMITS.savedPosts),
+    ),
+  };
+};
+
+export function postsOf({
+  postJobs,
+  savedPosts: rows,
+}: RowsOf<ReturnType<typeof savedPostReads>>): SavedPost[] {
+  const jobs = new Map(postJobs.map(({ jobId, url }) => [canonicalJobUrl(url ?? ""), jobId]));
+  return rows.map((row) => {
+    const jobId = jobs.get(canonicalJobUrl(row.url) ?? "");
+    return { ...toSavedPost(row), ...(jobId ? { jobId } : {}) };
+  });
 }
+
+export const listSavedPosts = async (userId: string): Promise<SavedPost[]> =>
+  postsOf(await together(await getDb(), savedPostReads(userId)));
 
 export const savedPostRefsPart = (id: AccountId): Part<SavedPostRef> =>
   part({ key: savedPosts.urlKey, id: savedPosts.id, savedAt: savedPosts.savedAt }, (row) =>

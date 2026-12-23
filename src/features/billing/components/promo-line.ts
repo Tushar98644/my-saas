@@ -1,4 +1,4 @@
-import { PLANS, PRO_TRIAL } from "@/config/plans";
+import { PLANS } from "@/config/plans";
 import { fmt } from "@/i18n/fmt";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
@@ -43,14 +43,6 @@ export function promoLine(t: Messages["promo"], format: Format, offer: PromoOffe
   }
   if (offer.customers === "new") parts.push(t.newCustomers);
   if (offer.customers === "existing") parts.push(t.existingCustomers);
-  const price = dollars(format, PRO_TRIAL.priceUsd * 100);
-  if (offer.trial === "excluded") parts.push(fmt(t.noTrial, { price }));
-  if (offer.trial === "only") {
-    const pro = offer.plans.find(({ plan }) => plan === PRO_TRIAL.plan);
-    parts.push(
-      fmt(t.trialOnly, { plan: planName(t, pro ?? { plan: "pro", interval: null }), price }),
-    );
-  }
   if (offer.expiresAt) {
     parts.push(fmt(t.ends, { date: format.date(Date.parse(offer.expiresAt), DATE) }));
   }

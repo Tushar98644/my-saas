@@ -30,5 +30,5 @@ export function upgradeHref(
   return `${ROUTES.upgrade}&plan=${plan}&interval=${interval}${first}${back}`;
 }
 
-export const LEGAL_LAST_UPDATED = "2026-12-18";
-export const PRIVACY_LAST_UPDATED = "2026-12-19";
+export const LEGAL_LAST_UPDATED = "2026-12-23";
+export const PRIVACY_LAST_UPDATED = "2026-12-23";

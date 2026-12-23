@@ -7,15 +7,14 @@ import {
   DEFAULT_INTERVAL,
   FIRST_MONTH,
   PLANS,
-  PRO_TRIAL,
   type BillingInterval,
   type Feature,
   type PaidPlanId,
 } from "@/config/plans";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
-import { perWeekUsd, threeMonthSavingsUsd } from "@/features/billing/lib/prices";
-import { planPriceIn, trialPriceIn, usdIn } from "./local-prices";
+import { perDayUsd, threeMonthSavingsUsd } from "@/features/billing/lib/prices";
+import { planPriceIn, usdIn } from "./local-prices";
 import type { OfferCard } from "./upgrade-offer";
 
 const TITLE = "mb-2.5 text-[14px] leading-[20px] font-semibold text-ink";
@@ -51,11 +50,10 @@ export function PlanOffer({
   const t = useMessages("upgrade").offer;
   const format = useFormat();
   const name = useId();
-  const open = cards.filter((card) => !card.current);
-  const card = open.find((one) => one.plan === focusPlan) ?? open[0];
+  const card = cards.find((one) => one.plan === focusPlan) ?? cards[0];
   if (!card) return null;
 
-  const { plan, trial } = card;
+  const { plan } = card;
   const pending = pendingPlan === plan;
   const firstPrice = usdIn(format, FIRST_MONTH.priceUsd);
   const points: string[] = [
@@ -65,12 +63,11 @@ export function PlanOffer({
     t.proPoints.links,
   ];
   if (feature) {
-    const limits = trial ? PRO_TRIAL.limits : PLANS[plan].limits;
     points.splice(
       feature === "tailor" || feature === "letter" ? 1 : 0,
       1,
-      fmt(t.highlight[trial ? "trial" : "month"], {
-        count: format.number(limits[feature]),
+      fmt(t.highlight, {
+        count: format.number(PLANS[plan].limits[feature]),
         label: t.labels[feature],
       }),
     );
@@ -134,7 +131,7 @@ export function PlanOffer({
               <span className="text-[13px] leading-[18px] text-muted max-sm:[grid-area:2/1/auto/span_2]">
                 {isFirst
                   ? fmt(t.first.then, { price: planPriceIn(format, plan, value) })
-                  : fmt(t.perWeek, { price: usdIn(format, perWeekUsd(plan, value)) })}
+                  : fmt(t.perDay, { price: usdIn(format, perDayUsd(plan, value)) })}
               </span>
             </label>
           );
@@ -150,31 +147,14 @@ export function PlanOffer({
             autoFocus
             data-autofocus
           >
-            {trial
-              ? fmt(t.tryPlan, {
-                  plan: PLANS[PRO_TRIAL.plan].name,
-                  price: trialPriceIn(format),
-                  days: PRO_TRIAL.days,
-                })
-              : fmt(card.endsTrial ? t.startNow : t.upgradeTo, { plan: PLANS[plan].name })}
+            {fmt(t.upgradeTo, { plan: PLANS[plan].name })}
           </Button>
           {/* Said where people decide, not only in the FAQ. */}
           <p className="mt-2.5 text-center text-[13px] leading-[18px] text-balance text-muted">
-            {card.endsTrial
-              ? fmt(t.endsTrial, {
-                  trialPlan: PLANS[PRO_TRIAL.plan].name,
-                  plan: PLANS[plan].name,
-                  priceLabel: `${planPriceIn(format, plan, card.interval)}${t.per[card.interval]}`,
-                })
-              : trial
-                ? `${fmt(t.trialThen, {
-                    planPrice: planPriceIn(format, PRO_TRIAL.plan, PRO_TRIAL.interval),
-                    perInterval: t.perInterval[PRO_TRIAL.interval],
-                  })} ${t.noCommitment.trial}`
-                : fmt(
-                    first && card.interval === "month" ? t.first.renews : t.renews[card.interval],
-                    { first: firstPrice, price: planPriceIn(format, plan, card.interval) },
-                  )}
+            {fmt(first && card.interval === "month" ? t.first.renews : t.renews[card.interval], {
+              first: firstPrice,
+              price: planPriceIn(format, plan, card.interval),
+            })}
           </p>
         </div>
       ) : null}

@@ -1,24 +1,15 @@
 import "server-only";
-import { and, asc, count, desc, eq, getTableColumns, gt, max, min, sql } from "drizzle-orm";
+import { and, count, eq, getTableColumns, gt, max, min, sql } from "drizzle-orm";
 import { APPLICATION_COLUMNS, APPLICATIONS_ORDER } from "@/app/api/applications/records";
 import { threadReads } from "@/app/api/applications/thread";
-import { MAX_RESUMES_PER_USER } from "@/config/plans";
-import {
-  applications,
-  extensionTokens,
-  resumes,
-  savedPosts,
-  users,
-  userSettings,
-  writings,
-} from "@/db/schema";
+import { listedResumes, type ListedKind } from "@/app/api/resumes/backups";
+import { applications, extensionTokens, resumes, users, userSettings, writings } from "@/db/schema";
 import { part, selecting, type RowsOf } from "@/db/together";
 import { SHARED_COLUMNS } from "@/features/account/lib/settings";
 import { APPLICATION_LIMITS } from "@/features/applications/lib/schema";
 import type { AccountId } from "@/features/auth/lib/session";
 import { meterReads } from "@/features/billing/lib/usage/meter-rows";
-import { LIST_COLUMNS } from "@/features/extension/lib/posts";
-import { EXTENSION_LIMITS } from "@/features/extension/lib/types";
+import { savedPostReads } from "@/features/extension/lib/posts";
 import { savedJobsPart } from "@/features/jobs/lib/read/records";
 import { WRITINGS_ORDER } from "@/features/letters/lib/records";
 import { WRITING_LIMITS } from "@/features/letters/lib/schema";
@@ -36,27 +27,17 @@ const CHOICE_ROW = {
 // Bodies past this many bytes stay out, so the answer keeps well under Vercel's 4.5 MB; POST /api/resumes brings them.
 const MAX_BODY_BYTES = 2_500_000;
 
-// `synced`: the version this browser holds of each resume, by id. The others come whole.
-function resumesPart(id: AccountId, synced: KnownResumes) {
-  const held = sql`coalesce((${JSON.stringify(synced)}::jsonb ->> ${resumes.id})::float8, -1)`;
-  const changed = sql`${held} <> ${resumes.updatedAt}::float8`;
-  const upToHere = sql`sum(case when ${changed} then octet_length(${resumes.data}::text) else 0 end)
-    over (order by ${resumes.updatedAt} desc, ${resumes.id})`;
-  return part(
+// `synced`: the version this browser holds of each resume, by id. The others come as POST /api/resumes sends them.
+const resumesPart = (id: AccountId, synced: KnownResumes) =>
+  part(
     {
+      kind: sql<ListedKind>`kind`,
       id: resumes.id,
       updatedAt: resumes.updatedAt,
-      data: sql<unknown>`case when ${changed} and ${upToHere} <= ${MAX_BODY_BYTES} then ${resumes.data} end`,
+      data: sql<unknown>`data`,
     },
-    (row) =>
-      selecting
-        .select(row)
-        .from(resumes)
-        .where(eq(resumes.userId, id))
-        .orderBy(desc(resumes.updatedAt), asc(resumes.id))
-        .limit(MAX_RESUMES_PER_USER),
+    () => listedResumes(id, synced, MAX_BODY_BYTES),
   );
-}
 
 // What the frame around every page shows (allowances, credit, settings, the extension, the email choice), which resumes
 // the account keeps, and the lists of every page. Applications come two pages at once, so a long list is whole when the
@@ -70,6 +51,7 @@ export const startReads = (
   ...meterReads(id, now),
   // Before the lists: to the parts after them, "applications" is the list and not the table.
   ...threadReads(id, application),
+  ...savedPostReads(id),
   extension: part(
     {
       connectedAt: min(extensionTokens.createdAt),
@@ -109,14 +91,6 @@ export const startReads = (
       .where(eq(writings.userId, id))
       .orderBy(...WRITINGS_ORDER)
       .limit(WRITING_LIMITS.listed),
-  ),
-  savedPosts: part(LIST_COLUMNS, (row) =>
-    selecting
-      .select(row)
-      .from(savedPosts)
-      .where(eq(savedPosts.userId, id))
-      .orderBy(desc(savedPosts.savedAt), desc(savedPosts.id))
-      .limit(EXTENSION_LIMITS.savedPosts),
   ),
 });
 

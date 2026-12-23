@@ -1,20 +1,25 @@
 "use client";
 
-// The jobs a Pro account saved, and its way to the employer's own post.
+// The jobs an account saved, and its way to the employer's own post.
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
-import { api } from "@/lib/api/client";
+import { SAVED_JOB_LIMITS } from "@/config/plans";
+import { fmt } from "@/i18n/fmt";
+import { api, isApiError } from "@/lib/api/client";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { JOB_MATCHES, queryKeys } from "@/lib/queries/keys";
 import { postQuery, savedIdsQuery } from "../data/queries";
+import { openProSheet } from "../pro/pro-sheet";
 import { useViewer } from "../search/use-viewer";
 import { useBoardWords } from "../ui/words";
 
-// Saving is Pro's. Each place reads only what it shows, so a click on one bookmark redraws that one row.
+// Each place reads only what it shows, so a click on one bookmark redraws that one row.
 function useSavedIds<T>(select: (ids: ReadonlySet<string>) => T): T | undefined {
-  const { user, pro } = useViewer();
-  return useQuery({ ...savedIdsQuery(user?.id ?? ""), enabled: pro, select }, useAppQueryClient())
-    .data;
+  const { user } = useViewer();
+  return useQuery(
+    { ...savedIdsQuery(user?.id ?? ""), enabled: !!user, select },
+    useAppQueryClient(),
+  ).data;
 }
 
 export const useSavedCount = (): number => useSavedIds((ids) => ids.size) ?? 0;
@@ -22,7 +27,8 @@ export const useSavedCount = (): number => useSavedIds((ids) => ids.size) ?? 0;
 // One job's bookmark: shown at once, put back when it didn't save.
 export function useSavedJob(jobId: string): { saved: boolean; toggle: () => void } {
   const client = useAppQueryClient();
-  const userId = useViewer().user?.id ?? "";
+  const { user, pro } = useViewer();
+  const userId = user?.id ?? "";
   const saved = useSavedIds((ids) => ids.has(jobId)) ?? false;
   const { t } = useBoardWords();
   const { queryKey } = savedIdsQuery(userId);
@@ -37,14 +43,25 @@ export function useSavedJob(jobId: string): { saved: boolean; toggle: () => void
         await client.cancelQueries({ queryKey });
         mark(on);
       },
-      onError: (_, on) => {
+      onError: (error, on) => {
         mark(!on);
-        toast({ title: t.notSaved, variant: "error" });
+        if (isApiError(error, "upgrade_required")) offerPro();
+        else
+          toast({
+            title: t.notSaved,
+            description: isApiError(error, "bad_request") ? error.message : undefined,
+            variant: "error",
+          });
       },
       onSettled: () => {
         // The list itself is read again when it is next opened.
         void client.invalidateQueries({
           queryKey: queryKeys.savedJobs(userId),
+          refetchType: "none",
+        });
+        // The extension's posts say which of these jobs they are.
+        void client.invalidateQueries({
+          queryKey: queryKeys.savedPosts(userId),
           refetchType: "none",
         });
         // The Jobs tab opens on the list it showed last, whose bookmarks are now old.
@@ -68,7 +85,14 @@ export function useSavedJob(jobId: string): { saved: boolean; toggle: () => void
       return next;
     });
   }
-  return { saved, toggle: () => mutate(!saved) };
+  // Free is full: said at once, without asking the server for a refusal.
+  const offerPro = () => openProSheet(fmt(t.jobs.saveFull, SAVED_JOB_LIMITS));
+  const toggle = () => {
+    const held = client.getQueryData(queryKey)?.size ?? 0;
+    if (!saved && !pro && held >= SAVED_JOB_LIMITS.free) offerPro();
+    else mutate(!saved);
+  };
+  return { saved, toggle };
 }
 
 // Opens one job's own post on the employer's site, for Pro. The open panel has read it already, so there is mostly

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PLANS, planIncludes, PRO_TRIAL, type Feature } from "@/config/plans";
+import { PLANS, planIncludes, type Feature } from "@/config/plans";
 import type { ApiErrorBody } from "@/lib/api/types";
 import {
   cookieJar,
@@ -24,7 +24,6 @@ vi.mock(
 );
 
 const NOW = Date.UTC(2026, 10, 7, 12);
-const TRIAL_END = Date.UTC(2026, 10, 10, 12);
 const JOB =
   "We're hiring a Senior Product Marketing Manager to lead launches for our B2B analytics suite.\n" +
   "What you bring:\n- B2B SaaS launches\n- SQL for campaign analysis\n";
@@ -60,7 +59,7 @@ const CALLS: Call[] = [
   {
     feature: "letter",
     send: () => letter(jsonRequest("/api/letter", { resume: createSampleResume(NOW), job })),
-    message: "Cover letters and answers come with Pro. Get Pro from $6.",
+    message: "Cover letters come with Pro. Get Pro from $6.",
   },
   {
     feature: "draft",
@@ -153,17 +152,6 @@ describe("AI features by plan", () => {
       expect(res.status).toBe(402);
       expect(await errorOf(res)).toEqual({ code: "upgrade_required", message: call.message });
       expect((await getUsage(user)).fix.used + (await getUsage(user)).tailor.used).toBe(0);
-    },
-  );
-
-  it.each(CALLS.map((call, index) => [index, call.feature, call] as const))(
-    "#%i %s: the trial gets it, on the trial's own allowance",
-    async (_index, feature, call) => {
-      const user = await setPlan(await signInAs("trial@example.com"), "trial", TRIAL_END);
-      const res = await call.send(user);
-      expect(res.status, await res.clone().text()).toBe(200);
-      const counted = (await getUsage(user))[feature];
-      expect(counted.limit).toBe(PRO_TRIAL.limits[feature]);
     },
   );
 

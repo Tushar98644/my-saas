@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_RESUMES_PER_USER } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { countStatements } from "@/db/testing";
-import { applications, savedPosts, writings } from "@/db/schema";
+import { applications, savedJobs, savedPosts, writings } from "@/db/schema";
 import { GET as listApplications } from "@/app/api/applications/route";
 import { GET as readWorkProfile } from "@/app/api/profile/route";
 import { saveBackup } from "@/app/api/resumes/backups";
@@ -42,7 +42,7 @@ async function signIn(plan: "free" | "pro" = "pro"): Promise<SessionUser> {
 async function seedsOf(user: SessionUser, synced: KnownResumes = {}) {
   const account = await signedIn({ reads: (id, now) => startReads(id, now, { synced }) });
   if (!account) throw new Error("signed out");
-  return startSeeds(user, account.rows);
+  return startSeeds(user, account.rows, true);
 }
 
 const routeJson = async (res: Response | Promise<Response>) =>
@@ -55,7 +55,9 @@ describe("startSeeds", () => {
 
     expect(await seeds.workProfile).toEqual(await routeJson(readWorkProfile()));
     expect(await seeds.accountSetup).toEqual(await routeJson(readAccountSetup()));
-    expect(await seeds.writings).toEqual(await routeJson(readWritings()));
+    expect(await seeds.writings).toEqual(
+      await routeJson(readWritings(new Request("http://localhost/api/writings"))),
+    );
     expect(await seeds.applications).toEqual(
       await routeJson(listApplications(new Request("http://localhost/api/applications"))),
     );
@@ -86,8 +88,15 @@ describe("startSeeds", () => {
       savedAt: at,
       updatedAt: at,
     });
+    // The same job saved on Otto: both answers say so.
+    const jobId = randomUUID();
+    const job = { url: "https://acme.example/1" } as never;
+    await db.insert(savedJobs).values({ userId: user.id, jobId, savedAt: at, job });
     const seeds = await seedsOf(user);
-    expect(await seeds.writings).toEqual(await routeJson(readWritings()));
+    expect(await seeds.savedPosts).toMatchObject({ posts: [{ jobId }] });
+    expect(await seeds.writings).toEqual(
+      await routeJson(readWritings(new Request("http://localhost/api/writings"))),
+    );
     expect(await seeds.writings).toMatchObject({ total: 2 });
     expect(await seeds.savedPosts).toEqual(await routeJson(readSavedPosts()));
   });

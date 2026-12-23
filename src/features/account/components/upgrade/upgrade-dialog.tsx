@@ -12,11 +12,9 @@ import { toast } from "@/components/ui/toast";
 import {
   DEFAULT_INTERVAL,
   isPaidPlan,
-  isTrialing,
   nextPlan,
   planIncludes,
   PLANS,
-  PRO_TRIAL,
   type BillingInterval,
   type Feature,
   type PaidPlanId,
@@ -30,15 +28,14 @@ import type { SessionUser } from "@/features/auth/lib/types";
 import { useFirstMonth } from "@/features/billing/components/first-month";
 import { isKeptTool } from "@/features/billing/lib/usage/plan-limits-copy";
 import { TRASH_DAYS } from "@/features/resume/lib/store/history";
-import { periodNoun, usageCopy } from "@/features/billing/lib/usage/usage-copy";
+import { usageCopy } from "@/features/billing/lib/usage/usage-copy";
 import { BillingNote } from "./billing-note";
 import { SUPPORT_MAILTO } from "../copy";
 import { LazyAddCreditDialog } from "../lazy-dialogs";
 import { buysIn, centsIn, usdIn } from "./local-prices";
 import { PlanOffer } from "./plan-offer";
 import { SignInForm } from "../sign-in/sign-in-form";
-import { useTrialUpgradeCopy } from "./trial-upgrade";
-import { afterUpgradeSignIn, upgradeOffer } from "./upgrade-offer";
+import { upgradeOffer } from "./upgrade-offer";
 import { returnPathHere } from "./upgrade-return";
 import { useBillingRedirect } from "./use-billing-redirect";
 import { useMe } from "../use-me";
@@ -49,12 +46,14 @@ const ART: Record<Feature | ProTool, string> = {
   fix: "line-checker",
   tailor: "job-match",
   letter: "resume-builder",
+  answer: "extension",
   import: "resume-checker",
   draft: "resume-builder",
   resumes: "resume-templates",
   formats: "resume-templates",
   word: "resume-checker",
   tracker: "application-tracker",
+  saved: "application-tracker",
   jobs: "who-is-hiring",
   eligibility: "job-post-checker",
 };
@@ -113,7 +112,6 @@ export function UpgradeDialog({
   const otto = useOtto();
   const format = useFormat();
   const periods = usageCopy(useMessages("app").usage, format);
-  const trialCopy = useTrialUpgradeCopy();
   const checkout = useBillingRedirect("checkout");
   const portal = useBillingRedirect("portal");
   const firstStage: Stage = startAtSignIn ? "sign-in" : "pitch";
@@ -130,37 +128,30 @@ export function UpgradeDialog({
 
   const mode = me?.billing.mode;
   const current: PlanId = user?.plan ?? "free";
-  const trialOnOffer = current === "free" && me?.billing.trial === true;
-  const onTrial = user !== null && isTrialing(user);
-  const first = useFirstMonth() && current === "free" && !trialOnOffer;
+  const first = useFirstMonth() && current === "free";
   const paymentIssue = user !== null && me?.billing.paymentIssue === true;
-  const resumeFirst = user !== null && current !== "free" && me?.billing.cancelScheduled === true;
   const offer = upgradeOffer({
     current,
     offer: me?.billing.offer ?? { pro: [DEFAULT_INTERVAL] },
     picked: pickedInterval ?? user?.planInterval ?? DEFAULT_INTERVAL,
-    trial: trialOnOffer,
-    onTrial,
-    currentInterval: user?.planInterval ?? null,
   });
-  const buyable = offer.cards.filter((card) => !card.current);
   const target =
-    buyable.find((card) => card.plan === chosen) ??
-    buyable.find((card) => card.plan === nextPlan(current)) ??
-    buyable[0] ??
+    offer.cards.find((card) => card.plan === chosen) ??
+    offer.cards.find((card) => card.plan === nextPlan(current)) ??
+    offer.cards[0] ??
     null;
   const period = me?.period;
   // A paid plan at its number of resumes or applications: its line names the next plan itself.
   const full = tool && isKeptTool(tool) && isPaidPlan(current);
   let limitLine: string | null = reason ?? null;
-  if (tool && current === "free") limitLine = otto.limit.tool(tool, trialOnOffer);
+  if (tool && current === "free") limitLine = otto.limit.tool(tool);
   else if (full) limitLine = otto.limit.full(tool, current, held, target !== null);
   else if (feature) {
     limitLine =
       current === "free"
         ? planIncludes("free", feature)
           ? otto.limit.freeUsed(feature, me?.usage?.[feature].limit)
-          : otto.limit.none(feature, trialOnOffer)
+          : otto.limit.none(feature)
         : budget
           ? otto.budget(period)
           : otto.limit.reached(feature, me?.usage?.[feature].limit, period);
@@ -230,8 +221,7 @@ export function UpgradeDialog({
     // As shown before signing in: the checkout refuses it if this account can't have it.
     const firstMonth = first && target?.interval === "month";
     setStage("pitch");
-    const step = afterUpgradeSignIn(signedIn.plan, target?.plan ?? null);
-    if (step === "already") {
+    if (!target || isPaidPlan(signedIn.plan)) {
       // A host that names next goes back there and says this on the way.
       if (!next) {
         toast({
@@ -242,9 +232,7 @@ export function UpgradeDialog({
       close();
       return;
     }
-    if (step === "checkout" && target) {
-      void checkout.go(target.plan, target.interval, back, firstMonth);
-    }
+    void checkout.go(target.plan, target.interval, back, firstMonth);
   }
 
   const billingOff = mode === "disabled";
@@ -272,15 +260,12 @@ export function UpgradeDialog({
       {t.buttons.notNow}
     </Button>
   );
-  const upgradeTo = (to: PaidPlanId) => fmt(t.title.upgradeTo, { plan: PLANS[to].name });
 
   let view: View;
   if (!target) {
     view = {
       message: limitLine ?? fmt(t.otto.biggest, { plan: PLANS[current].name }),
-      title: feature
-        ? t.title.reached[periodNoun(period)]
-        : fmt(t.title.onPlan, { plan: PLANS[current].name }),
+      title: feature ? t.title.reached : fmt(t.title.onPlan, { plan: PLANS[current].name }),
       description: feature
         ? fmt(creditOffer ? t.resetsCredit : t.resets, { when: periods.resetWhen(period) })
         : undefined,
@@ -303,7 +288,7 @@ export function UpgradeDialog({
   } else if (stage === "sign-in" && !user && !billingOff) {
     view = {
       message: signInWords.upgrade.otto,
-      title: target.trial ? signInWords.upgrade.trial : signInWords.upgrade.upgrade,
+      title: signInWords.upgrade.upgrade,
       description: signInWords.upgrade.description,
       body: (
         <SignInForm
@@ -319,14 +304,11 @@ export function UpgradeDialog({
         </Button>
       ),
     };
-  } else if (paymentIssue || resumeFirst) {
-    const notice = paymentIssue
-      ? trialCopy.paymentIssue
-      : trialCopy.resumeFirstNotice(target.plan, onTrial);
+  } else if (paymentIssue) {
     view = {
-      message: limitLine ?? notice,
-      title: paymentIssue ? t.title.updateCard : upgradeTo(target.plan),
-      description: limitLine ? notice : undefined,
+      message: limitLine ?? t.notice.paymentIssue,
+      title: t.title.updateCard,
+      description: limitLine ? t.notice.paymentIssue : undefined,
       body: replaceNote ?? undefined,
       footer: (
         <>
@@ -340,22 +322,9 @@ export function UpgradeDialog({
       ),
     };
   } else {
-    const upgrading = current !== "free";
     view = {
-      message: billingOff
-        ? (limitLine ?? t.otto.billingOff)
-        : limitLine && upgrading && !full
-          ? fmt(t.otto.hasMore, { line: limitLine, plan: PLANS[target.plan].name })
-          : (limitLine ?? t.otto.pitch),
-      title: target.trial
-        ? fmt(t.title.trial, { plan: PLANS[PRO_TRIAL.plan].name, days: PRO_TRIAL.days })
-        : upgradeTo(target.plan),
-      // On Free, the line under the button already says it can be cancelled.
-      description: !upgrading
-        ? undefined
-        : onTrial
-          ? trialCopy.notice(target.plan, target.interval)
-          : t.inPlace,
+      message: limitLine ?? (billingOff ? t.otto.billingOff : t.otto.pitch),
+      title: fmt(t.title.upgradeTo, { plan: PLANS[target.plan].name }),
       body: pitch,
       size: "lg",
       footer: billingOff ? (

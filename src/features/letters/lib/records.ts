@@ -1,4 +1,4 @@
-import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, lt, or, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { roomPart } from "@/db/locks";
 import { writings } from "@/db/schema";
@@ -44,15 +44,25 @@ export const WRITINGS_ORDER = [desc(writings.createdAt), desc(writings.id)];
 
 export async function listWritings(
   userId: string,
-  limit: number = WRITING_LIMITS.listed,
+  before: Pick<Writing, "createdAt" | "id"> | null = null,
 ): Promise<{ writings: Writing[]; total: number }> {
   const db = await getDb();
   const rows = await db
     .select({ ...getTableColumns(writings), total: sql<number>`count(*) over ()`.mapWith(Number) })
     .from(writings)
-    .where(eq(writings.userId, userId))
+    .where(
+      and(
+        eq(writings.userId, userId),
+        before
+          ? or(
+              lt(writings.createdAt, before.createdAt),
+              and(eq(writings.createdAt, before.createdAt), lt(writings.id, before.id)),
+            )
+          : undefined,
+      ),
+    )
     .orderBy(...WRITINGS_ORDER)
-    .limit(limit);
+    .limit(WRITING_LIMITS.listed);
   return { writings: rows.map(toWriting), total: rows[0]?.total ?? 0 };
 }
 
@@ -103,4 +113,9 @@ export async function updateWriting(
     .where(and(eq(writings.userId, userId), eq(writings.id, id)))
     .returning();
   return row ? { status: "updated", writing: toWriting(row) } : { status: "not_found" };
+}
+
+export async function deleteWriting(userId: string, id: string): Promise<void> {
+  const db = await getDb();
+  await db.delete(writings).where(and(eq(writings.userId, userId), eq(writings.id, id)));
 }

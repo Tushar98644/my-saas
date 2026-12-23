@@ -8,7 +8,7 @@ import { limitPerMinute } from "@/lib/api/limits";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const PER_MINUTE = 60;
+const PER_MINUTE = 30;
 const MAX_NAME_CHARS = 200;
 
 const listed = (params: URLSearchParams, name: string): string[] => [

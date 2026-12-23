@@ -15,13 +15,14 @@ import {
   PLANS,
   PRICES_USD,
   RESUME_LIMITS,
+  SAVED_JOB_LIMITS,
   type BillingInterval,
 } from "@/config/plans";
 import { dollars } from "@/config/offer";
 import { FREE_PAGES } from "@/features/board/lib/page-door";
 import { useFirstMonth } from "@/features/billing/components/first-month";
 import { TEMPLATE_IDS } from "@/features/resume/lib/schema";
-import { useMessages } from "@/i18n/client";
+import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
 import type { Messages } from "@/i18n/messages";
 import { perDayUsd } from "@/features/billing/lib/prices";
@@ -103,12 +104,13 @@ export function ProPanel({
   plain?: boolean;
 }) {
   const { pro: t, nav } = useMessages("boardFrame");
+  const format = useFormat();
   const nowUsd = (id: BillingInterval) =>
     first && id === "month" ? FIRST_MONTH.priceUsd : PRICES_USD.pro[id];
   const intro = first && chosen === "month";
-  const price = dollars(PRICES_USD.pro[chosen]);
+  const price = dollars(format, PRICES_USD.pro[chosen]);
   const renews = intro
-    ? fmt(t.first.renews, { first: dollars(FIRST_MONTH.priceUsd), price })
+    ? fmt(t.first.renews, { first: dollars(format, FIRST_MONTH.priceUsd), price })
     : fmt(t.renews[chosen], { price });
   return (
     <div
@@ -123,7 +125,7 @@ export function ProPanel({
           <h2 className="font-title text-[30px] leading-[1.15] font-normal">Pro</h2>
           <p className="text-right text-[15px] text-[#3d4468]" aria-live="polite">
             <b className="mr-1 text-[42px] leading-[1.1] font-medium tracking-[-0.035em] text-neutral-950 tabular-nums">
-              {dollars(nowUsd(chosen))}
+              {dollars(format, nowUsd(chosen))}
             </b>{" "}
             {intro ? t.first.per : t.per[chosen]}
           </p>
@@ -132,14 +134,7 @@ export function ProPanel({
       {who === "pro" ? (
         <>
           <p className="mt-4 mb-0.5 text-[15px] leading-[1.45]">{t.already}</p>
-          <IntentLink
-            className={btn(
-              "pen",
-              "lg",
-              "mt-3.5 w-full in-[.b-pro-plain]:bg-neutral-950 in-[.b-pro-plain]:text-[15px] in-[.b-pro-plain]:hover:bg-[#2a2a2e]",
-            )}
-            href={APP_PATHS.account}
-          >
+          <IntentLink className={btn("ink", "lg", "mt-3.5 w-full")} href={APP_PATHS.account}>
             {nav.accountBilling}
           </IntentLink>
         </>
@@ -158,7 +153,7 @@ export function ProPanel({
               const tag = isFirst
                 ? t.first.tag
                 : saved > 0
-                  ? fmt(t.save, { amount: dollars(saved) })
+                  ? fmt(t.save, { amount: dollars(format, saved) })
                   : // Only where the panel opens on it: one length is put forward, never two.
                     id === DEFAULT_INTERVAL && start === id
                     ? t.popular
@@ -187,12 +182,12 @@ export function ProPanel({
                     </b>
                     <small className="text-[13px] text-neutral-600">
                       {isFirst
-                        ? fmt(t.first.then, { price: dollars(PRICES_USD.pro.month) })
-                        : fmt(t.perDay, { price: dollars(perDayUsd("pro", id)) })}
+                        ? fmt(t.first.then, { price: dollars(format, PRICES_USD.pro.month) })
+                        : fmt(t.perDay, { price: dollars(format, perDayUsd("pro", id)) })}
                     </small>
                   </span>
                   <b className="text-[20px] font-semibold tabular-nums in-[.b-pro-plain]:text-[16px] in-[.b-pro-plain]:font-semibold">
-                    {dollars(usd)}
+                    {dollars(format, usd)}
                   </b>
                 </label>
               );
@@ -204,15 +199,11 @@ export function ProPanel({
             <>
               <button
                 type="button"
-                className={btn(
-                  "pen",
-                  "lg",
-                  "mt-3.5 w-full in-[.b-pro-plain]:bg-neutral-950 in-[.b-pro-plain]:text-[15px] in-[.b-pro-plain]:hover:bg-[#2a2a2e]",
-                )}
+                className={btn("ink", "lg", "mt-3.5 w-full")}
                 disabled={pending}
                 onClick={() => void buy(chosen)}
               >
-                {pending ? t.opening : fmt(t.get, { price: dollars(nowUsd(chosen)) })}
+                {pending ? t.opening : fmt(t.get, { price: dollars(format, nowUsd(chosen)) })}
               </button>
               <p className="mt-2.5 text-center text-[13px] leading-[1.45] text-balance text-[#3d4468] in-[.b-pro-plain]:text-neutral-600">
                 {renews}
@@ -263,8 +254,11 @@ const FREE_LIMITS = PLANS.free.limits;
 const NUMBERS: { [Id in keyof Gets]?: Record<"pro" | "free", Record<string, number>> } = {
   fit: { pro: {}, free: { count: FREE_JOB_MATCHES } },
   tailor: { pro: { count: PRO_LIMITS.tailor }, free: { count: FREE_LIMITS.tailor } },
-  letters: { pro: { count: PRO_LIMITS.letter }, free: {} },
-  pages: { pro: {}, free: { count: FREE_PAGES } },
+  letters: { pro: { letters: PRO_LIMITS.letter, answers: PRO_LIMITS.answer }, free: {} },
+  pages: {
+    pro: { saved: SAVED_JOB_LIMITS.pro },
+    free: { count: FREE_PAGES, saved: SAVED_JOB_LIMITS.free },
+  },
   formats: {
     pro: { formats: TEMPLATE_IDS.length, resumes: RESUME_LIMITS.pro },
     free: { formats: FREE_TEMPLATES.length },
@@ -308,7 +302,7 @@ export function ProOffer({ reason, start }: { reason: string | null; start: Bill
         </h2>
         <button
           type="button"
-          className="-mt-1.25 -mr-2 grid size-9 flex-none cursor-pointer place-items-center rounded-full text-neutral-600 hover:bg-[#eef0f7]"
+          className="-mt-1.25 -mr-2 grid size-9 flex-none cursor-pointer place-items-center rounded-full text-neutral-600 hover:bg-[#eef0f7] pointer-coarse:size-10"
           onClick={closeProSheet}
           aria-label={close}
         >

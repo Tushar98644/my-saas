@@ -7,7 +7,9 @@ export const WRITING_KINDS = ["letter"] as const;
 export type WritingKind = (typeof WRITING_KINDS)[number];
 
 export const WRITING_LIMITS = {
-  perUser: 1_000,
+  // Past it, one more is refused and nothing is removed (owner, 2026-12-23; 1,000 before, which still bounds a read).
+  perUser: 500,
+  read: 1_000,
   // 200 letters at the cap stay near 3 MB, under Vercel's 4.5 MB response limit.
   listed: 200,
   letterChars: COVER_LETTER_CHARS,
@@ -40,5 +42,6 @@ export type CreateWritingInput = z.output<typeof CreateWritingSchema>;
 export type UpdateWritingBody = z.input<typeof UpdateWritingSchema>;
 export type UpdateWritingInput = z.output<typeof UpdateWritingSchema>;
 
+// The newest `listed`, or those older than the one asked from; `total` counts from the first of them on.
 export type WritingsResponse = { ok: true; writings: Writing[]; total: number };
 export type WritingResponse = { ok: true; writing: Writing };

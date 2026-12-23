@@ -90,7 +90,7 @@ export function LetterPanel({
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => void copyText(letter.text, "letter")}
+              onClick={() => void copyText(letter.text, "cover letter")}
             >
               <Copy />
               {t.copy}

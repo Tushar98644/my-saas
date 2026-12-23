@@ -1,11 +1,5 @@
 import { z } from "zod";
-import {
-  isPaidPlan,
-  PRICES_USD,
-  PRO_TRIAL,
-  type BillingInterval,
-  type PaidPlanId,
-} from "@/config/plans";
+import { isPaidPlan, PRICES_USD, type BillingInterval, type PaidPlanId } from "@/config/plans";
 import type {
   BillingKind,
   ChargeType,
@@ -17,7 +11,6 @@ import { ANONYMOUS_ID, captureServerEvent } from "@/lib/analytics/server";
 import type { DodoDispute, DodoPayment, DodoRefund } from "./dodo-events";
 import type { DodoSubscription } from "./dodo-status";
 import { planForStatus, type ApplyResult, type SubscriptionState } from "./entitlements";
-import type { ChangeCharge, PlanChange } from "./plan-change-charge";
 
 // PostHog gets plans, amounts and statuses under our user id: never Dodo ids, emails, names or card details.
 
@@ -73,28 +66,24 @@ export function customerIdOf(data: unknown): string | null {
 }
 
 // A payment's cents before tax, when it was charged in dollars.
-export function preTaxCents(data: unknown): number | null {
+function preTaxCents(data: unknown): number | null {
   const fields = ChargeFields.parse(data);
   if (fields.total_amount == null) return null;
   const cents = fields.total_amount - (fields.tax ?? 0);
   return usd(cents, fields.currency) === undefined ? null : cents;
 }
 
-function withUsd(change: PlanChange, cents: number | null) {
-  return cents === null ? change : { ...change, usd: cents / 100 };
-}
-
 export function trackCheckout(
   userId: string,
-  choice: { plan: PaidPlanId; interval: BillingInterval; trial: boolean; promo?: string },
+  choice: { plan: PaidPlanId; interval: BillingInterval; promo?: string },
   data: unknown,
 ): void {
-  const { plan, interval, trial, promo } = choice;
+  const { plan, interval, promo } = choice;
   const cents = preTaxCents(data);
   // With a code the list price isn't what was paid, so a missing amount stays missing.
-  const listed = promo ? undefined : trial ? PRO_TRIAL.priceUsd : PRICES_USD[plan][interval];
+  const listed = promo ? undefined : PRICES_USD[plan][interval];
   const paid = cents === null ? listed : cents / 100;
-  const props = { plan, trial, ...(paid === undefined ? {} : { usd: paid }) };
+  const props = { plan, ...(paid === undefined ? {} : { usd: paid }) };
   captureServerEvent(userId, "checkout_completed", promo ? { ...props, promo } : props, {
     set: { plan },
   });
@@ -105,7 +94,7 @@ function renewalOf(
   state: SubscriptionState,
   result: ApplyResult,
 ): ServerEventProps["subscription_renewed"] | null {
-  if (planForStatus(state.status) !== "paid" || state.status === "trialing") return null;
+  if (planForStatus(state.status) !== "paid") return null;
   const applied = result.outcome === "applied" ? result : null;
   const plan = state.pricePlan ?? (applied && isPaidPlan(applied.plan) ? applied.plan : null);
   const interval = state.priceInterval ?? applied?.interval ?? null;
@@ -115,27 +104,6 @@ function renewalOf(
   return { plan, interval, usd: charged ?? PRICES_USD[plan][interval] };
 }
 
-type AppliedChange = { userId: string; change: PlanChange; charges: boolean };
-
-// Our own changes are charged: a trial ends paid in full, an upgrade pays the prorated difference.
-export function planChangeOf(result: ApplyResult): AppliedChange | null {
-  if (result.outcome !== "applied") return null;
-  const { userId, plan, interval, before } = result;
-  if (before.status === null || before.plan === plan || !interval) return null;
-  if (!isPaidPlan(before.plan) || !isPaidPlan(plan)) return null;
-  return {
-    userId,
-    change: { from_plan: before.plan, to_plan: plan, interval },
-    charges: before.trialing || PRICES_USD[plan].month > PRICES_USD[before.plan].month,
-  };
-}
-
-export function trackChargedChange(userId: string, change: PlanChange, cents: number | null) {
-  captureServerEvent(userId, "subscription_plan_changed", withUsd(change, cents), {
-    set: { plan: change.to_plan },
-  });
-}
-
 // Changes are read from the plan and status before and after, so out-of-order events still count once.
 export function trackSubscription(
   type: string,
@@ -143,7 +111,6 @@ export function trackSubscription(
   data: unknown,
   state: SubscriptionState,
   result: ApplyResult,
-  charge: ChangeCharge,
 ): void {
   const renewal = type === "subscription.renewed" ? renewalOf(data, state, result) : null;
   if (result.outcome !== "applied") {
@@ -160,26 +127,19 @@ export function trackSubscription(
     sent.push(event);
   };
   if (renewal) send("subscription_renewed", renewal);
-  const changed = planChangeOf(result);
-  // A change waiting on its charge is sent when the payment comes.
-  if (changed && charge.outcome !== "waiting") {
-    const cents = charge.outcome === "charged" ? charge.cents : null;
-    send("subscription_plan_changed", withUsd(changed.change, cents));
-  }
   if (
     isPaidPlan(plan) &&
     state.status === "scheduled_cancel" &&
     before.status !== "scheduled_cancel"
   ) {
-    send("subscription_cancelled", { plan, at_period_end: true, trial: result.trialing });
+    send("subscription_cancelled", { plan, at_period_end: true });
   }
   const ended = END_STATUS[subscription.status];
   if (ended && isPaidPlan(before.plan) && plan === "free") {
-    const trial = before.trialing;
     if (ended === "cancelled" && before.status !== "scheduled_cancel") {
-      send("subscription_cancelled", { plan: before.plan, at_period_end: false, trial });
+      send("subscription_cancelled", { plan: before.plan, at_period_end: false });
     }
-    send("subscription_ended", { plan: before.plan, status: ended, trial });
+    send("subscription_ended", { plan: before.plan, status: ended });
   }
   if (sent.length === 0 && plan !== before.plan) {
     captureServerEvent(userId, "$set", {}, { set: { plan } });

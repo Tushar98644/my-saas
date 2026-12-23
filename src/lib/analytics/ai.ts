@@ -26,6 +26,7 @@ const AI_TASK_OF: Record<Feature, AITask> = {
   fix: "fix",
   tailor: "tailor",
   letter: "letter",
+  answer: "answer",
   import: "structure",
   draft: "fix",
 };

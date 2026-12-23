@@ -41,7 +41,7 @@ const REFUSED_STATUSES: ReadonlySet<number> = new Set([400, 404, 409, 422]);
 const RAW_ERROR_CODE = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 const ERROR_CODE = /^[a-z][a-z0-9_]{0,63}$/;
 const REQUEST_ID = /^[A-Za-z0-9._:-]{1,64}$/;
-const REFUND_REASON = "This account had already used its trial, so the new trial was cancelled.";
+const REFUND_REASON = "The account was deleted, so its subscription was cancelled.";
 
 const REASON_BY_CODE: ReadonlyMap<string, BillingRefusalReason> = new Map([
   ["pending_plan_change_exists", "busy"],
@@ -73,22 +73,12 @@ const ALREADY_REFUNDED: ReadonlySet<string> = new Set([
   "nothing_to_refund",
 ]);
 
-export const REPLACES_METADATA_KEY = "replaces_subscription_id";
-
 export function dodoKeyMatchesEnvironment(key: string, environment: DodoEnvironment): boolean {
   return key.startsWith(KEY_PREFIX[environment]);
 }
 
 type Operation =
-  | "checkout"
-  | "portal"
-  | "cancel"
-  | "lookup"
-  | "change_plan"
-  | "refund"
-  | "history"
-  | "invoice"
-  | "promo";
+  "checkout" | "portal" | "cancel" | "lookup" | "refund" | "history" | "invoice" | "promo";
 
 const Page = <T extends z.ZodType>(item: T) => z.object({ items: z.array(item) });
 
@@ -404,33 +394,6 @@ export function endSubscription(id: string): Promise<CancelOutcome> {
   return cancelSubscription(id, { immediately: true });
 }
 
-export async function changePlan(
-  subscriptionId: string,
-  productId: string,
-  opts: { fromTrial: boolean },
-): Promise<void> {
-  if (!isDodoId("sub", subscriptionId)) throw notASubscription("change_plan");
-  assertProductId(productId);
-  await request(
-    "change_plan",
-    {
-      method: "POST",
-      path: `/subscriptions/${segment(subscriptionId)}/change-plan`,
-      body: {
-        product_id: productId,
-        quantity: 1,
-        // keep_cycle charges the difference now and keeps the renewal date; a trial ends, paid in full.
-        proration_billing_mode: opts.fromTrial
-          ? "full_immediately"
-          : "prorated_immediately_keep_cycle",
-        effective_at: "immediately",
-        on_payment_failure: "prevent_change",
-      },
-    },
-    Anything,
-  );
-}
-
 // Exact matches only: a near match is someone else's billing.
 export async function customersWithEmail(email: string): Promise<string[]> {
   const normalized = normalizeEmail(email);
@@ -496,9 +459,7 @@ export type CheckoutInput = {
   productId: string;
   plan: PaidPlanId;
   interval: BillingInterval;
-  trial: boolean;
   next?: string | null;
-  replacesSubscriptionId?: string;
   promoCode?: string;
 };
 
@@ -506,8 +467,6 @@ export async function createCheckout(input: CheckoutInput): Promise<{ url: strin
   const secret = env().BILLING_SIGNING_SECRET;
   if (!secret) throw new BillingError("unavailable", "BILLING_SIGNING_SECRET is not set");
   assertProductId(input.productId);
-  const replaces = input.replacesSubscriptionId;
-  if (replaces !== undefined && !isDodoId("sub", replaces)) throw notASubscription("checkout");
   const promo = parsePromoCode(input.promoCode);
   const session = await request(
     "checkout",
@@ -529,13 +488,9 @@ export async function createCheckout(input: CheckoutInput): Promise<{ url: strin
           user_sig: signBillingId(input.userId, secret),
           plan: input.plan,
           interval: input.interval,
-          trial: input.trial ? "true" : "false",
-          ...(replaces
-            ? { [REPLACES_METADATA_KEY]: replaces, replaces_sig: signBillingId(replaces, secret) }
-            : {}),
           ...(promo ? { [PROMO_METADATA_KEY]: promo } : {}),
         },
-        return_url: checkoutReturnUrl(input.plan, input.trial, input.next ?? null),
+        return_url: checkoutReturnUrl(input.plan, input.next ?? null),
         cancel_url: `${appUrl()}/account?checkout=cancelled`,
         feature_flags: {
           allow_customer_editing_email: false,
@@ -635,9 +590,8 @@ export async function createTopupCheckout(
   return { url, sessionId: session.session_id ?? null };
 }
 
-function checkoutReturnUrl(plan: PaidPlanId, trial: boolean, next: string | null): string {
+function checkoutReturnUrl(plan: PaidPlanId, next: string | null): string {
   const query = new URLSearchParams({ plan });
-  if (trial) query.set("trial", "1");
   if (next) query.set("next", next);
   return `${appUrl()}/api/billing/return?${query}`;
 }

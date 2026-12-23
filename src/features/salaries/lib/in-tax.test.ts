@@ -4,7 +4,6 @@ import {
   IN_MAX_CTC,
   inHand,
   LAKH,
-  lpaBySlug,
   lpaSlug,
   nearbyLpas,
   regimeTax,
@@ -90,8 +89,6 @@ describe("in-hand salary from a CTC", () => {
   it("names one page per amount, 3 to 50 LPA", () => {
     expect(IN_LPAS).toHaveLength(34);
     expect(lpaSlug(3.5)).toBe("3-5-lpa-in-hand-salary");
-    expect(lpaBySlug("12-lpa-in-hand-salary")).toBe(12);
-    expect(lpaBySlug("12-5-lpa-in-hand-salary")).toBeUndefined();
     expect(nearbyLpas(3)).toEqual([3.5, 4, 4.5]);
     expect(nearbyLpas(50)).toEqual([35, 40, 45]);
   });

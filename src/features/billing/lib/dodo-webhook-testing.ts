@@ -24,12 +24,13 @@ export const DODO_TEST_PRODUCTS = {
   proWeek: "pdt_TestProWeek00000001",
   proMonth: "pdt_TestProMonth00000001",
   pro3Month: "pdt_TestPro3Month0000001",
-  proTrial: "pdt_TestProTrial00000001",
   // Products of the plans no longer sold: their subscriptions still read as Pro.
   legacyProMonthly: "pdt_TestOldProMonth00001",
   legacyProYearly: "pdt_TestOldProYear000001",
   legacyMaxMonthly: "pdt_TestOldMaxMonth00001",
   legacyMaxYearly: "pdt_TestOldMaxYear000001",
+  // The $1 trial once sold: no longer ours, so it must never give Pro.
+  oldTrial: "pdt_TestOldProTrial00001",
 } as const;
 
 // Dodo writes microseconds, like 2026-11-08T10:00:00.000000Z.
@@ -41,25 +42,14 @@ const START = Date.UTC(2026, 10, 8, 10);
 
 export const TEST_DATES = {
   start: START,
-  trialEnd: START + 3 * DAY_MS,
   monthEnd: Date.UTC(2026, 11, 8, 10),
-  monthAfterTrial: Date.UTC(2026, 11, 11, 10),
   yearEnd: Date.UTC(2027, 10, 8, 10),
 } as const;
 
-// A $1 trial's first period, then the first paid month after it converts.
-export const ON_TRIAL = {
-  trial_period_days: 3,
-  created_at: dodoTime(START),
-  previous_billing_date: dodoTime(START),
-  next_billing_date: dodoTime(TEST_DATES.trialEnd),
-};
-
-export const AFTER_TRIAL = {
-  trial_period_days: 3,
-  created_at: dodoTime(START),
-  previous_billing_date: dodoTime(TEST_DATES.trialEnd),
-  next_billing_date: dodoTime(TEST_DATES.monthAfterTrial),
+// A subscription still inside trial days, so its full price isn't paid yet.
+export const UNPAID_TRIAL = {
+  trial_period_days: 7,
+  next_billing_date: dodoTime(START + 7 * DAY_MS),
 };
 
 type Metadata = Record<string, unknown> | null;
@@ -68,13 +58,9 @@ type Metadata = Record<string, unknown> | null;
 function signedMetadata(metadata: Metadata, secret = BILLING_TEST_SIGNING_SECRET): Metadata {
   if (!metadata) return metadata;
   const signed = { ...metadata };
-  for (const [idKey, sigKey] of [
-    ["user_id", "user_sig"],
-    ["replaces_subscription_id", "replaces_sig"],
-  ] as const) {
-    const id = signed[idKey];
-    if (typeof id === "string" && !(sigKey in signed)) signed[sigKey] = signBillingId(id, secret);
-  }
+  const id = signed.user_id;
+  if (typeof id === "string" && !("user_sig" in signed))
+    signed.user_sig = signBillingId(id, secret);
   return signed;
 }
 
@@ -206,7 +192,7 @@ export type PaymentFields = Partial<Omit<DodoPayment, "customer">> & {
   tax?: unknown;
 };
 
-// The $1 trial charge of a new subscription by default; the status follows the event name.
+// The first charge of a new subscription by default; the status follows the event name.
 export function paymentEvent(
   type = "payment.succeeded",
   fields: PaymentFields = {},
@@ -225,10 +211,10 @@ export function paymentEvent(
       subscription_ids: [DODO_TEST_IDS.subscription],
       status: type.split(".")[1] ?? "succeeded",
       charge_type: "new",
-      total_amount: 100,
+      total_amount: 1500,
       tax: 0,
       currency: "USD",
-      settlement_amount: 100,
+      settlement_amount: 1500,
       settlement_currency: "USD",
       retry_attempt: 0,
       is_multi_subscription: false,
@@ -271,9 +257,9 @@ export function refundEvent(
       brand_id: DODO_TEST_IDS.business,
       status: type.split(".")[1] ?? "succeeded",
       is_partial: false,
-      amount: 100,
+      amount: 1500,
       currency: "USD",
-      reason: "Second trial on the same email",
+      reason: "The buyer asked for it",
       metadata: {},
       network_reference: null,
       created_at: dodoTime(START),

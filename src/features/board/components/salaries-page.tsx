@@ -1,5 +1,6 @@
 "use client";
 
+import { refusedWith } from "./data/ask";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { useFormat, useMessages } from "@/i18n/client";
@@ -44,7 +45,7 @@ function searchName({ found }: BoardWords["t"]["jobs"], title: string, place: st
 }
 
 function useSalaries(q: string, where: string, initial: SalariesResponse | null) {
-  const { data, isError, refetch } = useQuery(
+  const { data, isError, error, refetch } = useQuery(
     {
       ...payQuery(q, where),
       initialData: initial && !q && !where ? { q, where, pay: initial } : undefined,
@@ -52,7 +53,7 @@ function useSalaries(q: string, where: string, initial: SalariesResponse | null)
     },
     useAppQueryClient(),
   );
-  return { data: data ?? null, failed: isError, refetch };
+  return { data: data ?? null, failed: isError, refused: refusedWith(error), refetch };
 }
 
 // Too few posts for a median: the ranges those posts state, as they are, and the way to the jobs themselves.
@@ -63,7 +64,7 @@ function PostedPay({ q, where }: { q: string; where: string }) {
   const [start] = useState({ q, where, sort: "pay" as const });
   const { state } = useBoard(null, start, { correct: true });
   const { data, applied } = state;
-  if (state.failed) return <EmptyState alert>{t.failed}</EmptyState>;
+  if (state.failed) return <EmptyState alert>{state.refused ?? t.failed}</EmptyState>;
   if (!data || state.loading) return null;
   const jobsHref = (job?: string) =>
     linkTo(BOARD_PATHS.jobs, {
@@ -204,7 +205,7 @@ export function SalariesPage({
   const t = useMessages("boardSalaries");
   const [draft, setDraft] = useState({ q: "", where: "" });
   const [query, setQuery] = useState({ q: "", where: "" });
-  const { data: answer, failed, refetch } = useSalaries(query.q, query.where, initial);
+  const { data: answer, failed, refused, refetch } = useSalaries(query.q, query.where, initial);
   const waiting =
     !failed && (!answer || answer.q !== query.q.trim() || answer.where !== query.where.trim());
   const slow = useSlow(waiting);
@@ -326,7 +327,7 @@ export function SalariesPage({
           ) : null}
         </PageHead>
 
-        {failed ? <EmptyState alert>{t.failed}</EmptyState> : null}
+        {failed ? <EmptyState alert>{refused ?? t.failed}</EmptyState> : null}
         {!data && !failed ? <ListWaiting label={words.t.jobs.loading} rows={5} /> : null}
         {data && !enough && !failed ? (
           <PostedPay key={`${asked.q}|${asked.where}`} q={asked.q} where={asked.where} />

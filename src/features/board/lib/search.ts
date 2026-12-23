@@ -513,6 +513,46 @@ export function whereTest(prep: Prepared, text: string): RowTest | null {
 
 const SAME_AREA_KM = 60;
 
+// For a run that counts thousands of names (suggest.ts countNames): each row's place in prep.order (-1: not shown), and
+// the shown rows by all that whereTest reads of one, so a place is tested once a group. A server makes a few counts a
+// question and never builds it.
+export type RowGroups = { at: Int32Array; groups: number[][] };
+export function groupRows({ data: { scan }, order, country, workplace }: Prepared): RowGroups {
+  const at = new Int32Array(scan.n).fill(-1);
+  const groups = new Map<string, number[]>();
+  order.forEach((i, k) => {
+    at[i] = k;
+    const key = `${scan.location[i]} ${scan.city[i]} ${scan.places[i]} ${country[i]} ${workplace[i] === 1}`;
+    const rows = groups.get(key);
+    if (rows) rows.push(i);
+    else groups.set(key, [i]);
+  });
+  return { at, groups: [...groups.values()] };
+}
+
+// The rows of prep.order that a search's words and place let through, in its order.
+function matchingRows(
+  { order }: Prepared,
+  { qRows, where }: Pick<BoardFilters, "qRows" | "where">,
+  { at, groups }: RowGroups,
+): Int32Array {
+  if (!qRows && !where) return order;
+  const found = new Uint8Array(order.length);
+  let n = 0;
+  const add = (i: number) => {
+    if (at[i]! < 0) return;
+    found[at[i]!] = 1;
+    n++;
+  };
+  if (qRows) {
+    for (let i = qRows.indexOf(1); i >= 0; i = qRows.indexOf(1, i + 1))
+      if (!where || where(i)) add(i);
+  } else for (const rows of groups) if (where!(rows[0]!)) rows.forEach(add);
+  const out = new Int32Array(n);
+  for (let k = found.indexOf(1), to = 0; k >= 0; k = found.indexOf(1, k + 1)) out[to++] = order[k]!;
+  return out;
+}
+
 // Whether a place text's words name one of the keys, and not a longer name of a city elsewhere: "York" is not in
 // "New York", nor "London" in "East London"; "South San Francisco" is next to San Francisco, so it stays.
 function namesPlace(
@@ -727,19 +767,21 @@ const repeatsOf = (prep: Prepared) =>
   foldRepeats(prep.data.scan, prep.hasRep ? prep.data.scan.rep! : null);
 
 // How many jobs a search with no filter but its words and place lists (searchBoard's total), and its postings that
-// state pay the medians count (salaries.ts).
+// state pay the medians count (salaries.ts). With the rows' groups it looks only at those that match.
 export function countBoard(
   prep: Prepared,
   filters: Pick<BoardFilters, "qRows" | "where" | "rank">,
+  groups?: RowGroups,
 ): { total: number; paid: number[] } {
-  const { qRows, where } = filters;
+  // Rows already picked by their words and place need neither test again.
+  const { qRows, where } = groups ? { qRows: null, where: null } : filters;
   const rank = filters.rank ?? null;
   const { posted, payCode } = prep.data.scan;
   const fresh = oldestShown(prep.data);
   const foldInto = repeatsOf(prep);
   const paid: number[] = [];
   let total = 0;
-  for (const i of prep.order) {
+  for (const i of groups ? matchingRows(prep, filters, groups) : prep.order) {
     if (posted[i]! < fresh) break;
     if (qRows && qRows[i] !== 1) continue;
     if (where && !where(i)) continue;

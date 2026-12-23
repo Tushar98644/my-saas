@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AI_TOKEN_BUDGETS, FEATURES, PLANS, PRO_TRIAL } from "@/config/plans";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { FEATURES, PLANS } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { usage, users } from "@/db/schema";
 import { clearSession } from "@/features/auth/lib/session";
@@ -10,20 +10,9 @@ import {
   fakeAuth,
   resetDb,
   signInAs,
-  signInOnTrial,
 } from "@/features/auth/lib/test-helpers";
-import { recordTrialHistory } from "@/features/billing/lib/trial";
 import { consumeUsage } from "@/features/billing/lib/usage/testing";
 import { GET } from "./route";
-import { trialSwitch } from "@/features/billing/lib/intervals";
-
-// These tests cover the $1 trial, which is switched off on the site.
-beforeEach(() => {
-  trialSwitch.on = true;
-});
-afterEach(() => {
-  trialSwitch.on = false;
-});
 
 vi.mock(
   "next/headers",
@@ -61,7 +50,6 @@ describe("GET /api/me", () => {
       billing: {
         mode: "mock",
         offer: { pro: ["week", "month", "3month"] },
-        trial: true,
         paymentIssue: false,
         cancelScheduled: false,
       },
@@ -82,42 +70,24 @@ describe("GET /api/me", () => {
     expect(await (await GET()).json()).toMatchObject({ ok: true, user: null, usage: null });
   });
 
-  it("returns a Free user with no AI allowance, and the trial on offer until they've had one", async () => {
+  it("returns a Free user with no AI allowance, and what is on sale", async () => {
     const user = await signInAs("ada@example.com");
     const res = await GET();
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(await res.json()).toEqual({
       ok: true,
-      user: { ...user, trialEndsAt: null },
+      user,
       usage: usageOf(PLANS.free.limits),
-      period: { kind: "month", resetsAt: expect.any(Number) },
+      period: { resetsAt: expect.any(Number) },
       aiBudget: null,
       billing: {
         mode: "mock",
         offer: { pro: ["week", "month", "3month"] },
-        trial: true,
         paymentIssue: false,
         cancelScheduled: false,
       },
       auth: { mode: "supabase" },
     });
-
-    await recordTrialHistory(await getDb(), user.email, "trial");
-    expect((await (await GET()).json()).billing.trial).toBe(false);
-  });
-
-  it("returns a trial's own allowance, its end date as the reset, and no second trial", async () => {
-    const trialEnd = Date.now() + 2 * 86_400_000;
-    const user = await signInOnTrial("ada@example.com", trialEnd);
-    await consumeUsage(user, "fix");
-
-    const body = await (await GET()).json();
-    expect(body.user).toMatchObject({ plan: "pro", trialEndsAt: trialEnd });
-    expect(body.usage).toEqual(usageOf(PRO_TRIAL.limits, { fix: 1 }));
-    expect(body.period).toEqual({ kind: "trial", resetsAt: trialEnd });
-    expect(body.aiBudget).toEqual({ used: 0, limit: AI_TOKEN_BUDGETS.trial });
-    expect(body.ask).toBeUndefined();
-    expect(body.billing.trial).toBe(false);
   });
 
   it("counts a paid plan per billing month, ignoring rows left from weekly plans", async () => {
@@ -144,7 +114,7 @@ describe("GET /api/me", () => {
 
     const body = await (await GET()).json();
     expect(body.user).toMatchObject({ plan: "pro", planInterval: "month" });
-    expect(body.period).toEqual({ kind: "month", resetsAt: periodEndsAt, renews: true });
+    expect(body.period).toEqual({ resetsAt: periodEndsAt, renews: true });
     expect(body.usage.tailor).toEqual({ used: 1, limit: PLANS.pro.limits.tailor });
   });
 

@@ -4,15 +4,13 @@ import { CircleQuestionMark, CreditCard, LogOut, Settings } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { failToast } from "@/features/account/components/fail-toast";
-import { trialLeft } from "@/features/dashboard/components/plan-slip";
 import { LazyFeedbackDialog } from "@/features/feedback/components/lazy-feedback-dialog";
 import { accountSectionHref } from "@/features/onboarding/components/setup/links";
 import { ROUTES } from "@/components/site/routes";
-import { useNow } from "@/features/studio/components/use-now";
 import { Menu } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toast";
-import { isTrialing, nextPlan, PLANS } from "@/config/plans";
-import { useFormat, useMessages } from "@/i18n/client";
+import { nextPlan, PLANS } from "@/config/plans";
+import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
 import type { SessionUser } from "@/features/auth/lib/types";
@@ -26,17 +24,13 @@ const SETTINGS_HREF = `${ROUTES.dashboardAccount}?tab=preferences`;
 
 function planLine(user: SessionUser, t: Copy): string {
   if (user.plan === "free") return t.freePlan;
-  return fmt(isTrialing(user) ? t.trialPlan : t.plan, { plan: PLANS[user.plan].name });
+  return fmt(t.plan, { plan: PLANS[user.plan].name });
 }
 
-// Free and trial accounts see what the plan row can lead to, when that plan is on sale.
+// Free sees what the plan row can lead to, when that plan is on sale.
 function planHint(user: SessionUser, me: Me | null, t: Copy): string | undefined {
   const next = nextPlan(user.plan);
-  if (!me || !next || me.billing.offer[next].length === 0) return undefined;
-  if (user.plan === "free") {
-    return me.billing.trial === true ? fmt(t.tryPlan, { plan: PLANS[next].name }) : t.upgrade;
-  }
-  return isTrialing(user) ? t.upgrade : undefined;
+  return me && next && me.billing.offer[next].length > 0 ? t.upgrade : undefined;
 }
 
 // The sidebar's account row and the phone and studio avatar share this menu.
@@ -55,8 +49,6 @@ export function AccountMenuButton({
 }) {
   const t = useMessages("accountMenu");
   const router = useRouter();
-  const format = useFormat();
-  const now = useNow();
   const signedOutNote = useSignedOutNote();
   const [signingOut, setSigningOut] = useState(false);
   // Lives outside the menu, which drops its rows when it closes.
@@ -90,14 +82,7 @@ export function AccountMenuButton({
         align={align}
         compact
         className="w-64 animate-menu-in"
-        header={
-          <AccountHeader
-            email={user.email}
-            label={t.signedInAs}
-            plan={plan}
-            planNote={trialLeft(user, now, t, format)}
-          />
-        }
+        header={<AccountHeader email={user.email} label={t.signedInAs} plan={plan} />}
         items={[
           "separator",
           {

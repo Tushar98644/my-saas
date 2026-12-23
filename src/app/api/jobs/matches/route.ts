@@ -27,7 +27,7 @@ import { limitPerMinute } from "@/lib/api/limits";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const PER_MINUTE = 60;
+const PER_MINUTE = 30;
 // With fewer matches than this, the answer says how many the same search finds anywhere.
 const WIDER_BELOW = 200;
 
@@ -111,7 +111,8 @@ export const POST = accountRoute(
         ? await rankJobs(db, {
             ...ranking,
             lookingFor: { ...few, place: "anywhere" },
-            // Only its count is read, and keeping it would cost a statement.
+            countOnly: true,
+            // Keeping it would cost a statement.
             cache: false,
           })
         : null;

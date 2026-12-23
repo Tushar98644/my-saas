@@ -1,9 +1,7 @@
 import {
   FEATURES,
-  PLANS,
   PRICES_USD,
   PRO_FROM_USD,
-  PRO_TRIAL,
   type BillingInterval,
   type Feature,
   type PaidPlanId,
@@ -41,9 +39,6 @@ export function priceCopy(t: Pick<PricingMessages, "prices">, format: Format) {
   // The 3-month price spread over its months: $16.67 a month.
   const perMonth = (plan: PaidPlanId) => usd(format, perMonthUsd(plan));
   const threeMonthSavings = (plan: PaidPlanId) => usd(format, threeMonthSavingsUsd(plan));
-  const trialPrice = () => usd(format, PRO_TRIAL.priceUsd);
-  const trialOffer = () =>
-    fmt(words.trialOffer, { plan: PLANS[PRO_TRIAL.plan].name, days: PRO_TRIAL.days });
   return {
     usd: (amount: number) => usd(format, amount),
     cancelAnytime: words.cancelAnytime,
@@ -52,16 +47,6 @@ export function priceCopy(t: Pick<PricingMessages, "prices">, format: Format) {
     perMonth,
     // "from $12": the lowest price Pro starts at.
     fromPrice: () => usd(format, PRO_FROM_USD),
-    trialPrice,
-    trialOffer,
-    trialHeadline: () => fmt(words.trialHeadline, { offer: trialOffer() }),
-    trialSentence: () =>
-      fmt(words.trialSentence, {
-        price: trialPrice(),
-        days: PRO_TRIAL.days,
-        planPrice: planPrice(PRO_TRIAL.plan, PRO_TRIAL.interval),
-        perInterval: words.perInterval[PRO_TRIAL.interval],
-      }),
     priceSentence: (plan: PaidPlanId, interval: BillingInterval) => {
       const price = planPrice(plan, interval);
       if (interval === "month") return fmt(words.monthly, { price });

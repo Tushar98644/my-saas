@@ -1,5 +1,6 @@
 import { resumeTitle } from "@/features/resume/lib/ops";
 import type { Resume } from "@/features/resume/lib/schema";
+import type { CopyRef, OlderCopy } from "@/features/resume/lib/sync/api-types";
 
 export const LIBRARY_FILTERS = ["all", "import", "tailored", "sample", "scratch"] as const;
 export type LibraryFilter = (typeof LIBRARY_FILTERS)[number];
@@ -49,19 +50,20 @@ function fold(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-function searchable(resume: Resume): string {
+function searchable(resume: Resume | CopyRef): string {
   return fold(
     [
       resume.title,
-      resume.basics.name,
       resume.tailor?.jobTitle ?? "",
       resume.tailor?.company ?? "",
-      ...resume.experience.map((job) => job.company),
+      ...("basics" in resume
+        ? [resume.basics.name, ...resume.experience.map((job) => job.company)]
+        : []),
     ].join(" \n "),
   );
 }
 
-function matchesQuery(resume: Resume, query: string): boolean {
+function matchesQuery(resume: Resume | CopyRef, query: string): boolean {
   const terms = fold(query).split(" ").filter(Boolean);
   if (terms.length === 0) return true;
   const haystack = searchable(resume);
@@ -70,7 +72,7 @@ function matchesQuery(resume: Resume, query: string): boolean {
 
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
-function sortResumes(resumes: readonly Resume[], sort: LibrarySort): Resume[] {
+function sortResumes<T extends CopyRef>(resumes: readonly T[], sort: LibrarySort): T[] {
   const indexed = resumes.map((resume, index) => ({ resume, index }));
   indexed.sort((a, b) => {
     const primary =
@@ -90,4 +92,15 @@ export function libraryView(
     (resume) => (filter === "all" || resume.source === filter) && matchesQuery(resume, query),
   );
   return sortResumes(shown, sort);
+}
+
+export function olderView(
+  copies: readonly OlderCopy[],
+  { query, filter, sort }: LibraryQuery,
+): OlderCopy[] {
+  if (filter !== "all" && filter !== "tailored") return [];
+  return sortResumes(
+    copies.filter((copy) => matchesQuery(copy, query)),
+    sort,
+  );
 }

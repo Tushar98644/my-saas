@@ -54,7 +54,6 @@ import type { Resume } from "@/features/resume/lib/schema";
 import { useActiveResume, useStudioStore } from "@/features/resume/lib/store/resume-store";
 import { cn } from "@/lib/utils";
 import { screenerLine } from "@/features/tailor/components/otto";
-import { thisPeriodIn } from "@/features/studio/components/usage";
 
 const PRELOAD_DELAY_MS = 2_000;
 
@@ -80,7 +79,7 @@ function useUsageNote(t: Tailor): string | null {
   if (!usage) return null;
   if (usage.limit === 0) return signedOut;
   const left = Math.max(0, usage.limit - usage.used);
-  return fmt(t.left, { left, limit: usage.limit, period: thisPeriodIn(usageWords, me?.period) });
+  return fmt(t.left, { left, limit: usage.limit, period: usageWords.thisMonth });
 }
 
 const noQueue = () => 0;

@@ -1,12 +1,13 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MAX_RESUMES_PER_USER } from "@/config/plans";
+import { MAX_RESUMES_PER_USER, SAVED_JOB_LIMITS } from "@/config/plans";
 import { getDb } from "@/db/client";
-import { extensionTokens, savedPosts } from "@/db/schema";
+import { applications, extensionTokens, savedJobs, savedPosts } from "@/db/schema";
 import type { ApiErrorBody } from "@/lib/api/types";
 import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
 import { saveWorkProfile } from "@/features/eligibility/lib/records";
 import { DEV_EXTENSION_ID, STORE_EXTENSION_IDS } from "@/features/extension/lib/route";
+import { EXTENSION_TOKEN_PREFIX } from "@/features/extension/lib/types";
 import {
   deleteExpiredExtensionTokens,
   hashToken,
@@ -155,6 +156,17 @@ describe("token routes", () => {
     expect(published.headers.get("access-control-allow-origin")).toBe(store);
   });
 
+  it("stops asking the database about one network's made-up tokens, never with a 401, which would disconnect a browser", async () => {
+    await signInAs("priya@example.com");
+    const token = await connectToken();
+    const ask = (bearing: string) =>
+      profile(bearer("GET", "/api/extension/profile", bearing)).then(({ status }) => status);
+    expect(await ask(token)).toBe(200);
+    for (let i = 0; i < 60; i++) expect(await ask(`${EXTENSION_TOKEN_PREFIX}${i}`)).toBe(401);
+    expect(await ask(`${EXTENSION_TOKEN_PREFIX}one-more`)).toBe(429);
+    expect(await ask(token)).toBe(200);
+  });
+
   it("answers preflights for the extension only", async () => {
     const own = profileOptions(bearer("OPTIONS", "/api/extension/profile", null));
     expect(own.status).toBe(204);
@@ -299,6 +311,87 @@ describe("saving", () => {
     expect(body.profile.saved).toEqual([
       { key: saved.post.key, id: saved.post.id, savedAt: saved.post.savedAt },
     ]);
+  });
+
+  it("saves up to the plan's number, and past it refuses only a new job, never signing the extension out", async () => {
+    const user = await signInAs("priya@example.com");
+    const token = await connectToken();
+    const send = (id: number) =>
+      save(
+        bearer(
+          "POST",
+          "/api/extension/posts",
+          token,
+          post({ url: `https://www.linkedin.com/jobs/view/${id}` }),
+        ),
+      );
+    expect((await send(1)).status).toBe(201);
+    // As many as an account back on Free may still hold, far past its number.
+    const db = await getDb();
+    await db.insert(savedPosts).values(
+      Array.from({ length: SAVED_JOB_LIMITS.free }, (_, i) => ({
+        id: crypto.randomUUID(),
+        userId: user.id,
+        url: `https://acme.example/${i}`,
+        urlKey: `${i}`.padEnd(43, "a"),
+        savedAt: i,
+        updatedAt: i,
+      })),
+    );
+    const refused = await send(2);
+    expect(refused.status).toBe(429);
+    expect(((await refused.json()) as ApiErrorBody).error).toEqual({
+      code: "limit_reached",
+      message:
+        "You can keep up to 10 jobs from Otto for Chrome. Remove some on your Applications page to save more. Get Pro from $6.",
+    });
+    expect((await send(1)).status).toBe(200);
+    const kept = (await (await listPosts()).json()) as SavedPostsResponse;
+    expect(kept.posts).toHaveLength(SAVED_JOB_LIMITS.free + 1);
+    // Its own page's address stays with it, on Free too.
+    expect(kept.posts.every(({ url }) => url.startsWith("https://"))).toBe(true);
+    await setPlan(user, "pro");
+    expect((await send(2)).status).toBe(201);
+  });
+
+  it("says which saved posts are jobs kept on Otto too, saved or logged, without a link of theirs", async () => {
+    const user = await signInAs("free@example.com");
+    const token = await connectToken();
+    for (const n of [1, 2, 3])
+      await save(
+        bearer(
+          "POST",
+          "/api/extension/posts",
+          token,
+          post({ url: `https://job-boards.greenhouse.io/acme/jobs/${n}` }),
+        ),
+      );
+    const kept = (n: number) => ({
+      userId: user.id,
+      jobId: crypto.randomUUID(),
+      // Otto may hold the same post at the board's other address.
+      job: { url: `https://boards.greenhouse.io/acme/jobs/${n}?gh_src=x` } as never,
+    });
+    const [saved, logged] = [kept(1), kept(2)];
+    const db = await getDb();
+    await db.insert(savedJobs).values({ ...saved, savedAt: 1 });
+    await db.insert(applications).values({
+      ...logged,
+      id: crypto.randomUUID(),
+      company: "Acme",
+      appliedAt: 1,
+      statusChangedAt: 1,
+      createdAt: 1,
+      updatedAt: 1,
+    });
+    const body = await (await listPosts()).text();
+    const { posts } = JSON.parse(body) as SavedPostsResponse;
+    expect(posts.map(({ url, jobId }) => [url.slice(-1), jobId]).sort()).toEqual([
+      ["1", saved.jobId],
+      ["2", logged.jobId],
+      ["3", undefined],
+    ]);
+    expect(body).not.toContain("gh_src");
   });
 
   it("refuses links that aren't web pages and bodies that aren't JSON", async () => {

@@ -47,39 +47,20 @@
       "current": "Current plan",
       "failed": "Payment failed",
       "ends": "Ends {day}",
-      "trialLeft": "Trial · {left}",
-      "trial": "Trial",
       "active": "Active",
       "setToEnd": "Set to end"
-    },
-    "endsToday": "ends today",
-    "daysLeft": {
-      "one": "{count} day left",
-      "other": "{count} days left"
     },
     "per": {
       "week": "/week",
       "month": "/month",
       "3month": "/3 months"
     },
-    "nothingMore": "Nothing more to pay",
-    "from": "from {day}",
     "until": "until {day}",
     "renews": "renews {day}",
     "heldTitle": "Your last payment didn't go through",
     "heldDetail": "You're on Free for now. Update your card to get your plan back.",
     "held": "{title}. {detail}",
     "free": "Free has {fixes} line fixes and {tailors} tailored versions a month.",
-    "tryPro": "Try {pro}: {trial}",
-    "trialSentence": {
-      "month": "{price} for {days} days, then {plan} a month."
-    },
-    "trialEnding": "Your trial ends on {day} and {name} won't start, so you won't pay anything more.",
-    "trialStarts": {
-      "week": "You paid {trial} for the trial. On {day} {name} starts at {price} a week. We remind you the day before.",
-      "month": "You paid {trial} for the trial. On {day} {name} starts at {price} a month. We remind you the day before.",
-      "3month": "You paid {trial} for the trial. On {day} {name} starts at {price} every 3 months. We remind you the day before."
-    },
     "endsOn": "Your plan ends on {day}, and your account moves to Free then. You won't be charged again.",
     "setToEnd": "Your plan is set to end, and your account moves to Free then. You won't be charged again.",
     "renewsOn": {
@@ -95,8 +76,6 @@
     "longer": "Pay every 3 months instead: {price} for 3 months.",
     "longerSaves": "Pay every 3 months instead: {price}, {saved} less than paying monthly.",
     "how": {
-      "trial": "A plan can't change length partway through. Cancel your trial, then pick 3 months on the pricing page once it ends.",
-      "trialBefore": "A plan can't change length partway through. Cancel your trial before {day}, then pick 3 months on the pricing page once it ends.",
       "paid": "A plan can't change length partway through. Cancel, then pick 3 months on the pricing page once your current period ends.",
       "paidBefore": "A plan can't change length partway through. Cancel before {day}, then pick 3 months on the pricing page once your current period ends."
     },
@@ -105,33 +84,27 @@
     "testMode": "Test mode",
     "testModeLine": "Cancelling or updating your card switches you back to Free.",
     "compare": "Compare plans",
-    "tryFor": "Try {plan} for {price}",
     "upgradeTo": "Upgrade to {plan}",
-    "resumeTrial": "Resume trial",
     "resumePlan": "Resume plan",
-    "change": "Change plan",
-    "cancelTrial": "Cancel trial",
     "cancelPlan": "Cancel plan"
   },
   "usage": {
     "title": "Usage",
     "meters": {
       "tailor": "Tailored versions",
-      "letter": "Letters and answers",
+      "letter": "Cover letters",
+      "answer": "Form answers",
       "fix": "Line fixes",
       "import": "AI resume reads",
       "draft": "Build with Otto drafts"
     },
-    "trialEnds": "This trial · ends {day}",
-    "trial": "This trial",
     "monthResets": "This month · resets {day}",
     "month": "This month",
     "allUsed": "All used for now.",
-    "allUsedTrial": "All used. More once the trial ends on {day}.",
     "allUsedOn": "All used. More on {day}.",
     "used": "{used} of {limit} used",
     "of": "of {limit}",
-    "proOnly": "Letters, AI resume reads and more tailoring come with {pro}.",
+    "proOnly": "Cover letters, form answers, AI resume reads and more tailoring come with {pro}.",
     "hideRest": "Hide other limits",
     "showRest": "Show all limits",
     "basicReader": "Uploads past the AI reads still work, read by the basic reader."
@@ -145,7 +118,7 @@
     },
     "none": "No credit yet",
     "usable": "Used only once this month's allowance runs out.",
-    "waits": "Credit works on {pro}, once any trial has ended. Your balance waits until then.",
+    "waits": "Credit works on {pro}. Your balance waits until your plan is active.",
     "add": "Add credit",
     "buys": "{price} = {list}",
     "or": "{list} or {last}",
@@ -163,8 +136,12 @@
         "other": "{count} tailored versions"
       },
       "letter": {
-        "one": "{count} letter",
-        "other": "{count} letters"
+        "one": "{count} cover letter",
+        "other": "{count} cover letters"
+      },
+      "answer": {
+        "one": "{count} form answer",
+        "other": "{count} form answers"
       },
       "fix": {
         "one": "{count} line fix",
@@ -250,7 +227,7 @@
   },
   "data": {
     "title": "Your data",
-    "intro": "One ZIP file with the resumes saved to your account, your letters, answers and messages, and the jobs you track.",
+    "intro": "One ZIP file with the resumes saved to your account, your cover letters and saved answers, and the jobs you track.",
     "download": "Download my data",
     "failed": "Couldn't download your data"
   },

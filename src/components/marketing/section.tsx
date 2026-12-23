@@ -9,14 +9,11 @@ import { ART_HEIGHT, ART_WIDTH, artEdge, type ToolFrame } from "@/components/sit
 import { LateImage } from "@/components/ui/late-image";
 import { cn } from "@/lib/utils";
 import { displayItalic } from "./display-italic";
-import { type FaqItem, FaqList } from "./faq-list";
 
 export const LINK_CLASSES =
   "rounded-sm font-medium text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink";
 // Every section's title, in the board's title face.
 export const SECTION_TITLE_CLASSES = k.h2;
-// A title beside its content, as on the board: a narrow column for the title, the rest for what it names.
-const SIDE_CLASSES = "grid gap-x-10 gap-y-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start";
 
 const FRAME = "relative mx-auto w-(--fw)";
 const FRAME_BODY = "relative flex flex-col px-(--px) py-(--py)";
@@ -48,32 +45,6 @@ export function FramedSection({
   return (
     <section id={id} aria-labelledby={labelledBy} className={FRAME}>
       <div className={cn(FRAME_BODY, className)}>{children}</div>
-    </section>
-  );
-}
-
-// A title in one framed row, its cells (a list with k.cells) in the next.
-export function FramedCells({
-  id,
-  title,
-  titleClassName = SECTION_TITLE_CLASSES,
-  children,
-}: {
-  id: string;
-  title: ReactNode;
-  titleClassName?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section aria-labelledby={id}>
-      <div className={FRAME}>
-        <div className={cn(FRAME_BODY, "pb-4")}>
-          <h2 id={id} className={titleClassName}>
-            {title}
-          </h2>
-        </div>
-      </div>
-      <div className={cn(FRAME, "px-(--px) pb-(--py)")}>{children}</div>
     </section>
   );
 }
@@ -268,28 +239,6 @@ export function MoreTools({ frame, className }: { frame: ToolFrame; className?: 
         ))}
       </ul>
     </section>
-  );
-}
-
-// Questions beside their title, as one framed row.
-export function FaqSection({
-  id,
-  title,
-  items,
-  titleClassName = SECTION_TITLE_CLASSES,
-}: {
-  id: string;
-  title: ReactNode;
-  items: readonly FaqItem[];
-  titleClassName?: string;
-}) {
-  return (
-    <FramedSection labelledBy={id} className={SIDE_CLASSES}>
-      <h2 id={id} className={titleClassName}>
-        {title}
-      </h2>
-      <FaqList items={items} />
-    </FramedSection>
   );
 }
 

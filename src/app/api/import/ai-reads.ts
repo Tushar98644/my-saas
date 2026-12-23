@@ -22,8 +22,7 @@ export async function claimAiRead(
   try {
     const { unit } = await takeCall(payer, "import", { credit });
     if (unit?.allowed) return { unit, limited: false };
-    if (unit?.budget)
-      log.warn("ai_budget.reached", { plan: payer.user.plan, period: unit.period.kind });
+    if (unit?.budget) log.warn("ai_budget.reached", { plan: payer.user.plan });
     return LIMITED;
   } catch (error) {
     log.warn("import.ai_reads_unavailable", {}, error);

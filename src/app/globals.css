@@ -2,35 +2,44 @@
 /* The lean pages build their own sheet (src/lean/build.ts), and tests draw nothing. */
 @source not "../lean";
 @source not "../**/*.test.{ts,tsx}";
+/* Files only the light pages draw, which carry their own styles (src/lean/app/build.ts).
+   src/tests/app-styles.test.ts fails when the app imports one of them. */
+@source not "../{content,data}";
+@source not "../app/*/{(marketing),(site)}/**/*.tsx";
+@source not "../features/tools";
+@source not "../components/marketing/*.tsx";
+@source "../components/marketing/{section,smooth-scroll}.tsx";
+@source not "../features/board/components/{companies,home,map,tour}";
+@source not "../features/board/components/{,job/,search/}*.tsx";
 
-/* Not-found pages are in every page's build, so their copies of Inter and EB Garamond live here, never preloaded (not-found-fonts.tsx). */
+/* Not-found pages are in every page's build, so their copies of Geist and Newsreader live here, never preloaded (not-found-fonts.tsx). */
 @font-face {
   font-family: "Not Found Sans";
-  src: url("./fonts/inter-latin.woff2") format("woff2");
-  font-weight: 100 900;
+  src: url("../lean/fonts/geist-latin.woff2") format("woff2");
+  font-weight: 400 700;
   font-display: swap;
 }
 @font-face {
   font-family: "Not Found Sans Fallback";
   src: local("Arial");
-  ascent-override: 90.44%;
-  descent-override: 22.52%;
+  ascent-override: 95.94%;
+  descent-override: 28.16%;
   line-gap-override: 0%;
-  size-adjust: 107.12%;
+  size-adjust: 104.76%;
 }
 @font-face {
   font-family: "Not Found Display";
-  src: url("./fonts/eb-garamond-latin.woff2") format("woff2");
-  font-weight: 400 800;
+  src: url("../lean/fonts/newsreader-title-latin.woff2") format("woff2");
+  font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "Not Found Display Fallback";
   src: local("Times New Roman");
-  ascent-override: 106.26%;
-  descent-override: 31.44%;
+  ascent-override: 69.68%;
+  descent-override: 25.12%;
   line-gap-override: 0%;
-  size-adjust: 94.77%;
+  size-adjust: 105.48%;
 }
 
 /* While a .site-v2 frame is open (the public pages, the app), so portaled dialogs and toasts match too. */

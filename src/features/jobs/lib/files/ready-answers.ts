@@ -8,9 +8,13 @@ import {
 } from "@/features/board/lib/companies";
 import { keepEveryRow } from "@/features/board/lib/board-file";
 import { boardData } from "@/features/board/lib/data";
-import { hasMemberPages, MEMBER_PAGES, type MemberPages } from "@/features/board/lib/member-pages";
+import {
+  hasMemberPages,
+  MEMBER_PAGES,
+  MEMBER_PAGES_TO,
+  type MemberPages,
+} from "@/features/board/lib/member-pages";
 import { citiesAround } from "@/features/board/lib/near";
-import { FREE_PAGES } from "@/features/board/lib/page-door";
 import { boardPlaces, cityOfSlug, type PlaceCity } from "@/features/board/lib/places";
 import {
   COMPANY_SIZES,
@@ -326,7 +330,7 @@ export async function memberPages(searches: readonly string[], now: number) {
   const made = new Map<string, Buffer[]>();
   await eachAtOnce(searches, async (search) => {
     const pages: Buffer[] = [];
-    for (let page = 2, last = FREE_PAGES; page <= last; page++) {
+    for (let page = 2, last = MEMBER_PAGES_TO; page <= last; page++) {
       const params = new URLSearchParams(search);
       const answer = await ask(parseBoardQuery(params), (query) =>
         boardPage(noDb, { ...query, page }, now),

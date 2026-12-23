@@ -1,6 +1,7 @@
 import { builtAssets } from "@/lean/assets";
 import { letterPageFor } from "@/lean/pages/company-directory";
 import { companyLetter } from "@/features/jobs/lib/companies/company-page-read";
+import { refusePageFlood } from "@/lib/limits/flood";
 
 // One letter of the A to Z company directory as lean HTML (src/lean/pages/company-directory.tsx), so every company
 // page is reachable by links, not only the sitemap. Like the company pages, rendered on request and kept by the
@@ -11,9 +12,12 @@ const PAGE_CACHE = "public, max-age=3600, s-maxage=86400, stale-while-revalidate
 const NOT_FOUND_CACHE = "public, max-age=3600, s-maxage=86400";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ lang: string; letter: string }> },
 ): Promise<Response> {
+  // A made-up query string misses the CDN's copy, so each such visit runs this.
+  const flood = await refusePageFlood(request);
+  if (flood) return flood;
   const { lang, letter } = await params;
   const page = await letterPageFor(lang, letter, companyLetter, builtAssets());
   const headers: Record<string, string> = {

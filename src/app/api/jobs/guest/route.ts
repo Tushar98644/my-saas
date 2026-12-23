@@ -1,44 +1,29 @@
 import { getDb } from "@/db/client";
 import { loadMessages } from "@/i18n/messages";
-import { limitNetworkThenDevice } from "@/lib/api/limits";
+import { limitTool } from "@/lib/api/limits";
 import { withApiLocale } from "@/lib/api/localize";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { rejectCrossSite, rejectNonJson } from "@/features/auth/lib/route-guards";
 import { readJson } from "@/lib/http";
 import { uiLocaleOf } from "@/i18n/request";
-import { GUEST_JOBS_LIMITS, guestJobs } from "@/features/jobs/lib/match/guest";
+import { guestJobs } from "@/features/jobs/lib/match/guest";
 import { jobLangsFor } from "@/features/jobs/lib/match/job-langs";
 import type { GuestJobsResponse } from "@/features/jobs/lib/types";
 import { GuestJobsRequestSchema } from "@/features/jobs/lib/read/validation";
 import { lockJobs } from "@/features/jobs/lib/match/paywall";
 import { log } from "@/lib/log";
-import { retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
-import { HOUR_MS } from "@/lib/time";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 // Signed out, right after an upload: the body holds skills, titles, years and a country read in the browser, never the resume.
 export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {
   const blocked = rejectCrossSite(req) ?? rejectNonJson(req);
   if (blocked) return blocked;
   try {
-    const hit = await limitNetworkThenDevice(req, {
-      key: "guest-jobs",
-      logAs: "jobs.guest",
-      ip: GUEST_JOBS_LIMITS.perIpPerHour,
-      device: GUEST_JOBS_LIMITS.perDevicePerHour,
-      windowMs: HOUR_MS,
-    });
-    if (hit) {
-      log.info("jobs.guest_rate_limited", { scope: hit.scope });
-      return fail(
-        "rate_limited",
-        `That's a lot at once. Try again in ${waitText(hit.result.retryAfterMs)}.`,
-        429,
-        { ...NO_STORE, ...retryAfterHeader(hit.result.retryAfterMs) },
-      );
-    }
+    const limited = await limitTool(req, "guest-jobs");
+    if (limited) return limited;
     const body = await readJson(req, GuestJobsRequestSchema);
     if (!body.ok) {
       log.info("jobs.guest_bad_request", { reason: body.message });

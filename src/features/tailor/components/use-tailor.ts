@@ -2,13 +2,17 @@
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { useAccountGate } from "@/features/account/components/account-gate";
+import {
+  copiesFullText,
+  noRoomForTailoredCopy,
+} from "@/features/account/components/upgrade/pro-tools";
 import { useMe } from "@/features/account/components/use-me";
 import type { OttoLines } from "@/components/mascot/lines";
 import { useOtto } from "@/components/mascot/use-otto";
 import type { UsagePeriod } from "@/config/plans";
 import { useMessages } from "@/i18n/client";
 import type { Messages } from "@/i18n/messages";
-import { isApiError, isBudgetReached } from "@/lib/api/client";
+import { isApiError, isBudgetReached, isCopiesFull } from "@/lib/api/client";
 import type { Resume } from "@/features/resume/lib/schema";
 import { fixErrorMessage } from "@/features/studio/components/editor/fix/fix-text";
 import { sameJob, sameRun, type SavedResult, type TailorDraft } from "./session";
@@ -77,7 +81,8 @@ export function useTailorRun(
     gate.requireUser(otto.signIn.reason("tailor"), { kind: compareActionKind(source.id) });
 
   function report(caught: unknown) {
-    if (!gate.handleApiError(caught, "tailor"))
+    if (isCopiesFull(caught)) setError(copiesFullText());
+    else if (!gate.handleApiError(caught, "tailor"))
       setError(errorMessage(t, caught, me?.usage?.tailor.limit, me?.period, otto));
   }
 
@@ -118,6 +123,10 @@ export function useTailorRun(
     setCancelled(false);
     try {
       if (!(await signIn())) return;
+      if (noRoomForTailoredCopy()) {
+        setError(copiesFullText());
+        return;
+      }
       // The last job's result goes the moment another one starts.
       setLast(null);
       setTask(startTailorTask(source, job));

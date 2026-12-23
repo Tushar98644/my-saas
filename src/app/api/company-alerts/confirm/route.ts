@@ -5,6 +5,7 @@ import { ANONYMOUS_ID, captureServerEvent } from "@/lib/analytics/server";
 import { alertPage, CONFIRM_PATH, pageWords } from "@/features/companies/lib/alerts/emails";
 import { alertByToken, confirmAlert } from "@/features/companies/lib/alerts/records";
 import { companyPage } from "@/features/jobs/lib/companies/company-page-read";
+import { withApiLocale } from "@/lib/api/localize";
 import { log } from "@/lib/log";
 
 export const runtime = "nodejs";
@@ -28,7 +29,7 @@ function invalid(): Response {
   return alertPage(400, DEFAULT_LOCALE, { title: t.confirmTitle, message: t.invalid });
 }
 
-export async function GET(req: Request): Promise<Response> {
+export const GET = withApiLocale(async function GET(req: Request): Promise<Response> {
   const token = tokenOf(req);
   try {
     const alert = await alertByToken(await getDb(), token);
@@ -52,9 +53,9 @@ export async function GET(req: Request): Promise<Response> {
     const t = pageWords(DEFAULT_LOCALE);
     return alertPage(500, DEFAULT_LOCALE, { title: t.confirmTitle, message: t.failed });
   }
-}
+});
 
-export async function POST(req: Request): Promise<Response> {
+export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {
   try {
     const alert = await confirmAlert(await getDb(), tokenOf(req), Date.now());
     if (!alert) return invalid();
@@ -72,4 +73,4 @@ export async function POST(req: Request): Promise<Response> {
     const t = pageWords(DEFAULT_LOCALE);
     return alertPage(500, DEFAULT_LOCALE, { title: t.confirmTitle, message: t.failed });
   }
-}
+});

@@ -38,6 +38,8 @@ export function forgetSavedJobs(): void {
   const client = getQueryClient();
   void client.invalidateQueries({ queryKey: SAVED_JOBS });
   void client.invalidateQueries({ queryKey: SAVED_JOB_IDS });
+  // Its posts say which of these jobs they are: read again when next shown.
+  void client.invalidateQueries({ queryKey: SAVED_POSTS, refetchType: "none" });
 }
 
 export const restoreSavedJobs = forgetSavedJobs;

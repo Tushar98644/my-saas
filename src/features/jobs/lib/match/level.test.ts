@@ -1,8 +1,11 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { flagsNow, levelNow } from "../files/export";
+import { flagsNow, labelsNow, levelNow } from "../store/labels";
 import { jobType, typeFrom } from "../facts/job-type";
 import { employmentTypeOf, LEVEL_UNSTATED, levelCode, readFlags } from "../store/codes";
 import { jobSeniority, saysNoExperience, titleLevel, yearsAsked } from "./level";
+import { RULES_VERSION } from "./match-index";
 
 describe("titleLevel", () => {
   it.each([
@@ -191,7 +194,7 @@ describe("jobs open to more than one level", () => {
   });
 });
 
-describe("the export's level and type", () => {
+describe("a stored job's level and type", () => {
   const flags = readFlags({ remote: true, evergreen: false, employmentType: null });
   const job = { ext: "1", title: "Nurse", level: levelCode("mid"), flags, minYears: 0 };
   it("drops the old rule's guess for a Workday job, not what a board said", () => {
@@ -205,5 +208,29 @@ describe("the export's level and type", () => {
     const now = flagsNow({ title: "Nursing Intern", flags });
     expect(employmentTypeOf(now)).toBe("internship");
     expect(now & 1).toBe(1);
+  });
+  it("stay as they are when a later build reads them again", () => {
+    const titles = ["Nurse", "Associate Veterinarian", "Senior Buyer", "Ausbildung Koch (m/w/d)"];
+    for (const title of titles)
+      for (const ext of ["1", "acme/careers/job/Reno/Nurse_R1"])
+        for (const level of [null, "junior", "mid", "senior"] as const) {
+          const stored = { ...job, title, ext, level: levelCode(level) };
+          const once = { ...stored, ...labelsNow(stored) };
+          expect(labelsNow(once), `${title} ${ext} ${level}`).toEqual(labelsNow(stored));
+        }
+  });
+  // Stored jobs get new rules only from a whole index build, which a new RULES_VERSION starts (match-index.ts). When
+  // this fails, raise it and put it here with the new hash; the hash alone when no stored job's level or type can
+  // change (the years a post asks for, say).
+  it("are worked out again when their rules change: RULES_VERSION goes up with them", () => {
+    const code = ["store/labels", "match/level", "facts/job-type", "job-titles/translate"];
+    const words = ["de", "es", "fr", "it", "nl", "pt", "ru", "sv"];
+    const rules = createHash("sha256");
+    for (const file of [
+      ...code.map((name) => `src/features/jobs/lib/${name}.ts`),
+      ...words.map((name) => `src/data/job-titles/${name}.json`),
+    ])
+      rules.update(readFileSync(file, "utf8").replace(/^\s*\/\/.*$|\s+/gm, ""));
+    expect([RULES_VERSION, rules.digest("hex").slice(0, 16)]).toEqual([2, "d4a48656814b62a7"]);
   });
 });

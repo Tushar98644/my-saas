@@ -6,7 +6,7 @@ import { getDb } from "@/db/client";
 import { APPLICATION_LIMITS } from "@/features/applications/lib/schema";
 import type { SessionUser } from "@/features/auth/lib/types";
 import { workProfileOf } from "@/features/eligibility/lib/records";
-import { toSavedPost } from "@/features/extension/lib/posts";
+import { postsOf } from "@/features/extension/lib/posts";
 import { lockJobs, seesFullJobs } from "@/features/jobs/lib/match/paywall";
 import { listSavedJobs } from "@/features/jobs/lib/read/records";
 import { emailConfigured, mailPostalAddress } from "@/features/notifications/lib/email";
@@ -14,6 +14,7 @@ import { updatesOf } from "@/features/notifications/lib/updates";
 import { toWriting } from "@/features/letters/lib/records";
 import { setupOf } from "@/features/onboarding/lib/records";
 import { ResumeSchema } from "@/features/resume/lib/validation";
+import type { OlderCopy } from "@/features/resume/lib/sync/api-types";
 import type { NextApplications, ResumeVersions, SeedKey } from "@/lib/api/seeds";
 import { log } from "@/lib/log";
 import type { StartRows } from "./account-rows";
@@ -25,8 +26,9 @@ function versionsOf({ resumes, settings: [settings] }: StartRows): ResumeVersion
     .map(([id]) => id);
   return {
     // A body that can't be read is left out, as POST /api/resumes leaves it.
-    resumes: resumes.flatMap(({ id, updatedAt, data }) => {
-      if (data === null) return [{ id, updatedAt }];
+    resumes: resumes.flatMap(({ kind, id, updatedAt, data }) => {
+      if (kind === "older") return [{ id, updatedAt, older: data as OlderCopy }];
+      if (kind !== "resume") return [{ id, updatedAt }];
       const { data: resume } = ResumeSchema.safeParse(data);
       if (!resume) log.warn("resumes.invalid_row", { resumeId: id });
       return resume ? [{ id, updatedAt, resume }] : [];
@@ -58,14 +60,15 @@ const noAnswer = (event: string) => (error: unknown) => {
 export async function startSeeds(
   user: SessionUser,
   rows: StartRows,
+  withLink: boolean,
 ): Promise<Record<Exclude<SeedKey, "me">, unknown>> {
   const [settings = null] = rows.settings;
   const [link] = rows.extension;
   const [choice] = rows.emailChoice;
-  const { applications, writings, savedPosts } = rows;
+  const { applications, writings } = rows;
   const [savedJobs, thread] = await Promise.all([
     savedJobsOf(user, rows).catch(noAnswer("dashboard.saved_jobs_failed")),
-    threadOf(rows, seesFullJobs(user)).catch(noAnswer("dashboard.thread_failed")),
+    threadOf(rows, withLink).catch(noAnswer("dashboard.thread_failed")),
   ]);
   return {
     workProfile: { ok: true, ...workProfileOf(settings) },
@@ -93,7 +96,7 @@ export async function startSeeds(
     applicationsNext: nextApplications(rows),
     savedJobs,
     writings: { ok: true, writings: writings.map(toWriting), total: writings[0]?.total ?? 0 },
-    savedPosts: { ok: true, posts: savedPosts.map(toSavedPost) },
+    savedPosts: { ok: true, posts: postsOf(rows) },
     applicationThread: thread && { ok: true, thread },
   };
 }

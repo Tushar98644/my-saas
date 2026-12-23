@@ -8,31 +8,29 @@ import {
   DodoPaymentSchema,
   DodoRefundSchema,
   HANDLED_EVENT_TYPES,
-  metadataIds,
   readEnvelope,
+  signedUserId,
   toState,
   verifyWebhook,
   webhookKey,
   type ProductCatalog,
-  type TrustedIds,
 } from "./dodo-events";
 import { DodoSubscriptionSchema } from "./dodo-status";
 import { planForStatus, type SubscriptionState } from "./entitlements";
 import {
-  AFTER_TRIAL,
   BILLING_TEST_SIGNING_SECRET,
   DODO_TEST_IDS,
   DODO_TEST_PRODUCTS,
   DODO_WEBHOOK_TEST_SECRET,
   disputeEvent,
   dodoTime,
-  ON_TRIAL,
   paymentEvent,
   refundEvent,
   standardWebhookHeaders,
   standardWebhookSignature,
   subscriptionEvent,
   TEST_DATES,
+  UNPAID_TRIAL,
   type SubscriptionFields,
 } from "./dodo-webhook-testing";
 
@@ -75,7 +73,6 @@ const PLANS: Record<string, { plan: PaidPlanId; interval: BillingInterval }> = {
   [DODO_TEST_PRODUCTS.proWeek]: { plan: "pro", interval: "week" },
   [DODO_TEST_PRODUCTS.proMonth]: { plan: "pro", interval: "month" },
   [DODO_TEST_PRODUCTS.pro3Month]: { plan: "pro", interval: "3month" },
-  [DODO_TEST_PRODUCTS.proTrial]: { plan: "pro", interval: "month" },
   // How src/features/billing/lib/intervals.ts reads the old products.
   [DODO_TEST_PRODUCTS.legacyMaxMonthly]: { plan: "pro", interval: "month" },
   [DODO_TEST_PRODUCTS.legacyMaxYearly]: { plan: "pro", interval: "3month" },
@@ -85,8 +82,6 @@ const CATALOG: ProductCatalog = {
   productIds: Object.keys(PLANS),
   planForProduct: (id) => PLANS[id] ?? null,
 };
-
-const NO_IDS: TrustedIds = { userId: undefined, replacesSubscriptionId: null };
 
 describe("verifyWebhook", () => {
   it("accepts the published example, the signature our test builders make too", () => {
@@ -386,43 +381,37 @@ describe("payload schemas", () => {
 
 describe("toState", () => {
   const EVENT_AT = TEST_DATES.start + 60_000;
-  const trial: SubscriptionFields = { product_id: DODO_TEST_PRODUCTS.proTrial, ...ON_TRIAL };
-  const converted: SubscriptionFields = { product_id: DODO_TEST_PRODUCTS.proTrial, ...AFTER_TRIAL };
 
   function stateOf(
     type: string,
     fields: SubscriptionFields = {},
-    ids = NO_IDS,
+    userId: string | undefined = undefined,
     catalog = CATALOG,
     eventAt: number | null = EVENT_AT,
   ) {
     const data = JSON.parse(subscriptionEvent(type, fields)).data;
-    return toState(DodoSubscriptionSchema.parse(data), eventAt, catalog, ids);
+    return toState(DodoSubscriptionSchema.parse(data), eventAt, catalog, userId);
   }
 
-  it("makes a paid trial's first event an unpaid Pro trial that ends at the next billing date", () => {
-    expect(stateOf("subscription.active", trial)).toEqual({
+  it("reads a first payment as active Pro that renews at the next billing date", () => {
+    expect(stateOf("subscription.active")).toEqual({
       userId: undefined,
       customerId: DODO_TEST_IDS.customer,
       subscriptionId: DODO_TEST_IDS.subscription,
       pricePlan: "pro",
       priceInterval: "month",
-      status: "trialing",
-      renewsAt: TEST_DATES.trialEnd,
+      status: "active",
+      renewsAt: TEST_DATES.monthEnd,
       periodStartsAt: TEST_DATES.start,
-      periodEndsAt: TEST_DATES.trialEnd,
-      trialEndsAt: TEST_DATES.trialEnd,
+      periodEndsAt: TEST_DATES.monthEnd,
       eventAt: EVENT_AT,
-      replacesSubscriptionId: null,
-      unpaidTrial: true,
     });
   });
 
   // The statuses are internalStatus's, in dodo-status.test.ts.
   const { proWeek, pro3Month, legacyMaxYearly } = DODO_TEST_PRODUCTS;
-  const paid = { trialEndsAt: null, unpaidTrial: false };
   const cancels = { cancel_at_next_billing_date: true };
-  const { start, trialEnd, monthAfterTrial, yearEnd } = TEST_DATES;
+  const { start, monthEnd, yearEnd } = TEST_DATES;
   const changedAt = start + DAY_MS;
   type Case = [
     name: string,
@@ -432,76 +421,51 @@ describe("toState", () => {
     plan: "paid" | "free" | null,
   ];
   it.each<Case>([
-    [
-      "ends the trial once the first full month is billed",
-      "subscription.renewed",
-      converted,
-      {
-        status: "active",
-        renewsAt: monthAfterTrial,
-        periodStartsAt: trialEnd,
-        periodEndsAt: monthAfterTrial,
-        ...paid,
-      },
-      "paid",
-    ],
-    [
-      "keeps the trial end on a trial set to cancel, with nothing renewing",
+    // Only a full charge gives Pro, whatever Dodo calls the days before it.
+    ...["active", "past_due"].map((status): Case => [
+      `gives ${status} inside trial days a status no plan maps to`,
       "subscription.updated",
-      { ...trial, ...cancels },
-      { renewsAt: null, periodEndsAt: trialEnd, trialEndsAt: trialEnd, unpaidTrial: true },
-      "paid",
-    ],
+      { ...UNPAID_TRIAL, status },
+      { status: "unpaid_trial", pricePlan: "pro" },
+      null,
+    ]),
     [
       "keeps a subscription set to cancel paid to the period end",
       "subscription.updated",
-      { ...converted, ...cancels },
-      { renewsAt: null, periodEndsAt: monthAfterTrial, ...paid },
-      "paid",
-    ],
-    [
-      "counts a failed first full charge in the grace period as an unpaid trial that stays paid",
-      "subscription.past_due",
-      trial,
-      { status: "past_due", renewsAt: trialEnd, trialEndsAt: trialEnd, unpaidTrial: true },
+      cancels,
+      { status: "scheduled_cancel", renewsAt: null, periodEndsAt: monthEnd },
       "paid",
     ],
     [
       "keeps a failed renewal paid in the grace period",
       "subscription.past_due",
-      converted,
-      { status: "past_due", ...paid },
+      {},
+      { status: "past_due", renewsAt: monthEnd },
       "paid",
     ],
-    [
-      "moves on_hold to Free, even inside the trial window",
-      "subscription.on_hold",
-      trial,
-      { status: "on_hold", unpaidTrial: false },
-      "free",
-    ],
-    ["moves paused to Free", "subscription.paused", converted, { status: "paused" }, "free"],
-    ["brings unpaused back", "subscription.unpaused", converted, { status: "active" }, "paid"],
+    ["moves on_hold to Free", "subscription.on_hold", {}, { status: "on_hold" }, "free"],
+    ["moves paused to Free", "subscription.paused", {}, { status: "paused" }, "free"],
+    ["brings unpaused back", "subscription.unpaused", {}, { status: "active" }, "paid"],
     [
       "ends a cancelled subscription with nothing renewing",
       "subscription.cancelled",
-      { ...converted, cancelled_at: dodoTime(trialEnd) },
-      { status: "canceled", renewsAt: null, unpaidTrial: false },
+      { cancelled_at: dodoTime(changedAt) },
+      { status: "canceled", renewsAt: null },
       "free",
     ],
     [
-      "ends an expired trial with nothing renewing",
+      "ends an expired subscription with nothing renewing",
       "subscription.expired",
-      trial,
-      { status: "canceled", renewsAt: null, unpaidTrial: false },
+      {},
+      { status: "canceled", renewsAt: null },
       "free",
     ],
     ...["pending", "failed", "trialing", "scheduled_cancel", "something_new"].map(
       (status): Case => [
         `gives ${status} a status no plan maps to`,
         "subscription.updated",
-        { ...trial, status },
-        { status: `dodo:${status}`, unpaidTrial: false },
+        { status },
+        { status: `dodo:${status}` },
         null,
       ],
     ),
@@ -523,40 +487,25 @@ describe("toState", () => {
       "reads an old Max yearly subscription as Pro for 3 months",
       "subscription.active",
       { product_id: legacyMaxYearly, next_billing_date: dodoTime(yearEnd) },
-      { pricePlan: "pro", priceInterval: "3month", renewsAt: yearEnd, ...paid },
+      { pricePlan: "pro", priceInterval: "3month", renewsAt: yearEnd },
       "paid",
     ],
-    // Whether Dodo zeroes trial_period_days after the change or leaves it.
-    ...[0, 3].map((trial_period_days): Case => [
-      `ends the trial at once when it changes to another length with a full charge (${trial_period_days})`,
-      "subscription.plan_changed",
-      {
-        ...trial,
-        product_id: pro3Month,
-        trial_period_days,
-        previous_billing_date: dodoTime(changedAt),
-        next_billing_date: dodoTime(changedAt + 91 * DAY_MS),
-      },
-      { pricePlan: "pro", priceInterval: "3month", status: "active", ...paid },
-      "paid",
-    ]),
     [
-      "keeps a converted trial paid when an in-place change leaves a 2-day period before renewal",
+      "keeps an in-place change with a 2-day period before renewal paid",
       "subscription.plan_changed",
       {
-        ...converted,
         product_id: pro3Month,
-        previous_billing_date: dodoTime(monthAfterTrial - 2 * DAY_MS),
-        next_billing_date: dodoTime(monthAfterTrial),
+        previous_billing_date: dodoTime(monthEnd - 2 * DAY_MS),
+        next_billing_date: dodoTime(monthEnd),
       },
-      { status: "active", renewsAt: monthAfterTrial, ...paid },
+      { pricePlan: "pro", priceInterval: "3month", status: "active", renewsAt: monthEnd },
       "paid",
     ],
     [
       "starts the period at created_at when there is no previous billing date",
       "subscription.active",
-      { ...trial, previous_billing_date: null },
-      { status: "trialing", periodStartsAt: start, unpaidTrial: true },
+      { previous_billing_date: null },
+      { status: "active", periodStartsAt: start },
       "paid",
     ],
   ])("%s", (_name, type, fields, expected, plan) => {
@@ -570,47 +519,42 @@ describe("toState", () => {
     const unplanned = { ...CATALOG, planForProduct: () => undefined };
     for (const catalog of [monthOnly, unplanned]) {
       expect(
-        stateOf("subscription.active", { product_id: legacyMaxYearly }, NO_IDS, catalog),
+        stateOf("subscription.active", { product_id: legacyMaxYearly }, undefined, catalog),
       ).toMatchObject({ pricePlan: null, priceInterval: null });
     }
   });
 
-  it("carries the trusted ids and the event time as given", () => {
-    const ids = { userId: crypto.randomUUID(), replacesSubscriptionId: "sub_TheTrialItReplaces01" };
-    const state = stateOf("subscription.active", {}, ids, CATALOG, null);
-    expect(state).toMatchObject({ ...ids, eventAt: null });
+  it("carries the trusted user id and the event time as given", () => {
+    const userId = crypto.randomUUID();
+    const state = stateOf("subscription.active", {}, userId, CATALOG, null);
+    expect(state).toMatchObject({ userId, eventAt: null });
   });
 });
 
-describe("metadataIds", () => {
+describe("signedUserId", () => {
   const SECRET = BILLING_TEST_SIGNING_SECRET;
-  const REPLACED = "sub_TheTrialItReplaces01";
   const userId = crypto.randomUUID();
   const signed = (id: string) => signBillingId(id, SECRET);
-  const ids = (metadata: Record<string, unknown> | null | undefined, secret = SECRET) =>
-    metadataIds(metadata, secret, {
+  const idIn = (metadata: Record<string, unknown> | null | undefined, secret = SECRET) =>
+    signedUserId(metadata, secret, {
       eventId: "msg_metadata",
       eventType: "subscription.active",
       subscriptionId: DODO_TEST_IDS.subscription,
     });
-  const warnings = () => JSON.stringify(vi.mocked(console.warn).mock.calls);
 
   beforeEach(() => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
   });
 
-  it("trusts the ids our server signed, and logs nothing for them or for metadata without ids", () => {
-    const user = { user_id: userId, user_sig: signed(userId), plan: "pro" };
-    const trial = { replaces_subscription_id: REPLACED, replaces_sig: signed(REPLACED) };
-    expect(ids({ ...user, ...trial })).toEqual({ userId, replacesSubscriptionId: REPLACED });
-    const nulls = { user_id: null, replaces_subscription_id: null };
-    for (const none of [undefined, null, {}, { plan: "pro", trial: "1" }, nulls]) {
-      expect(ids(none)).toEqual(NO_IDS);
+  it("trusts the id our server signed, and logs nothing for it or for metadata without one", () => {
+    expect(idIn({ user_id: userId, user_sig: signed(userId), plan: "pro" })).toBe(userId);
+    for (const none of [undefined, null, {}, { plan: "pro" }, { user_id: null }]) {
+      expect(idIn(none)).toBeUndefined();
     }
     expect(console.warn).not.toHaveBeenCalled();
   });
 
-  it("drops forged or unsigned ids and logs which keys, never the values", () => {
+  it("drops a forged or unsigned id and logs its key, never the value", () => {
     for (const user_sig of [
       undefined,
       "0".repeat(64),
@@ -619,27 +563,21 @@ describe("metadataIds", () => {
       signed(userId).toUpperCase(),
       42,
     ]) {
-      expect(ids({ user_id: userId, user_sig })).toEqual(NO_IDS);
+      expect(idIn({ user_id: userId, user_sig })).toBeUndefined();
     }
-    const trial = { replaces_subscription_id: REPLACED };
-    expect(ids({ ...trial, replaces_sig: signed(userId) })).toEqual(NO_IDS);
-    expect(ids({ user_id: userId, ...trial })).toEqual(NO_IDS);
-    // One line for each, naming both keys when both are forged.
-    expect(console.warn).toHaveBeenCalledTimes(8);
-    const logged = warnings();
-    for (const keys of ["user_id", "replaces_subscription_id", "user_id,replaces_subscription_id"])
-      expect(logged).toContain(`"keys":"${keys}"`);
+    expect(console.warn).toHaveBeenCalledTimes(6);
+    const logged = JSON.stringify(vi.mocked(console.warn).mock.calls);
+    expect(logged).toContain(`"keys":"user_id"`);
     expect(logged).toContain("billing.unsigned_custom_data");
     expect(logged).toContain("msg_metadata");
     expect(logged).not.toContain(userId);
-    expect(logged).not.toContain(REPLACED);
   });
 
   it("trusts only string ids, and nothing without a signing secret", () => {
     for (const value of [42, true, { id: "x" }, ["x"], ""]) {
-      expect(ids({ user_id: value, user_sig: signed(String(value)) })).toEqual(NO_IDS);
+      expect(idIn({ user_id: value, user_sig: signed(String(value)) })).toBeUndefined();
     }
     expect(console.warn).toHaveBeenCalledTimes(5);
-    expect(ids({ user_id: userId, user_sig: signBillingId(userId, "") }, "")).toEqual(NO_IDS);
+    expect(idIn({ user_id: userId, user_sig: signBillingId(userId, "") }, "")).toBeUndefined();
   });
 });

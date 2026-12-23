@@ -1,17 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
+import type { Locale } from "@/i18n/config";
 import {
   PAY_AMOUNTS,
   commonAmounts,
   otherWayAmount,
   nearbyAmounts,
   monthlyAmountsFor,
-  payAmountBySlug,
   payAmountPath,
   payAmountsFor,
 } from "./amounts";
 
 // Every company and amount has its page here (kept.test.ts checks the real list).
 vi.mock("@/features/salaries/lib/kept-amounts", () => ({ keptAmount: () => true }));
+
+const payAmountBySlug = (slug: string, locale: Locale = "en") =>
+  payAmountsFor(locale).find((item) => item.slug === slug);
 
 describe("pay amount pages", () => {
   it("covers hourly and yearly amounts with unique slugs", () => {

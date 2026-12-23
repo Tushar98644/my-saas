@@ -1,5 +1,5 @@
 import { formatBytes } from "@/components/ui/file-check";
-import { ANON_LIMITS, UPLOAD_LIMITS } from "@/config/plans";
+import { FREE_TOOLS, UPLOAD_LIMITS } from "@/config/plans";
 import { type Format } from "@/i18n/intl";
 import en from "@/data/texts/en/resume-checker.json";
 import type { CheckId, CheckResultKey } from "@/features/resume/lib/checks/types";
@@ -37,7 +37,7 @@ export const CHECK_IDS = Object.keys(CHECK_NAMES) as CheckId[];
 // The numbers the answers quote, all from the plan config.
 export function resumeCheckerFaqValues(format: Format): Record<string, string> {
   return {
-    checks: format.number(ANON_LIMITS.checksPerDay),
+    checks: format.number(FREE_TOOLS.check.signedOut),
     size: formatBytes(UPLOAD_LIMITS.maxBytes),
     pages: format.number(UPLOAD_LIMITS.maxPages),
   };

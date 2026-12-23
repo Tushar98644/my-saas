@@ -12,7 +12,6 @@ export const POST_CHECK_LIMITS = {
   minSkillShare: 10,
   titleChars: 200,
   postChars: TEXT_LIMITS.jobPostChars,
-  checksPerHour: 30,
 } as const;
 
 // Shares are whole percents of the similar posts.

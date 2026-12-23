@@ -6,7 +6,6 @@ import { useId, useRef, useState, type CSSProperties } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { companyInitial } from "@/components/ui/company-mark";
 import { Menu, type MenuEntry } from "@/components/ui/menu";
-import { ProMark } from "@/components/ui/pro-mark";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Application } from "@/features/applications/lib/schema";
@@ -304,7 +303,6 @@ export function JobCard({
               className={cn(job.saved && "fill-primary text-primary motion-safe:animate-pop")}
             />
             {job.saved ? card.saved : card.save}
-            {free && !job.saved ? <ProMark /> : null}
           </Button>
           {applied ? (
             <ViewLink

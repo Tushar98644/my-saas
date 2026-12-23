@@ -15,12 +15,11 @@ The playbook: find what people really search for, write the page you would send 
 
 ## What is free (from `src/config/plans.ts` and the pricing copy)
 
-| Plan                                 | What you get                                                                                                                                                                                                                          |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No account                           | Resume checker (see what hiring software reads), resume bullet checker, job match check, job post checker, hiring signals, 2 resume templates (Classic, Compact) as PDFs, resume examples                                             |
-| Free account                         | 1 resume; 3 AI line fixes a month; PDF download in 2 formats; your 5 closest job matches; track 1 application with a follow-up reminder. Otto for Chrome: badge, skills match, work-rights check, Save                                |
-| Pro, $6/week, $20/mo or $40/3 months | Every job match, Fill with Otto and Draft with Otto in Chrome, tailoring (150), cover letters, outreach and answers (150), line fixes (750), up to 25 resumes, all formats and Word, tracker up to 1,000 that updates from job emails |
-| Trial                                | Pro for 7 days for $1, with smaller limits                                                                                                                                                                                            |
+| Plan                                 | What you get                                                                                                                                                                                                                                 |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No account                           | Resume checker (see what hiring software reads), resume bullet checker, job match check, job post checker, hiring signals, 2 resume templates (Classic, Compact) as PDFs, resume examples                                                    |
+| Free account                         | 1 resume; 3 AI line fixes a month; PDF download in 2 formats; your 5 closest job matches; track 20 applications with a follow-up date; save 10 jobs. Otto for Chrome: badge, skills match, work-rights check, Save                           |
+| Pro, $6/week, $20/mo or $40/3 months | Every job match, Fill with Otto and Draft with Otto in Chrome, tailoring (150), cover letters (50), form answers (50), line fixes (500), up to 25 resumes and 150 tailored copies, all formats and Word, tracker up to 1,000, 500 saved jobs |
 
 So every job match, Fill with Otto, tailoring, cover letters and the email-reading tracker are **paid**. Every "useful thing at the top" below is either free or a template we write into the post.
 
@@ -73,7 +72,7 @@ Why this order: 1 to 4 have weak pages on top and facts only Otto has (vendor-do
   7. How to find the recruiter for a Workday job.
   8. Each employer is a separate Workday account, so keep one list (links to #6).
   9. FAQ: can I see if someone opened it? Does a change mean rejection?
-- **Link to:** `/ats/workday`, `/job-application-tracker` (free account tracks 1; Pro updates from job emails), `/resume-checker`, #4, #6, #15.
+- **Link to:** `/ats/workday`, `/job-application-tracker` (free account tracks 20; Pro 1,000), `/resume-checker`, #4, #6, #15.
 
 ### 2. Entry-Level Jobs Want Experience? We Counted 100,379 Posts
 
@@ -169,7 +168,7 @@ Why this order: 1 to 4 have weak pages on top and facts only Otto has (vendor-do
   5. A 15-minute weekly review.
   6. The numbers to watch: applications, then screens, then interviews.
   7. Using it as a job-search log (some US states and UK Universal Credit ask for one; tell readers to check their own rules).
-  8. When a sheet stops working (many jobs, many emails): Otto's tracker. A free account tracks 1 application with a reminder; Pro tracks up to 1,000 and updates from job emails.
+  8. When a sheet stops working (many jobs, many emails): Otto's tracker. A free account tracks 20 applications with reminders; Pro tracks up to 1,000.
 - **Link to:** `/job-application-tracker`, `/resume-checker`, #1, #10, #15.
 - **Overlap guard:** `/job-application-tracker` owns "job application tracker". This post owns "template / spreadsheet / google sheets / excel". Link both ways.
 
@@ -324,7 +323,7 @@ Why this order: 1 to 4 have weak pages on top and facts only Otto has (vendor-do
 - **Related:** how long does it take to hear back from a job application · how to follow up on a job application · follow up email after application template
 - **Demand signal:** autocomplete gave "follow up email after (interview, no response, application, applying for a job)", "how to follow up on a job application (after no response, via email, reddit)", "how long does it take to hear back from a job application", "no response after applying for a job". DuckDuckGo agrees.
 - **Who ranks:** [Kickresume](https://www.kickresume.com/en/blog/follow-up-email-after-application/), [The Muse](https://www.themuse.com/advice/how-to-follow-up-on-a-job-application-an-email-template), [Resume Genius](https://resumegenius.com/blog/job-hunting/how-to-follow-up-on-a-job-application), [Toptal](https://www.toptal.com/resume/career-center/follow-up-email-after-applying-templates-and-tips), [Glassdoor](https://www.glassdoor.com/blog/follow-up-template/), [SEEK](https://nz.seek.com/career-advice/article/how-to-write-a-follow-up-email-for-a-job-application-templates-and-tips). **Weakness:** strong but all alike, and none ties follow-ups to the hiring system or a reminder.
-- **Useful thing at the top:** 3 copy-paste emails with subject lines (day 7 to 10, day 14 to 21, a final close-out) and 1 LinkedIn note. Then "set a reminder": a free account tracks 1 application with a reminder; Pro tracks up to 1,000.
+- **Useful thing at the top:** 3 copy-paste emails with subject lines (day 7 to 10, day 14 to 21, a final close-out) and 1 LinkedIn note. Then "set a reminder": a free account tracks 20 applications with reminders; Pro tracks up to 1,000.
 - **Outline:**
   1. The templates, with copy buttons.
   2. When to send: about 1 week after a referral, about 2 weeks after a cold application (where the sources above agree).

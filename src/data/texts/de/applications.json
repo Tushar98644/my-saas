@@ -254,7 +254,7 @@
     "notesHint": "Mit wem du gesprochen hast, was gefragt wurde, was du als Nächstes schickst.",
     "editNotes": "Notizen bearbeiten",
     "addNotes": "Notizen hinzufügen",
-    "letters": "Anschreiben und Nachrichten",
+    "letters": "Anschreiben",
     "tally": {
       "letter": {
         "one": "{count} Anschreiben",
@@ -263,7 +263,7 @@
     },
     "onCopy": "Auf deiner angepassten Kopie",
     "copy": "Kopieren",
-    "noLetters": "Noch kein Anschreiben und keine Nachricht. Was du für diese Stelle schreibst, erscheint hier von selbst.",
+    "noLetters": "Noch kein Anschreiben. Was du für diese Stelle schreibst, erscheint hier von selbst.",
     "writeLetter": "Anschreiben verfassen",
     "nextUp": "Nächster Schritt"
   },

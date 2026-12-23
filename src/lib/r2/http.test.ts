@@ -3,6 +3,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { brotliCompressSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { R2Client } from "./client";
 import { httpRead } from "./http";
 
 let server: http.Server | null = null;
@@ -24,6 +25,16 @@ describe("httpRead", () => {
   it("asks again when the store is busy or the connection drops", async () => {
     const { url, asked } = await answering([503, 0, 200]);
     expect((await httpRead(url)).status).toBe(200);
+    expect(asked.times).toBe(3);
+  });
+  it("goes for a write too, which a closed connection must not end", async () => {
+    const { url, asked } = await answering([0, 503, 200]);
+    const client = new R2Client({
+      endpoint: new URL(url).origin,
+      accessKeyId: "test",
+      secretAccessKey: "test",
+    });
+    await client.put("bucket", "answers.json", Buffer.from("{}"));
     expect(asked.times).toBe(3);
   });
   it("opens a Brotli file as it arrives, and never gives one that was cut off", async () => {

@@ -3,16 +3,18 @@ import { FeedbackRequestSchema, type EmptyOk } from "@/lib/api/types";
 import { rejectCrossSite, rejectNonJson } from "@/features/auth/lib/route-guards";
 import { signedIn, type AccountLimit } from "@/features/auth/lib/session";
 import { saveFeedback } from "@/features/feedback/lib/records";
-import { clientIp, getDeviceId, readJson } from "@/lib/http";
+import { clientNetwork, readJson } from "@/lib/http";
+import { reportShut } from "@/lib/limits/ceiling";
 import { log } from "@/lib/log";
-import { rateLimitsInTurn, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
-import { DAY_MS, HOUR_MS } from "@/lib/time";
+import { rateLimitsInTurn, retryAfterHeader, waitLong } from "@/lib/limits/rate-limit";
+import { DAY_MS } from "@/lib/time";
 import { withApiLocale } from "@/lib/api/localize";
 
 export const runtime = "nodejs";
 
-const LIMITED_BY = ["device", "ip", "user"] as const;
 const USER_LIMIT: AccountLimit = { key: "feedback:user:", max: 20, windowMs: DAY_MS };
+// Everybody without an account together.
+const EVERYONE = { key: "feedback:everyone", max: 100, windowMs: DAY_MS };
 
 export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {
   const blocked = rejectCrossSite(req) ?? rejectNonJson(req);
@@ -27,17 +29,20 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
         400,
       );
     }
-    const everyones = [
-      { key: `feedback:device:${await getDeviceId()}`, max: 10, windowMs: HOUR_MS, whole: true },
-      { key: `feedback:ip:${clientIp(req)}`, max: 30, windowMs: DAY_MS, whole: true },
-    ];
-    const account = await signedInOrAnonymous([...everyones, USER_LIMIT]);
-    const refused = account ? account.refused : await rateLimitsInTurn(everyones);
+    const network = {
+      key: `feedback:ip:${clientNetwork(req)}`,
+      max: 10,
+      windowMs: DAY_MS,
+    };
+    const account = await signedInOrAnonymous([USER_LIMIT]);
+    const refused = account ? account.refused : await rateLimitsInTurn([network, EVERYONE]);
     if (refused) {
-      log.info("feedback.rate_limited", { by: LIMITED_BY[refused.index] });
+      const by = account ? "user" : refused.index === 0 ? "ip" : "everyone";
+      log.info("feedback.rate_limited", { by });
+      if (by === "everyone") reportShut("feedback");
       return fail(
         "rate_limited",
-        `That's a lot of notes at once. Try again in ${waitText(refused.result.retryAfterMs)}.`,
+        `That's a lot of notes at once. Try again in ${waitLong(refused.result.retryAfterMs)}.`,
         429,
         retryAfterHeader(refused.result.retryAfterMs),
       );

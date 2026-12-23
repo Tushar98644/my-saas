@@ -19,13 +19,10 @@ function AccountAvatar({ email, className }: { email: string; className?: string
 export function AccountHeader({
   email,
   plan,
-  planNote,
   label,
 }: {
   email: string;
   plan: string;
-  // Follows the plan after a dot: the days left in a trial.
-  planNote?: string | null;
   label: string;
 }) {
   const name = email.split("@")[0] || email;
@@ -39,15 +36,7 @@ export function AccountHeader({
           </span>
           <span aria-hidden>{name}</span>
         </span>
-        <span className="truncate text-xs/4 text-muted">
-          {plan}
-          {planNote ? (
-            <>
-              <span aria-hidden> · </span>
-              {planNote}
-            </>
-          ) : null}
-        </span>
+        <span className="truncate text-xs/4 text-muted">{plan}</span>
       </span>
     </span>
   );

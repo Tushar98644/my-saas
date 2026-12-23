@@ -6,10 +6,11 @@ import path from "node:path";
 import { brotliDecompressSync } from "node:zlib";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { jobCountsRow } from "@/db/schema";
 import { resetDb } from "@/features/auth/lib/test-helpers";
 import { R2Client } from "@/lib/r2/client";
 import { signRequest } from "@/lib/r2/sigv4";
-import { listingIdOf } from "@/features/jobs/lib/store/codes";
+import { levelCode, listingIdOf } from "@/features/jobs/lib/store/codes";
 import { companyIndex } from "@/features/jobs/lib/companies/companies";
 import { historyFor } from "@/features/jobs/lib/store/history";
 import {
@@ -18,11 +19,11 @@ import {
   readStoredCounts,
   rebuildMatchIndex,
 } from "@/features/jobs/lib/match/match-index";
-import { jobIdsByUrl, searchDocs } from "@/features/jobs/lib/store/packs";
+import { FACTS_SHIFT, jobIdsByUrl, searchDocs } from "@/features/jobs/lib/store/packs";
 import type { RawJob } from "@/features/jobs/lib/read/parsers";
 import { copyRows, jobCounts, listingRows } from "@/features/jobs/lib/read/records";
 import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/store/store";
-import { storedJobs } from "@/features/jobs/lib/test-fixtures";
+import { changeJobs, storedJobs } from "@/features/jobs/lib/test-fixtures";
 import { acceptedPlaces } from "@/features/jobs/lib/match/looking-for";
 import { DEFAULT_FILTERS } from "@/features/jobs/lib/types";
 import { cityJobs, READY_SIZES, readyFile } from "@/features/board/lib/ready";
@@ -32,7 +33,7 @@ import { exportReadyAnswers } from "./ready-answers";
 import { decodeScan, encodeScan, packEntries, unpackEntries, type MetaFile } from "./format";
 import { scanOf } from "./export";
 import { localSink, r2Sink, BucketFullError, type FileSink } from "./sink";
-import { regionFiles, resetJobFiles, sourceFromEnv } from "./read";
+import { jobFiles, regionFiles, resetJobFiles, sourceFromEnv } from "./read";
 import { CARD_SHARDS, OLD_SHARDS_IN_FILE, SHARDS_IN_FILE, versionOf, wordFile } from "./layout";
 
 describe("SigV4", () => {
@@ -440,6 +441,37 @@ describe("job files match the database", () => {
     expect(city.answers[`board?${asked}`].total).toBe(berlin.jobs);
     const three = await written(3);
     expect(Object.fromEntries([...three].sort())).toEqual(Object.fromEntries([...alone].sort()));
+  });
+
+  it("shows an older job's level by today's rules, also when the index build that stores it failed", async () => {
+    await resetDb();
+    const db = await getDb();
+    await syncBoards(db, [{ ats: "greenhouse", token: "acme", company: "Acme" }]);
+    const board = { source: "greenhouse" as const, board: "acme" };
+    await saveJobs(db, board, [raw("1", { title: "Senior Nurse" })], NOW, { snapshot: true });
+    await rebuildMatchIndex(db, NOW);
+    const level = async () => {
+      dir = await mkdtemp(path.join(os.tmpdir(), "job-files-"));
+      await exportJobFiles(db, localSink(dir), { now: NOW, run: "test" });
+      process.env.JOBS_FROM_FILES = "1";
+      process.env.JOB_FILES_DIR = dir;
+      resetJobFiles();
+      const { scan } = await jobFiles();
+      delete process.env.JOBS_FROM_FILES;
+      return (scan.facts[0]! >> FACTS_SHIFT.level) & 7;
+    };
+    await changeJobs(
+      db,
+      () => true,
+      (job) => {
+        job.level = levelCode("mid");
+      },
+    );
+    await db.update(jobCountsRow).set({ rules: 0 });
+    expect(await level()).toBe(levelCode("senior"));
+    await rebuildMatchIndex(db, NOW);
+    expect((await storedJobs(db))[0]!.level).toBe(levelCode("senior"));
+    expect(await level()).toBe(levelCode("senior"));
   });
 
   it("leaves out a stored job too old to show", async () => {

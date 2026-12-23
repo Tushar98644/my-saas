@@ -2,7 +2,14 @@
 
 export async function sendPinned({ url, headers, signal, body }) {
   const method = body === undefined ? "GET" : "POST";
-  const res = await fetch(url, { method, headers, body, signal, redirect: "manual" });
+  // Bun can wait past the signal for a connection that never opens: 133 s for a 90 s limit (2026-12-22).
+  const aborted = new Promise((_, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
+  const res = await Promise.race([
+    fetch(url, { method, headers, body, signal, redirect: "manual" }),
+    aborted,
+  ]);
   const reader = res.body?.getReader();
   return {
     status: res.status,

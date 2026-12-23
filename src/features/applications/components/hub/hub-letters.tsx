@@ -91,7 +91,7 @@ export function LettersCard({
                 variant="ghost"
                 size="sm"
                 className="self-start"
-                onClick={() => void copyText(letter.text, "letter")}
+                onClick={() => void copyText(letter.text, "cover letter")}
               >
                 <Copy aria-hidden />
                 {hub.copy}

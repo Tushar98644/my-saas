@@ -132,7 +132,7 @@ export function Tab({ value, className, onClick, ...props }: TabProps) {
         if (!event.defaultPrevented) select(value);
       }}
       className={cn(
-        "inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap text-muted -outline-offset-2 transition-colors hover:text-ink disabled:pointer-events-none disabled:opacity-50 aria-selected:bg-surface aria-selected:text-ink aria-selected:shadow-control aria-selected:ring-1 aria-selected:ring-ink/5 [&_svg]:size-4 [&_svg]:shrink-0",
+        "inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap text-muted -outline-offset-2 transition-colors hover:text-ink disabled:pointer-events-none disabled:opacity-50 aria-selected:bg-surface aria-selected:text-ink aria-selected:shadow-control aria-selected:ring-1 aria-selected:ring-ink/5 pointer-coarse:h-10 [&_svg]:size-4 [&_svg]:shrink-0",
         className,
       )}
     />

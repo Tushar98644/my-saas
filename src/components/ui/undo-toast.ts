@@ -15,6 +15,8 @@ export type UndoToastOptions = {
 
 export type UndoHandle = {
   undo: () => void;
+  // Now, without waiting for the toast to close.
+  commit: () => void;
 };
 
 export function undoToast({
@@ -24,7 +26,7 @@ export function undoToast({
   onCommit,
   undoLabel = "Undo",
 }: UndoToastOptions): UndoHandle {
-  if (typeof window === "undefined") return { undo: () => {} };
+  if (typeof window === "undefined") return { undo: () => {}, commit: () => {} };
   let settled = false;
 
   function commit(keepalive: boolean) {
@@ -62,6 +64,11 @@ export function undoToast({
       drop();
       dismissToast(id);
       onUndo();
+    },
+    commit: () => {
+      if (settled) return;
+      commit(false);
+      dismissToast(id);
     },
   };
 }

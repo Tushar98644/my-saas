@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FEATURES, PLANS, PRO_TRIAL, type Feature } from "@/config/plans";
+import { FEATURES, PLANS, type Feature } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { usage } from "@/db/schema";
 import { createUser, resetDb } from "@/features/auth/lib/test-helpers";
@@ -16,7 +16,6 @@ import {
   getUsageState,
   monthKey,
   monthWindow,
-  TRIAL_PERIOD_KEY,
 } from "./usage";
 import { consumeUsage, refundUsage } from "./testing";
 
@@ -28,14 +27,12 @@ const OLD_WEEK_KEY = "week:2026-11-19T09:30:00.000Z";
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY_MS = 24 * HOUR;
-const TRIAL_END = Date.UTC(2026, 10, 17, 12);
 const P_START = Date.UTC(2026, 10, 10, 9, 30);
 const P_END = Date.UTC(2026, 11, 10, 9, 30);
 const P_NEXT = Date.UTC(2027, 0, 10, 9, 30);
 
 let free: SessionUser;
 let pro: SessionUser;
-let trial: SessionUser;
 
 async function storedCount(
   user: SessionUser,
@@ -52,8 +49,6 @@ async function storedCount(
   return row?.count ?? null;
 }
 
-const trialCount = (feature: Feature) => storedCount(trial, feature, NOV, TRIAL_PERIOD_KEY);
-
 async function consumeTimes(user: SessionUser, feature: Feature, times: number, now = NOV) {
   for (let i = 0; i < times; i++) await consumeUsage(user, feature, now);
 }
@@ -66,13 +61,6 @@ beforeEach(async () => {
   await resetDb();
   free = await createUser("free@example.com");
   pro = { ...(await createUser("pro@example.com")), plan: "pro" };
-  trial = {
-    ...(await createUser("trial@example.com")),
-    plan: "pro",
-    planInterval: "month",
-    planRenewsAt: TRIAL_END,
-    trialEndsAt: TRIAL_END,
-  };
 });
 
 describe("periods", () => {
@@ -89,7 +77,6 @@ describe("getUsage", () => {
     expect(await getUsage(free, NOV)).toEqual(zero(PLANS.free.limits));
     expect(FEATURES.filter((feature) => PLANS.free.limits[feature] > 0)).toEqual(["tailor", "fix"]);
     expect(await getUsage(pro, NOV)).toEqual(zero(PLANS.pro.limits));
-    expect(await getUsage(trial, NOV)).toEqual(zero(PRO_TRIAL.limits));
   });
 });
 
@@ -111,7 +98,7 @@ describe("Free", () => {
     const blocked = await consumeUsage(free, "tailor", NOV);
     expect(blocked.allowed).toBe(false);
     expect(blocked.usage.tailor).toEqual({ used: 2, limit: 2 });
-    expect(blocked.period).toEqual({ kind: "month", resetsAt: Date.UTC(2026, 11, 1) });
+    expect(blocked.period).toEqual({ resetsAt: Date.UTC(2026, 11, 1) });
     expect(await storedCount(free, "tailor")).toBe(2);
 
     expect((await consumeUsage(free, "tailor", DEC)).allowed).toBe(true);
@@ -138,43 +125,11 @@ describe("Free", () => {
     const blocked = await consumeUsage(free, "fix", NOV);
     expect(blocked.allowed).toBe(false);
     expect(blocked.usage.fix).toEqual({ used: 13, limit: 13 });
-    expect(blocked.period).toEqual({ kind: "month", resetsAt: Date.UTC(2026, 11, 1) });
+    expect(blocked.period).toEqual({ resetsAt: Date.UTC(2026, 11, 1) });
     expect(await storedCount(free, "fix")).toBe(13);
 
     expect((await consumeUsage(free, "fix", DEC)).allowed).toBe(true);
     expect((await getUsage(free, DEC)).fix).toEqual({ used: 1, limit: 3 });
-  });
-});
-
-describe("the trial", () => {
-  it("counts in its own fixed period, which ends with the trial", async () => {
-    const state = await getUsageState(trial, NOV);
-    expect(state.period).toEqual({ kind: "trial", resetsAt: TRIAL_END });
-    expect(PRO_TRIAL.limits).toEqual({
-      tailor: 10,
-      letter: 15,
-      fix: 50,
-      import: 5,
-      draft: 3,
-    });
-  });
-
-  it("never opens a second allowance: not when the month turns, nor when the end date moves", async () => {
-    await consumeTimes(trial, "tailor", PRO_TRIAL.limits.tailor);
-    expect((await consumeUsage(trial, "tailor", DEC)).allowed).toBe(false);
-    const moved = { ...trial, trialEndsAt: TRIAL_END + 2 * HOUR };
-    expect((await consumeUsage(moved, "tailor", NOV)).allowed).toBe(false);
-    expect(await trialCount("tailor")).toBe(PRO_TRIAL.limits.tailor);
-    expect(await storedCount(trial, "tailor")).toBeNull();
-  });
-
-  it("gives way to the full Pro allowance once the first payment ends it", async () => {
-    await consumeTimes(trial, "tailor", PRO_TRIAL.limits.tailor);
-    const paid: SessionUser = { ...trial, trialEndsAt: null };
-    const result = await consumeUsage(paid, "tailor", NOV);
-    expect(result.allowed).toBe(true);
-    expect(result.usage.tailor).toEqual({ used: 1, limit: PLANS.pro.limits.tailor });
-    expect(result.period.kind).toBe("month");
   });
 });
 
@@ -187,22 +142,26 @@ describe("consumeUsage", () => {
   });
 
   it("lets exactly `limit` of many parallel calls through", async () => {
-    for (const feature of ["fix", "tailor", "letter"] as const) {
-      const limit = PRO_TRIAL.limits[feature];
+    for (const [user, feature] of [
+      [free, "tailor"],
+      [free, "fix"],
+      [pro, "letter"],
+    ] as const) {
+      const limit = PLANS[user.plan].limits[feature];
       const results = await Promise.all(
-        Array.from({ length: limit + 5 }, () => consumeUsage(trial, feature, NOV)),
+        Array.from({ length: limit + 5 }, () => consumeUsage(user, feature, NOV)),
       );
       expect(results.filter((result) => result.allowed)).toHaveLength(limit);
-      expect(await trialCount(feature)).toBe(limit);
+      expect(await storedCount(user, feature)).toBe(limit);
     }
   });
 
   it("leaves the count unchanged once the limit is reached", async () => {
-    await consumeTimes(trial, "tailor", PRO_TRIAL.limits.tailor);
-    const blocked = await consumeUsage(trial, "tailor", NOV);
+    await consumeTimes(pro, "draft", 50);
+    const blocked = await consumeUsage(pro, "draft", NOV);
     expect(blocked.allowed).toBe(false);
-    expect(blocked.usage.tailor).toEqual({ used: 10, limit: 10 });
-    expect(await trialCount("tailor")).toBe(10);
+    expect(blocked.usage.draft).toEqual({ used: 50, limit: 50 });
+    expect(await storedCount(pro, "draft")).toBe(50);
   });
 
   it("keeps features and months apart", async () => {
@@ -213,13 +172,14 @@ describe("consumeUsage", () => {
     expect(nextMonth.usage.tailor.used).toBe(1);
   });
 
-  it("meters cover letters and answers on their own allowance", async () => {
-    await consumeTimes(trial, "letter", PRO_TRIAL.limits.letter);
-    const blocked = await consumeUsage(trial, "letter", NOV);
+  it("meters cover letters and form answers apart, each on its own allowance", async () => {
+    await consumeTimes(pro, "letter", PLANS.pro.limits.letter);
+    const blocked = await consumeUsage(pro, "letter", NOV);
     expect(blocked.allowed).toBe(false);
-    expect(blocked.usage.letter).toEqual({ used: 15, limit: 15 });
-    expect(blocked.usage.tailor.used).toBe(0);
-    expect((await consumeUsage(trial, "tailor", NOV)).allowed).toBe(true);
+    expect(blocked.usage.letter).toEqual({ used: 50, limit: 50 });
+    expect(blocked.usage.answer).toEqual({ used: 0, limit: 50 });
+    expect((await consumeUsage(pro, "answer", NOV)).allowed).toBe(true);
+    expect((await consumeUsage(pro, "tailor", NOV)).allowed).toBe(true);
   });
 
   it("applies the plan the user has now: a drop to Free caps the month at Free's limit and keeps the old count", async () => {
@@ -232,11 +192,11 @@ describe("consumeUsage", () => {
 });
 
 describe("refundUsage", () => {
-  it("gives a unit back so the next call is allowed again, on the trial too", async () => {
-    await consumeTimes(trial, "tailor", PRO_TRIAL.limits.tailor);
-    await refundUsage(trial, "tailor", NOV);
-    expect((await getUsage(trial, NOV)).tailor.used).toBe(9);
-    expect((await consumeUsage(trial, "tailor", NOV)).allowed).toBe(true);
+  it("gives a unit back so the next call is allowed again", async () => {
+    await consumeTimes(free, "fix", PLANS.free.limits.fix);
+    await refundUsage(free, "fix", NOV);
+    expect((await getUsage(free, NOV)).fix.used).toBe(2);
+    expect((await consumeUsage(free, "fix", NOV)).allowed).toBe(true);
   });
 
   it("never goes below zero", async () => {
@@ -283,7 +243,6 @@ describe("rows left from weekly plans", () => {
 
     for (const user of [dated(), undated, yearly]) {
       const state = await getUsageState(user, NOV);
-      expect(state.period.kind).toBe("month");
       expect(state.usage.tailor).toEqual({ used: 0, limit: PLANS.pro.limits.tailor });
       expect(state.aiBudget).toEqual({ used: 0, limit: 5_000_000 });
     }
@@ -431,7 +390,7 @@ describe("monthly and yearly subscribers", () => {
 
   it("count in the billing period and say its end is the renewal", async () => {
     const state = await getUsageState(dated(), NOV);
-    expect(state.period).toEqual({ kind: "month", resetsAt: P_END, renews: true });
+    expect(state.period).toEqual({ resetsAt: P_END, renews: true });
     await consumeUsage(dated(), "tailor", NOV);
     expect(await storedCount(pro, "tailor", NOV, cycleKey(P_START))).toBe(1);
     expect(await storedCount(pro, "tailor", NOV)).toBeNull();
@@ -451,7 +410,7 @@ describe("monthly and yearly subscribers", () => {
     });
     const next = await consumeUsage(renewed, "tailor", P_END + MINUTE);
     expect(next).toMatchObject({ allowed: true, usage: { tailor: { used: 1, limit: 150 } } });
-    expect(next.period).toEqual({ kind: "month", resetsAt: P_NEXT, renews: true });
+    expect(next.period).toEqual({ resetsAt: P_NEXT, renews: true });
     const late = await consumeUsage(user, "tailor", P_END + MINUTE);
     expect(late).toMatchObject({ allowed: true, usage: { tailor: { used: 2 } } });
   });
@@ -466,7 +425,6 @@ describe("monthly and yearly subscribers", () => {
     });
     const state = await getUsageState(yearly, NOV);
     expect(state.period).toEqual({
-      kind: "month",
       resetsAt: Date.UTC(2026, 10, 30, 9, 30),
       renews: false,
     });
@@ -482,7 +440,7 @@ describe("monthly and yearly subscribers", () => {
     const warn = vi.spyOn(log, "warn").mockImplementation(() => {});
     const old = dated({ planPeriodStartsAt: null, planPeriodEndsAt: null });
     const state = await getUsageState(old, NOV);
-    expect(state.period).toEqual({ kind: "month", resetsAt: DEC - 1000 });
+    expect(state.period).toEqual({ resetsAt: DEC - 1000 });
     expect(state.usage.tailor).toEqual({ used: 0, limit: PLANS.pro.limits.tailor });
     expect(warn).toHaveBeenCalledWith("usage.period_fallback", {
       userId: pro.id,
@@ -612,46 +570,6 @@ describe("carryUsageOver", () => {
     expect(await storedCount(free, "fix")).toBe(3);
   });
 
-  it("starts the full allowance fresh when a trial's first payment lands", async () => {
-    const db = await getDb();
-    await consumeTimes(trial, "tailor", 4, NOV);
-    const paid: SessionUser = { ...trial, trialEndsAt: null, ...periodFrom(TRIAL_END) };
-    await carryUsageOver(db, trial, paid, TRIAL_END + MINUTE);
-    expect((await getUsage(paid, TRIAL_END + MINUTE)).tailor.used).toBe(0);
-  });
-
-  it("carries Free's invite extras into a trial, and on into the first paid month", async () => {
-    const db = await getDb();
-    await db.insert(usage).values([
-      { subject: free.id, feature: "fix", period: monthKey(NOV), bonus: 10 },
-      { subject: free.id, feature: "tailor", period: monthKey(NOV), bonus: 2 },
-    ]);
-    const trialing: SessionUser = {
-      ...free,
-      plan: "pro",
-      planInterval: "month",
-      trialEndsAt: TRIAL_END,
-      planRenewsAt: TRIAL_END,
-    };
-    await carryUsageOver(db, free, trialing, NOV);
-    await carryUsageOver(db, free, trialing, NOV);
-    expect((await getUsage(trialing, NOV)).fix).toEqual({
-      used: 0,
-      limit: PRO_TRIAL.limits.fix + 10,
-    });
-    expect((await getUsage(trialing, NOV)).tailor).toEqual({
-      used: 0,
-      limit: PRO_TRIAL.limits.tailor + 2,
-    });
-
-    await consumeTimes(trialing, "tailor", PRO_TRIAL.limits.tailor + 1, NOV);
-    const paid: SessionUser = { ...trialing, trialEndsAt: null, ...periodFrom(TRIAL_END) };
-    await carryUsageOver(db, trialing, paid, TRIAL_END + MINUTE);
-    const usageNow = await getUsage(paid, TRIAL_END + MINUTE);
-    expect(usageNow.tailor).toEqual({ used: 0, limit: PLANS.pro.limits.tailor + 1 });
-    expect(usageNow.fix).toEqual({ used: 0, limit: PLANS.pro.limits.fix + 10 });
-  });
-
   it("moves up only the invite extras Free hasn't spent", async () => {
     const db = await getDb();
     await db.insert(usage).values([
@@ -667,36 +585,27 @@ describe("carryUsageOver", () => {
     expect((await getUsage(free, NOV)).fix).toEqual({ used: 7, limit: 7 });
   });
 
-  it("moves Free's extras instead of copying them, so a lapsed trial can't spend them twice", async () => {
+  it("moves Free's extras instead of copying them, so a plan that ended can't bring them back", async () => {
     const db = await getDb();
     await db.insert(usage).values([
       { subject: free.id, feature: "fix", period: monthKey(NOV), bonus: 10 },
       { subject: free.id, feature: "tailor", period: monthKey(NOV), bonus: 2 },
     ]);
     await consumeTimes(free, "fix", PLANS.free.limits.fix + 4);
-    const trialing: SessionUser = {
+    const paidFrom = (at: number): SessionUser => ({
       ...free,
       plan: "pro",
       planInterval: "month",
-      trialEndsAt: TRIAL_END,
-      planRenewsAt: TRIAL_END,
-    };
-    await carryUsageOver(db, free, trialing, NOV);
-    await consumeTimes(trialing, "fix", PRO_TRIAL.limits.fix + 6, NOV);
-    expect((await consumeUsage(trialing, "fix", NOV)).allowed).toBe(false);
-
-    await carryUsageOver(db, trialing, free, NOV + HOUR);
+      ...periodFrom(at),
+    });
+    await carryUsageOver(db, free, paidFrom(NOV), NOV);
+    await carryUsageOver(db, paidFrom(NOV), free, NOV + HOUR);
     expect((await getUsage(free, NOV + HOUR)).fix).toEqual({ used: 7, limit: 7 });
     expect((await consumeUsage(free, "fix", NOV + HOUR)).allowed).toBe(false);
 
-    const bought: SessionUser = {
-      ...free,
-      plan: "pro",
-      planInterval: "month",
-      ...periodFrom(NOV + 2 * HOUR),
-    };
-    await carryUsageOver(db, free, bought, NOV + 2 * HOUR);
-    const usageNow = await getUsage(bought, NOV + 2 * HOUR);
+    const again = paidFrom(NOV + 2 * HOUR);
+    await carryUsageOver(db, free, again, NOV + 2 * HOUR);
+    const usageNow = await getUsage(again, NOV + 2 * HOUR);
     expect(usageNow.fix).toEqual({ used: 0, limit: PLANS.pro.limits.fix });
     expect(usageNow.tailor).toEqual({ used: 0, limit: PLANS.pro.limits.tailor });
   });

@@ -27,7 +27,7 @@ export type LetterInput = {
   middle?: EmailBlock;
   after?: readonly string[];
   button: Link;
-  // A quieter link under the button, such as the trial.
+  // A quieter link under the button, such as Pro.
   secondary?: Link;
   reason: string;
   postalAddress: string;

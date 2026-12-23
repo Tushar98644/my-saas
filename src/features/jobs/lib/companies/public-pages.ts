@@ -184,7 +184,7 @@ function facetCondition(facet: FacetKey): SQL | null {
 
 export const FROM = sql`from ${packedJobs} join ${jobBoards} on ${jobBoards.id} = ${packedJobs.board}`;
 
-export async function withTimeout<T>(db: Db, run: (tx: Tx) => Promise<T>): Promise<T> {
+export async function withTimeout<T>(db: Db | Tx, run: (tx: Tx) => Promise<T>): Promise<T> {
   return db.transaction(async (tx) => {
     await tx.execute(
       sql`set local statement_timeout = ${sql.raw(`'${PUBLIC_PAGE_LIMITS.timeout}'`)}`,
@@ -278,7 +278,7 @@ async function familyTallies(tx: Tx, where: SQL): Promise<Tally<RoleFamily>[]> {
       select ${packedJobs.family} as family, count(*)::int as n
       ${FROM}
       where ${where} and ${packedJobs.family} > 0
-      group by 1 order by 2 desc
+      group by 1 order by 2 desc, 1
     `),
   );
   return rows.flatMap((row) => {
@@ -305,7 +305,7 @@ async function cityTallies(tx: Tx, where: SQL, limit: number): Promise<Tally<num
 export const NEW_DAYS = 7;
 
 export async function startupSlice(
-  db: Db,
+  db: Db | Tx,
   facet: FacetKey,
   now: number,
   // Jobs the board lists inside another row (job-files/repeats.ts): counted once here too. A city's own count keeps

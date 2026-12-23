@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "@/components/ui/toast";
+import { errorMessage } from "@/features/account/components/errors";
 import { api } from "@/lib/api/client";
 import { getQueryClient } from "@/lib/queries/client";
 import { WRITINGS } from "@/lib/queries/keys";
@@ -12,6 +14,7 @@ function forgetWritings(): void {
   void client.invalidateQueries({ queryKey: WRITINGS });
 }
 
+// Not kept (the account is full, say): the page still shows the letter, and the person is told it is only there.
 export async function keepWriting(body: CreateWritingBody): Promise<Writing | null> {
   try {
     const { writing } = await api.saveWriting(body);
@@ -20,6 +23,7 @@ export async function keepWriting(body: CreateWritingBody): Promise<Writing | nu
     return writing;
   } catch (error) {
     console.warn("Couldn't keep the writing", error);
+    toast({ title: errorMessage(error), variant: "error" });
     return null;
   }
 }

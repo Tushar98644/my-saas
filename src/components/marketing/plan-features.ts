@@ -1,11 +1,10 @@
 import {
+  applicationLimit,
   FREE_JOB_MATCHES,
   FREE_TEMPLATES,
   isPaidPlan,
   PLANS,
-  planLimits,
   resumeLimit,
-  type AllowancePeriod,
   type Feature,
   type PlanId,
 } from "@/config/plans";
@@ -30,19 +29,9 @@ export type PlanCopy = {
 
 export type PlanCopyMessages = Pick<PricingMessages, "prices" | "features" | "copy">;
 
-function periodOf(plan: PlanId, period: AllowancePeriod): AllowancePeriod {
-  return isPaidPlan(plan) ? period : "month";
-}
+const QUOTA: readonly Feature[] = ["tailor", "letter", "answer", "fix"];
 
-const QUOTA: readonly Feature[] = ["tailor", "letter", "fix"];
-
-function quotaLine(
-  t: PlanCopyMessages,
-  format: Format,
-  plan: PlanId,
-  period: AllowancePeriod = "month",
-): string {
-  const kind = periodOf(plan, period);
+function quotaLine(t: PlanCopyMessages, format: Format, plan: PlanId): string {
   const words = t.copy.quota;
   if (!isPaidPlan(plan)) {
     return fmt(words.free, {
@@ -51,17 +40,16 @@ function quotaLine(
       fixLabel: t.features.fix,
       tailor: format.number(PLANS.free.limits.tailor),
       tailorLabel: t.features.tailor,
-      period: t.prices.perPeriod[kind],
+      period: t.prices.perPeriod,
     });
   }
-  const limits = planLimits(plan, kind);
   const items = QUOTA.map((feature) =>
     fmt(words.item, {
-      count: format.number(limits[feature]),
-      label: feature === "letter" ? words.letters : t.features[feature],
+      count: format.number(PLANS[plan].limits[feature]),
+      label: t.features[feature],
     }),
   );
-  return fmt(words.paid, { items: items.join(" · "), period: t.prices.perPeriod[kind] });
+  return fmt(words.paid, { items: items.join(" · "), period: t.prices.perPeriod });
 }
 
 function freeOutcomes(t: PlanCopyMessages, format: Format): string[] {
@@ -73,7 +61,7 @@ function freeOutcomes(t: PlanCopyMessages, format: Format): string[] {
     outcomes.upload,
     format.plural(outcomes.tailor, PLANS.free.limits.tailor),
     fmt(outcomes.download, { formats: joinList(format, formats, "or") }),
-    outcomes.track,
+    format.plural(outcomes.track, applicationLimit("free")),
   ];
 }
 
@@ -99,7 +87,6 @@ export function planCopy(
   t: PlanCopyMessages,
   format: Format,
   plan: PlanId,
-  period: AllowancePeriod = "month",
   jobs: JobCounts = JOB_COUNTS_FALLBACK,
 ): PlanCopy {
   const copy = t.copy;
@@ -117,7 +104,7 @@ export function planCopy(
         summary: copy.pro.summary,
         lead: copy.pro.lead,
         features: [matches!, copy.pro.ai.tailor, ...rest],
-        quota: quotaLine(t, format, "pro", period),
+        quota: quotaLine(t, format, "pro"),
         note: copy.pro.note,
       };
     }

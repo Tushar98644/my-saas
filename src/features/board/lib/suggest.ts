@@ -9,12 +9,14 @@ import type { SuggestField, SuggestQuery } from "./query";
 import { typicalPay } from "./salaries";
 import {
   countBoard,
+  groupRows,
   preparedFor,
   roleRankOf,
   searchBoard,
   whereTest,
   type BoardFilters,
   type Prepared,
+  type RowGroups,
 } from "./search";
 import { knownRoles, spellings, suggestIndexFor, type Spellings } from "./suggest-index";
 import {
@@ -48,6 +50,7 @@ async function countOf(
   field: SuggestField,
   { kind, label }: Candidate["entry"],
   now: number,
+  groups?: RowGroups,
 ): Promise<Counted> {
   if (kept?.version !== data.version) kept = { version: data.version, counts: new Map() };
   const { counts } = kept;
@@ -59,11 +62,11 @@ async function countOf(
   const asked = field === "what" ? { q: value, where: "" } : { q: "", where: value };
   const split = understand(prep, asked);
   const { q, where } = split ? { q: split.what, where: split.where } : asked;
-  const { total, paid } = countBoard(prep, {
-    qRows: await qRowsFor(data, q),
-    where: whereTest(prep, where),
-    rank: roleRankOf(q),
-  });
+  const { total, paid } = countBoard(
+    prep,
+    { qRows: await qRowsFor(data, q), where: whereTest(prep, where), rank: roleRankOf(q) },
+    groups,
+  );
   const pay = kind === "role" ? typicalPay(prep, paid) : null;
   const counted = { count: total, ...(pay ? { pay } : {}) };
   if (counts.size >= KEPT_MAX) counts.clear();
@@ -118,10 +121,11 @@ export async function countNames(
   { at, of } = { at: 0, of: 1 },
 ): Promise<NameCounts> {
   const index = suggestIndexFor(prep);
+  const groups = groupRows(prep);
   const out: NameCounts = { what: [], where: [] };
   for (const field of FIELDS)
     for (const [i, entry] of mostOf(index[field], held).entries())
-      if (i % of === at) out[field].push([i, await countOf(prep, data, field, entry, now)]);
+      if (i % of === at) out[field].push([i, await countOf(prep, data, field, entry, now, groups)]);
   return out;
 }
 

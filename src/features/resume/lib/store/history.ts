@@ -1,3 +1,4 @@
+import { SAVED_VERSIONS, type PlanId } from "@/config/plans";
 import { fmt } from "@/i18n/format";
 import type { RecruiterReport } from "@/features/resume/lib/checks/types";
 import { cleanTitle, isTitleTaken, resumeTitle } from "@/features/resume/lib/ops";
@@ -96,7 +97,8 @@ export function adoptState(
   return { ...state, id: current.id, createdAt: current.createdAt, title, updatedAt: now };
 }
 
-export const VERSION_LIMIT = 20;
+// The most of one resume a browser holds: Pro's number, and room for the ones kept for the person beside them.
+export const VERSION_LIMIT = SAVED_VERSIONS.pro + 5;
 export const VERSION_NAME_MAX = 60;
 
 export type ResumeVersion = {
@@ -116,17 +118,29 @@ export function newVersion(resume: Resume, name: string, now: number, auto = fal
   return auto ? { ...version, auto } : version;
 }
 
+let planLimit = SAVED_VERSIONS.pro;
+
+// Null while the plan isn't known: Pro's number, so nothing goes that the plan would have kept.
+export function setVersionPlan(plan: PlanId | null): void {
+  planLimit = SAVED_VERSIONS[plan ?? "pro"];
+}
+
+// Someone holding more than their plan's number keeps them all: past it, one goes for each one added.
 export function addVersion(
   versions: readonly ResumeVersion[],
   version: ResumeVersion,
 ): ResumeVersion[] {
-  return capVersions([version, ...versions]);
+  const dropped = version.auto ? spareToDrop(versions) : versionToDrop(versions);
+  return capVersions([version, ...versions.filter((v) => v !== dropped)]);
 }
 
+// One the person named goes last, and never the newest.
 export function capVersions(versions: ResumeVersion[]): ResumeVersion[] {
   while (versions.length > VERSION_LIMIT) {
-    const oldestAuto = versions.findLastIndex((v) => v.auto);
-    versions.splice(oldestAuto > 0 ? oldestAuto : versions.length - 1, 1);
+    const oldest = [isSpare, (v: ResumeVersion) => v.auto === true]
+      .map((kind) => versions.findLastIndex(kind))
+      .find((index) => index > 0);
+    versions.splice(oldest ?? versions.length - 1, 1);
   }
   return versions;
 }
@@ -137,15 +151,30 @@ export const CONFLICT_VERSION_NAMES = {
   elsewhere: "Edits from another device",
 } as const;
 
+// Kept for the person, not by them, so the first to make room. The copy that lost a conflict isn't: those edits are
+// nowhere else.
+function isSpare({ auto, name }: ResumeVersion): boolean {
+  return auto === true && !Object.values<string>(CONFLICT_VERSION_NAMES).includes(name);
+}
+
+function spareToDrop(versions: readonly ResumeVersion[]): ResumeVersion | null {
+  return versions.length < planLimit ? null : (versions.findLast(isSpare) ?? null);
+}
+
+// What saving one more by name takes away, which the form says first: the oldest named one once the plan's number of
+// those is reached. One kept for the person never pushes out one they named.
 export function versionToDrop(versions: readonly ResumeVersion[]): ResumeVersion | null {
-  if (versions.length < VERSION_LIMIT) return null;
-  return versions.findLast((v) => v.auto) ?? versions.at(-1) ?? null;
+  const named = versions.filter((v) => !v.auto);
+  return named.length < planLimit ? spareToDrop(versions) : (named.at(-1) ?? null);
+}
+
+export function sameContent(a: Resume, b: Resume): boolean {
+  const content = (r: Resume) => JSON.stringify({ ...r, updatedAt: 0 });
+  return a === b || content(a) === content(b);
 }
 
 export function isSaved(resume: Resume, versions: readonly ResumeVersion[]): boolean {
-  const content = (r: Resume) => JSON.stringify({ ...r, updatedAt: 0 });
-  const wanted = content(resume);
-  return versions.some((v) => v.resume === resume || content(v.resume) === wanted);
+  return versions.some((v) => sameContent(v.resume, resume));
 }
 
 export function suggestVersionName(

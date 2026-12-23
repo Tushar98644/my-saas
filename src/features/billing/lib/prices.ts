@@ -2,7 +2,6 @@ import {
   PLANS,
   PRICES_USD,
   PRO_FROM_USD,
-  PRO_TRIAL,
   type BillingInterval,
   type PaidPlanId,
 } from "@/config/plans";
@@ -52,13 +51,7 @@ export function perMonthUsd(plan: PaidPlanId): number {
   return Math.round((PRICES_USD[plan]["3month"] / 3) * 100) / 100;
 }
 
-// The same price by the week, so the three lengths compare: $20 a month is $4.62 a week.
-const WEEKS: Record<BillingInterval, number> = { week: 1, month: 52 / 12, "3month": 13 };
-export function perWeekUsd(plan: PaidPlanId, interval: BillingInterval): number {
-  return Math.round((PRICES_USD[plan][interval] / WEEKS[interval]) * 100) / 100;
-}
-
-// And by the day: $20 a month is $0.66 a day.
+// The same price by the day, so the three lengths compare: $20 a month is $0.66 a day.
 const DAYS: Record<BillingInterval, number> = { week: 7, month: 365 / 12, "3month": 365 / 4 };
 export function perDayUsd(plan: PaidPlanId, interval: BillingInterval): number {
   return Math.round((PRICES_USD[plan][interval] / DAYS[interval]) * 100) / 100;
@@ -83,23 +76,7 @@ export function priceSentence(plan: PaidPlanId, interval: BillingInterval): stri
   return `${price} ${PER_INTERVAL[interval]}. Cancel anytime.`;
 }
 
-export function trialOffer(): string {
-  return `${PLANS[PRO_TRIAL.plan].name} for ${PRO_TRIAL.days} days`;
-}
-
-export function trialHeadline(): string {
-  return `Try ${trialOffer()}`;
-}
-
-export function endsTrialSentence(plan: PaidPlanId, interval: BillingInterval): string {
-  return `Ends your ${PLANS[PRO_TRIAL.plan].name} trial today and starts ${PLANS[plan].name} at ${planPriceLabel(plan, interval)}.`;
-}
-
-export function trialPrice(): string {
-  return usd.format(PRO_TRIAL.priceUsd);
-}
-
-export function trialSentence(): string {
-  const { days, interval, plan, priceUsd } = PRO_TRIAL;
-  return `${usd.format(priceUsd)} for ${days} days, then ${planPrice(plan, interval)} ${PER_INTERVAL[interval]}. Cancel anytime before the trial ends.`;
+// What an upgrade message ends with.
+export function upgradeHeadline(): string {
+  return `Get ${PLANS.pro.name} from ${proFromPrice()}`;
 }

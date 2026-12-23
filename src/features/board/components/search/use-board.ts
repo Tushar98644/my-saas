@@ -1,5 +1,6 @@
 "use client";
 
+import { refusedWith } from "../data/ask";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   useCallback,
@@ -30,6 +31,8 @@ type BoardState = {
   data: BoardResponse | null;
   loading: boolean;
   failed: boolean;
+  // Why, when the server said so (ask.ts refusedWith).
+  refused: string | null;
   // The page's address was read: until then `applied` is only the plain page's.
   ready: boolean;
   openId: string | null;
@@ -197,6 +200,7 @@ export function useBoard(
     data,
     loading: !failed && (settled === null || holding),
     failed,
+    refused: refusedWith(answer.error),
     ready: asked.ready,
     openId,
     applied,

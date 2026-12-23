@@ -65,7 +65,7 @@ export type BoardFitResponse = {
   hasResume: boolean;
   locked: boolean;
   fits: BoardFit[];
-  // Pro: the ids of the jobs they saved.
+  // The ids of the jobs they saved.
   saved?: string[];
   // Pro, asked with &founders=<company>: its founders.
   founders?: CompanyFounders;

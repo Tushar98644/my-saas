@@ -72,6 +72,70 @@ the Supabase database. Nothing to click.
 
 ---
 
+## 1b. Lock the account before the domain points at it
+
+A new Vercel account starts with none of these. The deny rules in `vercel.json` come along by themselves.
+
+**First `STATIC_FILES_URL`** ([static-files.md](static-files.md)): until scripts and styles come from the bucket one page is
+many requests, and the limits below would refuse people after a page or two.
+
+1. **Plan:** Pro. Hobby is for personal, non-commercial sites, stops the whole site for 30 days past a limit, and has one rate
+   limit rule. On Pro turn on **Flat Rate CDN** (Settings → Billing): "a one-day traffic spike doesn't change your bill".
+   Switch **Observability Plus** off there: it is on by default and costs $1.20 for each million events.
+2. **Spending stop:** Settings → Billing → Spend Management → **Team** budget of $20 with **Pause production deployments** on (without it
+   a budget only sends notices) and the 50% and 75% notices on. The pause also stops the payment webhook: resume the same day.
+3. **Firewall rules, in this order.** On a normal day only the limits per visitor are on (1, 5 to 9, 11). Rules 2 to 4 count
+   everybody with the same kind of browser together, so they stay **switched off** until an attack from many addresses. Set each to
+   **Log** for a day, look at what it would have refused, then switch it on. Counted per Vercel region; refused visits are not
+   counted as CDN requests.
+
+   | #   | Rule                                                                                                                                                                                                                                                                                                                                            | Counts by | In 10 minutes | Then                                                                                                          |
+   | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------- | ------------------------------------------------------------------------------------------------------------- |
+   | 1   | Tools seen attacking us: user agent and JA4 **together**, never a JA4 alone (every new Chrome shares one)                                                                                                                                                                                                                                       |           |               | Deny                                                                                                          |
+   | 2   | (off) Pages: not `/api/`, `/auth`, `/login`, `/dashboard`, `/studio`, `/account` or a file; not Googlebot or bingbot, which can't pass a check                                                                                                                                                                                                  | JA4       | 60            | Challenge                                                                                                     |
+   | 3   | (off) The same paths, everybody                                                                                                                                                                                                                                                                                                                 | JA4       | 200           | 429                                                                                                           |
+   | 4   | (off) `/api/` but for `/api/billing/webhook`, `/api/cron/`, `/api/mcp`                                                                                                                                                                                                                                                                          | JA4       | 400           | 429                                                                                                           |
+   | 5   | A flood, five times past any person: the same paths as 7                                                                                                                                                                                                                                                                                        | IP        | 600           | On Pro blocked for 1 hour, else 429; leave Googlebot and bingbot out (a block answers 403, which drops pages) |
+   | 6   | The same paths without the `otto_si` cookie: signed out, the busiest person makes about 60. Not `/login`, `/auth`, `/api/auth`, `/api/extension/`, `/api/billing/webhook`, `/api/cron/` or the links in our emails, so that an office past it can still sign in. Anyone can send that cookie: this sorts honest visitors, 5 and 7 hold the rest | IP        | 80            | 429                                                                                                           |
+   | 7   | Everything but `/api/mcp`. The busiest person makes about 100; an office of several editors may need 240                                                                                                                                                                                                                                        | IP        | 120           | 429                                                                                                           |
+   | 8   | `/api/mcp`, whose callers share a few addresses. Every refusal of ours there is still a function run                                                                                                                                                                                                                                            | IP        | 300           | 429                                                                                                           |
+   | 9   | `/api/import`, `/api/check`, `/api/transcribe`                                                                                                                                                                                                                                                                                                  | IP        | 40            | 429                                                                                                           |
+   | 10  | Emergency, switched off: every path without the `otto_si` cookie, but for sign-in, the webhook, cron, email links, the extension, `/api/mcp`, robots and sitemaps; not Googlebot or bingbot, which can't pass a check                                                                                                                           |           |               | Challenge                                                                                                     |
+   | 11  | **Last**, because a bypass skips every rule after it: `/api/`, `/sitemap`, `/robots.txt`, `/llms`, and paths ending in `.txt`, `.xml` or `.md`                                                                                                                                                                                                  |           |               | Bypass                                                                                                        |
+
+   Rule 7 from the command line. A new rule is on at once: add `--no-enable` for 2, 3, 4 and 10.
+
+   ```bash
+   vercel firewall rules add "Every visitor" \
+     --condition '{"type":"path","op":"re","neg":true,"value":"^/api/mcp"}' \
+     --action rate_limit --rate-limit-window 600 --rate-limit-requests 120 --rate-limit-keys ip
+   vercel firewall publish
+   ```
+
+   Vercel's guide doesn't say in words that a visit under one rule's limit goes on to the next. Check it once: with 7 on Log, its
+   count must move for visits 6 let through.
+
+Never let a search engine skip the limits by name: anyone can write "Googlebot", and Microsoft's network number (AS8075) also
+holds GitHub's free runners. Real crawlers have fingerprints of their own, so visitors never use up their number.
+Answer 429, not 403: search engines slow down on the first and drop pages on the second.
+
+4. **Bot Protection:** Challenge (rule 11 lets the daily run, the webhook, AI apps and IndexNow skip it).
+5. **The project's own `vercel.app` address**: **Settings** → **Domains** → redirect it to `www.ottosensei.com` (308).
+6. **The old project**: disconnect it from GitHub, or each push also builds there and migrates the same database.
+7. **The data domain** (Cloudflare → Security rules), for `data.ottosensei.com`:
+   - Block a query string on any path that doesn't start with `/pages/`: each one misses the kept copy and reads R2 again. Never on
+     `/pages/`: Vercel passes a visitor's `?utm_source=` or `?code=` on to it.
+   - Limit `/v/` paths with `/answers/` in them to 60 requests in 10 seconds per address. Never `/pages/` or `/_next/`: the first is
+     asked by Vercel's addresses for everybody, the second is many files a page.
+   - Notifications → **R2 usage**: tell the owner before the free reads of the month (10 million) are gone.
+8. **The guard**, once the site is live: a small program that checks the traffic every 5 minutes and every limit each morning
+   ([guard.md](guard.md), about half an hour).
+
+**Once a week** look at Usage. Requests are covered by the Flat Rate CDN's tier, so the spending stop doesn't see them. A single spike
+changes nothing; a month past 1 million requests moves the plan up a tier ($20) from the next one.
+
+---
+
 ## 2. Create the Supabase project
 
 1. Go to supabase.com/dashboard, click **New project**.
@@ -199,8 +263,9 @@ an hour, so it must send through Resend.
 4. Click **Save changes**.
 
 **6c. Sending limit** (**Authentication** → **Rate Limits**): set **Rate limit for sending emails**
-to `100` emails per hour, then **Save**. The app also limits each address to 5 codes an hour and
-each IP to 10.
+to `30` emails per hour, then **Save**. The app also limits each address to 5 codes an hour,
+each IP to 10 a day, and everybody together to 60 a day (`EMAIL_LIMITS`), all but the first 20 behind a
+human check when step 10d is done.
 
 **6d. The email sign-in itself** (**Authentication** → **Sign In / Providers**)
 
@@ -334,8 +399,9 @@ same account: Supabase links them because Google has verified the address.
 ## 9. AI: OpenRouter
 
 1. openrouter.ai → **Credits** → add $10 to start.
-2. openrouter.ai/keys → **Create Key** → name `otto-sensei`, **Credit limit** `$20` (the most this
-   key can ever spend; raise it later). Copy the key.
+2. openrouter.ai/keys → **Create Key** → name `otto-sensei`, **Credit limit** `$5`, reset **daily** (the most
+   a bad day can cost; without a reset, ordinary use reaches the limit one day and AI stops for paying customers). Free accounts together
+   stop at 500 AI calls a day before that (`FREE_AI`). Copy the key.
 3. Add it to Vercel:
 
    ```bash
@@ -361,9 +427,8 @@ report.
 **What's free and what's paid.** There is one paid plan, Pro, sold for 1 week, 1 month or 3 months.
 Prices and limits are in `src/config/plans.ts`. Free has job search, the recruiter view, editing, PDF
 downloads, the application tracker, a few job matches a day, and a small monthly allowance of tailored
-versions and line fixes. Apply links, saving jobs, founder details and every other AI feature are Pro.
-The $1 trial is switched off (`trialSwitch` in `src/features/billing/lib/intervals.ts`), and Max and yearly plans
-are no longer sold. Steps below that test the trial or Max apply only if one is sold again.
+versions and line fixes. Apply links, founder details and every other AI feature are Pro; Free saves 10 jobs.
+There is no trial. Max and yearly plans are no longer sold: steps below that test Max apply only if it is sold again.
 
 **Test mode first.** One Dodo account has two modes, **test** and **live**, switched with the
 **Live Mode** toggle in the dashboard sidebar. Products, API keys and webhook endpoints belong to
@@ -384,15 +449,14 @@ the business name; the pricing page tells buyers their statement starts with `DO
 them. Walk this list in test mode now and again in live mode (step 12); `scripts/billing/dodo-setup.ts`
 prints the same list.
 
-| Where                                                              | Setting                                                                                                                                                                                      | Why                                                                                                                                                                                                                                                                                  |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Settings** → **Pricing**                                         | **Adaptive Currency** off                                                                                                                                                                    | Buyers pay the USD price plus tax, as the pricing page says, with no 2-4% currency fee on top.                                                                                                                                                                                       |
-| **Settings** → **Subscriptions** (customer portal)                 | **Allow Cancellation at Next Billing Date** on. **Allow Immediate Cancellation**, **Allow Subscription Updates** and **Allow Subscription Pause** off                                        | The terms promise the plan lasts to the end of the paid period. Plan changes happen in the app, and the app can't resume a pause.                                                                                                                                                    |
-| **Settings** → **Subscriptions**                                   | **Allow Multiple Subscriptions** off                                                                                                                                                         | A second subscription fails with `CUSTOMER_HAS_EXISTING_SUBSCRIPTION` instead of charging twice. Checkout links can't be cancelled and stay payable for 24 hours.                                                                                                                    |
-| **Settings** → **Subscriptions**                                   | **Subscription Grace Period** on, **3 days**, ending in **on hold**; **Payment Retries** on                                                                                                  | A failed renewal keeps the plan for 3 days (`past_due`) while Dodo retries. After that the subscription is on hold and the account is on Free until the card is fixed.                                                                                                               |
-| **Settings** → **Subscriptions**                                   | **Prevent Trial Misuse** off                                                                                                                                                                 | The app alone decides who gets the trial (one per person, by email). Dodo's check also strips plus-aliases, so it could charge $19 to someone the app offered $1.                                                                                                                    |
-| **Settings** → **Communication** → **Email** → **Customer Emails** | **Subscription Trial Ending** off. Keep Payment Succeeded, Subscription Plan Changed, Refund Successful, Subscription Cancelled, Subscription Set to Cancel and Upcoming Renewal Reminder on | For a trial under 7 days Dodo sends "trial ending" the moment the trial starts. The app sends its own reminder 12 to 36 hours before the end (step 10e).                                                                                                                             |
-| Disputes                                                           | **Visa RDR** on (the default, $100 threshold)                                                                                                                                                | Visa disputes of $100 or less (every price we have) are refunded automatically: an $18 fee instead of a $30 chargeback, and the chargeback rate stays under the 0.5% at which Dodo can end the account. They arrive as `dispute.lost` with `is_resolved_by_rdr`, which the app logs. |
+| Where                                                              | Setting                                                                                                                                                   | Why                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Settings** → **Pricing**                                         | **Adaptive Currency** off                                                                                                                                 | Buyers pay the USD price plus tax, as the pricing page says, with no 2-4% currency fee on top.                                                                                                                                                                                       |
+| **Settings** → **Subscriptions** (customer portal)                 | **Allow Cancellation at Next Billing Date** on. **Allow Immediate Cancellation**, **Allow Subscription Updates** and **Allow Subscription Pause** off     | The terms promise the plan lasts to the end of the paid period. Plan changes happen in the app, and the app can't resume a pause.                                                                                                                                                    |
+| **Settings** → **Subscriptions**                                   | **Allow Multiple Subscriptions** off                                                                                                                      | A second subscription fails with `CUSTOMER_HAS_EXISTING_SUBSCRIPTION` instead of charging twice. Checkout links can't be cancelled and stay payable for 24 hours.                                                                                                                    |
+| **Settings** → **Subscriptions**                                   | **Subscription Grace Period** on, **3 days**, ending in **on hold**; **Payment Retries** on                                                               | A failed renewal keeps the plan for 3 days (`past_due`) while Dodo retries. After that the subscription is on hold and the account is on Free until the card is fixed.                                                                                                               |
+| **Settings** → **Communication** → **Email** → **Customer Emails** | Keep Payment Succeeded, Subscription Plan Changed, Refund Successful, Subscription Cancelled, Subscription Set to Cancel and Upcoming Renewal Reminder on | These are Dodo's to send: the app sends no payment emails.                                                                                                                                                                                                                           |
+| Disputes                                                           | **Visa RDR** on (the default, $100 threshold)                                                                                                             | Visa disputes of $100 or less (every price we have) are refunded automatically: an $18 fee instead of a $30 chargeback, and the chargeback rate stays under the 0.5% at which Dodo can end the account. They arrive as `dispute.lost` with `is_resolved_by_rdr`, which the app logs. |
 
 Payment Failed and Subscription Renewal Failed emails are off by default. Turning them on tells
 buyers to fix their card during the grace days; that is the owner's call.
@@ -405,16 +469,16 @@ allowlist empty: Vercel's outgoing addresses change.
   laptop (step 4); never put it in Vercel.
 - `otto-sensei`, the app's key (`DODO_API_KEY`), with only these:
 
-| Resource          | Access | Used for                                                                                                                                                                  |
-| ----------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Checkout Sessions | Write  | Creating each checkout link                                                                                                                                               |
-| Subscriptions     | Write  | Finding live subscriptions, plan changes, cancelling on account deletion and for a refused second trial                                                                   |
-| Refunds           | Write  | Refunding the $1 of a refused second trial, and the charges of a subscription paid for an account already deleted                                                         |
-| Customers         | Read   | The same-email lookup and the **Manage billing** portal link                                                                                                              |
-| Payments          | Read   | Finding the payments to refund: a refused trial's $1, or a deleted account's charges; the account page's billing history and invoice PDFs (`GET /invoices/payments/{id}`) |
-| Products          | Read   | The catalog check (step 8)                                                                                                                                                |
-| Disputes          | Read   | Reading disputes; the app only logs dispute webhooks today                                                                                                                |
-| Discounts         | Read   | Checking a launch code (`GET /discounts/code/{code}`) for the pricing page and before it goes on a checkout                                                               |
+| Resource          | Access | Used for                                                                                                                                  |
+| ----------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Checkout Sessions | Write  | Creating each checkout link                                                                                                               |
+| Subscriptions     | Write  | Finding live subscriptions, cancelling on account deletion                                                                                |
+| Refunds           | Write  | Refunding the charges of a subscription paid for an account already deleted                                                               |
+| Customers         | Read   | The same-email lookup and the **Manage billing** portal link                                                                              |
+| Payments          | Read   | Finding the payments to refund for a deleted account; the account page's billing history and invoice PDFs (`GET /invoices/payments/{id}`) |
+| Products          | Read   | The catalog check (step 8)                                                                                                                |
+| Disputes          | Read   | Reading disputes; the app only logs dispute webhooks today                                                                                |
+| Discounts         | Read   | Checking a launch code (`GET /discounts/code/{code}`) for the pricing page and before it goes on a checkout                               |
 
 The portal link is a POST under Customers. If **Manage billing** says "payments aren't set up right
 on our side" (Dodo answered `INSUFFICIENT_PERMISSION`), give Customers **Write** too.
@@ -433,8 +497,7 @@ Then run `bun --env-file=.env.dodo.local scripts/billing/dodo-setup.ts`. It:
 
 - refuses a key that isn't `dodo_test_...` or `dodo_live_...`, a key from the other mode than
   `DODO_ENVIRONMENT`, and an app address that isn't https;
-- finds our products by their `otto_plan`, `otto_interval` and `otto_trial` metadata, creates
-  any that is missing, and updates one that drifted from the spec (the id stays; existing
+- finds our products by their `otto_plan` and `otto_interval` metadata, creates any that is missing, and updates one that drifted from the spec (the id stays; existing
   subscriptions keep their old price);
 - creates the webhook endpoint `<app address>/api/billing/webhook` (or turns it back on, or fixes
   its event list), reads its secret and checks that it starts with `whsec_`;
@@ -451,16 +514,16 @@ The products, all in USD with tax added on top (not tax-inclusive), tax category
 purchasing-power pricing, discounts or add-ons, and a 20-year subscription period (Dodo ends a
 subscription when its period runs out, so it gets the longest one):
 
-| Variable                               | Product                                              | Bills every |
-| -------------------------------------- | ---------------------------------------------------- | ----------- |
-| `DODO_PRO_MONTH_PRODUCT_ID` (required) | Otto Sensei Pro, 1 month                             | 1 month     |
-| `DODO_PRO_WEEK_PRODUCT_ID`             | Otto Sensei Pro, 1 week                              | 1 week      |
-| `DODO_PRO_3MONTH_PRODUCT_ID`           | Otto Sensei Pro, 3 months                            | 3 months    |
-| `DODO_PRO_TRIAL_PRODUCT_ID`            | Otto Sensei Pro with a 7-day trial (not offered now) | 1 month     |
+| Variable                               | Product                   | Bills every |
+| -------------------------------------- | ------------------------- | ----------- |
+| `DODO_PRO_MONTH_PRODUCT_ID` (required) | Otto Sensei Pro, 1 month  | 1 month     |
+| `DODO_PRO_WEEK_PRODUCT_ID`             | Otto Sensei Pro, 1 week   | 1 week      |
+| `DODO_PRO_3MONTH_PRODUCT_ID`           | Otto Sensei Pro, 3 months | 3 months    |
 
 Each product's price is `PRICES_USD` in `src/config/plans.ts`.
 
-- The trial product is used only while `trialSwitch` is on. Leave it out otherwise.
+- No product may have trial days or a trial charge: the catalog check (step 8) fails on either, and the webhook
+  gives no Pro for a subscription still in an unpaid trial.
 - Each option shows on the pricing page, the upgrade dialog and the account page only while its id
   is set (the month product is required). The webhook maps each product
   id to its plan and billing period, which sets the allowance, so no two variables may hold the
@@ -469,14 +532,12 @@ Each product's price is `PRICES_USD` in `src/config/plans.ts`.
   both together: edit `plans.ts`, run the setup script again (it updates the products in place),
   then redeploy.
 - Cancelling needs no code: the portal cancels at the next billing date (step 2), so someone who
-  cancels keeps what they paid for. The app itself cancels at once only when an account is deleted
-  or a second trial is refused.
+  cancels keeps what they paid for. The app itself cancels at once only when an account is deleted.
 
 **Launch codes.** A launch (Product Hunt, Reddit, a newsletter) gets its own Dodo discount code and
 a link such as `https://ottosensei.com/pricing?code=PRODUCTHUNT`. Create the code in Dodo's
 discounts: the percentage or USD amount, the subscription cycles, an expiry and a usage limit if
-you want them, and the products it is restricted to (`restricted_to`; none means every plan and
-the trial). The app hard-codes none of it. The app's key needs **Discounts** read (table above):
+you want them, and the products it is restricted to (`restricted_to`; none means every plan). The app hard-codes none of it. The app's key needs **Discounts** read (table above):
 without it no code shows and every checkout opens without one.
 
 - Any page opened with `?code=` keeps the code (letters and digits, 3 to 32) in the `otto_promo`
@@ -488,10 +549,10 @@ without it no code shows and every checkout opens without one.
 - At checkout the app looks the code up again and sends it as `discount_codes` only when it covers
   that checkout's product, and adds `promo` to the metadata. `allow_discount_code` stays off, so
   the buyer still can't type or remove a code, and one code at most goes on a checkout: nothing
-  stacks (invite bonuses are usage, not money off). Top-ups and plan changes never take a code.
+  stacks (invite bonuses are usage, not money off). Top-ups never take a code.
 - If Dodo refuses the checkout with the code (a cart below its minimum, say), the app logs
   `billing.promo_refused` and opens the same checkout without it.
-- PostHog gets `promo_applied` (code, plan, period, trial) when a checkout opens with the code, and
+- PostHog gets `promo_applied` (code, plan, period) when a checkout opens with the code, and
   `checkout_completed` carries `promo` once it is paid, so each launch's paid users can be counted.
 
 **Prepaid credit (off until the owner turns it on).** The script also makes `Otto Sensei credit`:
@@ -519,9 +580,8 @@ still credited.
   takes it back once the credit is in. No new webhook events or key permissions are needed.
 - A checkout link stays payable for 24 hours, so an unpaid top-up holds its room under the $300
   cap that long; one paid even later is still credited and logged as `billing.topup_over_cap`.
-- Prices per action come from Pro: $1 buys what a fifteenth of Pro buys in that feature (today 10¢
-  a tailored version or letter, 2¢ a line fix, 15¢ an AI resume read, 30¢ a Build with Otto or
-  GitHub draft). They follow `PLANS.pro` by themselves, so nothing in Dodo changes with them.
+- Prices per action come from Pro: $1 buys what a fifteenth of Pro buys in that feature
+  (`creditCents`, `src/config/topup.ts`). They follow `PLANS.pro` by themselves, so nothing in Dodo changes with them.
 
 **5. The webhook endpoint** (made by step 4; **Developer** → **Webhooks** shows it):
 
@@ -600,8 +660,8 @@ Run `bun --env-file=.env.dodo.local scripts/billing/check-dodo-catalog.ts`. It s
   product id (`pdt_...`), not a leftover Paddle `pri_...`;
 - each product is active and recurring, in USD, priced at `PRICES_USD`, billed as often as its
   variable says, runs 20 years, has tax added on top and tax category SaaS, has no
-  purchasing-power or localized pricing, discounts or add-ons, and is named for its plan; only the
-  trial product has a trial (7 days, $1, card required);
+  purchasing-power or localized pricing, discounts or add-ons, and is named for its plan; none
+  has trial days or a trial charge;
 - the app address has exactly one webhook endpoint, it is on, it gets every event the app needs,
   and its secret equals `DODO_WEBHOOK_SECRET`.
 
@@ -612,12 +672,12 @@ change, and in step 12 before the live redeploy.
 
 **9. Test-mode spike: settle what Dodo doesn't document.** Several rules in the code come from Dodo's
 docs alone. Before the cutover, run real test-mode flows once and settle every point below. If an
-answer breaks the design (for example, a paid trial has no recognizable trial window), stop and fix
+answer breaks the design (for example, a failed renewal arrives as `active`), stop and fix
 the code before step 10.
 
 How:
 
-- Put the test values in `.env.local` (`DODO_ENVIRONMENT=test`, the app key from step 3, the five
+- Put the test values in `.env.local` (`DODO_ENVIRONMENT=test`, the app key from step 3, the
   product ids from step 4, and a new `BILLING_SIGNING_SECRET` from `openssl rand -hex 32`) and start
   `bun dev`. With them set, `bun dev` uses Dodo's test mode instead of mock billing; take them out
   again afterwards.
@@ -647,22 +707,13 @@ Each item says what the code assumes today and where to change it if Dodo does s
       `dodoId` in `dodo-testing.ts`.
 - [ ] **Key prefixes.** Today: `dodo_test_` and `dodo_live_`; any other key leaves billing off.
       Change: `dodoKeyMatchesEnvironment` in `dodo.ts`, `keyEnvironment` in `dodo-catalog.ts`.
-- [ ] **The $1 trial.** Which events a trial checkout sends, in what order, and the subscription's
-      `previous_billing_date`, `next_billing_date`, `created_at` and `trial_period_days` during the trial
-      and after the first full charge. Does the $1.00 subscription minimum accept `trial_amount` 100 with
-      no tax? Today: a trial is `trial_period_days` above 0 and a first billing period no longer than
-      that (plus an hour), starting no later than that after `created_at` (does a `keep_cycle` plan
-      change move `previous_billing_date`?), it ends at `next_billing_date`, and
-      `billing.trial_not_detected` warns when a trial-product subscription isn't seen as one. Change:
-      `inTrialWindow` and `trialEndOf` in `dodo-status.ts`. If Dodo refuses $1, raise
-      `PRO_TRIAL.priceUsd` and every "$1" in the copy and tests.
 - [ ] **Timestamps.** Today: ISO 8601 with `Z` and microseconds; a time with no zone is read as UTC.
       Change: `toMs` in `dodo-status.ts` and its copy in `dodo-events.ts`.
-- [ ] **The trial's payment.** Today: `payment.succeeded` with `charge_type` `new`, carrying the
-      checkout metadata (`plan`, `interval`, `trial`) as strings; otherwise the `checkout_completed`
-      event never fires (the refused-trial refund doesn't depend on it). A plan change's charge is
-      `plan_change`. Change: `recordPayment` in `webhook.ts`.
-- [ ] **The return address.** Which `status` Dodo adds for a paid trial, a full-price plan, a
+- [ ] **The first payment.** Today: `payment.succeeded` with `charge_type` `new`, carrying the
+      checkout metadata (`plan`, `interval`) as strings; otherwise the `checkout_completed`
+      event never fires. A change made by hand in Dodo charges as `plan_change`, which fires
+      nothing. Change: `recordPayment` in `webhook.ts`.
+- [ ] **The return address.** Which `status` Dodo adds for a paid plan, a
       declined card, 3-D Secure and an abandoned checkout, and whether it joins its own parameters with
       `&`. Today: `active`, `succeeded`, `pending` and `processing` mean paid, anything else cancelled;
       `billing.checkout_returned` logs each status seen. Also: must the return address be on the
@@ -672,36 +723,21 @@ Each item says what the code assumes today and where to change it if Dodo does s
       `CUSTOMER_HAS_EXISTING_SUBSCRIPTION` come when the link is made or at payment? Today: it is shown
       as "You're already on that plan."; if Dodo only refuses at payment, the buyer sees Dodo's own
       error page. Change: `REASON_BY_CODE` in `dodo.ts`.
-- [ ] **Plan changes.** Pro monthly to Max monthly with `prorated_immediately_keep_cycle` (expect
-      the prorated difference now and the same renewal date). Trial to Max monthly and to Max yearly
-      with `full_immediately` (expect the trial to end, the full price charged now, the $1 not credited,
-      `subscription.plan_changed` with the dates on the new period, and `trial_period_days` 0). Each
-      charged change should bring one `payment.succeeded` with `charge_type` `plan_change` and no
-      `subscription.renewed` (which would count the charge twice in PostHog). A declined card with
-      `on_payment_failure: prevent_change` (expect the trial unchanged and `payment.failed` with
-      `charge_type` `plan_change`). A plan change while a cancel is scheduled
-      (which refusal code and HTTP status). Does `change-plan` answer 200 with an empty body? Change:
-      `changePlan` in `dodo.ts`, `planChangeRoute` in `index.ts`.
 - [ ] **Cancel at the period end.** Set `cancel_at_next_billing_date` true, then false: which events
       come (expected: `subscription.updated`), and is the period end `cancelled` or `expired`? Can the
       portal resume a scheduled cancel, update the card and show invoices, and does a card update bring
       an `on_hold` subscription back? Today: a scheduled cancel is `scheduled_cancel`; the account page
-      and upgrade dialog say "Your trial is set to end. Resume it in Manage billing, then start Max." and
-      their button opens the portal. If the portal can't resume, change that copy (`resumeFirstNotice`
-      in `trial-upgrade.ts`) and `planChangeRoute`.
+      has a **Resume plan** button that opens the portal. If the portal can't resume, change that button.
 - [ ] **Immediate cancel** (`PATCH` `status: cancelled`, as account deletion does): which events,
       and which HTTP status and code for an already-cancelled subscription and for a `pending` one.
       Today: a refused cancel is read back, and an ended subscription or one already set to end counts
       as done; if a pending one can't be cancelled, deleting that account stays blocked until it settles.
       Change: `cancelSubscription` in `dodo.ts`.
-- [ ] **Refund of the $1.** The `refund.succeeded` payload and the code for a second refund. Today:
+- [ ] **Refunds.** The `refund.succeeded` payload and the code for a second refund. Today:
       `PAYMENT_ALREADY_REFUNDED`, `PAYMENT_HAS_BEEN_REFUNDED`, `EXISTING_REFUND_REQUEST_PROCESSING` and
       `NOTHING_TO_REFUND` count as done. Change: `refundPayment` in `dodo.ts`.
-- [ ] **A failed renewal** with `4000 0000 0000 0341` (the charge when the trial ends is the first
-      one; move `next_billing_date` in test mode if Dodo allows it). Expect `subscription.past_due` and
-      the plan kept for 3 days, then `subscription.on_hold` and Free. Do the dates stay on the trial
-      window during the grace days? Do the grace period and retries cover the first full charge after a
-      trial? Today: past due inside the trial window still counts as an unpaid trial; on hold is Free
+- [ ] **A failed renewal** with `4000 0000 0000 0341` (move `next_billing_date` in test mode if Dodo allows it). Expect `subscription.past_due` and
+      the plan kept for 3 days, then `subscription.on_hold` and Free. Today: on hold is Free
       but still cancelled on account deletion. Change: `internalStatus` in `dodo-status.ts`,
       `PLAN_BY_STATUS` in `entitlements.ts`.
 - [ ] **Webhook delivery.** Header names (`webhook-id`, `webhook-timestamp`, `webhook-signature`
@@ -720,10 +756,10 @@ Each item says what the code assumes today and where to change it if Dodo does s
       `GET /customers?email=` an exact match; does `GET /products?archived=true` list only archived
       products; does `GET /webhooks` accept `limit=100`; the portal link call (`send_email=false`)
       answers `link`. Change: `dodo.ts`, `dodo-catalog.ts`.
-- [ ] **Products.** Did `POST /products` take `trial_amount` 100 and the 20-year period? Does
+- [ ] **Products.** Did `POST /products` take the 20-year period? Does
       `PATCH /products` take `addons: []` and `pricing_mode: null`? Change: `productSpec` in
       `dodo-catalog.ts`, `scripts/billing/dodo-setup.ts`.
-- [ ] **Emails.** What a trialist receives from Dodo with Trial Ending off, and whether Payment
+- [ ] **Emails.** What a buyer receives from Dodo, and whether Payment
       Succeeded carries the invoice link the refund page mentions. Change: step 2, or the refund page.
 - [ ] **What Dodo sends about the buyer.** The privacy page says Dodo's notices carry name, email,
       billing address and card network and last four, and that the app stores none of them. Change:
@@ -744,10 +780,7 @@ Each item says what the code assumes today and where to change it if Dodo does s
    on: run the setup script again (step 4).
 4. Push. The build applies `20261120000100_reset_paddle_plans.sql`: every account holding a Paddle
    sandbox id (`ctm_` or `sub_` plus 26 lowercase letters or digits) moves to Free with every billing
-   field cleared, and its trial reminders and trial-watch rows go, along with the Paddle trial
-   replacements and all trial history (nobody ever paid, and old rows would keep the owner's and
-   testers' emails from the Dodo trial). Every account's trial usage counts go back to zero, invite
-   extras kept, so a new trial doesn't start used up. Mock plans and plans set by hand stay.
+   field cleared, and the record of who has paid is emptied (nobody ever had). Mock plans and plans set by hand stay.
 5. Signed in, `/api/me` answers `billing.mode: "dodo"`. Against the production database (the
    `.env.local` from step 5), `bun scripts/billing/reset-billing.ts --paddle` counts accounts still holding
    a Paddle id: it should say 0. `--paddle --apply` clears any that remain; it never touches Dodo
@@ -775,8 +808,8 @@ short: until going live, anyone with a public test card can get Pro (the go-live
   shows with "Your last payment didn't go through" and no upgrade offer.
 - Replay a delivery from the endpoint's **Logs**: the app answers `duplicate`. A request with a wrong
   signature gets 401.
-- The logs show no `billing.unsigned_subscription`, `billing.unsigned_custom_data`,
-  `billing.second_live_subscription` or `billing.trial_not_detected`.
+- The logs show no `billing.unsigned_subscription`, `billing.unsigned_custom_data` or
+  `billing.second_live_subscription`.
 
 **12. Going live.**
 
@@ -805,7 +838,7 @@ short: until going live, anyone with a public test card can get Pro (the go-live
 4. **Payouts** (**Settings** → **Payouts**): add a **Local** transfer payout account (no SWIFT fee).
    Payouts run twice a month once the balance is over the minimum ($100 by default, $50 at the
    lowest), with a $5 fee for a payout under $1,000. Refunds and disputes come out of the balance:
-   keep about $20 in it so early refunds of refused trials don't fail.
+   keep about $20 in it so early refunds don't fail.
 5. **Vercel Pro.** Hobby forbids commercial use: upgrade before taking real money.
 6. **The processor-change notice.** The terms and the privacy policy promise signed-in users an email
    before a change like this takes effect, so it goes out before going live. `--date` is the day live
@@ -821,7 +854,7 @@ short: until going live, anyone with a public test card can get Pro (the go-live
    - Every account with an email gets it once, whatever its email settings. Each is logged before it
      is sent, so a rerun never emails anyone twice.
    - A run sends at most what is left of the day's optional email allowance
-     (`OPTIONAL_EMAILS_PER_DAY`, 25 by default), so run
+     (`OPTIONAL_EMAILS_PER_DAY`, 20 by default), so run
      it once a day until it says `Still to notify: 0`, or pass `--limit N` on a paid Resend plan.
      Start early enough that the last one goes out before the date.
    - First read the copy (`processorNoticeEmail` in `src/features/notifications/lib/processor-notice.ts`)
@@ -839,11 +872,10 @@ short: until going live, anyone with a public test card can get Pro (the go-live
       points at production, and the CLI's relay endpoint.
    5. Against the production database, `bun scripts/billing/reset-billing.ts --go-live` prints how many
       accounts hold any billing state (it changes nothing). Then
-      `bun scripts/billing/reset-billing.ts --go-live --apply` moves every one of them to Free, clears their
-      billing fields, and deletes their trial reminders, every trial replacement and all trial
-      history; every account's trial usage counts go back to zero (invite extras
-      stay). Test and live ids look alike, so this goes by billing state, not by id.
-      It prints counts only, never emails. Go straight to the next step. **This is the only time
+      `bun --env-file=.env.local --env-file=.env.dodo.live.local scripts/billing/reset-billing.ts --go-live --apply` moves every one of them to Free, clears their
+      billing fields, and forgets who has paid before. Test and live ids look alike, so this goes by billing state, not by id.
+      It prints counts only, never emails, and refuses (as `--paddle --apply` does) without the live
+      `DODO_API_KEY` or once Dodo has a live payment or subscription. Go straight to the next step. **This is the only time
       `--go-live --apply` is ever run**: once production is live, it would move paying customers to
       Free while Dodo keeps charging them.
       **Done on 2026-11-21**, after a test-mode check on production: migration
@@ -851,21 +883,18 @@ short: until going live, anyone with a public test card can get Pro (the go-live
       production back to live keys. Never run `--go-live --apply` again.
    6. In Vercel production, replace (`vercel env rm NAME production`, then
       `vercel env add NAME production`) `DODO_ENVIRONMENT` (now `live`), `DODO_API_KEY`,
-      `DODO_WEBHOOK_SECRET` and the five product ids with the live values. `BILLING_SIGNING_SECRET`
+      `DODO_WEBHOOK_SECRET` and the product ids with the live values. `BILLING_SIGNING_SECRET`
       stays. Redeploy. From now on, never roll production back to a build made with the test values.
-8. **Live smoke test.** Start a real $1 trial with your own card (open the pricing page without a
-   `?code=` link, so no launch code applies), and check the webhook, the plan and the trial
-   reminder. Then cancel in **Manage billing**, or refund yourself from the dashboard if the
+8. **Live smoke test.** Buy Pro for 1 week with your own card (open the pricing page without a
+   `?code=` link, so no launch code applies), and check the webhook and the plan. Then cancel in **Manage billing**, or refund yourself from the dashboard if the
    balance covers it. For 48 hours, watch the logs for `billing.webhook_invalid`,
    `billing.provider_failed`, `billing.unsigned_subscription`,
-   `billing.second_live_subscription`, `billing.reused_trial_refund_failed`,
+   `billing.second_live_subscription`, `billing.orphan_refund_failed`,
    `billing.orphan_subscription_cancelled`, `billing.orphan_cancel_failed`,
-   `billing.trial_not_detected`, `billing.plan_change_payment_failed` and
+   `billing.plan_change_payment_failed` and
    `billing.key_environment_mismatch`.
 9. **Afterwards.** Close the Paddle sandbox account and delete `.env.paddle.local` and
    `.env.paddle.live.local`. Watch Dodo's changelog: its API has no versions and changes in place.
-   Once the in-place trial upgrade has worked live, delete the older trial-replacement flow
-   (`replaces_subscription_id`) from the code.
 
 **Mock billing.** In `bun dev` with no Dodo values every option is offered and nothing is charged:
 a checkout switches the account to Pro at once, and **Manage billing** switches back to Free.
@@ -886,13 +915,15 @@ quietly; the rest of the app runs the same.
 | `DODO_PRO_WEEK_PRODUCT_ID`, `DODO_PRO_3MONTH_PRODUCT_ID`                                                      | Pro for 1 week and for 3 months                                                                                                                                                                                                                | 10   |
 | `NEXT_PUBLIC_SENTRY_DSN` (+ `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_TRACES_SAMPLE_RATE`) | Error reports (+ readable stack traces, + the share of server requests traced)                                                                                                                                                                 | 10b  |
 | `NEXT_PUBLIC_POSTHOG_KEY` (+ `NEXT_PUBLIC_POSTHOG_HOST` for EU)                                               | Page views, funnel events and page speed                                                                                                                                                                                                       | 10c  |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`                                                                  | A quick human check, in place of a refusal, once a bot has used up a free tool's day or the day's first 20 sign-in codes (both are needed)                                                                                                     | 10d  |
 | `USAJOBS_API_KEY`, `USAJOBS_EMAIL`                                                                            | US federal jobs from USAJOBS in the Jobs tab (both are needed)                                                                                                                                                                                 | 10f  |
 | `HIMALAYAS_API_KEY` as a GitHub secret                                                                        | All of Himalayas's live jobs, not only the last 30 days. Free: "Get a free API key" on https://himalayas.app/api                                                                                                                               |      |
 | `CRON_SECRET`                                                                                                 | Daily cleanup, follow-up reminders (bell), and clearing /jobs after the daily job read (also a GitHub secret)                                                                                                                                  | 10e  |
+| `GUARD_SECRET`                                                                                                | Lets the guard read our own daily numbers at `/api/cron/guard` ([guard.md](guard.md)); the same value there                                                                                                                                    | 10e  |
 | `DATABASE_URL` as a GitHub secret                                                                             | The daily job read on GitHub's runner (the Transaction pooler URL, the same database as Vercel's)                                                                                                                                              | 10e  |
-| `RESEND_API_KEY`, `EMAIL_FROM`                                                                                | The trial-ending email and one-time service notices; follow-ups, new matches and views are bell only                                                                                                                                           | 10e  |
+| `RESEND_API_KEY`, `EMAIL_FROM`                                                                                | Opt-in optional emails and one-time service notices; follow-ups, new matches and views are bell only                                                                                                                                           | 10e  |
 | `MAIL_POSTAL_ADDRESS` (or `EMAIL_POSTAL_ADDRESS`)                                                             | The sender's postal address (a PO box or virtual mailbox is fine) in the footer of the opt-in optional emails. Until it's set, none of them is sent and the run logs `cron.optional_emails.no_postal_address`                                  | 10e  |
-| `OPTIONAL_EMAILS_PER_DAY`                                                                                     | Optional, default 25: the daily allowance shared by one-time notices and the opt-in optional emails (weekly matches, campaigns), kept under Resend's free quota next to sign-in codes. Raise it on a paid Resend plan; 0 stops optional emails | 10e  |
+| `OPTIONAL_EMAILS_PER_DAY`                                                                                     | Optional, default 20: the daily allowance shared by one-time notices and the opt-in optional emails (weekly matches, campaigns), kept under Resend's free quota next to sign-in codes. Raise it on a paid Resend plan; 0 stops optional emails | 10e  |
 
 ---
 
@@ -911,6 +942,7 @@ Skip this and the app runs the same, it just doesn't report crashes anywhere.
 
 ```bash
 vercel env add NEXT_PUBLIC_SENTRY_DSN production   # the DSN from 1 (it's safe in the browser)
+vercel env add SENTRY_DSN production               # the DSN of a second project, for the server only
 vercel env add SENTRY_AUTH_TOKEN production         # optional, from 3: uploads source maps
 vercel env add SENTRY_ORG production                # optional, with the token
 vercel env add SENTRY_PROJECT production            # optional, with the token: otto-sensei
@@ -922,7 +954,7 @@ vercel env add SENTRY_TRACES_SAMPLE_RATE production # optional: off when unset (
   and from cron runs that fail in whole or in part. No session replay; the browser never traces.
   Each release is the Git commit and the environment is Vercel's (production or preview).
 - Browser reports go through our own `/api/relay` (Sentry's tunnel), so ad blockers don't drop
-  them; it only forwards to our own project and is limited to 30 a minute per address.
+  them; it only forwards to our own project and is limited to 10 a minute per address.
 - Without `SENTRY_AUTH_TOKEN` no source maps upload, and a failed upload never fails the build.
 - `bun dev` sends nothing, even with a DSN in `.env.local`. To test reporting on your laptop, add
   `NEXT_PUBLIC_SENTRY_DEV=1` too.
@@ -964,10 +996,35 @@ vercel env add NEXT_PUBLIC_POSTHOG_HOST production   # only for EU: https://eu.i
   `checkout_completed`, plus `application_logged`. From the server: `signed_up`, `signed_in`,
   `checkout_started`, `checkout_completed`, `line_fixed`, `tailor_run`, `letter_written`,
   `application_logged` and `ai_call` (task, model, latency, outcome). The Dodo webhook adds the
-  billing events (renewals, plan changes, cancels, ends, failed payments, refunds, disputes; listed
+  billing events (renewals, cancels, ends, failed payments, refunds, disputes; listed
   under Billing events in `docs/architecture.md`), so revenue and churn need no Dodo connection.
 - `bun dev` sends events when the key is in `.env.local`; leave it out locally unless you're
   testing analytics.
+
+---
+
+## 10d. Human check: Cloudflare Turnstile (optional, free)
+
+Each free tool has a total a day for all signed-out visitors together, and so do sign-in emails. Without this step, a bot
+that uses a total up shuts that tool to every signed-out visitor until the next day. With it, a visitor past the total
+gets a quick check, in most cases without a click, and goes on. Nobody sees it on a normal day.
+
+1. dash.cloudflare.com → **Turnstile** → **Add widget**.
+2. **Widget name:** `Otto Sensei`. **Hostname management:** `ottosensei.com` (it covers `www` too; no `localhost`).
+3. **Widget mode:** **Managed**. **Pre-clearance:** leave it off. **Create**.
+4. Copy the **Site key** and the **Secret key** into Vercel, then deploy again:
+
+```bash
+vercel env add TURNSTILE_SITE_KEY production      # public, 0x4...
+vercel env add TURNSTILE_SECRET_KEY production    # secret: only here, never in the browser or the repo
+```
+
+- To switch it off, remove either value and deploy again.
+- `human_check.bad_secret` in Sentry: the secret key was pasted wrong, and the tools refuse past their total as before.
+- To try it on your laptop, put Cloudflare's test keys in `.env.local` (`NEXT_PUBLIC_APP_URL` must be
+  `http://localhost:3000` or empty) and set a tool's `together` in `src/config/plans.ts` to 1 for a moment: its second use asks. Site key
+  `1x00000000000000000000AA` passes, `2x00000000000000000000AB` fails, `3x00000000000000000000FF` asks for a click; the
+  secret is `1x0000000000000000000000000000000AA`. On the real site test keys never pass.
 
 ---
 
@@ -989,8 +1046,7 @@ GitHub Actions, 05:40 UTC daily (daily.yml)
   2d. Page cache     POST /api/cron/jobs-cache drops the site's cached job pages, after 2b; company pages
                      show the new shards after the next deploy (company-details.yml calls it with ?only=logos,
                      which drops the board's own pages alone)
-  3. Daily routes    one call each: /api/cron/cleanup, company-alerts, trial-reminders and
-                     optional-emails
+  3. Daily routes    one call each: /api/cron/cleanup, company-alerts and optional-emails
   4. IndexNow        the URLs that changed in every sitemap /sitemaps/index.xml names (new, new lastmod,
                      removed), 100 a post a second apart, to Bing and the other IndexNow engines; a
                      sitemap seen for the first time is only remembered (scripts/jobs/indexnow.ts)
@@ -999,7 +1055,7 @@ GitHub Actions, 05:40 UTC daily (daily.yml)
 **Optional emails** (`/api/cron/optional-emails`, `src/lib/cron/optional-emails.ts`): only for accounts that
 opted in with one tap (the dashboard card or Account → Reminders; `user_settings.marketing_opt_in_at`, null for
 everyone until then). The weekly matches email on Mondays from 06:00 UTC (Tuesday catches up) and the January
-push on 2027-01-04 only. At most one per account every 3 days, none within a day of the trial notice, inside
+push on 2027-01-04 only. At most one per account every 3 days, inside
 `OPTIONAL_EMAILS_PER_DAY`, each with List-Unsubscribe headers and a one-click link (list `updates`), and none at
 all until `MAIL_POSTAL_ADDRESS` is set. Each email is claimed under the account's lock before it's sent, so a
 late or repeated daily run never sends one twice.
@@ -1008,7 +1064,7 @@ Each step goes on when one before it fails, and the run's summary lists every st
 **Actions** → **Daily** → **Run workflow** runs it by hand (its "minutes" box gives the job read more
 time, for a first read of many new Workday sites). Every `/api/cron/*` route still answers a call
 with `Authorization: Bearer <CRON_SECRET>`. Each daily route's windows already allow one run a day at
-any hour (trial reminders look 36 hours ahead from the start of the hour), and each stops its own work
+any hour, and each stops its own work
 after about 45 s.
 
 The job read takes about 15 to 20 minutes on a normal day (16 boards at a time, each host at its own
@@ -1034,7 +1090,7 @@ The other steps need, in the same place (most installs have them from before):
   a new one if you don't have it: `openssl rand -hex 32`, set it on Vercel and here, then redeploy.
 - Variable `OTTO_APP_URL`: the site's address, e.g. `https://ottosensei.com`.
 
-To set up the secret and the trial-ending email:
+To set up the secret and the emails:
 
 1. Make a secret and add it (the daily run sends it to each route as `Authorization: Bearer <secret>`):
 
@@ -1043,7 +1099,7 @@ To set up the secret and the trial-ending email:
    vercel env add CRON_SECRET production
    ```
 
-2. The trial-ending email (optional; without it the notice stays in the dashboard bell). In Resend,
+2. The optional emails and service notices (without it none is sent). In Resend,
    the domain from step 6a is already verified: **API Keys** → **Create API Key** → name
    `otto-reminders`, permission **Sending access**. Then:
 
@@ -1061,12 +1117,6 @@ To set up the secret and the trial-ending email:
 - Reminder, weekly jobs, tips and views emails are gone. The **Done** and **Snooze 3 days** links in
   ones already sent stopped working with the 2026-12-18 cuts (their page is gone); **Unsubscribe**
   links still work until `CRON_SECRET` changes.
-- Trial reminders: Dodo's own **Subscription Trial Ending** email is turned off (step 10.2: for a
-  trial under 7 days it goes out the moment the trial starts), so every trialist gets one email
-  (whatever their reminder setting: it's a billing notice) 12 to 36 hours before the
-  trial ends (later, if a failed run missed it, while an hour is left),
-  with the end date, the price after it and a link to cancel on `/account`. Set `CRON_SECRET` (and
-  Resend, for the email) before real trials start.
 - Cleanup stops after about 45 seconds and picks up the rest the next day. Running it
   twice does no harm. Run one by hand with
   `curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron/cleanup`.

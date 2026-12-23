@@ -14,19 +14,11 @@ import { HOUR_MS } from "@/lib/time";
 
 type Failure = { code: ApiErrorCode; status: number; message: string };
 type Action = "checkout" | "portal";
-type Step = Action | "change_plan";
-
-const OVERDUE_MESSAGE =
-  "We couldn't change your plan: your last payment didn't go through. Update your card in Manage billing, then try again.";
-
-export const CHANGE_NOT_OFFERED_MESSAGE =
-  "A plan can't change length partway through. To pay for another length, cancel from your account page and pick it once your current period ends.";
 
 const OFFER_UNAVAILABLE_MESSAGE =
   "The first-month price isn't open to this account right now. You haven't been charged. The usual price is shown now.";
 
-const CREDIT_PLAN_MESSAGE =
-  "Credit works on a paid Pro plan, once any trial has ended. Your plan's allowance comes first.";
+const CREDIT_PLAN_MESSAGE = "Credit works on a paid Pro plan. Your plan's allowance comes first.";
 
 function creditFullMessage({ roomCents = 0 }: BillingErrorDetails): string {
   const cap = `Your balance holds up to $${TOPUP_LIMITS.maxBalanceUsd}`;
@@ -42,8 +34,7 @@ const ALREADY_SUBSCRIBED: Failure = {
   message: "You're already on that plan.",
 };
 
-const MISSING: Record<Step, string> = {
-  change_plan: "we couldn't find your subscription",
+const MISSING: Record<Action, string> = {
   portal: "we couldn't find your billing account",
   checkout: "that plan isn't on sale right now",
 };
@@ -70,12 +61,8 @@ function failureFor(error: BillingError, action: Action): Failure {
       };
     case "already_subscribed":
       return ALREADY_SUBSCRIBED;
-    case "change_not_offered":
-      return { code: "plan_change_failed", status: 409, message: CHANGE_NOT_OFFERED_MESSAGE };
     case "offer_unavailable":
       return { code: "offer_unavailable", status: 409, message: OFFER_UNAVAILABLE_MESSAGE };
-    case "payment_overdue":
-      return { code: "plan_change_failed", status: 409, message: OVERDUE_MESSAGE };
     case "credit_not_on_plan":
       return { code: "upgrade_required", status: 402, message: CREDIT_PLAN_MESSAGE };
     case "credit_full":
@@ -88,22 +75,20 @@ function failureFor(error: BillingError, action: Action): Failure {
 function refusedFailure({ operation, reason }: BillingErrorDetails, action: Action): Failure {
   // The provider found a subscription our own check missed: the same answer as that check.
   if (reason === "has_subscription") return ALREADY_SUBSCRIBED;
-  const changing = operation === "change_plan";
-  const what = changing
-    ? "change your plan"
-    : action === "portal"
-      ? "open billing"
-      : "start checkout";
-  const code: ApiErrorCode = changing ? "plan_change_failed" : "billing_unavailable";
+  const what = action === "portal" ? "open billing" : "start checkout";
   // An upgrade can end in a billing link, so the call that failed names what is missing.
-  const step: Step = changing ? "change_plan" : operation === "portal" ? "portal" : action;
+  const step = operation === "portal" ? "portal" : action;
   const [status, explanation] = refusalCopy(reason, step);
-  return { code, status, message: `We couldn't ${what}: ${explanation}` };
+  return {
+    code: "billing_unavailable",
+    status,
+    message: `We couldn't ${what}: ${explanation}`,
+  };
 }
 
 function refusalCopy(
   reason: Exclude<BillingRefusalReason, "has_subscription"> | undefined,
-  step: Step,
+  step: Action,
 ): [status: number, explanation: string] {
   switch (reason) {
     case "busy":

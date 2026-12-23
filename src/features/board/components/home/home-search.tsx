@@ -108,7 +108,7 @@ function Welcome({ home }: { home: Home }) {
       </p>
       <button
         type="button"
-        className="mt-1 inline-flex min-h-9 cursor-pointer items-center px-2 text-[14.5px] font-medium text-pen-600 sm:hidden"
+        className="mt-1 inline-flex min-h-10 cursor-pointer items-center px-2 text-[14.5px] font-medium text-pen-600 sm:hidden"
         onClick={startTour}
       >
         {t.tour}
@@ -153,7 +153,7 @@ function Field({
     >
       <span className="text-[12.5px] font-semibold max-sm:sr-only">{label}</span>
       <input
-        className="w-full text-[15.5px] outline-none placeholder:text-soft focus-visible:outline-none max-sm:text-[16px]"
+        className="w-full text-[15.5px] text-ellipsis outline-none placeholder:text-soft focus-visible:outline-none max-sm:text-[16px]"
         id={`board-${id}`}
         name={id}
         type="search"

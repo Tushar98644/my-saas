@@ -4,7 +4,6 @@ import {
   BILLING_INTERVALS,
   isPaidPlan,
   PAID_PLANS,
-  PRO_TRIAL,
   type BillingInterval,
   type PaidPlanId,
   type PlanId,
@@ -13,15 +12,14 @@ import type { BillingKind } from "@/lib/analytics/events";
 import { captureServerEvent } from "@/lib/analytics/server";
 import { isProduction } from "@/lib/env";
 import { log } from "@/lib/log";
-import { DAY_MS, HOUR_MS } from "@/lib/time";
 import { isUserId } from "@/features/auth/lib/users";
 import {
   cartProducts,
   DodoDisputeSchema,
   DodoPaymentSchema,
   DodoRefundSchema,
-  metadataIds,
   readEnvelope,
+  signedUserId,
   toState,
   TopupPaymentSchema,
   verifyWebhook,
@@ -29,7 +27,7 @@ import {
   type DodoEvent,
   type DodoPayment,
 } from "./dodo-events";
-import { DodoSubscriptionSchema, inTrialWindow, type DodoSubscription } from "./dodo-status";
+import { DodoSubscriptionSchema } from "./dodo-status";
 import {
   applySubscriptionState,
   claimBillingEvent,
@@ -51,25 +49,9 @@ import {
 } from "./credit";
 import { TOPUP_METADATA_KEY } from "./credit-types";
 import { parsePromoCode, PROMO_METADATA_KEY } from "./promo-code";
-import {
-  changeForCharge,
-  chargeForChange,
-  UNCHARGED,
-  type ChangeCharge,
-} from "./plan-change-charge";
-import {
-  isOrphan,
-  isRefusedTrial,
-  refundRefusedTrial,
-  settleOrphan,
-  settleReplacement,
-  type OrphanOutcome,
-} from "./replacements";
+import { isOrphan, refundOrphan, settleOrphan, type OrphanOutcome } from "./orphans";
 import {
   customerIdOf,
-  planChangeOf,
-  preTaxCents,
-  trackChargedChange,
   trackCheckout,
   trackDispute,
   trackPaymentFailure,
@@ -88,7 +70,6 @@ export type WebhookConfig = {
   signingSecret: string | undefined;
   productIds: readonly string[];
   planForProduct: (productId: string) => ProductPlan | null | undefined;
-  trialProductId?: string | null;
   topupProductId?: string | null;
   // Asks Dodo whether a payment we hold no credit for is a top-up, so its refund waits for the credit.
   isTopupPayment?: (paymentId: string) => Promise<boolean>;
@@ -165,11 +146,11 @@ async function recordSubscription(
   const parsed = DodoSubscriptionSchema.safeParse(event.data);
   if (!parsed.success) return malformed(parsed.error, context);
   const subscription = parsed.data;
-  const ids = metadataIds(subscription.metadata, config.signingSecret, {
+  const signedId = signedUserId(subscription.metadata, config.signingSecret, {
     ...context,
     subscriptionId: subscription.subscription_id,
   });
-  const state = toState(subscription, event.eventAt, config, ids);
+  const state = toState(subscription, event.eventAt, config, signedId);
   let result: ApplyResult;
   try {
     result = await applySubscriptionState(state, context, now, {
@@ -179,90 +160,28 @@ async function recordSubscription(
     log.error("billing.webhook_failed", error, context);
     return { status: 500, message: "retry" };
   }
-  if (result.outcome === "rejected") {
-    log.warn("billing.trial_reused", {
-      ...context,
-      userId: result.userId,
-      subscriptionId: state.subscriptionId,
-    });
-    await cancelReusedTrial(state.subscriptionId, context, now);
-    return { status: 200, message: "ignored" };
-  }
   // Accounts exist before any checkout, so in production a verified id with no row was deleted.
   const orphanOf =
     isProduction() &&
     result.outcome === "ignored" &&
     result.reason === "no_user" &&
-    ids.userId !== undefined &&
-    isUserId(ids.userId) &&
+    signedId !== undefined &&
+    isUserId(signedId) &&
     planForStatus(state.status) !== null &&
     isLiveStatus(state.status)
-      ? ids.userId
+      ? signedId
       : null;
   if (orphanOf) return cancelOrphan(state.subscriptionId, orphanOf, context, now);
   await report(result, { ...context, status: state.status, subscriptionId: state.subscriptionId });
-  const charge = await changeCharge(result, state.subscriptionId, context, now);
-  trackSubscription(event.type, subscription, event.data, state, result, charge);
-  if (result.outcome === "applied") {
-    warnIfTrialMissed(subscription, event.eventAt ?? now, config, context);
-  }
-  const replaced = state.replacesSubscriptionId;
-  if (replaced) {
-    let settled: boolean;
-    try {
-      settled = await settleReplacement(replaced, now);
-    } catch (error) {
-      log.error("billing.replace_cancel_failed", error, { ...context, subscriptionId: replaced });
-      settled = false;
-    }
-    if (!settled) return { status: 500, message: "retry" };
-  }
+  trackSubscription(event.type, subscription, event.data, state, result);
   return result.outcome === "applied"
     ? { status: 200, message: "applied" }
     : { status: 200, message: result.outcome === "duplicate" ? "duplicate" : "ignored" };
 }
 
-// The event is claimed by now, so a failure here costs only the change's dollars in PostHog.
-async function changeCharge(
-  result: ApplyResult,
-  subscriptionId: string,
-  context: Context,
-  now: number,
-): Promise<ChangeCharge> {
-  const applied = planChangeOf(result);
-  if (!applied) return UNCHARGED;
-  try {
-    return await chargeForChange({ ...applied, subscriptionId }, now);
-  } catch (error) {
-    log.warn("billing.plan_change_charge_failed", { ...context, userId: applied.userId }, error);
-    return UNCHARGED;
-  }
-}
-
-// Dodo has no trial status: a trial-product subscription not seen as one in its first days needs a look.
-function warnIfTrialMissed(
-  subscription: DodoSubscription,
-  at: number,
-  config: ReadyConfig,
-  context: Context,
-): void {
-  if (!config.trialProductId || subscription.product_id !== config.trialProductId) return;
-  if (subscription.status !== "active" && subscription.status !== "past_due") return;
-  if (inTrialWindow(subscription)) return;
-  const created = subscription.created_at ? Date.parse(subscription.created_at) : NaN;
-  if (!Number.isFinite(created) || at - created >= PRO_TRIAL.days * DAY_MS - HOUR_MS) return;
-  log.warn("billing.trial_not_detected", {
-    ...context,
-    subscriptionId: subscription.subscription_id,
-    status: subscription.status,
-    trialDays: subscription.trial_period_days ?? null,
-  });
-}
-
 type CheckoutChoice = {
   plan: PaidPlanId;
   interval: BillingInterval;
-  trial: boolean;
   promo?: string;
 };
 
@@ -274,9 +193,8 @@ function checkoutChoice(metadata: DodoPayment["metadata"]): CheckoutChoice | nul
     [...BILLING_INTERVALS, "year" as const].find((candidate) => candidate === metadata?.interval),
   );
   if (!plan || !interval) return null;
-  const trial = metadata?.trial === true || metadata?.trial === "true";
   const promo = parsePromoCode(metadata?.[PROMO_METADATA_KEY]);
-  return { plan: PRO_TRIAL.plan, interval, trial, ...(promo ? { promo } : {}) };
+  return { plan: "pro", interval, ...(promo ? { promo } : {}) };
 }
 
 async function recordPayment(
@@ -297,35 +215,27 @@ async function recordPayment(
     if (isTopup(object, payment, config)) return recordTopup(object, context, config, now);
     return ignore("no_subscription");
   }
-  // A charge can succeed after a refused trial or a deleted account's subscription was cancelled.
+  // A charge can succeed after a deleted account's subscription was cancelled.
   try {
-    const refusedUser = await isRefusedTrial(subscriptionId);
-    if (refusedUser) {
-      await refundRefusedTrial(subscriptionId, refusedUser, [payment.payment_id], now);
-      return ignore("refused_trial");
-    }
     if (await isOrphan(subscriptionId)) {
-      await refundRefusedTrial(subscriptionId, null, [payment.payment_id], now);
+      await refundOrphan(subscriptionId, null, [payment.payment_id], now);
       return ignore("orphan_subscription");
     }
   } catch (error) {
     log.error("billing.webhook_failed", error, context);
     return { status: 500, message: "retry" };
   }
-  if (payment.charge_type === "plan_change") {
-    return recordChangeCharge(object, payment, subscriptionId, context, config, now);
-  }
   // A subscription's first payment is its checkout; renewals have their own subscription event.
   if (payment.charge_type !== "new") return ignore("not_checkout");
   const choice = checkoutChoice(payment.metadata);
   if (!choice) return ignore("other_product");
-  const ids = metadataIds(payment.metadata, config.signingSecret, {
+  const signedId = signedUserId(payment.metadata, config.signingSecret, {
     ...context,
     paymentId: payment.payment_id,
   });
   try {
     const userId = await findBillingUserId({
-      userId: ids.userId,
+      userId: signedId,
       customerId: payment.customer.customer_id,
       subscriptionId,
     });
@@ -337,50 +247,6 @@ async function recordPayment(
     }
     trackCheckout(userId, choice, object);
     log.info("billing.checkout_completed", { ...context, userId, ...choice });
-  } catch (error) {
-    log.error("billing.webhook_failed", error, context);
-    return { status: 500, message: "retry" };
-  }
-  return { status: 200, message: "applied" };
-}
-
-// Counted once per payment, and sent with the plan change it paid for.
-async function recordChangeCharge(
-  object: unknown,
-  payment: DodoPayment,
-  subscriptionId: string,
-  context: Context,
-  config: ReadyConfig,
-  now: number,
-): Promise<WebhookResult> {
-  const paymentId = payment.payment_id;
-  const ids = metadataIds(payment.metadata, config.signingSecret, { ...context, paymentId });
-  const cents = preTaxCents(object);
-  const noUser = (): WebhookResult => {
-    log.info("billing.webhook_ignored", { ...context, reason: "no_user" });
-    return { status: 200, message: "ignored" };
-  };
-  try {
-    const userId = await findBillingUserId({
-      userId: ids.userId,
-      customerId: payment.customer.customer_id,
-      subscriptionId,
-    });
-    if (!userId) return noUser();
-    const match = await changeForCharge({ userId, subscriptionId, paymentId, cents }, now);
-    if (match.outcome === "no_user") return noUser();
-    if (match.outcome === "duplicate") {
-      log.info("billing.webhook_duplicate", context);
-      return { status: 200, message: "duplicate" };
-    }
-    if (match.outcome === "matched") trackChargedChange(userId, match.change, cents);
-    log.info("billing.plan_change_charged", {
-      ...context,
-      paymentId,
-      userId,
-      cents,
-      matched: match.outcome === "matched",
-    });
   } catch (error) {
     log.error("billing.webhook_failed", error, context);
     return { status: 500, message: "retry" };
@@ -425,7 +291,7 @@ async function recordTopup(
   ) {
     return refuse("unsigned");
   }
-  const ids = metadataIds(payment.metadata, config.signingSecret, fields);
+  const signedId = signedUserId(payment.metadata, config.signingSecret, fields);
   let checkout: Awaited<ReturnType<typeof findTopupCheckout>>;
   try {
     checkout = await findTopupCheckout(topupId);
@@ -434,7 +300,7 @@ async function recordTopup(
     return { status: 500, message: "retry" };
   }
   if (!checkout) return refuse("no_checkout");
-  if (checkout.userId !== ids.userId) return refuse("account");
+  if (checkout.userId !== signedId) return refuse("account");
   if (checkout.cents !== item.quantity * 100) {
     return refuse("quantity", { quantity: item.quantity, cents: checkout.cents });
   }
@@ -481,7 +347,7 @@ async function recordTopup(
   return { status: 200, message: "applied" };
 }
 
-// With prevent_change, a declined plan-change charge leaves the old plan; the owner hears of it here.
+// A plan is only changed by hand in Dodo's dashboard; the owner hears here when that charge is declined.
 async function recordPaymentFailure(
   object: unknown,
   context: Context,
@@ -501,14 +367,14 @@ async function recordPaymentFailure(
   else if (isTopup(object, payment, config)) kind = "credit";
   if (!kind) return ignore("not_billing");
   const planChange = payment.charge_type === "plan_change";
-  const ids = metadataIds(payment.metadata, config.signingSecret, {
+  const signedId = signedUserId(payment.metadata, config.signingSecret, {
     ...context,
     paymentId: payment.payment_id,
   });
   let payer: Awaited<ReturnType<typeof findBillingUser>>;
   try {
     payer = await findBillingUser({
-      userId: ids.userId,
+      userId: signedId,
       customerId: payment.customer.customer_id,
       subscriptionId,
     });
@@ -665,19 +531,6 @@ async function adjustmentOwner(paymentId: string, data: unknown): Promise<Adjust
   return { userId, kind: "subscription" };
 }
 
-// A failed cancel keeps its trial_replacements row for the daily cron, so Dodo needn't redeliver.
-async function cancelReusedTrial(
-  subscriptionId: string,
-  context: Context,
-  now: number,
-): Promise<void> {
-  try {
-    await settleReplacement(subscriptionId, now);
-  } catch (error) {
-    log.error("billing.replace_cancel_failed", error, { ...context, subscriptionId });
-  }
-}
-
 async function cancelOrphan(
   subscriptionId: string,
   userId: string,
@@ -712,7 +565,7 @@ function malformed(error: z.ZodError, context: Context): WebhookResult {
 }
 
 async function report(
-  result: Exclude<ApplyResult, { outcome: "rejected" }>,
+  result: ApplyResult,
   context: Context & { status: string; subscriptionId: string },
 ): Promise<void> {
   if (result.outcome === "applied") {
@@ -720,7 +573,6 @@ async function report(
       ...context,
       userId: result.userId,
       plan: result.plan,
-      trialing: result.trialing,
     });
     if (result.otherLiveSubscriptionId) {
       log.error("billing.second_live_subscription", "a second live subscription took over", {

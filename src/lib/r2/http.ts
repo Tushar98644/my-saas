@@ -27,9 +27,11 @@ let usedAt = 0;
 // never answered (2026-12-22: the daily run asked again after five minutes of working things out). After a quiet
 // minute the next question opens a new one.
 const QUIET_MS = 60_000;
+// After a dropped connection the others are as old: the next question opens new ones.
+export const dropLines = () => void (lines = newLines());
 function lineFor(protocol: "http:" | "https:"): http.Agent {
   const now = Date.now();
-  if (now - usedAt > QUIET_MS) lines = newLines();
+  if (now - usedAt > QUIET_MS) dropLines();
   usedAt = now;
   return lines[protocol];
 }
@@ -86,7 +88,7 @@ export async function httpRead(url: string | URL, init: HttpInit = {}): Promise<
     } catch (error) {
       const late = String(error).includes("Timed out");
       if (attempt >= READ_TRIES || (late && process.env.GITHUB_ACTIONS !== "true")) throw error;
-      if (late) lines = newLines();
+      dropLines();
     }
     await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
   }

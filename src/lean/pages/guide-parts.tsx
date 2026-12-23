@@ -237,20 +237,6 @@ export function Related({ title, links }: { title: string; links: readonly Relat
 
 export type LeanNote = { title: string; text: Child };
 
-// Short notes in hairline rows (NoteRows): the title on the left, the text on the right from sm up.
-export function NoteRows({ notes }: { notes: readonly LeanNote[] }): Html {
-  return (
-    <ul role="list" class="nr">
-      {notes.map((note) => (
-        <li>
-          <h3>{note.title}</h3>
-          <p>{note.text}</p>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 export type LeanFaq = { question: string; answer: Child };
 
 // Questions that open in place (FaqList), the plus turning to a cross.

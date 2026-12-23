@@ -194,7 +194,6 @@ describe("toSessionUser", () => {
       // A stored yearly plan reads as the 3-month length.
       planInterval: "3month",
       planRenewsAt: NOW + 1000,
-      trialEndsAt: null,
       planPeriodStartsAt: null,
       planPeriodEndsAt: null,
     });

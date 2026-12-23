@@ -1,6 +1,6 @@
 import type { ApplicationsResponse } from "@/lib/api/types";
 import type { Resume } from "@/features/resume/lib/schema";
-import type { KnownResumes, ResumeList } from "@/features/resume/lib/sync/api-types";
+import type { KnownResumes, OlderCopy, ResumeList } from "@/features/resume/lib/sync/api-types";
 
 // What POST /api/start answered for each read, so opening the app asks once (src/features/dashboard/components/start.ts).
 
@@ -21,10 +21,10 @@ export type SeedKey =
 // Each resolves to the route's own JSON answer, or null when the browser should ask the route itself.
 export type ApiSeeds = Partial<Record<SeedKey, Promise<unknown>>>;
 
-// The account's resumes (top 50 by edit, like POST /api/resumes): the version of each, and in full where this browser
-// didn't have that one.
+// The account's resumes, as POST /api/resumes lists them: the version of each, and in full where this browser didn't
+// have that one.
 export type ResumeVersions = {
-  resumes: { id: string; updatedAt: number; resume?: Resume }[];
+  resumes: { id: string; updatedAt: number; resume?: Resume; older?: OlderCopy }[];
   deletedIds: string[];
 };
 
@@ -73,10 +73,13 @@ export function takeSeed(key: SeedKey, now = Date.now()): Promise<unknown> | nul
 export function listFromVersions(versions: ResumeVersions, known: KnownResumes): ResumeList | null {
   const resumes: Resume[] = [];
   const unchanged: string[] = [];
-  for (const { id, updatedAt, resume } of versions.resumes) {
+  const older: OlderCopy[] = [];
+  for (const { id, updatedAt, resume, older: copy } of versions.resumes) {
     if (known[id] === updatedAt) unchanged.push(id);
     else if (resume) resumes.push(resume);
+    // Held here in another version, it is needed whole.
+    else if (copy && known[id] === undefined) older.push(copy);
     else return null;
   }
-  return { ok: true, resumes, deletedIds: versions.deletedIds, unchanged };
+  return { ok: true, resumes, deletedIds: versions.deletedIds, unchanged, older, more: false };
 }

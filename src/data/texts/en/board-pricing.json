@@ -15,7 +15,7 @@
     },
     "first": {
       "q": "How does the first-month price work?",
-      "a": "If you have never paid for Pro, your first month is {first}. It then renews at {price} a month until you cancel. It works once per account, on the 1 month plan."
+      "a": "If you have never paid for Pro, your first month is {first}. It then renews at {price} a month until you cancel. It works once per person, on the 1 month plan."
     },
     "tax": {
       "q": "Will I pay tax on top?",

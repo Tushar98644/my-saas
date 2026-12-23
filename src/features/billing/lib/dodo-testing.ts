@@ -2,7 +2,6 @@ import { vi } from "vitest";
 import type { DodoIdKind } from "./dodo-status";
 
 const AT = "2026-11-08T10:00:00.000Z";
-const TRIAL_END = "2026-11-11T10:00:00.000Z";
 const NEXT = "2026-12-08T10:00:00.000Z";
 const DEFAULT_PAGE_SIZE = 10;
 const MAX_PAGE_SIZE = 100;
@@ -23,7 +22,6 @@ export type FakeDodoSubscription = {
   customer: string;
   product: string;
   status: DodoStatus;
-  trial?: boolean;
   cancelAtNextBillingDate?: boolean;
   metadata?: Record<string, string | number | boolean>;
 };
@@ -102,7 +100,6 @@ export function dodoSubscriptionEntity(
   subscription: FakeDodoSubscription,
   email = "buyer@example.com",
 ) {
-  const trial = subscription.trial === true;
   return {
     subscription_id: subscription.id,
     status: subscription.status,
@@ -112,9 +109,9 @@ export function dodoSubscriptionEntity(
     metadata: subscription.metadata ?? {},
     created_at: AT,
     previous_billing_date: AT,
-    next_billing_date: trial ? TRIAL_END : NEXT,
-    trial_period_days: trial ? 3 : 0,
-    trial_amount: trial ? 100 : null,
+    next_billing_date: NEXT,
+    trial_period_days: 0,
+    trial_amount: null,
     cancel_at_next_billing_date: subscription.cancelAtNextBillingDate ?? false,
     cancelled_at: ENDED.has(subscription.status) ? AT : null,
     currency: "USD",
@@ -254,20 +251,6 @@ export function installFakeDodo(): FakeDodo {
         found.cancelAtNextBillingDate = body.cancel_at_next_billing_date;
       }
       return json(entity(found));
-    }
-    const changed = /^POST \/subscriptions\/([^/]+)\/change-plan$/.exec(route);
-    if (changed) {
-      const found = subscription(changed[1]);
-      if (!found) return dodoError(404, "NOT_FOUND", "Subscription not found");
-      if (found.status !== "active") {
-        return dodoError(422, "INACTIVE_SUBSCRIPTION_PLAN_CHANGE_NOT_SUPPORTED");
-      }
-      if (found.cancelAtNextBillingDate) {
-        return dodoError(409, "PLAN_CHANGE_NOT_ALLOWED_FOR_SCHEDULED_CANCELLATION");
-      }
-      found.product = String(body?.product_id);
-      if (body?.proration_billing_mode === "full_immediately") found.trial = false;
-      return new Response(null, { status: 200 });
     }
     if (route === "POST /checkouts") {
       sessions += 1;

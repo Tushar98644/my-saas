@@ -2,10 +2,11 @@ import { and, desc, gt, inArray, isNotNull, isNull, lt, notExists, sql } from "d
 import { z } from "zod";
 import type { Db } from "@/db/client";
 import { jobPacks, titles } from "@/db/schema";
-import { insertFrom } from "@/db/together";
+import { insertFrom, resultRows } from "@/db/together";
 import { DAY_MS } from "@/lib/time";
 import { hash53, packOccupation } from "../store/codes";
 import { noteRead } from "../store/egress";
+import type { PackJob } from "../store/packs";
 import { encodeTitleVector, TITLE_DIMS, titleCodeFrom, type TitleCode } from "./title-code";
 import { OCCUPATION_CODE } from "../types";
 
@@ -120,6 +121,13 @@ export const TITLE_VECTOR_LIMITS = {
   // jobs' titles, not every open job's (2026-12-18). A person choosing it stamps it today again. While listings is
   // there a title stays as long as a listing carries it, whatever the stamp.
   jobKeepMs: 3 * DAY_MS,
+  // The app's database gets the titles this many open jobs carry (shareTitles): 61,940 of 1,159,179 on 2026-12-23,
+  // when 86% had one job. Each is stamped to stay sharedKeepMs, and again every sharedAgainDays while still common:
+  // two daily runs may fail before one goes.
+  sharedJobs: 3,
+  sharedKeepMs: 5 * DAY_MS,
+  sharedAgainDays: 3,
+  sharedChunk: 10_000,
   writeChunk: 500,
   occupations: 3,
 } as const;
@@ -283,8 +291,8 @@ export async function pruneTitles(db: Db, now: number): Promise<number> {
   return gone.length;
 }
 
-// The app's database once the jobs live in the workflow's own (docs/job-files.md): it keeps only the titles people
-// chose, each until 14 days after they last chose it. Job titles copied there before the move go the same way.
+// The app's database once the jobs live in the workflow's own (docs/job-files.md): it keeps the titles people chose,
+// each until 14 days after they last chose it, and the common job titles, each until its stamp (shareTitles) runs out.
 export async function pruneChosenTitles(db: Db, now: number): Promise<number> {
   const gone = await db
     .delete(titles)
@@ -293,30 +301,54 @@ export async function pruneChosenTitles(db: Db, now: number): Promise<number> {
   return gone.length;
 }
 
-export type SharedTitle = typeof titles.$inferSelect;
+// A title key's id, text and code (base64), as shareTitles sends them.
+export type SharedTitle = [id: number, text: string, code: string];
 
-// The job database's coded titles (about the last 3 days of new jobs' titles, as titles keeps them), for the app's.
-export async function codedTitles(db: Db): Promise<SharedTitle[]> {
-  return db.select().from(titles).where(isNotNull(titles.code));
+// The titles at least sharedJobs of these jobs carry, once each. The export counts them, as it holds every open job
+// with its code: titles has only the last few days', and each part names only those still waiting.
+export function commonTitles(
+  jobs: readonly Pick<PackJob, "tid" | "title" | "code">[],
+): SharedTitle[] {
+  const carried = new Map<number, number>();
+  const common: SharedTitle[] = [];
+  for (const { tid, title, code } of jobs) {
+    if (!code?.length) continue;
+    const count = (carried.get(tid) ?? 0) + 1;
+    carried.set(tid, count);
+    if (count !== TITLE_VECTOR_LIMITS.sharedJobs) continue;
+    // A cut can split an emoji, which JSON in Postgres refuses. Base64, so the part's bytes aren't kept.
+    const text = titleVectorKey(title).toWellFormed();
+    common.push([tid, text, Buffer.from(code).toString("base64")]);
+  }
+  return common;
 }
 
-// Copies the job titles' codes into the app's database (docs/job-files.md), as titles held them when the jobs lived
-// there: a résumé title read in semantic.ts finds the code of a job titled the same, and a person's chosen title that
-// a job carries needs no embedding. New keys and keys still waiting are written; coded ones are left alone. Pruned
-// with their own stamps by pruneChosenTitles.
-export async function shareTitles(db: Db, rows: readonly SharedTitle[]): Promise<number> {
+// Gives the app's database the common titles' codes (docs/job-files.md): a résumé title read in semantic.ts finds its
+// code there, and a person's chosen title among them needs no embedding. Writes only new keys, keys still waiting and
+// stamps about to run out; a code already there, or a later stamp (a person's), stays. Answers how many it wrote.
+export async function shareTitles(
+  db: Db,
+  common: readonly SharedTitle[],
+  now: number,
+): Promise<number> {
+  const { keepMs, sharedKeepMs, sharedAgainDays, sharedChunk } = TITLE_VECTOR_LIMITS;
+  const seen = today(now - (keepMs - sharedKeepMs));
   let written = 0;
-  for (const part of chunked(rows, TITLE_VECTOR_LIMITS.writeChunk)) {
-    const done = await db
-      .insert(titles)
-      .values([...part])
-      .onConflictDoUpdate({
-        target: titles.id,
-        set: { code: sql`excluded.code`, occ: sql`excluded.occ`, sim: sql`excluded.sim` },
-        setWhere: sql`${titles.code} is null`,
-      })
-      .returning({ id: titles.id });
-    written += done.length;
+  for (const part of chunked(common, sharedChunk)) {
+    const [row] = resultRows<{ n: number }>(
+      await db.execute(sql`
+        with written as (
+          insert into ${titles} as t (id, text, code, seen)
+          select (x->>0)::bigint, x->>1, decode(x->>2, 'base64'), ${seen}::integer
+          from jsonb_array_elements(${JSON.stringify(part)}::jsonb) x
+          on conflict (id) do update
+          set code = coalesce(t.code, excluded.code), seen = greatest(t.seen, excluded.seen)
+          where t.code is null or t.seen <= ${seen - sharedAgainDays}::integer
+          returning 1
+        )
+        select count(*)::integer as n from written`),
+    );
+    written += row?.n ?? 0;
   }
   return written;
 }

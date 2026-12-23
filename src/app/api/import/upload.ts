@@ -1,5 +1,4 @@
-import { UPLOAD_LIMITS } from "@/config/plans";
-import type { ReadBeside } from "@/lib/api/limits";
+import { UPLOAD_LIMITS, type FreeTool } from "@/config/plans";
 import { fail } from "@/lib/api/respond";
 import type { ApiErrorCode } from "@/lib/api/types";
 import { rejectCrossSite } from "@/features/auth/lib/route-guards";
@@ -9,7 +8,7 @@ import { readBody } from "@/lib/http";
 import { log } from "@/lib/log";
 import { extractDocument, ParseError, type Extraction } from "@/features/resume/lib/parse";
 import type { ParseErrorCode } from "@/features/resume/lib/parse/types";
-import { limitUploads, type UploadKind } from "./upload-limits";
+import { limitTool, type ReadBeside } from "@/lib/api/limits";
 
 const MAX_MB = Math.round(UPLOAD_LIMITS.maxBytes / (1024 * 1024));
 // Room for the multipart boundary and part headers around a file right at the size limit.
@@ -34,6 +33,8 @@ const PARSE_FAILURES: Record<
   corrupt: { code: "parse_failed", status: 422 },
 };
 
+type UploadKind = Extract<FreeTool, "import" | "check">;
+
 export type CheckedUpload = {
   extraction: Extraction;
   report: RecruiterReport;
@@ -53,10 +54,11 @@ export async function checkUpload(
     log.warn(`${kind}.cross_site`);
     return crossSite;
   }
+  // Counted before the file is read: reading 4 MB is the work a refusal saves.
+  const refused = refuseByHeaders(req) ?? (await limitTool(req, kind, { beside }));
+  if (refused) return refused;
   const file = await readUpload(req);
   if (file instanceof Response) return file;
-  const limited = await limitUploads(req, kind, beside);
-  if (limited) return limited;
 
   let extraction: Extraction;
   try {
@@ -71,12 +73,16 @@ export async function checkUpload(
   return { extraction, report, bytes: file.size, startedAt };
 }
 
+function refuseByHeaders(req: Request): Response | null {
+  if (!/^multipart\/form-data\b/i.test(req.headers.get("content-type") ?? ""))
+    return fail("bad_request", NO_FILE, 400);
+  return Number(req.headers.get("content-length")) > MAX_BODY_BYTES
+    ? fail("too_large", TOO_LARGE, 413)
+    : null;
+}
+
 async function readUpload(req: Request): Promise<File | Response> {
   const type = req.headers.get("content-type") ?? "";
-  if (!/^multipart\/form-data\b/i.test(type)) return fail("bad_request", NO_FILE, 400);
-  if (Number(req.headers.get("content-length")) > MAX_BODY_BYTES)
-    return fail("too_large", TOO_LARGE, 413);
-
   const body = await readBody(req, MAX_BODY_BYTES);
   if (!body.ok) {
     return body.reason === "too_large"

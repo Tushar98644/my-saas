@@ -24,7 +24,7 @@ export function isTopupAmount(usd: number): boolean {
   return Number.isInteger(usd) && usd >= TOPUP_LIMITS.minUsd && usd <= TOPUP_LIMITS.maxUsd;
 }
 
-// "$1 = 10 tailored versions, 10 letters or 50 line fixes"
+// "$1 = 7 tailored versions, 2 cover letters or 25 line fixes"
 
 export function centsText(cents: number): string {
   if (cents < 100) return `${cents}¢`;
@@ -35,4 +35,4 @@ export function centsText(cents: number): string {
   }).format(cents / 100);
 }
 
-// "10¢ per tailored version, 10¢ per letter, …" from the prices above.
+// "14¢ per tailored version, 40¢ per cover letter, …" from the prices above.

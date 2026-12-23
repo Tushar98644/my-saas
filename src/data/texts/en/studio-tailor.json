@@ -190,7 +190,7 @@
     "rewrite": "Write a new one",
     "write": "Write a cover letter",
     "pdfFailed": "Your PDF didn't come out",
-    "pdfFailedNote": "Try again, or copy the letter instead."
+    "pdfFailedNote": "Try again, or copy the cover letter instead."
   },
   "answers": {
     "title": "Answer an application question",

@@ -122,13 +122,11 @@ describe("POST /api/billing/topup", () => {
     expect((await topup(topupRequest({ usd: 10 }))).status).toBe(429);
   });
 
-  it("refuses Free and the trial", async () => {
+  it("refuses Free", async () => {
     await signIn({ plan: "free", planInterval: null, planStatus: null });
     const free = await topup(topupRequest({ usd: 10 }));
     expect(free.status).toBe(402);
     expect(await free.json()).toMatchObject({ ok: false, error: { code: "upgrade_required" } });
-    await signIn({ planStatus: "trialing", trialEndsAt: Date.now() + 86_400_000 });
-    expect((await topup(topupRequest({ usd: 10 }))).status).toBe(402);
   });
 
   it("isn't for sale until the top-up product is set", async () => {
@@ -261,7 +259,6 @@ describe("Dodo's checkout answer", () => {
         productId: DODO.DODO_PRO_MONTH_PRODUCT_ID,
         plan: "pro",
         interval: "month",
-        trial: false,
       });
       expect(made).toEqual({ url: HOSTED });
     }

@@ -7,6 +7,7 @@ import { useFormat, useMessages } from "@/i18n/client";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { savedJobsQuery, savedPostsQuery } from "@/lib/queries/options";
 import type { Resume } from "@/features/resume/lib/schema";
+import { useWithOlder } from "@/features/resume/lib/sync/older-copies";
 import { columnOf, toApplyItems } from "@/features/applications/components/board/board";
 import { useApplications } from "@/features/applications/components/use-applications";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,7 @@ export function Stages({ resumes }: { resumes: readonly Resume[] }) {
   const format = useFormat();
   const userId = useSessionUserId() ?? "";
   const client = useAppQueryClient();
+  const copies = useWithOlder(resumes);
   const applications = useApplications();
   const saved = useQuery({ ...savedJobsQuery(userId), enabled: userId !== "" }, client);
   const posts = useQuery({ ...savedPostsQuery(userId), enabled: userId !== "" }, client);
@@ -37,10 +39,10 @@ export function Stages({ resumes }: { resumes: readonly Resume[] }) {
       stage,
       count:
         stage === "to_apply"
-          ? toApplyItems(saved.data ?? [], resumes, applications.items, posts.data ?? []).length
+          ? toApplyItems(saved.data ?? [], copies, applications.items, posts.data ?? []).length
           : at(stage),
     }));
-  }, [applications.items, saved.data, posts.data, resumes]);
+  }, [applications.items, saved.data, posts.data, copies]);
 
   if (applications.status === "loading" || counts.every(({ count }) => count === 0)) return null;
   return (

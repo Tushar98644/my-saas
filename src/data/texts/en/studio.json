@@ -181,11 +181,9 @@
   },
   "usage": {
     "thisMonth": "this month",
-    "thisTrial": "this trial",
     "whenRenews": "when your plan renews",
     "onDay": "on {day}",
     "onDayRenews": "on {day}, when your plan renews",
-    "fullAllowance": "Your full allowance starts on {day}.",
     "reset": "They reset {when}."
   },
   "upload": {
@@ -273,7 +271,6 @@
     "scratch": "Start from scratch",
     "anotherFile": "Try another file",
     "basicReader": "Read with the basic reader.",
-    "trialForAi": "Try {plan} for {days} days for AI reading",
     "upgradeForAi": "Upgrade for AI reading",
     "aiBack": "AI reading is back {when}.",
     "readByRules": "Your sections were sorted with simple rules this time, not AI. Check that each part landed in the right place.",

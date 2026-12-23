@@ -5,7 +5,8 @@ import { fail, ok } from "@/lib/api/respond";
 import { RequestCodeSchema, type RequestCodeResponse } from "@/lib/api/types";
 import { AuthError, requestLoginCode } from "@/features/auth/lib/codes";
 import { rejectNonJson } from "@/features/auth/lib/route-guards";
-import { clientIp, readJson } from "@/lib/http";
+import { needsCheck } from "@/features/human-check/lib/check";
+import { readJson } from "@/lib/http";
 import { log } from "@/lib/log";
 import { retryAfterHeader } from "@/lib/limits/rate-limit";
 import { withApiLocale } from "@/lib/api/localize";
@@ -27,11 +28,12 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
 
   try {
     const locale = await codeLocale(body.data.locale);
-    const { devCode } = await requestLoginCode(body.data.email, clientIp(req), Date.now(), locale);
+    const { devCode } = await requestLoginCode(req, body.data.email, locale);
     const response: Omit<RequestCodeResponse, "ok"> = devCode ? { devCode } : {};
     return ok(response);
   } catch (error) {
     if (error instanceof AuthError) {
+      if (error.check) return needsCheck(error.check, error.message);
       switch (error.code) {
         case "rate_limited": {
           const headers = error.retryAfterMs ? retryAfterHeader(error.retryAfterMs) : undefined;

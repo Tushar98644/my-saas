@@ -4,6 +4,7 @@ import {
   BAD_CACHE,
   boardAnswer,
   cachedFor,
+  mayWorkOut,
   redirectTo,
   untilNextRun,
 } from "@/features/board/lib/http";
@@ -25,9 +26,11 @@ export const GET = withApiLocale(async function GET(
   const { slug } = await context.params;
   const lower = slug.toLowerCase();
   if (!isSlug(lower)) return fail("not_found", missing, 404, { "Cache-Control": BAD_CACHE });
-  if (lower !== slug) return redirectTo(`/api/board/companies/${lower}`);
+  // A made-up query string misses the CDN's copy.
+  if (lower !== slug || new URL(req.url).search) return redirectTo(`/api/board/companies/${lower}`);
   const failed = "Couldn't open that company. Please try again.";
-  return boardAnswer(req, { name: "board.company", missing, failed }, async () => {
+  return boardAnswer({ name: "board.company", missing, failed }, async () => {
+    await mayWorkOut(req);
     const company = await boardCompany(await getDb(), slug);
     return company && ok(company, cachedFor(await untilNextRun({})));
   });

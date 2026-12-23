@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, asc, gt, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, inArray, isNotNull, sql } from "drizzle-orm";
 import { getDb, type Db } from "@/db/client";
 import { companyAlerts } from "@/db/schema";
 import type { CronContext, CronOutcome } from "@/lib/cron/run";
@@ -56,7 +56,14 @@ function newJobsFor(
           job.postedAt > since - COMPANY_ALERTS.newestMs,
       )
       .slice(0, room)
-      .map(({ id, title, location, remote, url }) => ({ id, title, location, remote, url }));
+      .map(({ id, title, location, remote, url, source }) => ({
+        id,
+        title,
+        location,
+        remote,
+        url,
+        source,
+      }));
     if (jobs.length === 0) continue;
     room -= jobs.length;
     companies.push({ slug: row.company, name: page.name, jobs });
@@ -94,25 +101,23 @@ export async function runCompanyAlerts(
 
   const pages = new Map<string, CompanyPageData | null>();
   const day = new Date(now).toISOString().slice(0, 10);
-  let after = "";
-  let complete = false;
-  while (stats.addresses < COMPANY_ALERTS.maxAddressesPerRun) {
-    if (Date.now() >= deadline) break;
-    const emails = await db
-      .select({ email: companyAlerts.email })
-      .from(companyAlerts)
-      .where(and(isNotNull(companyAlerts.confirmedAt), gt(companyAlerts.email, after)))
-      .groupBy(companyAlerts.email)
-      // Due only (due() below says the same of one address): those emailed today never use up the run's room.
-      .having(sql`coalesce(max(${companyAlerts.sentAt}), 0) <= ${now - COMPANY_ALERTS.everyMs}`)
-      .orderBy(asc(companyAlerts.email))
-      .limit(COMPANY_ALERTS.addressesPerBatch)
-      .then((found) => found.map((row) => row.email));
-    if (emails.length === 0) {
-      complete = true;
-      break;
-    }
-    after = emails.at(-1) ?? after;
+  const lastSent = sql`coalesce(max(${companyAlerts.sentAt}), 0)`;
+  const waiting = await db
+    .select({ email: companyAlerts.email })
+    .from(companyAlerts)
+    .where(isNotNull(companyAlerts.confirmedAt))
+    .groupBy(companyAlerts.email)
+    // Due only (due() below says the same of one address): those emailed today never use up the run's room. Whoever
+    // waited longest comes first, so the day's few emails go round.
+    .having(sql`${lastSent} <= ${now - COMPANY_ALERTS.everyMs}`)
+    .orderBy(lastSent, asc(companyAlerts.email))
+    .limit(COMPANY_ALERTS.maxAddressesPerRun);
+  const room = () => COMPANY_ALERTS.digestsPerDay - stats.emailed;
+  while (stats.addresses < waiting.length && room() > 0) {
+    if (Date.now() >= deadline) return { stats, complete: false, failed: [...failed] };
+    const emails = waiting
+      .slice(stats.addresses, stats.addresses + COMPANY_ALERTS.addressesPerBatch)
+      .map((row) => row.email);
     stats.addresses += emails.length;
     try {
       const rows = await db
@@ -130,8 +135,9 @@ export async function runCompanyAlerts(
         dueRows.flatMap((row) => pages.get(row.company)?.detail.jobs.map((job) => job.id) ?? []),
       );
       const digests: AddressDigest[] = [];
-      for (const [email, group] of byEmail) {
-        if (!due(group, now)) continue;
+      for (const email of emails) {
+        const group = byEmail.get(email) ?? [];
+        if (digests.length >= room() || !due(group, now)) continue;
         const companies = newJobsFor(group, pages, seen);
         if (companies.length > 0) digests.push({ email, rows: group, companies });
       }
@@ -179,5 +185,5 @@ export async function runCompanyAlerts(
       failed.add("batch");
     }
   }
-  return { stats, complete, failed: [...failed] };
+  return { stats, complete: true, failed: [...failed] };
 }

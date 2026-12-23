@@ -11,12 +11,13 @@ import {
   normalEmail,
   requestAlert,
 } from "@/features/companies/lib/alerts/records";
-import { clientIp, getDeviceId, readJson } from "@/lib/http";
+import { clientNetwork, readJson } from "@/lib/http";
 import { companyPage } from "@/features/jobs/lib/companies/company-page-read";
 import { log } from "@/lib/log";
 import { emailSender, mailPostalAddress } from "@/features/notifications/lib/email";
-import { rateLimitsInTurn, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
-import { DAY_MS, HOUR_MS } from "@/lib/time";
+import { reportShut } from "@/lib/limits/ceiling";
+import { rateLimitsInTurn, retryAfterHeader, waitLong } from "@/lib/limits/rate-limit";
+import { DAY_MS } from "@/lib/time";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,12 +34,34 @@ const Body = z.object({
   website: z.string().max(500).optional(),
 });
 
+type By = "ip" | "email" | "everyone";
 // A confirmation per address a day keeps the form from mailing one inbox over and over.
-const LIMITS = [
-  { by: "device", max: 5, windowMs: HOUR_MS },
-  { by: "ip", max: 20, windowMs: DAY_MS },
-  { by: "email", max: 3, windowMs: DAY_MS },
-] as const;
+const PER_DAY: Record<By, number> = {
+  ip: 3,
+  email: 3,
+  everyone: COMPANY_ALERTS.confirmationsPerDay,
+};
+
+async function refuse(asked: Partial<Record<By, string>>): Promise<Response | null> {
+  const by = Object.keys(asked) as By[];
+  const refused = await rateLimitsInTurn(
+    by.map((who) => ({
+      key: `company-alert:${who}:${asked[who]}`,
+      max: PER_DAY[who],
+      windowMs: DAY_MS,
+    })),
+  );
+  if (!refused) return null;
+  const { index, result } = refused;
+  log.info("company_alerts.rate_limited", { by: by[index] });
+  if (by[index] === "everyone") reportShut("company-alert");
+  return fail(
+    "rate_limited",
+    `That's a lot at once. Try again in ${waitLong(result.retryAfterMs)}.`,
+    429,
+    { ...NO_STORE, ...retryAfterHeader(result.retryAfterMs) },
+  );
+}
 
 export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {
   const blocked = rejectCrossSite(req) ?? rejectNonJson(req);
@@ -54,19 +77,8 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
       return ok({}, { headers: NO_STORE });
     }
     const email = normalEmail(body.data.email);
-    const subjects = { device: await getDeviceId(), ip: clientIp(req), email };
-    const refused = await rateLimitsInTurn(
-      LIMITS.map(({ by, ...limit }) => ({ key: `company-alert:${by}:${subjects[by]}`, ...limit })),
-    );
-    if (refused) {
-      log.info("company_alerts.rate_limited", { by: LIMITS[refused.index]?.by });
-      return fail(
-        "rate_limited",
-        `That's a lot at once. Try again in ${waitText(refused.result.retryAfterMs)}.`,
-        429,
-        { ...NO_STORE, ...retryAfterHeader(refused.result.retryAfterMs) },
-      );
-    }
+    const refused = await refuse({ ip: clientNetwork(req), email });
+    if (refused) return refused;
     const sender = emailSender();
     const postalAddress = mailPostalAddress();
     if (!sender || !postalAddress) {
@@ -82,6 +94,9 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
       return fail("limit_reached", "That request isn't valid.", 409, NO_STORE);
     }
     if (outcome.kind === "confirm") {
+      // Only an email that goes out takes one of everybody's.
+      const full = await refuse({ everyone: "" });
+      if (full) return full;
       const message = confirmEmail({
         to: email,
         locale,

@@ -12,6 +12,7 @@ export const EXTENSION_LIMITS = {
   // A sliding expiry only moves once a day, so using the extension isn't a write per request.
   slideAfterMs: 24 * 60 * 60 * 1000,
   tokensPerUser: 10,
+  // Bounds a read: what a plan may add is SAVED_JOB_LIMITS (plans.ts), and an account past it sees all it has.
   savedPosts: 2_000,
   urlChars: 2_048,
   titleChars: 200,
@@ -66,6 +67,9 @@ export type SavedPost = {
   location: string;
   savedAt: number;
   updatedAt: number;
+  // The same job on Otto, when the account saved or logged it there too: Free gets that job without its link, so the
+  // browser can't tell.
+  jobId?: string;
 };
 
 export type SavedPostsResponse = { ok: true; posts: SavedPost[] };

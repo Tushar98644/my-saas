@@ -335,7 +335,6 @@
   },
   "actions": {
     "cantOpen": "Couldn't open that job",
-    "tryLater": "Try again in a moment.",
     "closed": "That job has closed",
     "otherMatches": "Your other matches are below.",
     "cantSave": "Couldn't save it",

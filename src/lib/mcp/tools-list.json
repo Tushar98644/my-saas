@@ -149,7 +149,7 @@
     {
       "name": "companies_hiring",
       "title": "Find companies hiring",
-      "description": "Find which companies are hiring for a role or skill right now, from employers' own career sites (Greenhouse, Lever, Ashby, Workday and similar). Returns up to 15 companies with the most matching openings first posted in the last 30 days: each with that number, up to 3 example job titles, its careers page and its source. A company with boards on two hiring systems is listed once per board. Counts and titles only; job descriptions are not included.",
+      "description": "Find which companies are hiring for a role or skill right now, from employers' own career sites (Greenhouse, Lever, Ashby, Workday and similar). Returns up to 15 companies with the most matching openings first posted in the last 30 days: each with that number, up to 3 example job titles, a link to its open jobs on Otto Sensei and its source. A company with boards on two hiring systems is listed once per board. Counts and titles only; job descriptions are not included.",
       "inputSchema": {
         "type": "object",
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -197,14 +197,14 @@
                     "type": "string"
                   }
                 },
-                "careersUrl": {
+                "ottoUrl": {
                   "type": "string"
                 },
                 "source": {
                   "type": "string"
                 }
               },
-              "required": ["company", "openRoles", "exampleTitles", "careersUrl", "source"],
+              "required": ["company", "openRoles", "exampleTitles", "ottoUrl", "source"],
               "additionalProperties": false
             }
           }

@@ -3,10 +3,10 @@ import { getDb, type Db } from "@/db/client";
 import { userSettings } from "@/db/schema";
 import { HOUR_MS } from "@/lib/time";
 
-// Sign-in codes and trial notices go through the same Resend account (about 100 a day on its free tier), so one-time service notices and the opt-in optional emails (weekly matches, campaigns) share 25 a day and stay well under it.
+// Sign-in codes go through the same Resend account (about 100 a day on its free tier), so one-time service notices and the opt-in optional emails (weekly matches, campaigns) share 20 a day and stay well under it.
 
 const OPTIONAL_EMAILS = {
-  perDay: 25,
+  perDay: 20,
   // Shorter than a day, so yesterday's run at the same hour never counts against today's.
   windowMs: 20 * HOUR_MS,
 } as const;

@@ -18,8 +18,8 @@ import {
   planForStatus,
   type SubscriptionState,
 } from "./entitlements";
-import { addTrialHistory, eventRows, replacementRows, trialRows } from "./log-testing";
-import { emailFingerprint } from "./trial";
+import { eventRows, paidRows } from "./log-testing";
+import { emailFingerprint } from "./paid-before";
 
 const NOW = Date.UTC(2026, 10, 6, 12);
 const RENEWS_AT = Date.UTC(2026, 11, 6, 12);
@@ -77,11 +77,12 @@ describe("planForStatus", () => {
   const cases: Array<[string, "paid" | "free" | null]> = [
     ["active", "paid"],
     ["past_due", "paid"],
-    ["trialing", "paid"],
     ["scheduled_cancel", "paid"],
     ["paused", "free"],
     ["on_hold", "free"],
     ["canceled", "free"],
+    // Inside trial days nothing is paid yet, so no plan is given.
+    ["unpaid_trial", null],
     ["something_new", null],
     ["toString", null],
   ];
@@ -91,7 +92,7 @@ describe("planForStatus", () => {
   });
 
   it("counts everything but canceled as live", () => {
-    expect(["active", "trialing", "past_due", "paused", "on_hold"].every(isLiveStatus)).toBe(true);
+    expect(["active", "past_due", "paused", "on_hold"].every(isLiveStatus)).toBe(true);
     expect(isLiveStatus("canceled")).toBe(false);
     const record = {
       plan: "free" as const,
@@ -120,6 +121,7 @@ describe("applySubscriptionState", () => {
       billingSubscriptionId: state.subscriptionId,
       updatedAt: NOW,
     });
+    expect(await paidRows()).toEqual([{ emailHash: emailFingerprint(user.email), createdAt: NOW }]);
   });
 
   it("keeps Pro while a failed renewal is in its grace period", async () => {
@@ -329,6 +331,14 @@ describe("protecting paying users", () => {
 });
 
 describe("idempotency", () => {
+  it("drops an event older than the last one applied for the same subscription", async () => {
+    const user = await createUser();
+    await apply({ userId: user.id, subscriptionId: "sub_o", eventAt: 2_000 });
+    const late = await apply({ subscriptionId: "sub_o", status: "canceled", eventAt: 1_000 });
+    expect(late).toEqual({ outcome: "ignored", reason: "superseded", userId: user.id });
+    expect(await reload(user.id)).toMatchObject({ plan: "pro", billingEventAt: 2_000 });
+  });
+
   it("applies each event id once", async () => {
     const db = await getDb();
     const user = await createUser();
@@ -410,199 +420,6 @@ describe("plans from prices", () => {
   });
 });
 
-describe("the trial", () => {
-  const TRIAL_ENDS = Date.UTC(2026, 10, 9, 12);
-
-  it("keeps the trial's allowance through a cancellation scheduled during it, and ends it on payment", async () => {
-    const user = await createUser();
-    const started = await apply({
-      userId: user.id,
-      subscriptionId: "sub_t",
-      status: "trialing",
-      periodEndsAt: TRIAL_ENDS,
-    });
-    expect(started).toMatchObject({
-      outcome: "applied",
-      plan: "pro",
-      trialing: true,
-      before: { plan: "free" },
-    });
-
-    await apply({ subscriptionId: "sub_t", status: "scheduled_cancel", renewsAt: null });
-    expect(await reload(user.id)).toMatchObject({
-      plan: "pro",
-      trialEndsAt: TRIAL_ENDS,
-      planRenewsAt: null,
-    });
-
-    const paid = await apply({ subscriptionId: "sub_t" });
-    expect(paid).toMatchObject({ outcome: "applied", trialing: false, before: { trialing: true } });
-    expect(await reload(user.id)).toMatchObject({ plan: "pro", trialEndsAt: null });
-  });
-
-  it("takes the trial end the provider reports, and null ends it whatever the status", async () => {
-    const user = await createUser();
-    await apply({
-      userId: user.id,
-      subscriptionId: "sub_r",
-      status: "trialing",
-      trialEndsAt: TRIAL_ENDS,
-      periodEndsAt: RENEWS_AT,
-    });
-    expect((await reload(user.id)).trialEndsAt).toBe(TRIAL_ENDS);
-
-    await apply({
-      subscriptionId: "sub_r",
-      status: "scheduled_cancel",
-      renewsAt: null,
-      trialEndsAt: null,
-    });
-    expect(await reload(user.id)).toMatchObject({
-      planStatus: "scheduled_cancel",
-      trialEndsAt: null,
-    });
-  });
-
-  it("drops an event older than the last one applied for the same subscription", async () => {
-    const user = await createUser();
-    await apply({ userId: user.id, subscriptionId: "sub_o", eventAt: 2_000 });
-    const late = await apply({ subscriptionId: "sub_o", status: "canceled", eventAt: 1_000 });
-    expect(late).toEqual({ outcome: "ignored", reason: "superseded", userId: user.id });
-    expect(await reload(user.id)).toMatchObject({ plan: "pro", billingEventAt: 2_000 });
-  });
-});
-
-describe("trial replacements", () => {
-  async function replaced() {
-    return replacementRows();
-  }
-
-  const trialist = (subscriptionId: string) =>
-    createUser({
-      plan: "pro",
-      planStatus: "trialing",
-      trialEndsAt: NOW + 1000,
-      billingSubscriptionId: subscriptionId,
-    });
-
-  it("records the trial to cancel only once the new subscription is paid for", async () => {
-    const unpaid = await trialist("sub_trial_unpaid");
-    await apply({
-      userId: unpaid.id,
-      subscriptionId: "sub_new_unpaid",
-      priceInterval: "3month",
-      status: "past_due",
-      replacesSubscriptionId: "sub_trial_unpaid",
-    });
-    expect(await replaced()).toEqual([]);
-
-    const user = await trialist("sub_trial");
-    const state = subscription({
-      userId: user.id,
-      subscriptionId: "sub_new",
-      priceInterval: "3month",
-      replacesSubscriptionId: "sub_trial",
-    });
-    await apply(state);
-    expect(await replaced()).toMatchObject([
-      { replacedSubscriptionId: "sub_trial", subscriptionId: "sub_new", userId: user.id },
-    ]);
-
-    const trialEvent = subscription({ subscriptionId: "sub_trial", status: "trialing" });
-    expect(await apply(trialEvent)).toEqual({
-      outcome: "ignored",
-      reason: "replaced",
-    });
-  });
-
-  it("never records a subscription the user isn't on, so a forged custom_data can't cancel it", async () => {
-    await trialist("sub_victim");
-    const user = await trialist("sub_own_trial");
-    const forged = subscription({
-      userId: user.id,
-      subscriptionId: "sub_forged",
-      priceInterval: "3month",
-      replacesSubscriptionId: "sub_victim",
-    });
-    for (let delivery = 0; delivery < 2; delivery += 1) {
-      expect(await apply(forged)).toMatchObject({
-        outcome: "applied",
-      });
-    }
-    expect(await replaced()).toEqual([]);
-  });
-});
-
-describe("one trial per person", () => {
-  const unpaidTrial = (overrides: Partial<SubscriptionState> = {}) =>
-    subscription({ status: "trialing", unpaidTrial: true, ...overrides });
-
-  it("refuses an unpaid trial to someone who had one, recording only the event and the cancel to do", async () => {
-    const user = await createUser({
-      planStatus: "canceled",
-      billingCustomerId: "cus_old",
-      billingSubscriptionId: "sub_old",
-    });
-    const event = source();
-    expect(
-      await apply(unpaidTrial({ userId: user.id, subscriptionId: "sub_again" }), event),
-    ).toEqual({ outcome: "rejected", reason: "trial_reused", userId: user.id });
-    expect(await reload(user.id)).toEqual(user);
-    expect(await trialRows()).toEqual([]);
-    expect(await replacementRows()).toEqual([
-      {
-        replacedSubscriptionId: "sub_again",
-        subscriptionId: "sub_again",
-        userId: user.id,
-        attempts: 0,
-        createdAt: NOW,
-        cancelledAt: null,
-      },
-    ]);
-    expect((await eventRows()).map((row) => row.id)).toEqual([event.eventId]);
-
-    const paid = subscription({ userId: user.id, subscriptionId: "sub_again" });
-    expect(await apply(paid)).toEqual({
-      outcome: "ignored",
-      reason: "replaced",
-    });
-  });
-
-  it("refuses it to a paying user and to an email already in the trial history", async () => {
-    const payer = await paying("sub_paid");
-    expect(await apply(unpaidTrial({ userId: payer.id }))).toMatchObject({ outcome: "rejected" });
-    expect(await reload(payer.id)).toEqual(payer);
-
-    const returning = await createUser();
-    await addTrialHistory({
-      emailHash: emailFingerprint(returning.email),
-      kind: "paid",
-      createdAt: 1,
-    });
-    expect(await apply(unpaidTrial({ userId: returning.id, status: "past_due" }))).toMatchObject({
-      outcome: "rejected",
-    });
-    expect(await reload(returning.id)).toEqual(returning);
-  });
-
-  it("grants a first trial, and every later event of that same subscription", async () => {
-    const user = await createUser();
-    const trial = unpaidTrial({ userId: user.id, subscriptionId: "sub_first" });
-    expect(await apply(trial)).toMatchObject({
-      outcome: "applied",
-      trialing: true,
-    });
-    for (const status of ["trialing", "scheduled_cancel", "past_due"]) {
-      expect(await apply({ ...trial, status, userId: undefined })).toMatchObject({
-        outcome: "applied",
-        userId: user.id,
-      });
-    }
-    expect(await reload(user.id)).toMatchObject({ plan: "pro", planStatus: "past_due" });
-    expect(await replacementRows()).toEqual([]);
-  });
-});
-
 describe("a second live subscription", () => {
   it("is named when a paid grant takes over from a different live one", async () => {
     const user = await createUser({
@@ -615,19 +432,12 @@ describe("a second live subscription", () => {
     ).toMatchObject({ outcome: "applied", plan: "pro", otherLiveSubscriptionId: "sub_live" });
   });
 
-  it("isn't for the same subscription, an ended one, a trial being replaced or a change of length", async () => {
+  it("isn't for the same subscription, an ended one or a change of length", async () => {
     const same = await paying("s1");
     const ended = await createUser({ planStatus: "canceled", billingSubscriptionId: "s2" });
-    const trialist = await createUser({
-      plan: "pro",
-      planStatus: "trialing",
-      trialEndsAt: NOW + 1000,
-      billingSubscriptionId: "s3",
-    });
     const states = [
       subscription({ userId: same.id, subscriptionId: "s1", priceInterval: "3month" }),
       subscription({ userId: ended.id, subscriptionId: "s2_new" }),
-      subscription({ userId: trialist.id, subscriptionId: "s3_new", replacesSubscriptionId: "s3" }),
       subscription({ userId: same.id, subscriptionId: "s1", status: "canceled" }),
     ];
     for (const state of states) {

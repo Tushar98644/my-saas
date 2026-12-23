@@ -51,12 +51,14 @@ export function FitBadge({ fit }: { fit: number }) {
       )}
       title={fmt(t.fit.title, { fit })}
     >
-      {t.fit[fitLevel(fit)]} <b className="font-bold">{fit}%</b>
+      {/* Next to an open job a row has room for the number alone, or the place is cut to a letter. */}
+      <span className="sm:in-[.b-open_.b-row]:sr-only">{t.fit[fitLevel(fit)]}</span>{" "}
+      <b className="font-bold">{fit}%</b>
     </span>
   );
 }
 
-// A job's bookmark, for Pro alone: only they have saved jobs to ask for. `full` is the open job's button, with its word.
+// A job's bookmark, for anyone signed in. `full` is the open job's button, with its word.
 export function SaveButton({ job, full = false }: { job: BoardJob; full?: boolean }) {
   const { t } = useBoardWords();
   const { saved, toggle } = useSavedJob(job.id);
@@ -233,7 +235,7 @@ export const JobRow = memo(function JobRow({
       <div
         className={cn(
           "pointer-events-none relative z-1 flex min-h-10 flex-row items-center gap-2.5 text-right max-sm:col-start-2 max-sm:-mt-0.5 max-sm:min-h-0 max-sm:justify-start max-sm:gap-2 [&>*]:pointer-events-auto max-sm:[.b-row.b-row-own_&]:col-start-1",
-          !showFit && !pro && "in-[.b-open]:hidden max-sm:hidden",
+          !showFit && !user && "in-[.b-open]:hidden max-sm:hidden",
         )}
       >
         {showFit ? <FitBadge fit={fit} /> : null}
@@ -255,7 +257,7 @@ export const JobRow = memo(function JobRow({
             {ago(job.postedAt)}
           </span>
         </span>
-        {pro ? <SaveButton job={job} /> : null}
+        {user ? <SaveButton job={job} /> : null}
       </div>
     </article>
   );

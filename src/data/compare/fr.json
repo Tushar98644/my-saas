@@ -12,7 +12,7 @@
   "otto": {
     "what": {
       "answer": "Toute ta recherche d'emploi",
-      "detail": "Vérifie et crée ton CV, puis trouve des offres ouvertes classées pour lui. Pro ajoute une copie adaptée, une lettre de motivation et des messages de prise de contact pour chaque offre, jusqu'à {proApplications} candidatures mises à jour depuis tes e-mails, la préparation aux entretiens et un site portfolio."
+      "detail": "Vérifie et crée ton CV, puis trouve chaque jour des offres ouvertes classées pour lui. Une extension Chrome montre ta compatibilité sur n'importe quelle offre et remplit la candidature."
     },
     "score": {
       "answer": "Chaque point expliqué",

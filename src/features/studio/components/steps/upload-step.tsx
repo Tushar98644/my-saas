@@ -7,7 +7,6 @@ import {
   unlockFeature,
   useOwnResumeCount,
   useProTools,
-  useTryProLabel,
 } from "@/features/account/components/upgrade/pro-tools";
 import { signedInUserId } from "@/features/account/components/use-me";
 import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
@@ -30,7 +29,8 @@ import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
 import { track } from "@/lib/analytics/client";
-import { api, isApiError } from "@/lib/api/client";
+import { isApiError, isBusy } from "@/lib/api/account";
+import { tools } from "@/lib/api/tools";
 import { titleFromFileName } from "@/features/resume/lib/ops";
 import { emptyResume, type Resume } from "@/features/resume/lib/schema";
 import { useResumeList, useStudioStore } from "@/features/resume/lib/store/resume-store";
@@ -98,7 +98,7 @@ export function UploadStep() {
   }, [pro]);
   const own = useOwnResumeCount();
   const full = pro === false && own >= RESUME_LIMITS.free;
-  const tryPro = useTryProLabel();
+  const tryPro = useMessages("app").seePro;
 
   async function upload(file: File) {
     if (!(await roomForResume(() => void upload(file)))) {
@@ -107,7 +107,7 @@ export function UploadStep() {
     }
     setState({ status: "reading", file });
     try {
-      const { resume, report, usedAI, basicReader, readWell } = await api.importFile(file);
+      const { resume, report, usedAI, basicReader, readWell } = await tools.importFile(file);
       if (!mounted.current) return;
       if (readWell) noteReadWell(resume.id, file);
       else if (!usedAI) noteReadByRules(resume.id, basicReader === true);
@@ -165,7 +165,7 @@ export function UploadStep() {
     setStep("fix");
   }
 
-  // Free has no drafts, so the trial is offered before the questions, not after them.
+  // Free has no drafts, so Pro is offered before the questions, not after them.
   async function startGuided() {
     void guidedDraftLoader.load().catch(() => {});
     if ((await unlockFeature("draft")) && (await roomForResume())) setGuided(true);
@@ -211,7 +211,7 @@ export function UploadStep() {
       <StepHead
         art="resume-templates"
         paint="sky"
-        message={full && state.status === "idle" ? ottoLines.limit.tool("resumes", false) : otto}
+        message={full && state.status === "idle" ? ottoLines.limit.tool("resumes") : otto}
       >
         {retryFile ? (
           <Button variant="secondary" onClick={() => void upload(retryFile)}>
@@ -294,7 +294,7 @@ function ottoFor(otto: Otto, state: UploadState): string {
 }
 
 function describeError(otto: Otto, error: unknown, errors: OttoLines["errors"]): string {
-  if (isApiError(error, "rate_limited")) return errors.rateLimited;
+  if (isBusy(error) || isApiError(error, "rate_limited")) return error.message;
   if (isApiError(error)) return uploadFailed(otto, error.message);
   return errors.generic;
 }

@@ -5,16 +5,9 @@
   "signedInAs": "Signed in as",
   "freePlan": "Free plan",
   "plan": "{plan} plan",
-  "trialPlan": "{plan} trial",
-  "daysLeft": {
-    "one": "{count} day left",
-    "other": "{count} days left"
-  },
-  "endsToday": "Trial ends today",
   "settings": "Settings",
   "billing": "Plan & billing",
   "help": "Help & feedback",
-  "tryPlan": "Try {plan}",
   "upgrade": "Upgrade",
   "signOut": "Sign out",
   "signingOut": "Signing out…",

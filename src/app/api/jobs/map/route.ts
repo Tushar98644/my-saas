@@ -13,7 +13,7 @@ import { requireProTool } from "../../pro-tools";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const PER_MINUTE = 20;
+const PER_MINUTE = 10;
 
 // The body holds skills, titles and years read in the browser, and at most a point rounded to about 1 km; none is stored.
 export const POST = userRoute(

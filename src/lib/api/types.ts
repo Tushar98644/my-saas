@@ -32,6 +32,7 @@ export type ApiErrorCode =
   | "forbidden"
   | "not_found"
   | "rate_limited"
+  | "human_check"
   | "limit_reached"
   | "upgrade_required"
   | "too_large"
@@ -41,17 +42,25 @@ export type ApiErrorCode =
   | "ai_refused"
   | "no_speech"
   | "billing_unavailable"
-  | "plan_change_failed"
   | "offer_unavailable"
   | "email_unavailable"
   | "auth_unavailable"
   | "server_error";
 
-export type ApiErrorReason = "ai_budget";
+// busy: the door is shut to everybody without an account, so signing in helps (lib/limits/ceiling.ts).
+// copies: no place left for another tailored copy; the month's allowance has nothing to do with it.
+export type ApiErrorReason = "ai_budget" | "busy" | "copies";
 
 export type ApiErrorBody = {
   ok: false;
-  error: { code: ApiErrorCode; message: string; reason?: ApiErrorReason };
+  error: { code: ApiErrorCode; message: string; reason?: ApiErrorReason; check?: HumanCheck };
+};
+
+// With `human_check`: what the browser needs to show the check, its words in the reader's language.
+export type HumanCheck = {
+  siteKey: string;
+  action: string;
+  words: { title: string; text: string; cancel: string; failed: string };
 };
 
 export type ImportResponse = {
@@ -184,7 +193,6 @@ export type MeResponse = {
   billing: {
     mode: BillingMode;
     offer: Record<PaidPlanId, BillingInterval[]>;
-    trial?: boolean;
     // FIRST_MONTH is on and this account may have it; signed out, whether it is on.
     firstMonth?: boolean;
     paymentIssue?: boolean;

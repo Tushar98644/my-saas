@@ -775,7 +775,9 @@ function CompanyPage({ slug }: { slug: string }) {
                     chips={chips}
                     onRemove={ask}
                   />
-                  {state.failed && !data ? <EmptyState alert>{c.failed}</EmptyState> : null}
+                  {state.failed && !data ? (
+                    <EmptyState alert>{state.refused ?? c.failed}</EmptyState>
+                  ) : null}
                   {(!data || waiting) && !state.failed ? (
                     <ListWaiting label={words.t.jobs.loading} rows={5} plain />
                   ) : null}

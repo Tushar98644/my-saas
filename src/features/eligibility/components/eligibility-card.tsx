@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { LazySignInDialog } from "@/features/account/components/lazy-dialogs";
-import { useProTools, useTryProLabel } from "@/features/account/components/upgrade/pro-tools";
+import { useProTools } from "@/features/account/components/upgrade/pro-tools";
 import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { useOtto } from "@/components/mascot/use-otto";
 import { useNow } from "@/features/studio/components/use-now";
@@ -55,7 +55,7 @@ export function EligibilityCard({ location, text, quiet = false }: EligibilityCa
   const [editing, setEditing] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const locked = useProTools() === false;
-  const tryPro = useTryProLabel();
+  const tryPro = useMessages("app").seePro;
   const otto = useOtto();
   const t = useMessages("workProfile").card;
   const format = useFormat();
@@ -126,7 +126,7 @@ export function EligibilityCard({ location, text, quiet = false }: EligibilityCa
         <div className="mt-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm/6 text-muted">
             {findings.length === 0 ? null : `${format.plural(t.rules, findings.length)}. `}
-            {otto.limit.tool("eligibility", false)}
+            {otto.limit.tool("eligibility")}
           </p>
           <Button
             variant="secondary"

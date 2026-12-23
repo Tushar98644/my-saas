@@ -343,7 +343,7 @@ function AccountMenu({
     <div ref={box} className="relative">
       <button
         type="button"
-        className="grid size-9 cursor-pointer place-items-center rounded-full bg-pen-700 text-[14px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pen-500"
+        className="grid size-9 cursor-pointer place-items-center rounded-full bg-pen-700 text-[14px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pen-500 pointer-coarse:size-10"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={fmt(t.account, { email })}

@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/config";
+import { formatFor } from "@/i18n/intl";
 import { loadMessages } from "@/i18n/messages";
 import { localizer, pageKey } from "@/i18n/pages";
 import { publishedPages } from "@/i18n/publish";
@@ -31,7 +32,10 @@ export async function boardNav(locale: Locale): Promise<BoardNav> {
       const key = pageKey(path);
       return key !== null && published.has(key) ? [{ href: href(path), label }] : [];
     }),
-    pricing: { href: href(BOARD_PATHS.pricing), label: proOffer(board.nav, FIRST_MONTH.on) },
+    pricing: {
+      href: href(BOARD_PATHS.pricing),
+      label: proOffer(formatFor(locale), board.nav, FIRST_MONTH.on),
+    },
     signIn: { href: href(BOARD_PATHS.signIn), label: nav.signIn },
   };
 }

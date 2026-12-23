@@ -1,4 +1,4 @@
-import { vi } from "vitest";
+import { beforeEach, vi } from "vitest";
 
 vi.mock("@/db/client", () => import("@/db/testing"));
 vi.mock(
@@ -122,3 +122,6 @@ vi.mock("@/i18n/client", async (importOriginal) => {
     },
   };
 });
+
+// Every test calls from the same few addresses: each starts with a fresh allowance (src/lib/limits/flood.ts).
+beforeEach(async () => (await import("@/lib/limits/burst-limit")).resetBurstLimitsForTests());

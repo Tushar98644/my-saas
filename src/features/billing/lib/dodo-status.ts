@@ -33,7 +33,7 @@ type SubscriptionStatus = SubscriptionDates &
   Pick<DodoSubscription, "status" | "cancel_at_next_billing_date">;
 
 export type InternalStatus =
-  "trialing" | "active" | "scheduled_cancel" | "past_due" | "on_hold" | "paused" | "canceled";
+  "unpaid_trial" | "active" | "scheduled_cancel" | "past_due" | "on_hold" | "paused" | "canceled";
 
 export type DodoIdKind = "cus" | "sub" | "pay" | "pdt" | "ref";
 
@@ -63,8 +63,8 @@ export function periodOf(sub: SubscriptionDates): { start: number | null; end: n
   };
 }
 
-// Dodo has no trialing status: a trial is a first period no longer than the trial, an hour of slack.
-export function inTrialWindow(sub: SubscriptionDates): boolean {
+// We sell no trial. Dodo calls one "active", so it is told by a first period no longer than its trial, an hour of slack.
+function inTrialWindow(sub: SubscriptionDates): boolean {
   const days = sub.trial_period_days ?? 0;
   if (days <= 0) return false;
   const { start, end } = periodOf(sub);
@@ -76,18 +76,15 @@ export function inTrialWindow(sub: SubscriptionDates): boolean {
   return end - start <= limit;
 }
 
-export function trialEndOf(sub: SubscriptionDates): number | null {
-  return inTrialWindow(sub) ? periodOf(sub).end : null;
-}
-
 // Null for pending (not started), failed (never activated) and anything unknown: those change nothing.
+// No plan maps to "unpaid_trial" (entitlements.ts): only a full charge gives Pro.
 export function internalStatus(sub: SubscriptionStatus): InternalStatus | null {
   switch (sub.status) {
     case "active":
-      if (sub.cancel_at_next_billing_date === true) return "scheduled_cancel";
-      return inTrialWindow(sub) ? "trialing" : "active";
+      if (inTrialWindow(sub)) return "unpaid_trial";
+      return sub.cancel_at_next_billing_date === true ? "scheduled_cancel" : "active";
     case "past_due":
-      return "past_due";
+      return inTrialWindow(sub) ? "unpaid_trial" : "past_due";
     case "on_hold":
       return "on_hold";
     case "paused":

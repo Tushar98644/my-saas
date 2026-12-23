@@ -314,7 +314,7 @@ export function MatchDeck({
                   titleId={`${titleId}-${job.id}`}
                 />
                 <div className="sticky bottom-0 flex items-center justify-between gap-3 rounded-b-[15px] border-t border-border bg-white px-6.5 py-3 max-md:contents">
-                  <div className="flex items-center gap-2 max-md:sticky max-md:bottom-0 max-md:order-2 max-md:border-t max-md:border-border max-md:bg-white max-md:px-4 max-md:py-2.5 max-md:*:min-h-[46px]! max-md:*:flex-1!">
+                  <div className="flex items-center gap-2 max-md:sticky max-md:bottom-0 max-md:z-1 max-md:order-2 max-md:border-t max-md:border-border max-md:bg-white max-md:px-4 max-md:py-2.5 max-md:*:min-h-[46px]! max-md:*:flex-1!">
                     <Button
                       variant="secondary"
                       size="sm"
@@ -535,7 +535,7 @@ function Likes({
             type="button"
             aria-pressed={on.has(part.kind)}
             onClick={() => onLike(part)}
-            className="group inline-flex min-h-[30px] max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-border-control bg-white pr-3 pl-2.5 text-[13.5px] font-medium text-ink transition-colors hover:border-paint-pink aria-pressed:border-paint-pink aria-pressed:bg-paint-pink-soft aria-pressed:text-paint-pink-ink max-md:min-h-[38px]"
+            className="group inline-flex min-h-[30px] max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-border-control bg-white pr-3 pl-2.5 text-[13.5px] font-medium text-ink transition-colors hover:border-paint-pink aria-pressed:border-paint-pink aria-pressed:bg-paint-pink-soft aria-pressed:text-paint-pink-ink max-md:min-h-10"
           >
             <Heart
               aria-hidden
@@ -553,7 +553,9 @@ function Likes({
 function useJobWords(job: MatchedJob, facts: JobFacts | null) {
   const t = useMessages("jobs");
   const shared = useMessages("jobsShared");
-  const workplace = facts?.workplace ?? (job.remote ? "remote" : null);
+  const workplace =
+    facts?.workplace ??
+    (job.remote ? "remote" : /\bhybrid\b/i.test(job.location) ? "hybrid" : null);
   return {
     pay: payLine(facts?.pay ?? null, t),
     workplace: workplace ? t.cards[workplace] : null,

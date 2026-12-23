@@ -5,18 +5,29 @@ import { resumes, users, userSettings } from "@/db/schema";
 import type { ApiErrorBody, PutResumeResponse, ResumesResponse } from "@/lib/api/types";
 import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
 import type { SessionUser } from "@/features/auth/lib/types";
-import { MAX_RESUMES_PER_USER, RESUME_LIMITS, resumeLimit } from "@/config/plans";
+import {
+  MAX_RESUMES_PER_USER,
+  MAX_TAILORED_COPIES,
+  RESUME_LIMITS,
+  resumeLimit,
+} from "@/config/plans";
 import { createSampleResume } from "@/features/resume/lib/sample";
 import { newBullet, newExperience, type Resume } from "@/features/resume/lib/schema";
+import {
+  MAX_KNOWN_RESUMES,
+  RESUMES_HELD,
+  type ResumeAnswer,
+  type ResumeList,
+} from "@/features/resume/lib/sync/api-types";
 import { deleteUserData } from "@/features/auth/lib/users";
 import {
+  listBackups,
   MAX_DELETED_IDS_LISTED,
-  MAX_RESUME_BYTES,
   MAX_TOMBSTONES_PER_USER,
   saveBackup,
   TOMBSTONE_MAX_AGE_MS,
 } from "./backups";
-import { DELETE, PUT } from "./[id]/route";
+import { DELETE, GET as GET_ONE, PUT } from "./[id]/route";
 import { GET, POST } from "./route";
 
 vi.mock(
@@ -103,10 +114,7 @@ async function insertTombstones(userId: string, rows: { id: string; deletedAt: n
     });
 }
 
-async function signIn(
-  email: string,
-  plan: "free" | "pro" | "max" | "trial" = "pro",
-): Promise<SessionUser> {
+async function signIn(email: string, plan: "free" | "pro" | "max" = "pro"): Promise<SessionUser> {
   const user = await signInAs(email);
   return plan === "free" ? user : setPlan(user, plan);
 }
@@ -120,6 +128,28 @@ function liftProLimit(to: number): void {
   onTestFinished(() => {
     limits.pro = before;
   });
+}
+
+// Straight into the table: hundreds of saves would take the test too long.
+async function insertResumes(
+  userId: string,
+  count: number,
+  overrides: Partial<Resume> = {},
+): Promise<Resume[]> {
+  const items = Array.from({ length: count }, (_, i) =>
+    resume({ updatedAt: 10_000 + i, ...overrides }),
+  );
+  const db = await getDb();
+  await db.insert(resumes).values(
+    items.map((data) => ({
+      userId,
+      id: data.id,
+      data,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+    })),
+  );
+  return items;
 }
 
 async function errorOf(res: Response): Promise<ApiErrorBody["error"]> {
@@ -211,15 +241,9 @@ describe("/api/resumes", () => {
   });
 
   it(`keeps at most ${MAX_RESUMES_PER_USER} resumes per account`, async () => {
-    expect(MAX_RESUMES_PER_USER * MAX_RESUME_BYTES).toBeLessThan(4.5 * 1_000_000 * 0.95);
-    await signIn("ada@example.com");
+    const user = await signIn("ada@example.com");
     liftProLimit(MAX_RESUMES_PER_USER);
-    const saved: Resume[] = [];
-    for (let i = 0; i < MAX_RESUMES_PER_USER; i++) {
-      const item = resume({ updatedAt: 10_000 + i });
-      saved.push(item);
-      expect((await save(item)).status).toBe(200);
-    }
+    const saved = await insertResumes(user.id, MAX_RESUMES_PER_USER);
 
     const extra = await save(resume({ updatedAt: 99_000 }));
     expect(extra.status).toBe(429);
@@ -294,7 +318,7 @@ describe("/api/resumes", () => {
 describe("Free's resume limit", () => {
   const own = (overrides: Partial<Resume> = {}) => resume({ source: "import", ...overrides });
 
-  it(`refuses a new resume past ${RESUME_LIMITS.free} on Free with the trial prompt`, async () => {
+  it(`refuses a new resume past ${RESUME_LIMITS.free} on Free with the upgrade prompt`, async () => {
     await signIn("ada@example.com", "free");
     const first = own({ title: "First" });
     expect(await saved(await save(first))).toEqual({ ok: true, deleted: false, first: true });
@@ -345,7 +369,7 @@ describe("Free's resume limit", () => {
     expect(await list()).toHaveLength(2);
   });
 
-  it("keeps Free's tailored copies beside its one resume, and counts them as resumes on a paid plan", async () => {
+  it("keeps tailored copies beside the resumes of their own, on Free and on Pro", async () => {
     const user = await signIn("ada@example.com", "free");
     const mine = own({ title: "Mine" });
     const first = own({ source: "tailored", title: "PM at Stripe" });
@@ -359,9 +383,34 @@ describe("Free's resume limit", () => {
     expect((await save({ ...first, source: "import", updatedAt: 9_000 })).status).toBe(402);
 
     await setPlan(user, "pro");
-    for (let i = 0; i < resumeLimit("pro") - 3; i++)
+    for (let i = 1; i < resumeLimit("pro"); i++)
       expect((await save(own({ updatedAt: 10_000 + i }))).status).toBe(200);
-    expect((await save(own({ source: "tailored", title: "One more" }))).status).toBe(429);
+    expect((await save(own({ title: "One more" }))).status).toBe(429);
+    expect((await save(own({ source: "tailored", title: "One more" }))).status).toBe(200);
+  });
+
+  it(`keeps ${MAX_TAILORED_COPIES} tailored copies on any plan, all of them editable, and says to delete some`, async () => {
+    for (const [email, plan] of [
+      ["free@example.com", "free"],
+      ["pro@example.com", "pro"],
+    ] as const) {
+      const user = await signIn(email, plan);
+      const copies = await insertResumes(user.id, MAX_TAILORED_COPIES, { source: "tailored" });
+      const extra = own({ source: "tailored", title: "One more", updatedAt: 99_000 });
+      const refused = await save(extra);
+      expect(refused.status).toBe(429);
+      expect(await errorOf(refused)).toEqual({
+        code: "limit_reached",
+        message: "Your account keeps 150 tailored copies. Delete some old ones to make room.",
+        reason: "copies",
+      });
+
+      const oldest = copies[0]!;
+      expect((await save({ ...oldest, title: "Edited", updatedAt: 50_000 })).status).toBe(200);
+      expect((await save(own({ title: "Mine" }))).status).toBe(200);
+      await remove(oldest.id);
+      expect((await save(extra)).status).toBe(200);
+    }
   });
 
   it("checks a copy that changes kind like a new one, so it can't slip past either count", async () => {
@@ -382,13 +431,13 @@ describe("Free's resume limit", () => {
   });
 
   it("keeps every resume usable on Free after a paid plan ends, but adds no more", async () => {
-    const user = await signIn("ada@example.com", "trial");
+    const user = await signIn("ada@example.com", "pro");
     const kept = [own({ updatedAt: 3_000 }), own({ updatedAt: 2_000 }), own({ updatedAt: 1_500 })];
     for (const item of kept) await save(item);
     const db = await getDb();
     await db
       .update(users)
-      .set({ plan: "free", planStatus: "canceled", trialEndsAt: null })
+      .set({ plan: "free", planStatus: "canceled" })
       .where(eq(users.id, user.id));
 
     expect(await list()).toEqual(kept);
@@ -410,21 +459,16 @@ describe("each plan's resume cap", () => {
     return items;
   }
 
-  it("keeps Pro's number on Pro and the trial, and says what to do at it", async () => {
-    for (const [email, plan] of [
-      ["pro@example.com", "pro"],
-      ["trial@example.com", "trial"],
-    ] as const) {
-      await signIn(email, plan);
-      const [first] = await fill(resumeLimit("pro"));
-      const extra = await save(own({ title: "One more" }));
-      expect(extra.status).toBe(429);
-      expect(await errorOf(extra)).toEqual({ code: "limit_reached", message: PRO_FULL });
-      expect(await list()).toHaveLength(resumeLimit("pro"));
+  it("keeps Pro's number on Pro, and says what to do at it", async () => {
+    await signIn("pro@example.com");
+    const [first] = await fill(resumeLimit("pro"));
+    const extra = await save(own({ title: "One more" }));
+    expect(extra.status).toBe(429);
+    expect(await errorOf(extra)).toEqual({ code: "limit_reached", message: PRO_FULL });
+    expect(await list()).toHaveLength(resumeLimit("pro"));
 
-      await remove(first!.id);
-      expect((await save(own({ title: "One more" }))).status).toBe(200);
-    }
+    await remove(first!.id);
+    expect((await save(own({ title: "One more" }))).status).toBe(200);
   });
 
   it("keeps every resume of an account over Pro's number (kept from the old Max plan), saves edits to them, and adds again only under Pro's number", async () => {
@@ -659,14 +703,66 @@ describe("POST /api/resumes", () => {
       resumes: [onlyThere, changed],
       unchanged: [same.id],
       deletedIds: [deleted.id],
+      older: [],
+      more: false,
     });
+  });
+
+  it("only names the tailored copies past the newest, unless the browser holds one, and hands each over whole", async () => {
+    const user = await signIn("ada@example.com");
+    const tailor = { jobTitle: "PM", company: "Stripe", createdAt: 1_000, coverLetter: "Dear" };
+    const copies = await insertResumes(user.id, RESUMES_HELD + 3, {
+      source: "tailored",
+      tailor: { ...tailor, baseResumeId: "base", summary: "", keywords: [] } as never,
+    });
+    const mine = resume({ source: "import", updatedAt: 2_000 });
+    await save(mine);
+    const [held, older] = [copies[0]!, copies[1]!];
+
+    const body = (await (await listSince({ known: { [held.id]: 1 } })).json()) as ResumeList;
+
+    expect(body.older?.map(({ id }) => id)).toEqual([copies[2]!.id, older.id]);
+    expect(body.older?.[1]).toEqual({
+      id: older.id,
+      title: older.title,
+      updatedAt: older.updatedAt,
+      tailor: { jobTitle: "PM", company: "Stripe", createdAt: 1_000 },
+      letter: true,
+    });
+    const whole = body.resumes.map(({ id }) => id);
+    expect(whole).toHaveLength(RESUMES_HELD + 2);
+    expect(whole).toEqual(expect.arrayContaining([held.id, mine.id]));
+    expect(body.deletedIds).toEqual([]);
+
+    const one = await GET_ONE(new Request("http://localhost/api/resumes/x"), context(older.id));
+    expect(((await one.json()) as ResumeAnswer).resume.id).toBe(older.id);
+    await signIn("grace@example.com");
+    const hers = await GET_ONE(new Request("http://localhost/api/resumes/x"), context(older.id));
+    expect(hers.status).toBe(404);
+  });
+
+  it("sends a list too big for one answer in parts, losing none of it", async () => {
+    const user = await signIn("ada@example.com");
+    const all = await insertResumes(user.id, 6);
+    const known: Record<string, number> = {};
+    let reads = 0;
+    for (let more = true; more; reads++) {
+      const part = await listBackups(user.id, known, JSON.stringify(all[0]).length * 2.5);
+      expect(part.resumes.length).toBeGreaterThan(0);
+      for (const { id, updatedAt } of part.resumes) known[id] = updatedAt;
+      more = part.more;
+    }
+    expect(reads).toBeGreaterThan(1);
+    expect(Object.keys(known).sort()).toEqual(all.map(({ id }) => id).sort());
   });
 
   it("needs a session and a valid list", async () => {
     expect((await listSince({ known: {} })).status).toBe(401);
     await signIn("ada@example.com");
     expect((await listSince({ known: { a: -1 } })).status).toBe(400);
-    const tooMany = Object.fromEntries(Array.from({ length: 201 }, (_, i) => [`id-${i}`, 1]));
+    const tooMany = Object.fromEntries(
+      Array.from({ length: MAX_KNOWN_RESUMES + 1 }, (_, i) => [`id-${i}`, 1]),
+    );
     expect((await listSince({ known: tooMany })).status).toBe(400);
     expect((await listSince({ known: {} }, "text/plain")).status).toBe(415);
   });

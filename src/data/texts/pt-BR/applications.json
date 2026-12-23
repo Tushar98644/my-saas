@@ -170,7 +170,7 @@
     "noReplyYet": ", ainda sem resposta",
     "postClosed": "Vaga encerrada",
     "openLetter": "Abrir a carta de apresentação",
-    "letter": "Carta",
+    "letter": "Carta de apresentação",
     "about": "Sobre esta vaga",
     "next": {
       "to_apply": "Já me candidatei",
@@ -231,7 +231,7 @@
     "tryAgain": "Tentar de novo",
     "edit": "Editar detalhes",
     "delete": "Excluir candidatura",
-    "letterKept": "Carta guardada com esta candidatura",
+    "letterKept": "Carta de apresentação guardada com esta candidatura",
     "timeline": "Como está indo",
     "now": " (agora)",
     "notYet": " (ainda não)",
@@ -254,16 +254,16 @@
     "notesHint": "Com quem você falou, o que perguntaram, o que enviar depois.",
     "editNotes": "Editar anotações",
     "addNotes": "Adicionar anotações",
-    "letters": "Cartas e mensagens",
+    "letters": "Cartas de apresentação",
     "tally": {
       "letter": {
-        "one": "{count} carta",
-        "other": "{count} cartas"
+        "one": "{count} carta de apresentação",
+        "other": "{count} cartas de apresentação"
       }
     },
     "onCopy": "Na sua cópia personalizada",
     "copy": "Copiar",
-    "noLetters": "Nenhuma carta ou mensagem ainda. O que você escrever para esta vaga aparece aqui sozinho.",
+    "noLetters": "Nenhuma carta de apresentação ainda. O que você escrever para esta vaga aparece aqui sozinho.",
     "writeLetter": "Escrever uma carta de apresentação",
     "nextUp": "Próximo passo"
   },

@@ -50,7 +50,7 @@
     },
     "free": {
       "question": "Is it really free?",
-      "answer": "Yes. There's no account, email or card. To keep it free for everyone, one device can check up to {checks} files a day."
+      "answer": "Yes. There's no account, email or card. To keep it free for everyone, you can check up to {checks} files a day, and more with a free account."
     },
     "files": {
       "question": "Which files can it read?",

@@ -21,7 +21,7 @@ function forbidden(): Response {
   return fail("forbidden", "That request came from another website, so it wasn't allowed.", 403);
 }
 
-function ownHosts(req: Request): Set<string> {
+export function ownHosts(req: Request): Set<string> {
   const forwarded = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
   const hosts = [forwarded, req.headers.get("host"), hostOf(req.url), hostOf(appUrl())];
   return new Set(

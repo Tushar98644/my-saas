@@ -11,6 +11,7 @@ import {
   type DeletedElsewhere,
   type SyncApi,
 } from "./cloud-sync";
+import { MAX_KNOWN_RESUMES } from "./api-types";
 import { createLedger, type SyncLedger } from "./ledger";
 
 const tab = vi.hoisted(() => ({ elsewhere: false }));
@@ -474,7 +475,8 @@ describe("startCloudSync with other tabs", () => {
 
     expect(api.deleteResume).not.toHaveBeenCalled();
     expect(ledger.buried(USER)).toEqual([]);
-    expect(ledger.ownerOf(released.id)).toBeUndefined();
+    // The tab that took it out strikes it off the shared ledger, or keeps it there when it only let go.
+    expect(ledger.ownerOf(released.id)).toBe(USER);
     expect(cloud.has(released.id)).toBe(true);
   });
 
@@ -715,9 +717,12 @@ describe("knownVersions", () => {
   });
 
   it("sends nothing to compare once there are too many, so the account lists them all", () => {
-    const many = Array.from({ length: 201 }, (_, i) => resume(`CV ${i}`, 1_000 + i));
+    const many = Array.from({ length: MAX_KNOWN_RESUMES + 1 }, (_, i) =>
+      resume(`CV ${i}`, 1_000 + i),
+    );
     expect(knownVersions(many, () => true)).toEqual({});
-    expect(Object.keys(knownVersions(many.slice(0, 200), () => true))).toHaveLength(200);
+    const most = many.slice(1);
+    expect(Object.keys(knownVersions(most, () => true))).toHaveLength(MAX_KNOWN_RESUMES);
   });
 });
 

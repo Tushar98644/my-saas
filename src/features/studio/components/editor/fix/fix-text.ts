@@ -5,14 +5,13 @@ import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
 import type { FixInput } from "@/lib/ai/types";
 import { isApiError } from "@/lib/api/client";
-import { resetSentenceIn, thisPeriodIn } from "@/features/studio/components/usage";
+import { resetSentenceIn } from "@/features/studio/components/usage";
 
 type FixAccount = {
   limit: number;
   signedIn: boolean;
   period: UsagePeriod | null;
   plan: PlanId | null;
-  trial: boolean;
 };
 
 export type FixWords = {
@@ -94,7 +93,7 @@ export function buildAnswers(
 
 export function fixErrorMessage(error: unknown, otto: OttoLines): string {
   if (isApiError(error, "network_error")) return otto.errors.offline;
-  if (isApiError(error, "rate_limited")) return otto.errors.rateLimited;
+  if (isApiError(error, "rate_limited")) return error.message;
   if (isApiError(error, "ai_unavailable")) return otto.errors.aiUnavailable;
   return otto.errors.generic;
 }
@@ -118,17 +117,17 @@ export function fixAllowanceText(
   { t, usage: u, format, otto, account }: FixWords,
   usage: Usage | null | undefined,
 ): string | null {
-  const { plan, period, trial } = account;
+  const { plan, period } = account;
   if (!plan || !usage) return null;
-  if (usage.limit === 0) return otto.limit.none("fix", trial);
+  if (usage.limit === 0) return otto.limit.none("fix");
   const left = Math.max(0, usage.limit - usage.used);
   if (left === 0) {
     const none = fmt(t.allowance.none, {
-      period: thisPeriodIn(u, period),
+      period: u.thisMonth,
       reset: resetSentenceIn(u, format, period),
     });
     if (plan !== "free") return none;
     return `${none} ${fmt(t.allowance.proHas, { plan: PLANS.pro.name, count: PLANS.pro.limits.fix })}`;
   }
-  return fmt(t.allowance.left, { left, limit: usage.limit, period: thisPeriodIn(u, period) });
+  return fmt(t.allowance.left, { left, limit: usage.limit, period: u.thisMonth });
 }

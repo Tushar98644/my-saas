@@ -4,17 +4,14 @@ import {
   asInterval,
   BILLING_INTERVALS,
   isPaidPlan,
-  isTrialing,
   PAID_PLANS,
   PLANS,
   PRICES_USD,
-  PRO_TRIAL,
   type BillingInterval,
   type PaidPlanId,
 } from "@/config/plans";
 import type { AccountBilling, SessionUser } from "@/features/auth/lib/types";
 import { log } from "@/lib/log";
-import { DAY_MS } from "@/lib/time";
 import {
   customerPayments,
   getPayment,
@@ -36,7 +33,7 @@ import {
   type PaymentStatus,
   type UpcomingCharge,
 } from "./history-types";
-import { planForProduct, trialProductId } from "./intervals";
+import { planForProduct } from "./intervals";
 import { simplePdf } from "./mock-invoice";
 import { billingMode } from "./mode";
 import { INTERVAL_NAMES } from "./prices";
@@ -45,7 +42,6 @@ type Term = { plan: PaidPlanId; interval: BillingInterval };
 
 export type Invoice = { pdf: Uint8Array<ArrayBuffer>; filename: string };
 
-export const TRIAL_ITEM = `${PLANS[PRO_TRIAL.plan].name} trial, ${PRO_TRIAL.days} days`;
 const OTHER_ITEM = `${BRAND.name} subscription`;
 
 const NETWORKS: Record<string, string> = {
@@ -81,20 +77,16 @@ function oneOf<T extends string>(value: unknown, options: readonly T[]): T | nul
     : null;
 }
 
-// Our checkout writes plan, interval and trial into the metadata, and Dodo carries it onto the payment.
-function metadataTerm(metadata: DodoPayment["metadata"]): (Term & { trial: boolean }) | null {
+// Our checkout writes plan and interval into the metadata, and Dodo carries it onto the payment.
+function metadataTerm(metadata: DodoPayment["metadata"]): Term | null {
   // Checkouts before 2026-12-18 may say max or year: those read as Pro.
   const plan = oneOf(metadata?.plan, [...PAID_PLANS, "max"] as const);
   const interval = asInterval(oneOf(metadata?.interval, [...BILLING_INTERVALS, "year"] as const));
   if (!plan || !interval) return null;
-  return {
-    plan: PRO_TRIAL.plan,
-    interval,
-    trial: metadata?.trial === "true" || metadata?.trial === true,
-  };
+  return { plan: "pro", interval };
 }
 
-type Subscribed = { id: string; term: Term | null; trialProduct: boolean };
+type Subscribed = { id: string; term: Term | null };
 
 export function topupItem(usd: number): string {
   return `Credit, $${usd}`;
@@ -113,9 +105,6 @@ export function paymentItem(payment: DodoPayment, subscription: Subscribed | nul
   const charge = payment.charge_type ?? "new";
   const same = subscription !== null && payment.subscription_id === subscription.id;
   const fromMetadata = metadataTerm(payment.metadata);
-  if (charge === "new" && (fromMetadata?.trial || (same && subscription.trialProduct))) {
-    return TRIAL_ITEM;
-  }
   const own = same ? subscription.term : null;
   // A plan change lands on the subscription's product, while the metadata keeps the first checkout's.
   const term = charge === "plan_change" ? (own ?? fromMetadata) : (fromMetadata ?? own);
@@ -220,13 +209,7 @@ export async function billingHistory(
   ]);
   const productPlan = subscription ? planForProduct(subscription.product_id) : null;
   const term = productPlan ? { plan: productPlan.plan, interval: productPlan.interval } : null;
-  const subscribed: Subscribed | null = subscription
-    ? {
-        id: subscription.subscription_id,
-        term,
-        trialProduct: subscription.product_id === trialProductId(),
-      }
-    : null;
+  const subscribed = subscription && { id: subscription.subscription_id, term };
   const rows: BillingPayment[] = [];
   for (const payment of payments) {
     const status = paymentStatus(payment);
@@ -295,16 +278,13 @@ export function mockHistory(user: SessionUser, now = Date.now()): BillingHistory
   if (!isPaidPlan(user.plan)) return EMPTY_HISTORY;
   const interval = user.planInterval ?? "month";
   const term = { plan: user.plan, interval };
-  const trialing = isTrialing(user);
   const card: CardOnFile = {
     brand: "Visa",
     last4: "4242",
     expMonth: 12,
     expYear: new Date(now).getUTCFullYear() + 3,
   };
-  const nextAt = trialing
-    ? (user.trialEndsAt ?? null)
-    : (user.planRenewsAt ?? user.planPeriodEndsAt ?? null);
+  const nextAt = user.planRenewsAt ?? user.planPeriodEndsAt ?? null;
   const upcoming: UpcomingCharge | null =
     nextAt !== null && nextAt > now
       ? {
@@ -316,30 +296,17 @@ export function mockHistory(user: SessionUser, now = Date.now()): BillingHistory
         }
       : null;
   // The id comes from the date, so it must not move between the list and the invoice download.
-  const at = trialing
-    ? (user.planPeriodStartsAt ??
-      (user.trialEndsAt == null ? null : user.trialEndsAt - PRO_TRIAL.days * DAY_MS))
-    : (user.planPeriodStartsAt ?? null);
+  const at = user.planPeriodStartsAt ?? null;
   if (at === null) return { payments: [], upcoming, card };
-  const payment: BillingPayment = trialing
-    ? {
-        id: mockPaymentId(user.id, `trial:${at}`),
-        at,
-        item: TRIAL_ITEM,
-        amountMinor: cents(PRO_TRIAL.priceUsd),
-        currency: "USD",
-        status: "paid",
-        invoice: true,
-      }
-    : {
-        id: mockPaymentId(user.id, `${user.plan}:${interval}:${at}`),
-        at,
-        item: termItem(term),
-        amountMinor: cents(PRICES_USD[user.plan][interval]),
-        currency: "USD",
-        status: "paid",
-        invoice: true,
-      };
+  const payment: BillingPayment = {
+    id: mockPaymentId(user.id, `${user.plan}:${interval}:${at}`),
+    at,
+    item: termItem(term),
+    amountMinor: cents(PRICES_USD[user.plan][interval]),
+    currency: "USD",
+    status: "paid",
+    invoice: true,
+  };
   return { payments: [payment], upcoming, card };
 }
 

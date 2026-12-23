@@ -40,6 +40,8 @@ export type StudioStorage = PersistStorage<PersistedStudio> & {
   sync: () => void;
   saveState: () => LocalSave;
   subscribeSaves: (listener: () => void) => () => void;
+  // The next save takes these away because the account keeps them, not because someone deleted them.
+  letGo: (ids: readonly string[]) => void;
 };
 
 const FULL_WARNINGS = [
@@ -66,6 +68,7 @@ export function createStudioStorage(options: StudioStorageOptions): StudioStorag
   let listening = false;
   let tight: { trash: unknown; versions: unknown; level: number } | null = null;
   let lostWrite = false;
+  let letGo: ReadonlySet<string> = new Set();
   let reported: LocalSave = "saved";
   const saves = createListeners();
 
@@ -165,6 +168,7 @@ export function createStudioStorage(options: StudioStorageOptions): StudioStorag
       value.state,
       known?.removed ?? {},
       Date.now(),
+      letGo,
     );
     const extras = Object.keys(removed).length > 0 ? { removed } : {};
     const { trash, versions } = value.state;
@@ -185,6 +189,7 @@ export function createStudioStorage(options: StudioStorageOptions): StudioStorag
       known = { raw, state: value.state, removed };
       last = value.state;
       lostWrite = false;
+      letGo = new Set();
       return;
     }
     lostWrite = true;
@@ -276,5 +281,8 @@ export function createStudioStorage(options: StudioStorageOptions): StudioStorag
     sync,
     saveState: () => reported,
     subscribeSaves: saves.subscribe,
+    letGo: (ids) => {
+      letGo = new Set(ids);
+    },
   };
 }

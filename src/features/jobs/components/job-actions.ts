@@ -3,12 +3,12 @@
 import type { Application } from "@/lib/api/types";
 import type { FeedJob } from "@/features/jobs/lib/types";
 import { resumeTitle } from "@/features/resume/lib/ops";
-import type { Resume } from "@/features/resume/lib/schema";
+import type { CopyRef } from "@/features/resume/lib/sync/api-types";
 import { addApplication } from "@/features/applications/components/use-applications";
 
 export function logJobApplied(
   job: Pick<FeedJob, "id" | "company" | "title" | "url">,
-  sent: Resume | null,
+  sent: CopyRef | null,
 ): Promise<Application> {
   return addApplication({
     resumeId: sent?.id ?? null,

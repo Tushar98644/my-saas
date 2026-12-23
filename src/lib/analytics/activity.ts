@@ -31,7 +31,7 @@ export function daysBetween(from: string, to: string): number {
 
 // What signedIn (features/auth/lib/session.ts) is asked, to mark the day in the statement that finds the account: no
 // row unless it is the account's first app page on that day, and never a day moved backwards. It writes, so the
-// session is checked before the statement and not beside it, which `limits` asks for. Nothing without a day.
+// session is checked before the statement and not beside it. Nothing without a day.
 type Marked = { previous: string | null };
 export const markingDay = (day: string | null) => ({
   reads: (id: AccountId, now: number): { marked?: Part<Marked> } =>
@@ -54,7 +54,7 @@ export const markingDay = (day: string | null) => ({
             },
           }),
         },
-  ...(day === null ? {} : { limits: async () => [] }),
+  writes: day !== null,
 });
 
 export type AppView = { section: DashboardSection; email?: EmailLanding | null };

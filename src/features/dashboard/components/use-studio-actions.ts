@@ -23,6 +23,8 @@ import { useMessages } from "@/i18n/client";
 import { track } from "@/lib/analytics/client";
 import { useStudioStore, type StudioStep } from "@/features/resume/lib/store/resume-store";
 import { emptyResume } from "@/features/resume/lib/schema";
+import { olderCopies } from "@/features/resume/lib/sync/older-copies";
+import { bringCopy } from "@/features/resume/lib/sync/use-cloud-sync";
 
 // Some mobile browsers ignore a click on a detached input, so it joins the document meanwhile.
 function chooseFile(accept: string, onFile: (file: File) => void): void {
@@ -74,8 +76,14 @@ export function useStudioActions() {
 
   const open = useCallback(
     (id: string, step: StudioStep) => {
-      setActive(id);
-      go(step);
+      const show = () => {
+        setActive(id);
+        go(step);
+      };
+      if (!olderCopies().some((copy) => copy.id === id)) return show();
+      void bringCopy(id).then((here) => {
+        if (here) show();
+      });
     },
     [go, setActive],
   );
@@ -134,7 +142,7 @@ export function useStudioActions() {
           });
         });
       },
-      // Free has no drafts, so the trial is offered before the questions, not after them.
+      // Free has no drafts, so Pro is offered before the questions, not after them.
       guided: () =>
         void (async () => {
           if (!(await unlockFeature("draft")) || !(await roomForResume())) return;

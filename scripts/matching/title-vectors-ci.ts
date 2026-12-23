@@ -11,7 +11,6 @@ import postgres from "postgres";
 import { schema, type Db } from "@/db/client";
 import { appPoolOptions, connectionTarget } from "@/db/connection";
 import { closeJobDb, jobDbConfigured, openJobDb, refuseJobDb } from "@/db/job-db";
-import { codedTitles, shareTitles } from "@/features/jobs/lib/match/title-vectors";
 import {
   parseTitleVectorsStep,
   runTitleVectorsStep,
@@ -38,16 +37,6 @@ async function main(): Promise<number> {
     const client = postgres(target.url, appPoolOptions(target, 1));
     try {
       const app = drizzle(client, { schema }) as unknown as Db;
-      if (step.step === "share") {
-        if (!jobDbConfigured())
-          throw new Error("share needs JOB_DB_DIR (or DATABASE_URL), the job database.");
-        const rows = await codedTitles(await openJobDb(1));
-        await closeJobDb();
-        console.log(
-          `${await shareTitles(app, rows)} of ${rows.length} job titles' codes shared with the app's database`,
-        );
-        return 0;
-      }
       console.log(await runTitleVectorsStep(app, step, Date.now()));
       return 0;
     } finally {

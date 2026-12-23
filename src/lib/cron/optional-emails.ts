@@ -29,15 +29,13 @@ import {
   type UpdatesEmailBase,
 } from "@/features/notifications/lib/updates-emails";
 import { rankNewMatches, type NewMatches } from "@/features/notifications/lib/weekly-jobs";
-import { DAY_MS, HOUR_MS } from "@/lib/time";
+import { DAY_MS } from "@/lib/time";
 import type { CronContext, CronOutcome } from "./run";
 
-// The opt-in optional emails, one run for both: the January push (one day only) and the weekly matches email on Mondays. Only accounts that said yes (user_settings.marketing_opt_in_at), at most one optional email per account every 3 days, never near the transactional trial notice, within the shared daily allowance, and none at all until the sender's postal address is set. The daily workflow calls it, sometimes late or twice: every email is claimed under the account's lock first, so a repeat or overlapping run never sends twice.
+// The opt-in optional emails, one run for both: the January push (one day only) and the weekly matches email on Mondays. Only accounts that said yes (user_settings.marketing_opt_in_at), at most one optional email per account every 3 days, within the shared daily allowance, and none at all until the sender's postal address is set. The daily workflow calls it, sometimes late or twice: every email is claimed under the account's lock first, so a repeat or overlapping run never sends twice.
 
 export const OPTIONAL_EMAILS = {
   gapMs: 3 * DAY_MS,
-  // The trial notice goes out 12 to 36 hours before a trial ends: nothing optional on that day.
-  trialQuiet: { beforeEndMs: 60 * HOUR_MS, afterEndMs: 24 * HOUR_MS },
   // Mondays from 06:00 UTC, after the daily jobs read; Tuesday catches a late or failed Monday.
   weekly: { weekday: 1, fromHourUtc: 6, catchUpDays: 1 },
   postedWithinMs: 7 * DAY_MS,
@@ -124,16 +122,14 @@ function openKinds(now: number): OptionalKind[] {
   ];
 }
 
-// Opted in, past the 3-day gap, and nowhere near a trial's end.
+// Opted in, and past the 3-day gap.
 function eligible(now: number): SQL {
-  const { beforeEndMs, afterEndMs } = OPTIONAL_EMAILS.trialQuiet;
   return and(
     isNotNull(userSettings.marketingOptInAt),
     or(
       isNull(userSettings.marketingEmailedAt),
       lte(userSettings.marketingEmailedAt, now - OPTIONAL_EMAILS.gapMs),
     ),
-    sql`not coalesce(${users.trialEndsAt} > ${now - afterEndMs}::bigint and ${users.trialEndsAt} <= ${now + beforeEndMs}::bigint, false)`,
   ) as SQL;
 }
 
@@ -255,7 +251,7 @@ function baseFor(
       unsubscribeUrl: unsubscribe,
     },
     jobsUrl: emailLink(at(ROUTES.dashboardJobs), campaign, "jobs"),
-    trialUrl: emailLink(at(upgradeHref("pro", "month")), campaign, "trial"),
+    proUrl: emailLink(at(upgradeHref("pro", "month")), campaign, "pro"),
   };
 }
 

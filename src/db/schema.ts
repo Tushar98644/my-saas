@@ -57,6 +57,7 @@ export const users = pgTable(
     planRenewsAt: epochMs("plan_renews_at"),
     // "max" and "year" were sold until 2026-12-18; asPlan and asInterval in src/config/plans.ts read them as Pro.
     planInterval: text("plan_interval", { enum: ["week", "2week", "month", "3month", "year"] }),
+    // This and user_settings.trial_reminded_for are never read or written: dropping them needs a migration.
     trialEndsAt: epochMs("trial_ends_at"),
     planPeriodStartsAt: epochMs("plan_period_starts_at"),
     planPeriodEndsAt: epochMs("plan_period_ends_at"),
@@ -170,7 +171,7 @@ export const meteredCalls = pgTable(
 
 export const CREDIT_KINDS = ["topup_checkout", "topup", "topup_back", "credit_spend"] as const;
 
-// Billing's do-it-once records: handled event keys, trial history by email hash (outlives accounts), replaced trials, and the prepaid credit ledger.
+// Billing's do-it-once records: handled event keys, who has paid by email hash ("trial", outlives accounts), and the prepaid credit ledger. "replacement" rows are old and never read.
 export const billingLog = pgTable(
   "billing_log",
   {
@@ -334,7 +335,8 @@ export const companyPageShards = pgTable("company_page_shards", {
   builtAt: timestamp("built_at", { withTimezone: true, mode: "date" }).notNull(),
 });
 
-// One row per way a title is written (titleVectorKey): its text, meaning code and nearest occupation.
+// One row per way a title is written (titleVectorKey): its text, meaning code and nearest occupation. In the app's
+// database only the titles people chose and those 3 or more open jobs carry (title-vectors.ts shareTitles).
 export const titles = pgTable(
   "titles",
   {

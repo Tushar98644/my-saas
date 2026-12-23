@@ -1,27 +1,22 @@
 import { and, eq, isNotNull, or } from "drizzle-orm";
-import { PRO_TRIAL, soldAccount, type BillingInterval, type PaidPlanId } from "@/config/plans";
+import { soldAccount, type BillingInterval, type PaidPlanId } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { users } from "@/db/schema";
-import { DAY_MS } from "@/lib/time";
 import { addPeriod, carryUsageOver, type PeriodAccount } from "@/features/billing/lib/usage/usage";
-import { recordTrialHistory } from "./trial";
+import { recordPaid } from "./paid-before";
 
 export const MOCK_STATUS = {
   active: "mock_active",
-  trialing: "mock_trialing",
   cancelled: "mock_cancelled",
 } as const;
-
-export type MockSubscribeOptions = { trial?: boolean; now?: number };
 
 export async function mockSubscribe(
   userId: string,
   plan: PaidPlanId = "pro",
   interval: BillingInterval = "month",
-  { trial = false, now = Date.now() }: MockSubscribeOptions = {},
+  now = Date.now(),
 ): Promise<void> {
   const db = await getDb();
-  const trialEndsAt = trial ? now + PRO_TRIAL.days * DAY_MS : null;
   await db.transaction(async (tx) => {
     const [found] = await tx
       .select({
@@ -29,7 +24,6 @@ export async function mockSubscribe(
         plan: users.plan,
         planInterval: users.planInterval,
         planRenewsAt: users.planRenewsAt,
-        trialEndsAt: users.trialEndsAt,
         planPeriodStartsAt: users.planPeriodStartsAt,
         planPeriodEndsAt: users.planPeriodEndsAt,
       })
@@ -42,18 +36,16 @@ export async function mockSubscribe(
       ...before,
       plan,
       planInterval: interval,
-      planRenewsAt: trialEndsAt,
-      trialEndsAt,
-      ...mockPeriod(before, interval, trialEndsAt, now),
+      planRenewsAt: null,
+      ...mockPeriod(before, interval, now),
     };
     const [row] = await tx
       .update(users)
       .set({
         plan,
         planInterval: interval,
-        planStatus: trial ? MOCK_STATUS.trialing : MOCK_STATUS.active,
-        planRenewsAt: trialEndsAt,
-        trialEndsAt,
+        planStatus: MOCK_STATUS.active,
+        planRenewsAt: null,
         planPeriodStartsAt: after.planPeriodStartsAt,
         planPeriodEndsAt: after.planPeriodEndsAt,
         updatedAt: now,
@@ -62,20 +54,17 @@ export async function mockSubscribe(
       .returning({ email: users.email });
     if (!row) return;
     await carryUsageOver(tx, before, after, now);
-    await recordTrialHistory(tx, row.email, trial ? "trial" : "paid", now);
+    await recordPaid(tx, row.email, now);
   });
 }
 
 function mockPeriod(
   before: PeriodAccount,
   interval: BillingInterval,
-  trialEndsAt: number | null,
   now: number,
 ): Pick<PeriodAccount, "planPeriodStartsAt" | "planPeriodEndsAt"> {
-  if (trialEndsAt !== null) return { planPeriodStartsAt: now, planPeriodEndsAt: trialEndsAt };
   const running =
     before.plan !== "free" &&
-    before.trialEndsAt == null &&
     before.planPeriodStartsAt != null &&
     before.planPeriodEndsAt != null &&
     before.planPeriodEndsAt > now;
@@ -97,7 +86,6 @@ export async function mockCancel(userId: string, now = Date.now()): Promise<bool
       planInterval: null,
       planStatus: MOCK_STATUS.cancelled,
       planRenewsAt: null,
-      trialEndsAt: null,
       planPeriodStartsAt: null,
       planPeriodEndsAt: null,
       updatedAt: now,

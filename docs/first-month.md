@@ -28,7 +28,7 @@ To change the price, change `priceUsd` and the code's amount together: the amoun
 
 | Rule                       | Where                                                                                                                                                        |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Once per account           | `firstMonthOpen` (`src/features/billing/lib/first-month.ts`): on Free, never billed, and its email never billed before. Dodo checks first-time and 1 use too |
+| Once per person            | `firstMonthOpen` (`src/features/billing/lib/first-month.ts`): on Free, never billed, and its email never billed before. Dodo checks first-time and 1 use too |
 | Charges what the page says | The page sends `firstMonth: true`; the checkout opens with the code or is refused (409 `offer_unavailable`), and the page goes back to $20                   |
 | No other way in            | `lookupPromo` refuses the code from a `?code=` link                                                                                                          |
 | Price after it, always     | "$15 for the first month, then $20 every month until you cancel" under the button, in the board's panel and the app's upgrade window                         |

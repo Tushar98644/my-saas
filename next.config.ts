@@ -150,8 +150,11 @@ const COMPANY_ASSET_REWRITES = COMPANY_PAGES_URL
 // and a new ISR entry for each one a bot tries. After the files are checked, all of them go to one address nothing
 // answers, which is the static 404 (src/app/global-not-found.tsx). Only [lang], api and md have dynamic routes.
 const UNKNOWN_REWRITES = [
-  // The dot: a language's own home as Vercel names its navigation files ("/es.rsc", "/es.segments/…").
-  { source: `/:unknown((?!(?:en|${LANGS}|api|md)(?:[/.]|$)|_).+)`, destination: "/en/not-found" },
+  // A language's own home goes by two more names, as Vercel calls its navigation files ("/es.rsc", "/es.segments/…").
+  {
+    source: `/:unknown((?!(?:en|${LANGS}|api|md)(?:/|$|\\.rsc$|\\.segments/)|_(?:next|vercel|l)/).+)`,
+    destination: "/en/not-found",
+  },
 ];
 
 // Lean pages (docs/page-weight/architecture.md): prebuilt HTML in public/_l/p, written by scripts/site-build/lean-build.ts
@@ -271,6 +274,8 @@ const nextConfig: NextConfig = {
     },
   },
   poweredByHeader: false,
+  // No page needs Next's picture resizer, and left on it makes a new picture of any address a bot invents.
+  images: { unoptimized: true },
   // Scripts, styles, fonts and pictures come from the public bucket's CDN (docs/static-files.md). Asked for as another site's
   // files (crossOrigin), so they share the connection of the board's data and their errors reach Sentry in full.
   ...(STATIC_FILES_URL ? { assetPrefix: STATIC_FILES_URL, crossOrigin: "anonymous" } : {}),

@@ -3,6 +3,7 @@ import { logoOf } from "@/features/companies/lib/facts/logos";
 import { listingIdOf } from "@/features/jobs/lib/store/codes";
 import { companySlug } from "@/features/jobs/lib/companies/public-pages";
 import { boardJobOf, type BoardJob } from "./board";
+import { PARTS, type BoardPart } from "./board-file";
 import { boardData } from "./data";
 import { preparedFor } from "./search";
 
@@ -10,6 +11,13 @@ import { preparedFor } from "./search";
 // company's logo. The same public facts the board shows, read from the scan alone (no card, link or post).
 
 export const FACTS_MAX = 40;
+
+// What a row of the board reads when no card says it (board.ts rowFacts).
+const FACTS_PARTS: BoardPart[] = [
+  ...PARTS.list,
+  ...(["id", "byId", "occ", "city", "places", "placeTokens"] as const),
+  ...(["facts", "company", "names", "skillAt", "skills"] as const),
+];
 
 export type JobFacts = Pick<BoardJob, "pay" | "workplace" | "logo" | "place">;
 export type JobFactsResponse = {
@@ -25,7 +33,8 @@ export async function jobFacts(
   companies: readonly string[],
   now = Date.now(),
 ): Promise<JobFactsResponse> {
-  const data = await boardData(db);
+  // The companies' logos come with it.
+  const data = await boardData(db, ids.length > 0 ? FACTS_PARTS : []);
   const jobs: Record<string, JobFacts> = {};
   if (ids.length > 0) {
     const prep = preparedFor(data, now);

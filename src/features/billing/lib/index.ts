@@ -1,12 +1,4 @@
-import {
-  isPaidPlan,
-  isTrialing,
-  PLAN_ORDER,
-  PLANS,
-  PRO_TRIAL,
-  type BillingInterval,
-  type PaidPlanId,
-} from "@/config/plans";
+import { PLANS, type BillingInterval, type PaidPlanId } from "@/config/plans";
 import { isTopupAmount } from "@/config/topup";
 import { captureServerEvent } from "@/lib/analytics/server";
 import type { AccountBilling, SessionUser } from "@/features/auth/lib/types";
@@ -14,7 +6,6 @@ import { env } from "@/lib/env";
 import { log } from "@/lib/log";
 import { attachCheckoutSession, creditUsable, dropTopup, mockTopup, startTopup } from "./credit";
 import {
-  changePlan,
   createCheckout,
   createTopupCheckout,
   endSubscription,
@@ -38,13 +29,11 @@ import {
   planForProduct,
   productId,
   topupProductId,
-  trialOffered,
-  trialProductId,
 } from "./intervals";
 import { mockCancel, mockSubscribe } from "./mock";
 import { billingMode } from "./mode";
+import type { KnownBilling } from "./paid-before";
 import { lookupPromo, promoCovers } from "./promo";
-import { isTrialEligible, type KnownBilling } from "./trial";
 import { processWebhook } from "./webhook";
 
 export type { BillingMode } from "./types";
@@ -52,20 +41,6 @@ export { BillingError, type BillingErrorDetails, type BillingRefusalReason } fro
 export { offeredIntervals } from "./intervals";
 
 export { billingMode } from "./mode";
-
-export type PlanChangeRoute = "in_place" | "upgrade_trial" | "fix_payment" | "portal";
-
-// Dodo refuses a plan change while a cancel is scheduled, so that goes to the portal to resume first.
-export function planChangeRoute(status: string): PlanChangeRoute {
-  if (status === "active") return "in_place";
-  if (status === "trialing") return "upgrade_trial";
-  if (status === "past_due") return "fix_payment";
-  return "portal";
-}
-
-export async function trialAvailableFor(user: SessionUser, known?: KnownBilling): Promise<boolean> {
-  return trialOffered() && (await isTrialEligible(user, undefined, known));
-}
 
 export async function createCheckoutUrl(
   user: SessionUser,
@@ -86,52 +61,20 @@ export async function createCheckoutUrl(
   if (user.plan === plan) {
     throw new BillingError("already_subscribed", `User is already on ${PLANS[plan].name}`);
   }
-  if (isPaidPlan(user.plan) && !isTrialing(user)) refuseChangeNotOffered(user, plan, interval);
-  const trial =
-    plan === PRO_TRIAL.plan &&
-    interval === PRO_TRIAL.interval &&
-    (await trialAvailableFor(user, billing));
   if (firstMonth && !(interval === "month" && (await firstMonthOpen(user, billing)))) {
     throw new BillingError("offer_unavailable", "No first-month price for this account");
   }
   if (mode === "mock") {
-    await mockSubscribe(user.id, plan, interval, { trial });
-    return upgradedPath(plan, trial, next);
+    await mockSubscribe(user.id, plan, interval);
+    return upgradedPath(plan, next);
   }
   const record = await getBillingRecord(user, billing);
   const existing = await existingSubscription(user, record);
   if (existing) {
-    const target = productId(plan, interval);
-    const route = user.plan !== "free" && target ? planChangeRoute(existing.status) : "portal";
-    const fields = { userId: user.id, from: user.plan, to: plan, status: existing.status };
-    if (route === "in_place" && target) {
-      // Dodo says paid, so the lock applies even while a late webhook leaves the trial showing here.
-      refuseChangeNotOffered(user, plan, interval);
-      await changePlan(existing.subscriptionId, target, { fromTrial: false });
-      log.info("billing.plan_change_requested", fields);
-      return upgradedPath(plan, false, next);
-    }
-    if (route === "upgrade_trial" && target) {
-      if (existing.liveCount === null) {
-        throw new BillingError("provider_error", "Dodo subscription lookup failed", {
-          operation: "lookup",
-        });
-      }
-      // The trial ends now and the new plan is charged in full; a second live one goes to the portal.
-      if (existing.liveCount === 1) {
-        await changePlan(existing.subscriptionId, target, { fromTrial: true });
-        log.info("billing.trial_upgrade_requested", fields);
-        return upgradedPath(plan, false, next);
-      }
-    }
-    if (route === "fix_payment") {
-      log.info("billing.plan_change_blocked", { ...fields, reason: "past_due" });
-      throw new BillingError("payment_overdue", "The subscription's last payment failed");
-    }
     log.info("billing.checkout_redirected", { userId: user.id, status: existing.status });
     return portalUrl(existing.customerId);
   }
-  const product = trial ? trialProductId() : productId(plan, interval);
+  const product = productId(plan, interval);
   if (!product)
     throw new BillingError("unavailable", `No ${plan} product is set for "${interval}"`);
   const input: CheckoutInput = {
@@ -141,7 +84,6 @@ export async function createCheckoutUrl(
     productId: product,
     plan,
     interval,
-    trial,
     next,
   };
   if (firstMonth) return firstMonthCheckout(input);
@@ -156,8 +98,8 @@ async function firstMonthCheckout(input: CheckoutInput): Promise<string> {
     throw new BillingError("offer_unavailable", "The first-month code is not right in Dodo");
   try {
     const { url } = await createCheckout({ ...input, promoCode: code });
-    const { plan, interval, trial } = input;
-    captureServerEvent(input.userId, "promo_applied", { code, plan, interval, trial });
+    const { plan, interval } = input;
+    captureServerEvent(input.userId, "promo_applied", { code, plan, interval });
     return url;
   } catch (error) {
     if (!(error instanceof BillingError) || error.code !== "refused") throw error;
@@ -171,8 +113,8 @@ async function checkoutWithPromo(input: CheckoutInput, code: string | null): Pro
   if (!code) return (await createCheckout(input)).url;
   try {
     const { url } = await createCheckout({ ...input, promoCode: code });
-    const { plan, interval, trial } = input;
-    captureServerEvent(input.userId, "promo_applied", { code, plan, interval, trial });
+    const { plan, interval } = input;
+    captureServerEvent(input.userId, "promo_applied", { code, plan, interval });
     return url;
   } catch (error) {
     if (!(error instanceof BillingError) || error.code !== "refused") throw error;
@@ -195,7 +137,7 @@ export async function createTopupUrl(
     throw new BillingError("unavailable", "Credit is not on sale");
   }
   if (!creditUsable(user)) {
-    throw new BillingError("credit_not_on_plan", "Credit needs a paid plan past its trial");
+    throw new BillingError("credit_not_on_plan", "Credit needs a paid plan");
   }
   if (!isTopupAmount(usd)) throw new BillingError("unavailable", `No top-up of ${usd} dollars`);
   if (mode === "mock") {
@@ -234,45 +176,30 @@ function topupDonePath(next: string | null): string {
   return `/account?${query}`;
 }
 
-function upgradedPath(plan: PaidPlanId, trial: boolean, next: string | null): string {
+function upgradedPath(plan: PaidPlanId, next: string | null): string {
   const query = new URLSearchParams({ checkout: "success", plan });
-  if (trial) query.set("trial", "1");
   if (next) query.set("next", next);
   return `/account?${query}`;
 }
 
-// A paid plan only moves up in the app, on the billing period already paid for.
-function refuseChangeNotOffered(user: SessionUser, plan: PaidPlanId, interval: BillingInterval) {
-  const down = PLAN_ORDER.indexOf(plan) < PLAN_ORDER.indexOf(user.plan);
-  const otherPeriod = user.planInterval !== null && interval !== user.planInterval;
-  if (down || otherPeriod) {
-    throw new BillingError("change_not_offered", `No in-app change from ${user.plan} to ${plan}`);
-  }
-}
-
 type LiveSubscription = { subscriptionId: string; customerId: string; status: string };
-
-type ExistingSubscription = LiveSubscription & {
-  liveCount: number | null;
-};
 
 async function existingSubscription(
   user: SessionUser,
   record: BillingRecord | null,
-): Promise<ExistingSubscription | null> {
+): Promise<LiveSubscription | null> {
   try {
     const live = await ourLiveSubscriptions(user, record);
     const stored = live.find(
       (candidate) => candidate.subscriptionId === record?.billingSubscriptionId,
     );
-    const first = stored ?? live[0];
-    return first ? { ...first, liveCount: live.length } : null;
+    return stored ?? live[0] ?? null;
   } catch (error) {
     if (!(error instanceof BillingError)) throw error;
     const subscriptionId = record ? chargeableSubscriptionId(record) : null;
     const customerId = record?.billingCustomerId;
     if (!isDodoId("sub", subscriptionId) || !isDodoId("cus", customerId)) return null;
-    return { subscriptionId, customerId, status: record?.planStatus ?? "unknown", liveCount: null };
+    return { subscriptionId, customerId, status: record?.planStatus ?? "unknown" };
   }
 }
 
@@ -382,7 +309,6 @@ export async function handleWebhook(
     signingSecret: e.BILLING_SIGNING_SECRET,
     productIds: paidProductIds(),
     planForProduct,
-    trialProductId: trialProductId(),
     topupProductId: topupProductId() ?? null,
     // Only while credit has a product: a refund of anything else needs no lookup.
     ...(topupProductId()

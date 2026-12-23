@@ -6,7 +6,7 @@ import path from "node:path";
 const SRC = path.join(process.cwd(), "src");
 const FROM = /(?:^|\n)\s*(?:import|export)\s+(type\s+)?([^;"'()]*?)\s*from\s*["']([^"']+)["']/g;
 
-function fileOf(spec: string, importer: string): string | null {
+export function fileOf(spec: string, importer: string): string | null {
   if (!spec.startsWith("@/") && !spec.startsWith(".")) return null;
   const base = spec.startsWith("@/")
     ? path.join(SRC, spec.slice(2))

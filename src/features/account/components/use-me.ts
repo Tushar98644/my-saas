@@ -174,13 +174,6 @@ function askAgain(): Promise<void> | undefined {
   return answered === version ? undefined : refreshMe();
 }
 
-// The dashboard layout already has what /api/me would answer. Browser only: the store is shared on the server.
-export function seedMe(me: Me): void {
-  if (state.me) return;
-  answeredAt = Date.now();
-  setState({ status: "ready", me });
-}
-
 function keptMe(): { at: number; me: Me } | null {
   const kept = readJsonItem(KEPT_KEY) as { at?: unknown; me?: Me } | null;
   if (!kept || typeof kept.at !== "number" || !kept.me?.user) return null;

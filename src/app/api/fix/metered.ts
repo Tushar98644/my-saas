@@ -1,5 +1,6 @@
 import type { z } from "zod";
-import { planIncludes, type Feature } from "@/config/plans";
+import { MAX_TAILORED_COPIES, planIncludes, type Feature } from "@/config/plans";
+import type { RowsOf } from "@/db/together";
 import type { Locale } from "@/i18n/config";
 import { AIError, type AIErrorCode } from "@/lib/ai/types";
 import { metered } from "@/lib/ai/token-meter";
@@ -7,6 +8,7 @@ import { trackMeteredCall } from "@/lib/analytics/ai";
 import { fail, ok } from "@/lib/api/respond";
 import type { ApiErrorCode } from "@/lib/api/types";
 import { rejectNonJson } from "@/features/auth/lib/route-guards";
+import { freeAiLimits, freeAiUsedUp } from "@/features/auth/lib/free-totals";
 import { signedIn, type AccountLimit, type SignedIn } from "@/features/auth/lib/session";
 import type { SessionUser } from "@/features/auth/lib/types";
 import {
@@ -27,9 +29,10 @@ import { aiEnabled } from "@/lib/env";
 import { readJson } from "@/lib/http";
 import { uiLocaleOf } from "@/i18n/request";
 import { log } from "@/lib/log";
-import { retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
+import { retryAfterHeader, waitLong } from "@/lib/limits/rate-limit";
 import { DAY_MS, MINUTE_MS } from "@/lib/time";
 import { creditField, keep, refusedUnit, requirePlanFeature } from "../metered-free";
+import { copiesFull, copyReads } from "../resumes/backups";
 
 // Order matters: sign-in, plan, burst limit, validation, nothing to do, stored result, AI budget, allowance or credit, then the call.
 
@@ -56,16 +59,19 @@ export type MeteredRoute<S extends z.ZodType, R> = {
   run: (input: z.output<S>, user: SessionUser, context: RunContext) => Promise<R>;
   // The answer for input with nothing to work on, given without a call or a unit.
   nothingToDo?: (input: z.output<S>) => R | null;
+  // Its result becomes a tailored copy: with no place left for one, nothing is started and nothing is used up.
+  makesCopy?: boolean;
   // Calls that ride on the unit an earlier call on the same subject took, like answers to Otto's questions.
   followUp?: FollowUp<z.output<S>, R>;
 };
 
 const CALLS_PER_MINUTE: Record<Feature, number> = {
-  fix: 30,
-  tailor: 10,
-  letter: 10,
-  import: 10,
-  draft: 10,
+  fix: 15,
+  tailor: 5,
+  letter: 5,
+  answer: 5,
+  import: 5,
+  draft: 5,
 };
 
 const UNBILLED_FAILURES: ReadonlySet<AIErrorCode> = new Set<AIErrorCode>([
@@ -114,8 +120,8 @@ export async function runMetered<S extends z.ZodType, R>(
     const asking =
       account ??
       (await signedIn({
-        reads: countReads,
-        limits: async () => [meteredLimit(feature)],
+        reads: (id, now) => ({ ...countReads(id, now), ...(route.makesCopy && copyReads(id)) }),
+        limits: async () => [meteredLimit(feature), ...freeAiLimits()],
         counted: (plan) => planIncludes(plan, feature),
       }));
     if (!asking) return fail("unauthorized", copy.signIn, 401);
@@ -125,9 +131,10 @@ export async function runMetered<S extends z.ZodType, R>(
     if (refused) {
       const { retryAfterMs } = refused.result;
       log.warn(`${feature}.burst_limited`, { plan: user.plan });
+      const wait = waitLong(retryAfterMs);
       return fail(
         "rate_limited",
-        `That's a lot at once. Try again in ${waitText(retryAfterMs)}.`,
+        refused.shared ? freeAiUsedUp(wait) : `That's a lot at once. Try again in ${wait}.`,
         429,
         retryAfterHeader(retryAfterMs),
       );
@@ -150,9 +157,12 @@ export async function runMetered<S extends z.ZodType, R>(
     const requestId = readRequestId(req);
     const runKey = requestId ? requestKey(feature, requestId, body.data) : null;
     const subject = followUp?.subject(body.data);
+    const [copies] = (asking.rows as Partial<RowsOf<ReturnType<typeof copyReads>>>).copies ?? [];
+    const full = copies !== undefined && copies.count >= MAX_TAILORED_COPIES;
     const claim = await claimRun(payer, feature, {
       key: runKey,
-      resume: isResume(req),
+      // With no place left it only looks for a result already paid for.
+      resume: full || isResume(req),
       pass: followUp?.isFollowUp(body.data) ? subject : undefined,
     });
     if (claim.kind === "done") {
@@ -163,6 +173,10 @@ export async function runMetered<S extends z.ZodType, R>(
     if (claim.kind === "busy") {
       log.info(`${feature}.still_running`, { plan: user.plan });
       return fail("rate_limited", STILL_RUNNING, 429, retryAfterHeader(MINUTE_MS));
+    }
+    if (claim.kind === "missing" && full) {
+      log.info(`${feature}.copies_full`, { plan: user.plan });
+      return copiesFull();
     }
     if (claim.kind === "missing") {
       log.info(`${feature}.nothing_to_resume`, { plan: user.plan });

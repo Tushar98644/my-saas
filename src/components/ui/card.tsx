@@ -30,7 +30,3 @@ export function CardTitle({ as: Heading = "h3", className, ...props }: CardTitle
 export function CardDescription({ className, ...props }: ComponentProps<"p">) {
   return <p {...props} className={cn("text-sm text-muted", className)} />;
 }
-
-export function CardContent({ className, ...props }: ComponentProps<"div">) {
-  return <div {...props} className={cn("min-w-0", className)} />;
-}

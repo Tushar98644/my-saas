@@ -1,14 +1,14 @@
 import { bodyOf, userRoute } from "@/features/auth/lib/user-route";
-import { isPaidPlan, resumeLimit, tailoredHasOwnSlot } from "@/config/plans";
+import { isPaidPlan, resumeLimit } from "@/config/plans";
 import { trackResumeSaved, trackTailoredCopy } from "@/lib/analytics/retention";
-import { fail, ok } from "@/lib/api/respond";
+import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { PutResumeSchema, type EmptyOk, type PutResumeResponse } from "@/lib/api/types";
 import { log } from "@/lib/log";
 import { planFullText } from "@/features/billing/lib/usage/plan-limits-text";
 import { ResumeSchema } from "@/features/resume/lib/validation";
-import type { PutResumeResult } from "@/features/resume/lib/sync/api-types";
+import type { PutResumeResult, ResumeAnswer } from "@/features/resume/lib/sync/api-types";
 import { proToolRequired } from "../../pro-tools";
-import { deleteBackup, saveBackup } from "../backups";
+import { copiesFull, deleteBackup, oneBackup, saveBackup } from "../backups";
 
 export const runtime = "nodejs";
 
@@ -31,6 +31,23 @@ function baseOf(req: Request): number | undefined {
   return raw !== null && /^\d{1,15}$/.test(raw) ? Number(raw) : undefined;
 }
 
+// A tailored copy the list only named (OlderCopy), whole, as it is opened.
+export const GET = userRoute(
+  {
+    signIn: SIGN_IN,
+    name: "resumes.open",
+    failed: "Couldn't load your saved resumes. Please try again.",
+  },
+  async (user, _req: Request, { params }: Context) => {
+    const { id } = await params;
+    const resume = isResumeId(id) ? await oneBackup(user.id, id) : null;
+    if (!resume)
+      return fail("not_found", "That resume isn't in your account any more.", 404, NO_STORE);
+    const response: Omit<ResumeAnswer, "ok"> = { resume };
+    return ok(response, { headers: NO_STORE });
+  },
+);
+
 export const PUT = userRoute(
   { signIn: SIGN_IN, name: "resumes.save", failed: "Couldn't save your resume. Please try again." },
   async (user, req: Request, { params }: Context) => {
@@ -45,14 +62,12 @@ export const PUT = userRoute(
       return fail("bad_request", "The resume doesn't match the address it was sent to.", 400);
     }
 
-    const planLimit = resumeLimit(user.plan);
     const { status, bytes, created, firstOwn } = await saveBackup(
       user.id,
       data,
       Date.now(),
-      planLimit,
+      resumeLimit(user.plan),
       baseOf(req),
-      { tailoredApart: tailoredHasOwnSlot(user.plan) },
     );
     if (status === "no_user") {
       log.info("resumes.write_after_account_deleted");
@@ -65,6 +80,10 @@ export const PUT = userRoute(
         "That resume is too long to back up. Shorten it a little and it will save again.",
         413,
       );
+    }
+    if (status === "copies_full") {
+      log.info("resumes.copies_full", { plan: user.plan });
+      return copiesFull();
     }
     if (status === "limit_reached" || status === "plan_limit") {
       if (!isPaidPlan(user.plan)) return proToolRequired(user, "resumes");

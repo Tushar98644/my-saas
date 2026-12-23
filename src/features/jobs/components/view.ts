@@ -14,6 +14,7 @@ import type {
   JobMatch,
 } from "@/features/jobs/lib/types";
 import type { Resume } from "@/features/resume/lib/schema";
+import type { CopyRef } from "@/features/resume/lib/sync/api-types";
 import { dayOffset } from "@/lib/time";
 import { formatDay, type JobsMessages } from "@/features/dashboard/components/i18n";
 
@@ -59,7 +60,7 @@ export function linkedJob(
 
 type JobKey = { id?: string; url: string };
 
-export function tailoredFor(resumes: readonly Resume[], job: JobKey): Resume | null {
+export function tailoredFor(resumes: readonly CopyRef[], job: JobKey): CopyRef | null {
   return copyForJob(resumes, { id: job.id ?? "", url: job.url });
 }
 
@@ -116,14 +117,14 @@ export function placeLine(job: Placed, t: JobsMessages): string {
   return placeParts(job, t).join(", ");
 }
 
-// The place alone, for a card that says remote in its own cell: "Remote · UK" reads "UK".
+// The place alone, for a card that says remote or hybrid in its own cell: "Remote · UK" reads "UK".
 export function placeOnly(job: Pick<Placed, "location" | "otherPlaces" | "morePlaces">): string {
   const places = [job.location, ...(job.otherPlaces ?? [])]
     .map((place) =>
       place
         .split("·")
         .map((part) => part.trim())
-        .filter((part) => part && !/^(?:remote|on-?site)$/i.test(part))
+        .filter((part) => part && !/^(?:remote|hybrid|on-?site)$/i.test(part))
         .join(", "),
     )
     .filter(Boolean)

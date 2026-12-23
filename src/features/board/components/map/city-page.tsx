@@ -379,7 +379,9 @@ function CityPage({
                   />
                 )}
               </div>
-              {state.failed && !data ? <EmptyState alert>{c.failed}</EmptyState> : null}
+              {state.failed && !data ? (
+                <EmptyState alert>{state.refused ?? c.failed}</EmptyState>
+              ) : null}
               {!data && !state.failed ? <ListWaiting label={board.jobs.loading} rows={5} /> : null}
               <div style={{ opacity: state.loading ? 0.75 : 1, transition: "opacity .2s" }}>
                 {boardState.locked ? (

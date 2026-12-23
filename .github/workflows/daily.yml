@@ -13,8 +13,8 @@ name: Daily
 # 2d. Page cache: asks the site to drop its cached job pages (/api/cron/jobs-cache), after 2b. Company pages
 #    are left alone and show the new rows when their own 3 days run out (companies/[slug]/page.tsx).
 # The heavy work stays on this free runner: Vercel's Hobby plan allows 8 CPU minutes a day.
-# 3. The light daily jobs, one call each to the site: cleanup, company alerts, trial reminders and the opt-in
-#    optional emails.
+# 3. The light daily jobs, one call each to the site: cleanup, company alerts and the opt-in optional
+#    emails.
 # 4. IndexNow: tells Bing and the other IndexNow engines which sitemap URLs changed.
 # Each step goes on after a failure, and the run's summary lists every step's result. docs/setup.md 10e.
 #
@@ -326,10 +326,9 @@ jobs:
             timeout 300 bun scripts/matching/title-vectors-ci.ts save vectors.json ||
               echo "::warning::Title vectors: the save failed or took over 5 minutes; the titles wait for the next run."
           fi
-          # JOB_DB_IN_CI: Supabase keeps the titles people chose. The job titles' codes go there first (a résumé
-          # title finds a job's code, as before), then what still waits is embedded, then old ones are pruned.
+          # JOB_DB_IN_CI: Supabase keeps the titles people chose, and the common job titles' codes (written with the
+          # job files). What still waits there is embedded, then old ones are pruned.
           if [ "$JOB_DB_IN_CI" = "1" ] && [ -n "$APP_DATABASE_URL" ]; then
-            bun scripts/matching/title-vectors-ci.ts share --app
             bun scripts/matching/title-vectors-ci.ts waiting people.json --limit 2000 --app
             if [ "$(jq '.keys | length' people.json)" != "0" ]; then
               python scripts/matching/title-vectors.py embed ~/.cache/jobbert people.json people-vectors.json
@@ -408,7 +407,7 @@ jobs:
         timeout-minutes: 45
         env:
           # Empty with JOB_DB_IN_CI: these scripts then reach only JOB_DB_DIR, never Supabase, but for the job files'
-          # marker (APP_DATABASE_URL, given to that one alone).
+          # marker and the common titles (APP_DATABASE_URL, given to that one alone).
           DATABASE_URL: ""
           SUPABASE_URL: ${{ secrets.DATABASE_URL }}
           HTML: ${{ vars.COMPANY_HTML == '1' && steps.company_pages.outcome == 'success' && '1' || '' }}
@@ -515,13 +514,8 @@ jobs:
         continue-on-error: true
         timeout-minutes: 3
         run: bash .github/scripts/cron-call.sh company-alerts
-      - name: Trial reminders
-        id: trial_reminders
-        continue-on-error: true
-        timeout-minutes: 3
-        run: bash .github/scripts/cron-call.sh trial-reminders
-      # After trial reminders, so an account that just got its trial notice is skipped today. Opt-in only; the
-      # weekly matches email goes on Mondays (Tuesday catches up) and the January push on 2027-01-04; idempotent.
+      # Opt-in only; the weekly matches email goes on Mondays (Tuesday catches up) and the January push on 2027-01-04;
+      # idempotent.
       - name: Optional emails
         id: optional_emails
         continue-on-error: true
@@ -593,7 +587,6 @@ jobs:
             Page cache|${{ steps.page_cache.outcome }}
             Cleanup|${{ steps.cleanup.outcome }}
             Company alerts|${{ steps.company_alerts.outcome }}
-            Trial reminders|${{ steps.trial_reminders.outcome }}
             Optional emails|${{ steps.optional_emails.outcome }}
             IndexNow|${{ steps.answers.outputs.indexnow }}
         run: |

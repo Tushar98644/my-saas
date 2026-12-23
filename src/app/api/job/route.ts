@@ -10,14 +10,27 @@ import {
   type JobTarget,
 } from "@/features/jobs/lib/posting";
 import { log } from "@/lib/log";
-import { limitJobReads } from "./limits";
+import { limitTool } from "@/lib/api/limits";
 import { withApiLocale } from "@/lib/api/localize";
+import { retryAfterHeader, waitLong } from "@/lib/limits/rate-limit";
 
 export const runtime = "nodejs";
 // A read can chain three requests of up to 8 seconds each, inside a 20 second budget.
 export const maxDuration = 30;
 
 const INVALID_LINK = jobReadMessage(new JobReadError("invalid_url"));
+
+function tooMany(retryAfterMs: number, signedOut: boolean): Response {
+  const wait = waitLong(retryAfterMs);
+  return fail(
+    "rate_limited",
+    signedOut
+      ? `That's all the job links for today. Paste the job text instead, sign in for free, or try again in ${wait}.`
+      : `You've read a lot of job links today. Try again in ${wait}, or paste the job text instead.`,
+    429,
+    retryAfterHeader(retryAfterMs),
+  );
+}
 
 function readFailure(error: JobReadError): Response {
   if (error.reason === "invalid_url") return fail("bad_request", INVALID_LINK, 400);
@@ -46,7 +59,7 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
       return readFailure(error);
     }
 
-    const limited = await limitJobReads(req);
+    const limited = await limitTool(req, "job", { tooMany });
     if (limited) return limited;
 
     const startedAt = Date.now();

@@ -10,6 +10,7 @@ import {
   getCurrentAccount,
   getCurrentUser,
   hasSessionCookie,
+  signedIn,
 } from "./session";
 import {
   AUTH_COOKIE,
@@ -36,6 +37,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// Supabase takes until answer() to check the session.
+function slowCheck() {
+  const getUser = fakeAuth.server.getUser;
+  const { promise, resolve } = Promise.withResolvers<void>();
+  vi.spyOn(fakeAuth.server, "getUser").mockImplementationOnce(async () => {
+    await promise;
+    return getUser();
+  });
+  return resolve;
+}
+
 describe("getCurrentUser", () => {
   it("returns the signed-in user", async () => {
     const user = await signInAs("ada@example.com");
@@ -45,7 +57,6 @@ describe("getCurrentUser", () => {
       plan: "free",
       planInterval: null,
       planRenewsAt: null,
-      trialEndsAt: null,
       planPeriodStartsAt: null,
       planPeriodEndsAt: null,
     });
@@ -118,17 +129,12 @@ describe("getCurrentUser", () => {
 
   it("reads our row while Supabase is still checking the session, and only once", async () => {
     const user = await signInAs("ada@example.com");
-    const getUser = fakeAuth.server.getUser;
-    const answered = Promise.withResolvers<void>();
-    vi.spyOn(fakeAuth.server, "getUser").mockImplementationOnce(async () => {
-      await answered.promise;
-      return getUser();
-    });
+    const answer = slowCheck();
     const reads = vi.spyOn(await getDb(), "execute");
 
     const pending = getCurrentUser();
     await vi.waitFor(() => expect(reads).toHaveBeenCalledOnce());
-    answered.resolve();
+    answer();
     await expect(pending).resolves.toMatchObject({ id: user.id, email: "ada@example.com" });
     expect(reads).toHaveBeenCalledOnce();
   });
@@ -145,6 +151,54 @@ describe("getCurrentUser", () => {
       });
       await expect(getCurrentUser()).resolves.toMatchObject({ id: ada.id, plan: "free" });
     }
+  });
+});
+
+describe("signedIn", () => {
+  const LIMIT = { key: "test:user:", max: 5, windowMs: 60_000 };
+
+  it("reads beside the session check when a call counts nothing", async () => {
+    const user = await signInAs("ada@example.com");
+    const answer = slowCheck();
+    const reads = vi.spyOn(await getDb(), "execute");
+    const pending = signedIn({ limits: async () => [] });
+    await vi.waitFor(() => expect(reads).toHaveBeenCalledOnce());
+    answer();
+    expect((await pending)?.user.id).toBe(user.id);
+    expect(reads).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["counts", { limits: async () => [LIMIT] }],
+    ["writes", { writes: true }],
+    ["writes and may count", { writes: true, limits: async () => [] }],
+  ])(
+    "waits for the check when a call %s, and does nothing for a session that ended",
+    async (_, ask) => {
+      const user = await signInAs("ada@example.com");
+      const token = cookieJar.get(AUTH_COOKIE)?.value ?? "";
+      const reads = vi.spyOn(await getDb(), "execute");
+      const answer = slowCheck();
+      const pending = signedIn(ask);
+      await new Promise((done) => setTimeout(done, 30));
+      expect(reads).not.toHaveBeenCalled();
+      answer();
+      expect((await pending)?.user.id).toBe(user.id);
+      expect(reads).toHaveBeenCalledOnce();
+
+      await clearSession();
+      cookieJar.set(AUTH_COOKIE, token);
+      reads.mockClear();
+      expect(await signedIn(ask)).toBeNull();
+      expect(reads).not.toHaveBeenCalled();
+    },
+  );
+
+  it("answers nobody before it says what is wrong with the request", async () => {
+    const ask = { limits: () => Promise.reject(new Error("bad body")) };
+    expect(await signedIn(ask)).toBeNull();
+    await signInAs("ada@example.com");
+    await expect(signedIn(ask)).rejects.toThrow("bad body");
   });
 });
 

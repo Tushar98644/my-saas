@@ -40,6 +40,7 @@ import {
 import type { RawJob } from "../read/parsers";
 import { packPost } from "./post-bytes";
 import { rowsOf } from "../read/records";
+import { labelsNow } from "./labels";
 import { settleBoard, settleContext } from "./settle";
 import { SOURCE_INFO } from "../read/sources";
 import { jobTitleSeen, titleId } from "../match/title-vectors";
@@ -394,6 +395,7 @@ function rowOf(
   codes: ReadonlyMap<number, Uint8Array | null>,
 ): Row {
   const tid = titleId(job.titleKey);
+  const minYears = job.minYears ?? 0;
   return {
     tid,
     title: job.title,
@@ -404,10 +406,15 @@ function rowOf(
     grp: job.groupKey,
     hash: job.contentHash,
     occ: packOccupation(job.occupation),
-    level: levelCode(job.seniority),
     family: familyCode(job.family),
-    minYears: job.minYears ?? 0,
-    flags: readFlags(job),
+    minYears,
+    ...labelsNow({
+      ext,
+      title: job.title,
+      level: levelCode(job.seniority),
+      flags: readFlags(job),
+      minYears,
+    }),
     location: job.location,
     places: job.places,
     company: job.company === board.company ? "" : job.company,

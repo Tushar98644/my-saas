@@ -2,13 +2,12 @@ import {
   BILLING_INTERVALS,
   FIRST_MONTH,
   PAID_PLANS,
-  PRO_TRIAL,
   type BillingInterval,
   type PaidPlanId,
 } from "@/config/plans";
 import { log } from "@/lib/log";
 import { getDiscountByCode, type DodoDiscount } from "./dodo";
-import { offeredIntervals, productId, trialOffered, trialProductId } from "./intervals";
+import { offeredIntervals, productId } from "./intervals";
 import { billingMode } from "./mode";
 import {
   parsePromoCode,
@@ -16,7 +15,6 @@ import {
   type PromoOff,
   type PromoOffer,
   type PromoPlan,
-  type PromoTrial,
 } from "./promo-code";
 
 export { parsePromoCode, type PromoOffer } from "./promo-code";
@@ -118,19 +116,15 @@ export function promoCovers(promo: Promo, product: string): boolean {
   return promo.productIds.length === 0 || promo.productIds.includes(product);
 }
 
-type SaleProduct = { id: string; plan: PaidPlanId; interval: BillingInterval; trial: boolean };
+type SaleProduct = { id: string; plan: PaidPlanId; interval: BillingInterval };
 
 function productsOnSale(): SaleProduct[] {
   const products: SaleProduct[] = [];
   for (const plan of PAID_PLANS) {
     for (const interval of offeredIntervals(plan)) {
       const id = productId(plan, interval);
-      if (id) products.push({ id, plan, interval, trial: false });
+      if (id) products.push({ id, plan, interval });
     }
-  }
-  const trial = trialProductId();
-  if (trialOffered() && trial) {
-    products.push({ id: trial, plan: PRO_TRIAL.plan, interval: PRO_TRIAL.interval, trial: true });
   }
   return products;
 }
@@ -149,27 +143,12 @@ function planCoverage(plan: PaidPlanId, sale: SaleProduct[], covered: SaleProduc
   return periods.map((interval) => ({ plan, interval }));
 }
 
-// Undefined when the trial and another Pro period have the code but paid monthly doesn't: too odd for one line.
-function trialCoverage(sale: SaleProduct[], covered: SaleProduct[]): PromoTrial | null | undefined {
-  const trial = sale.find((product) => product.trial);
-  if (!trial) return null;
-  const paid = (products: SaleProduct[]) =>
-    products.filter((product) => !product.trial && product.plan === trial.plan);
-  const monthly = (products: SaleProduct[]) =>
-    products.some((product) => product.interval === trial.interval);
-  const paidCovered = paid(covered);
-  if (!covered.includes(trial)) return monthly(paidCovered) ? "excluded" : null;
-  if (monthly(paidCovered) || !monthly(paid(sale))) return null;
-  return paidCovered.length > 0 ? undefined : "only";
-}
-
-// The pricing line's facts; null when the code covers nothing on sale, an odd mix, or a saving not in dollars.
+// The pricing line's facts; null when the code covers nothing on sale, or a saving not in dollars.
 export function promoOffer(promo: Promo): PromoOffer | null {
   if (!promo.off) return null;
   const sale = productsOnSale();
   const covered = sale.filter((product) => promoCovers(promo, product.id));
-  const trial = trialCoverage(sale, covered);
-  if (covered.length === 0 || trial === undefined) return null;
+  if (covered.length === 0) return null;
   const intervals = new Set(covered.map((product) => product.interval));
   const [interval] = intervals;
   return {
@@ -178,7 +157,6 @@ export function promoOffer(promo: Promo): PromoOffer | null {
     cycles: promo.cycles,
     interval: intervals.size === 1 && interval ? interval : null,
     plans: PAID_PLANS.flatMap((plan) => planCoverage(plan, sale, covered)),
-    trial,
     expiresAt: promo.expiresAt,
     customers: promo.customers,
   };

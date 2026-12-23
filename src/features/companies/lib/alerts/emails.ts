@@ -16,6 +16,8 @@ import { emailMessages, localizedPath } from "@/features/notifications/lib/local
 import { unsubscribePage } from "@/features/notifications/lib/unsubscribe-page";
 import { keptIn } from "@/content/kept";
 import { companyPath, JOB_MATCH_PARAM, SEO_PATHS } from "@/content/paths";
+import type { ListedJob } from "@/features/jobs/lib/companies/public-pages";
+import { linkRequired } from "@/features/jobs/lib/match/paywall";
 
 // The two company alert emails: the confirmation a sign-up sends, and the daily digest of a confirmed address's new
 // jobs. Both carry the one-click unsubscribe link and its List-Unsubscribe headers (letterEmail). Titles, places and
@@ -92,7 +94,7 @@ export function confirmEmail(input: ConfirmInput): EmailMessage {
   });
 }
 
-type AlertJob = { id: string; title: string; location: string; remote: boolean; url: string };
+type AlertJob = Pick<ListedJob, "id" | "title" | "location" | "remote" | "url" | "source">;
 export type CompanyJobs = { slug: string; name: string; jobs: readonly AlertJob[] };
 
 export type DigestInput = {
@@ -117,7 +119,10 @@ function jobList(input: DigestInput): EmailBlock {
       return {
         title: clip(job.title),
         detail: [remote, place].filter(Boolean).join(" · "),
-        match: emailLink(matchUrl(input.locale, job.url), CAMPAIGN, "match"),
+        // Its address holds the posting's, and apply links are Pro's (src/features/jobs/lib/match/paywall.ts).
+        match: linkRequired(job.source)
+          ? emailLink(matchUrl(input.locale, job.url), CAMPAIGN, "match")
+          : "",
         post: jobUrl(input.locale, job.id),
       };
     }),
@@ -128,7 +133,7 @@ function jobList(input: DigestInput): EmailBlock {
         ...(many ? [group.name] : []),
         ...group.items.map(
           (item) =>
-            `- ${item.title}${item.detail ? `\n  ${item.detail}` : ""}\n  ${t.match}: ${item.match}\n  ${t.post}: ${item.post}`,
+            `- ${item.title}${item.detail ? `\n  ${item.detail}` : ""}${item.match ? `\n  ${t.match}: ${item.match}` : ""}\n  ${t.post}: ${item.post}`,
         ),
       ].join("\n"),
     )
@@ -139,7 +144,7 @@ function jobList(input: DigestInput): EmailBlock {
         `${many ? `<p style="margin:0 0 8px;font-weight:600">${escapeHtml(group.name)}</p>` : ""}<ul style="margin:0 0 16px;padding-left:20px">${group.items
           .map(
             (item) =>
-              `<li style="margin:0 0 12px"><a href="${escapeHtml(item.post)}" style="color:${INK};font-weight:600">${escapeHtml(item.title)}</a>${item.detail ? `<br><span style="color:${MUTED};font-size:14px">${escapeHtml(item.detail)}</span>` : ""}<br><span style="font-size:14px"><a href="${escapeHtml(item.match)}" style="color:${INK};font-weight:600">${escapeHtml(t.match)}</a> <span style="color:${MUTED}">·</span> <a href="${escapeHtml(item.post)}" style="color:${MUTED}">${escapeHtml(t.post)}</a></span></li>`,
+              `<li style="margin:0 0 12px"><a href="${escapeHtml(item.post)}" style="color:${INK};font-weight:600">${escapeHtml(item.title)}</a>${item.detail ? `<br><span style="color:${MUTED};font-size:14px">${escapeHtml(item.detail)}</span>` : ""}<br><span style="font-size:14px">${item.match ? `<a href="${escapeHtml(item.match)}" style="color:${INK};font-weight:600">${escapeHtml(t.match)}</a> <span style="color:${MUTED}">·</span> ` : ""}<a href="${escapeHtml(item.post)}" style="color:${MUTED}">${escapeHtml(t.post)}</a></span></li>`,
           )
           .join("")}</ul>`,
     )

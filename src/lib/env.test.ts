@@ -130,7 +130,6 @@ describe("Dodo variables", () => {
       "DODO_PRO_YEARLY_PRODUCT_ID",
       "DODO_MAX_MONTHLY_PRODUCT_ID",
       "DODO_MAX_YEARLY_PRODUCT_ID",
-      "DODO_PRO_TRIAL_PRODUCT_ID",
       "BILLING_SIGNING_SECRET",
     ] as const;
     useEnv(Object.fromEntries(names.map((name) => [name, " "])));

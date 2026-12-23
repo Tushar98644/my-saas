@@ -1,6 +1,7 @@
 import { builtAssets } from "@/lean/assets";
 import { systemCompaniesFor } from "@/lean/pages/company-directory";
 import { systemCompanies } from "@/features/jobs/lib/companies/company-page-read";
+import { refusePageFlood } from "@/lib/limits/flood";
 
 // The companies that hire through one hiring system (Greenhouse, Workday...) as lean HTML
 // (src/lean/pages/company-directory.tsx), linked from that system's ATS guide and from the companies hub. Rendered
@@ -10,9 +11,12 @@ const PAGE_CACHE = "public, max-age=3600, s-maxage=86400, stale-while-revalidate
 const NOT_FOUND_CACHE = "public, max-age=3600, s-maxage=86400";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ lang: string; system: string }> },
 ): Promise<Response> {
+  // A made-up query string misses the CDN's copy, so each such visit runs this.
+  const flood = await refusePageFlood(request);
+  if (flood) return flood;
   const { lang, system } = await params;
   const page = await systemCompaniesFor(lang, system, systemCompanies, builtAssets());
   const headers: Record<string, string> = {

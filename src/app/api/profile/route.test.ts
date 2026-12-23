@@ -53,7 +53,7 @@ describe("the work profile on Free", () => {
     cookieJar.clear();
   });
 
-  it("reads it, but offers the trial instead of saving", async () => {
+  it("reads it, but offers Pro instead of saving", async () => {
     await signInFree("ines@example.com");
     expect((await GET()).status).toBe(200);
     const res = await put(PROFILE);

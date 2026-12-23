@@ -8,6 +8,7 @@ import type {
   KnownResumes,
   PutResumeOptions,
   PutResumeResult,
+  ResumeAnswer,
   ResumeList,
 } from "@/features/resume/lib/sync/api-types";
 import {
@@ -18,7 +19,7 @@ import {
 import { createLedger } from "@/features/resume/lib/sync/ledger";
 import { memoryStorage } from "@/features/resume/lib/test-helpers";
 
-import { DELETE, PUT } from "./[id]/route";
+import { DELETE, GET as GET_ONE, PUT } from "./[id]/route";
 import { GET, POST } from "./route";
 
 vi.mock(
@@ -58,6 +59,10 @@ function routeApi() {
         body: JSON.stringify(resume),
       });
       return unwrap<PutResumeResult>(await PUT(req, context(resume.id)));
+    }),
+    getResume: vi.fn(async (id: string) => {
+      const req = new Request(`http://localhost/api/resumes/${id}`);
+      return unwrap<ResumeAnswer>(await GET_ONE(req, context(id)));
     }),
     deleteResume: vi.fn(async (id: string) => {
       const req = new Request(`http://localhost/api/resumes/${id}`, { method: "DELETE" });

@@ -27,7 +27,6 @@
     "otto": "Use Google or a 6-digit email code, then we're back where you left off."
   },
   "upgrade": {
-    "trial": "Sign in to start your trial",
     "upgrade": "Sign in to upgrade",
     "otto": "Sign in first. Then I'll take you straight to checkout.",
     "description": "Use Google or a 6-digit email code. No password."
@@ -47,9 +46,10 @@
     "reasons": {
       "fix": "Sign in to fix lines with me. On Free you get {limit} a month.",
       "tailor": "Sign in to tailor with me. On Free you get {limit} a month.",
-      "letter": "Sign in, then try {plan} for {days} days for cover letters and answers.",
-      "import": "Sign in, then try {plan} for {days} days for AI reads.",
-      "draft": "Sign in, then try {plan} for {days} days to build drafts with me."
+      "letter": "Sign in to write cover letters with me. They come with Pro.",
+      "answer": "Sign in to write form answers with me. They come with Pro.",
+      "import": "Sign in to have AI read your resume. It comes with Pro.",
+      "draft": "Sign in to build drafts with me. They come with Pro."
     }
   }
 }

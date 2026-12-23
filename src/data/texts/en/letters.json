@@ -1,6 +1,6 @@
 {
   "page": {
-    "title": "Letters",
+    "title": "Cover letters",
     "and": "{list} and {last}",
     "write": "Write",
     "noResume": "I need a resume to write from. Add one, then come back here.",
@@ -10,12 +10,12 @@
     },
     "from": "from “{title}”",
     "newest": "Showing your newest {shown} saved of {total}.",
-    "loading": "Loading your letters"
+    "loading": "Loading your cover letters"
   },
   "counts": {
     "letter": {
-      "one": "{count} letter",
-      "other": "{count} letters"
+      "one": "{count} cover letter",
+      "other": "{count} cover letters"
     }
   },
   "kinds": {
@@ -35,7 +35,7 @@
   },
   "quick": {
     "unkept": {
-      "letter": "Couldn't keep this letter"
+      "letter": "Couldn't keep this cover letter"
     }
   },
   "boxes": {
@@ -45,7 +45,7 @@
   "write": {
     "letterTitle": "Write a cover letter",
     "letterNote": "I'll write about 200 words from your resume and this job, nothing made up.",
-    "letterLabel": "Write my letter",
+    "letterLabel": "Write my cover letter",
     "sent": ", the version you sent.",
     "tailored": ", the copy tailored to this job.",
     "lastEdited": ", the resume you edited last.",
@@ -70,7 +70,8 @@
       "one": "{count} word",
       "other": "{count} words"
     },
-    "all": "All letters",
+    "all": "All cover letters",
+    "deleted": "Cover letter deleted",
     "post": "Job post",
     "copy": "Copy",
     "writtenFrom": "Here it is, written from “{source}”. Read it once, then copy it or send it as an email.",

@@ -10,6 +10,7 @@ import {
   type Resume,
   type SectionKey,
 } from "./schema";
+import type { CopyRef } from "./sync/api-types";
 
 export type EntrySection = "experience" | "education" | "projects";
 export type BulletSection = EntrySection | "extras";
@@ -217,13 +218,13 @@ export function addSkills(resume: Resume, items: string[]): Resume {
   return { ...resume, skills: resume.skills.map((group, index) => (index === at ? grown : group)) };
 }
 
-export function displayName(resume: Resume): string {
-  return resume.basics.name.trim() || "Untitled resume";
+export function displayName(resume: Resume | CopyRef): string {
+  return ("basics" in resume && resume.basics.name.trim()) || "Untitled resume";
 }
 
 export const TITLE_MAX = 200;
 
-export function resumeTitle(resume: Resume): string {
+export function resumeTitle(resume: Resume | CopyRef): string {
   return resume.title.trim() || displayName(resume);
 }
 

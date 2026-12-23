@@ -26,7 +26,6 @@ export function returnTarget(params: URLSearchParams): string {
   if (!plan) return ROUTES.account;
   if (!PAID_STATUSES.has(statusOf(params))) return `${ROUTES.account}?checkout=cancelled`;
   const query = new URLSearchParams({ checkout: "success", plan });
-  if (one(params, "trial") === "1") query.set("trial", "1");
   const next = upgradeReturnPath(one(params, "next"));
   if (next) query.set("next", next);
   return `${ROUTES.account}?${query}`;

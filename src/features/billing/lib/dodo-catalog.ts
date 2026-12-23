@@ -4,7 +4,6 @@ import {
   PAID_PLANS,
   PLANS,
   PRICES_USD,
-  PRO_TRIAL,
   type BillingInterval,
   type PaidPlanId,
 } from "@/config/plans";
@@ -76,7 +75,6 @@ const PRODUCT_VARIABLES = [
   "DODO_PRO_WEEK_PRODUCT_ID",
   "DODO_PRO_MONTH_PRODUCT_ID",
   "DODO_PRO_3MONTH_PRODUCT_ID",
-  "DODO_PRO_TRIAL_PRODUCT_ID",
 ] as const;
 
 export type ProductVariable = (typeof PRODUCT_VARIABLES)[number];
@@ -85,26 +83,17 @@ export type ProductSlot = {
   variable: ProductVariable;
   plan: PaidPlanId;
   interval: BillingInterval;
-  trial: boolean;
   label: string;
 };
 
-function slot(
-  variable: ProductVariable,
-  plan: PaidPlanId,
-  interval: BillingInterval,
-  trial = false,
-): ProductSlot {
-  const name = PLANS[plan].name;
-  const label = trial ? `${name} trial` : `${name} ${INTERVAL_NAMES[interval]}`;
-  return { variable, plan, interval, trial, label };
+function slot(variable: ProductVariable, plan: PaidPlanId, interval: BillingInterval): ProductSlot {
+  return { variable, plan, interval, label: `${PLANS[plan].name} ${INTERVAL_NAMES[interval]}` };
 }
 
 export const PRODUCT_SLOTS: readonly ProductSlot[] = [
   slot("DODO_PRO_WEEK_PRODUCT_ID", "pro", "week"),
   slot("DODO_PRO_MONTH_PRODUCT_ID", "pro", "month"),
   slot("DODO_PRO_3MONTH_PRODUCT_ID", "pro", "3month"),
-  slot("DODO_PRO_TRIAL_PRODUCT_ID", PRO_TRIAL.plan, PRO_TRIAL.interval, true),
 ];
 
 export type CatalogConfig = {
@@ -159,7 +148,6 @@ const ProductSchema = z.object({
     tax_inclusive: orNull(z.boolean()),
     trial_period_days: orNull(z.number()),
     trial_amount: orNull(z.number()),
-    trial_payment_method_optional: orNull(z.boolean()),
   }),
 });
 
@@ -251,28 +239,23 @@ export function endpointsFor(
   return endpoints.filter((endpoint) => wanted !== null && normalUrl(endpoint.url) === wanted);
 }
 
-// Tags dodo-setup.ts puts on each product, so a rerun finds it instead of making another.
+// Tags dodo-setup.ts puts on each product, so a rerun finds it instead of making another. The old trial product has
+// the month's tags and otto_trial "true": it must never be sold as the month.
 export function slotTagged(metadata: Record<string, unknown>, entry: ProductSlot): boolean {
   return (
     String(metadata.otto_plan) === entry.plan &&
     String(metadata.otto_interval) === entry.interval &&
-    String(metadata.otto_trial) === String(entry.trial)
+    String(metadata.otto_trial) !== "true"
   );
 }
 
 const toMinor = (usd: number) => Math.round(usd * 100);
 
-const wantedTrialAmount = () => (PRO_TRIAL.priceUsd > 0 ? toMinor(PRO_TRIAL.priceUsd) : null);
-
 export function productSpec(entry: ProductSlot) {
   const plan = PLANS[entry.plan].name;
-  const cycle = INTERVAL_NAMES[entry.interval];
-  const trialAmount = entry.trial ? wantedTrialAmount() : null;
   return {
-    name: `Otto Sensei ${plan} (${cycle}${entry.trial ? `, ${PRO_TRIAL.days}-day trial` : ""})`,
-    description: entry.trial
-      ? `Otto Sensei ${plan} with a ${PRO_TRIAL.days}-day trial, then billed ${cycleText(entry.interval)} until you cancel.`
-      : `Otto Sensei ${plan}, billed ${cycleText(entry.interval)} until you cancel.`,
+    name: `Otto Sensei ${plan} (${INTERVAL_NAMES[entry.interval]})`,
+    description: `Otto Sensei ${plan}, billed ${cycleText(entry.interval)} until you cancel.`,
     tax_category: TAX_CATEGORY,
     price: {
       type: "recurring_price",
@@ -285,14 +268,9 @@ export function productSpec(entry: ProductSlot) {
       payment_frequency_interval: DODO_CYCLE[entry.interval].unit,
       subscription_period_count: PERIOD_YEARS,
       subscription_period_interval: "Year",
-      trial_period_days: entry.trial ? PRO_TRIAL.days : 0,
-      ...(trialAmount === null ? {} : { trial_amount: trialAmount }),
+      trial_period_days: 0,
     },
-    metadata: {
-      otto_plan: entry.plan,
-      otto_interval: entry.interval,
-      otto_trial: String(entry.trial),
-    },
+    metadata: { otto_plan: entry.plan, otto_interval: entry.interval },
   };
 }
 
@@ -685,9 +663,7 @@ function idProblem(entry: ProductSlot, id: string | undefined): CatalogCheck | n
     if (entry.variable === "DODO_PRO_MONTH_PRODUCT_ID") {
       return problem(`${where} is not set: billing stays off without it.`);
     }
-    return ok(
-      `${where} is not set, so ${entry.trial ? "there is no trial" : `${entry.label} isn't offered`}.`,
-    );
+    return ok(`${where} is not set, so ${entry.label} isn't offered.`);
   }
   if (hasSpaces(id)) return problem(`${where} has a space or line break around the id: remove it.`);
   if (PADDLE_PRICE_ID.test(id)) {
@@ -807,7 +783,12 @@ export function productProblems(entry: ProductSlot, product: DodoProduct): strin
     );
   }
 
-  problems.push(...trialProblems(entry, product));
+  // Pro starts with its full price: a trial would let someone in without paying it.
+  const { trial_period_days: days, trial_amount: amount } = price;
+  if (days !== null && days > 0) problems.push(`it has a ${days}-day trial: remove it`);
+  if (amount !== null && amount > 0) {
+    problems.push(`it has a trial charge of ${money(amount, currency)}: remove it`);
+  }
 
   const plan = PLANS[entry.plan].name;
   if (!product.name?.trim()) {
@@ -822,47 +803,9 @@ export function productProblems(entry: ProductSlot, product: DodoProduct): strin
   return problems;
 }
 
-function trialProblems(entry: ProductSlot, product: DodoProduct): string[] {
-  const { trial_period_days: days, trial_amount: amount, currency } = product.price;
-  const only = "only DODO_PRO_TRIAL_PRODUCT_ID should";
-  if (!entry.trial) {
-    if (days !== null && days > 0) return [`it has a ${days}-day trial; ${only}`];
-    if (amount !== null && amount > 0)
-      return [`it has a trial charge of ${money(amount, currency)}; ${only}`];
-    return [];
-  }
-  if (days === null || days <= 0)
-    return [`it has no trial; it needs a ${PRO_TRIAL.days}-day trial`];
-  const problems: string[] = [];
-  if (days !== PRO_TRIAL.days) {
-    problems.push(
-      `its trial is ${plural(days, "day")}, not ${plural(PRO_TRIAL.days, "day")} (PRO_TRIAL in src/config/plans.ts)`,
-    );
-  }
-  const wanted = wantedTrialAmount();
-  const charged = amount ?? 0;
-  if (charged !== (wanted ?? 0)) {
-    problems.push(
-      wanted === null
-        ? `it charges ${money(charged, currency)} for the trial; the trial must be free`
-        : charged === 0
-          ? `its trial is free; it must charge ${money(wanted, CURRENCY)} (PRO_TRIAL in src/config/plans.ts)`
-          : `it charges ${money(charged, currency)} for the trial, not ${money(wanted, CURRENCY)} (PRO_TRIAL in src/config/plans.ts)`,
-    );
-  }
-  if (product.price.trial_payment_method_optional === true) {
-    problems.push("its trial doesn't ask for a card; it must (turn off payment method optional)");
-  }
-  return problems;
-}
-
 function describe(entry: ProductSlot, product: DodoProduct): string {
-  const { price, currency, trial_period_days: days, trial_amount: amount } = product.price;
-  const charge = `${money(price ?? 0, currency)} ${cycleText(entry.interval)} plus tax`;
-  const trial = entry.trial
-    ? `after a ${days}-day trial charging ${money(amount ?? 0, currency)}, card required`
-    : "no trial";
-  return `${charge}, ${trial}`;
+  const { price, currency } = product.price;
+  return `${money(price ?? 0, currency)} ${cycleText(entry.interval)} plus tax`;
 }
 
 // Buyers see the product name at checkout and on receipts, so it names its own plan and no other.

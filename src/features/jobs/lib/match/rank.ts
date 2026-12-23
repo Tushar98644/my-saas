@@ -83,6 +83,7 @@ import {
   DEFAULT_SKILL_WEIGHT,
   jobStats,
   candidatesOf,
+  linksOf,
   skillWeights,
   toFeedJob,
   type CandidateRow,
@@ -163,6 +164,8 @@ export type RankRequest = {
   now: number;
   free?: boolean;
   cache?: boolean;
+  // Only the counts are read: the jobs come as the pool has them, without their links.
+  countOnly?: boolean;
   // Already read by the caller; left out, they're read here.
   counts?: StoredCounts | null;
   known?: KnownAccount;
@@ -419,8 +422,24 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
   const newToday = deep
     ? 0
     : ranked.filter((job) => (firstSeen.get(job.id) ?? 0) >= now - DAY_MS).length;
+  // Next goes to the following page of this same ranking, so it's kept now too. A request that spent its second round
+  // trip on title vectors keeps nothing: this server knows them now, so the next one does.
+  const keeps = cacheKey !== null && (vectorsKnown || !request.known);
+  const next = request.page + 1;
+  const nextKey =
+    keeps && !request.free && next <= MAX_JOB_PAGE && ranked.length > request.page * JOB_PAGE_SIZE
+      ? keyFor(next)
+      : null;
+  const jobsOf = (page: number) =>
+    deep ? ranked : ranked.slice((page - 1) * JOB_PAGE_SIZE, page * JOB_PAGE_SIZE);
+  // The pool's rows have no links. These pages get theirs on every plan: who may see one is decided where a job leaves
+  // the server (paywall.ts), and the weekly email keeps only jobs that have one.
+  const read = request.countOnly
+    ? []
+    : [...jobsOf(request.page), ...(nextKey ? jobsOf(next) : [])].map((job) => job.id);
+  const links = await linksOf(read);
   const pageOf = (page: number): RankResult => ({
-    jobs: deep ? ranked : ranked.slice((page - 1) * JOB_PAGE_SIZE, page * JOB_PAGE_SIZE),
+    jobs: jobsOf(page).map((job) => ({ ...job, url: links.get(job.id) ?? job.url })),
     page,
     pageSize: JOB_PAGE_SIZE,
     total:
@@ -441,17 +460,8 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
   });
   const result = pageOf(request.page);
   // A guest has nothing saved or passed, and their list shows no employer or history facts.
-  if (!userId || !known) return result;
+  if (!userId || !known || request.countOnly) return result;
   const answer = await withSaved(db, known, result, counts, now);
-  // Next goes to the following page of this same ranking, so it's kept now too.
-  const next = request.page + 1;
-  const nextKey =
-    !request.free && next <= MAX_JOB_PAGE && ranked.length > request.page * JOB_PAGE_SIZE
-      ? keyFor(next)
-      : null;
-  // A request that spent its second round trip on title vectors keeps nothing: this server knows them now, so the next
-  // one does.
-  const keeps = cacheKey !== null && (vectorsKnown || !request.known);
   const entries = keeps
     ? [
         { key: cacheKey, value: result },

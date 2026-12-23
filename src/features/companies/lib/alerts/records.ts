@@ -22,6 +22,10 @@ export const COMPANY_ALERTS = {
   newestMs: 30 * DAY_MS,
   addressesPerBatch: 50,
   maxAddressesPerRun: 1_000,
+  // Emails a day for everybody together: sign-in codes leave from the same Resend account, 100 a day (EMAIL_LIMITS in
+  // src/config/plans.ts). Raise both on a paid plan.
+  confirmationsPerDay: 10,
+  digestsPerDay: 5,
 } as const;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

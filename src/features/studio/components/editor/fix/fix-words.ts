@@ -19,7 +19,6 @@ export function useFixWords(): FixWords {
       signedIn: user !== null,
       period: me?.period ?? null,
       plan: user?.plan ?? null,
-      trial: me?.billing.trial !== false,
     },
   };
 }

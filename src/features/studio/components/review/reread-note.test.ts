@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "@/components/ui/toast";
 import { emptyResume, type Resume } from "@/features/resume/lib/schema";
 import { useStudioStore } from "@/features/resume/lib/store/resume-store";
-import { api } from "@/lib/api/client";
+import { tools } from "@/lib/api/tools";
 import { noteReadWell, rereadableFile } from "../import-notes";
 import { RereadNote } from "./reread-note";
 
@@ -22,7 +22,7 @@ vi.mock("@/components/ui/button", () => ({
     return null;
   },
 }));
-vi.mock("@/lib/api/client", () => ({ api: { importFile: vi.fn() }, isApiError: () => false }));
+vi.mock("@/lib/api/tools", () => ({ tools: { importFile: vi.fn() } }));
 
 const store = () => useStudioStore.getState();
 const settle = () => new Promise((resolve) => setTimeout(resolve));
@@ -38,7 +38,7 @@ beforeEach(() => {
   store().addResume(resume);
   noteReadWell(resume.id, new File(["x"], "cv.pdf"));
   answer = Promise.withResolvers<never>();
-  vi.mocked(api.importFile).mockReturnValue(answer.promise);
+  vi.mocked(tools.importFile).mockReturnValue(answer.promise);
   renderToStaticMarkup(createElement(RereadNote, { resumeId: resume.id }));
   button.press();
 });

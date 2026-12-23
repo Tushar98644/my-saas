@@ -148,8 +148,8 @@ export function PricingPage({ counts }: { counts: BoardCounts | null }) {
                     {
                       merchant: MERCHANT.name,
                       prefix: MERCHANT.statementPrefix,
-                      first: dollars(FIRST_MONTH.priceUsd),
-                      price: dollars(PRICES_USD.pro.month),
+                      first: dollars(format, FIRST_MONTH.priceUsd),
+                      price: dollars(format, PRICES_USD.pro.month),
                     },
                   )}
                 </p>

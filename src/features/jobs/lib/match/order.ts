@@ -117,13 +117,6 @@ export function placeFactor(fit: PlaceFit): number {
   return 1;
 }
 
-export function freshness(seenAt: number, now: number): number {
-  const age = now - seenAt;
-  if (age <= 7 * DAY_MS) return 1;
-  if (age <= 30 * DAY_MS) return 0.9;
-  return 0.75;
-}
-
 export type Ranked = {
   match: JobMatch;
   company: string;

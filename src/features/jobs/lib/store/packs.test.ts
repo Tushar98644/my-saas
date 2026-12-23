@@ -261,7 +261,7 @@ describe("packed job store", () => {
       dedupes: mine.map((job) => job.dedupe),
       hashes: mine.map((job) => job.hash),
     };
-    expect(decodeCold(encodeCold(mine), hot)).toEqual(mine);
+    expect(decodeCold(await encodeCold(mine), hot)).toEqual(mine);
     const plain = {
       v: 0,
       ...Object.fromEntries(

@@ -225,10 +225,6 @@ export function lpaSlug(lpa: number): string {
   return `${String(lpa).replace(".", "-")}-lpa-in-hand-salary`;
 }
 
-export function lpaBySlug(slug: string): number | undefined {
-  return IN_LPAS.find((lpa) => lpaSlug(lpa) === slug);
-}
-
 // The amounts either side, for links between pages.
 export function nearbyLpas(lpa: number, each = 3): number[] {
   const at = IN_LPAS.indexOf(lpa);

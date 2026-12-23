@@ -83,7 +83,6 @@ export async function readExtensionProfile(
     .update(
       JSON.stringify([
         user.plan,
-        user.trialEndsAt ?? null,
         metas.map((meta) => [meta.id, meta.updatedAt]),
         work.updatedAt,
         work.lookingFor.place,

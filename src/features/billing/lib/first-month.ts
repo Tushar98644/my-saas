@@ -4,7 +4,7 @@ import { log } from "@/lib/log";
 import { offeredIntervals } from "./intervals";
 import { billingMode } from "./mode";
 import { promoCovers, readPromo, type Promo } from "./promo";
-import { isTrialEligible, type KnownBilling } from "./trial";
+import { neverPaid, type KnownBilling } from "./paid-before";
 
 // Pro's first month at FIRST_MONTH.priceUsd, then the monthly price (docs/first-month.md). A Dodo code takes the
 // difference off the first payment only.
@@ -16,9 +16,9 @@ export function firstMonthShown(): boolean {
   );
 }
 
-// Once per account: Free, and never billed here, under this email before either (the trial's own test, trial.ts).
+// Once per person: Free, and never billed here, under this email before either.
 export async function firstMonthOpen(user: SessionUser, known?: KnownBilling): Promise<boolean> {
-  return firstMonthShown() && (await isTrialEligible(user, undefined, known));
+  return firstMonthShown() && (await neverPaid(user, known));
 }
 
 // What stops the code from charging exactly the price shown; empty when it is right.

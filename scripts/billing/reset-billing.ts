@@ -8,11 +8,30 @@ import {
   resetBilling,
   RESET_USAGE,
 } from "../../src/features/billing/lib/billing-reset";
+import { DODO_API_URL, keyEnvironment } from "../../src/features/billing/lib/dodo-catalog";
 
 const MODE_LABEL = {
   paddle: "Mode: Paddle sandbox leftovers (accounts holding ids in Paddle's format).",
   "go-live": "Mode: go-live (every account with billing state, Dodo test-mode ids included).",
 };
+
+// Once anyone has paid for real, a reset puts them on Free while Dodo keeps charging them.
+async function refuseAfterLivePayments() {
+  const key = process.env.DODO_API_KEY;
+  if (keyEnvironment(key) !== "live") {
+    throw new Error("--apply needs the live DODO_API_KEY, to check that nobody has paid yet.");
+  }
+  for (const path of ["/payments?status=succeeded", "/subscriptions?status=active"]) {
+    const response = await fetch(`${DODO_API_URL.live}${path}&page_size=1`, {
+      headers: { Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(15_000),
+    });
+    const { items } = (await response.json()) as { items?: unknown[] };
+    if (!response.ok || items?.length !== 0) {
+      throw new Error(`Refused: live Dodo has a result for ${path}, or didn't answer.`);
+    }
+  }
+}
 
 async function main() {
   const parsed = parseResetArgs(process.argv.slice(2));
@@ -25,6 +44,7 @@ async function main() {
     process.exit(1);
   }
   const { mode, apply } = parsed;
+  if (apply) await refuseAfterLivePayments();
   const rawUrl = directDatabaseUrl();
   if (!rawUrl) {
     console.error(
@@ -41,18 +61,14 @@ async function main() {
     console.log(
       [
         `Users to reset: ${counts.users} (${counts.paidUsers} on a paid plan).`,
-        `Their trial reminders to delete: ${counts.trialReminders}.`,
-        `Trial replacements to delete: ${counts.trialReplacements}. Trial history rows to delete: ${counts.trialHistory}.`,
-        `Trial usage rows to set back to zero, invite extras kept: ${counts.trialUsage}.`,
+        `Records of who has paid to delete: ${counts.paidRecords}.`,
       ].join("\n"),
     );
     if (!apply) {
       console.log(`Dry run: nothing changed.\n\n${RESET_USAGE}`);
       return;
     }
-    console.log(
-      "Done: those users are on Free with no billing ids, those rows are gone and trial usage is back to zero.",
-    );
+    console.log("Done: those users are on Free with no billing ids, and those records are gone.");
     if (mode === "go-live") {
       console.log("Switch DODO_ENVIRONMENT to live now, and never run --go-live --apply again.");
     }

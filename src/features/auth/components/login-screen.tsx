@@ -6,7 +6,6 @@ import type { Messages } from "@/i18n/messages";
 import { getLocalize, localizedMetadata } from "@/i18n/publish";
 import { rich } from "@/i18n/rich";
 import { getMessages } from "@/i18n/server";
-import { trialOffered } from "@/features/billing/lib/intervals";
 import { emailConfigured, mailPostalAddress } from "@/features/notifications/lib/email";
 import { LoginForm } from "./login-form";
 
@@ -22,13 +21,11 @@ export async function loginMetadata(): Promise<Metadata> {
   });
 }
 
-// loginHeading() in this language; `trial`: the Pro trial is on offer.
+// loginHeading() in this language.
 export function loginTitle(
   t: LoginMessages["heading"],
   variant: Exclude<LoginVariant, "alert"> | null,
-  trial: boolean,
 ): string {
-  if (variant === "trial") return trial ? t.trial : t.upgrade;
   return variant ? t[variant] : t.signIn;
 }
 
@@ -41,7 +38,7 @@ export async function LoginScreen({ variant }: { variant: LoginVariant | null })
     getLocalize(),
   ]);
   const alert = variant === "alert";
-  const title = variant && !alert ? loginTitle(t.heading, variant, trialOffered()) : words.title;
+  const title = variant && !alert ? loginTitle(t.heading, variant) : words.title;
   return (
     <SignInPage
       words={words}

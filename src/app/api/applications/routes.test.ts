@@ -270,14 +270,13 @@ describe("/api/applications", () => {
 });
 
 describe("the tracker on Free", () => {
-  it("tracks as many as Pro, changes them freely, and offers the trial only at the cap", async () => {
+  it("tracks up to its number, changes them freely, and offers Pro only at the cap", async () => {
     const ada = await signInAs("ada@example.com");
     const first = await created(await create(body()));
     expect((await updated(await patch(first.id, { status: "interview" }))).status).toBe(
       "interview",
     );
     expect((await bulk({ ids: [first.id], status: "no_reply" })).status).toBe(200);
-    expect(applicationLimit("free")).toBe(applicationLimit("pro"));
     expect((await create(body({ company: "Linear" }))).status).toBe(201);
 
     await seed(ada.id, applicationLimit("free") - 2);
@@ -285,7 +284,8 @@ describe("the tracker on Free", () => {
     expect(past.status).toBe(402);
     expect(await errorOf(past)).toEqual({
       code: "upgrade_required",
-      message: "Free tracks up to 1,000 applications. Get Pro from $6.",
+      message:
+        "Free tracks up to 20 applications. Delete some old ones to add more. Get Pro from $6.",
     });
 
     expect((await remove(first.id)).status).toBe(200);
@@ -312,8 +312,8 @@ describe("each plan's tracker cap", () => {
     return row?.n ?? 0;
   }
 
-  it("gives the trial Pro's number", async () => {
-    const ada = await setPlan(await signInAs("ada@example.com"), "trial");
+  it("stops Pro at its number", async () => {
+    const ada = await setPlan(await signInAs("ada@example.com"), "pro");
     await seed(ada.id, applicationLimit("pro") - 1);
     expect((await create(body())).status).toBe(201);
     const res = await create(body({ company: "Linear" }));

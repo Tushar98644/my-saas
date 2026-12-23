@@ -33,7 +33,6 @@ const CONFIG: WebhookConfig = {
   productIds: [DODO_TEST_PRODUCTS.proMonth],
   planForProduct: (id) =>
     id === DODO_TEST_PRODUCTS.proMonth ? { plan: "pro", interval: "month" } : null,
-  trialProductId: DODO_TEST_PRODUCTS.proTrial,
   topupProductId: TOPUP,
 };
 
@@ -176,14 +175,14 @@ describe("a top-up payment", () => {
   it("leaves subscription payments to the plan path, with no credit", async () => {
     const userId = await buyer();
     const body = paymentEvent("payment.succeeded", {
-      metadata: { user_id: userId, plan: "pro", interval: "month", trial: "false" },
+      metadata: { user_id: userId, plan: "pro", interval: "month" },
     });
     expect(await deliver(body)).toEqual(APPLIED);
     expect(await balanceOf(userId)).toBe(0);
     expect(captureServerEvent).toHaveBeenCalledWith(
       userId,
       "checkout_completed",
-      { plan: "pro", trial: false, usd: 1 },
+      { plan: "pro", usd: 15 },
       { set: { plan: "pro" } },
     );
     const topups = await (
@@ -281,7 +280,7 @@ describe("the review's cases", () => {
   it("lets a subscription payment with odd top-up fields through exactly as before", async () => {
     const userId = await buyer();
     const fields = {
-      metadata: { user_id: userId, plan: "pro", interval: "month", trial: "false" },
+      metadata: { user_id: userId, plan: "pro", interval: "month" },
     };
     expect(
       await deliver(paymentEvent("payment.succeeded", { ...fields, ...ODD_TOPUP_FIELDS })),

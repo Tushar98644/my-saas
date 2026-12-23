@@ -9,6 +9,7 @@ import { sessionHintHeader } from "@/features/account/components/sign-in/session
 import type { AccountId } from "@/features/auth/lib/session";
 import { meterReads, metersOf } from "@/features/billing/lib/usage/meter-rows";
 import { isSlug } from "@/features/jobs/lib/companies/public-pages";
+import { dailyJobs, tooManyJobs } from "@/features/jobs/lib/match/daily-jobs";
 import { seesFullJobs } from "@/features/jobs/lib/match/paywall";
 import type { Parts, RowsOf } from "@/db/together";
 import { log } from "@/lib/log";
@@ -21,10 +22,11 @@ import { burstAllowed } from "@/lib/limits/burst-limit";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const PER_MINUTE = 60;
+const PER_MINUTE = 30;
 
 // ?me=1: the page also asks who is looking (GET /api/me), so both come in one answer, from one statement.
 const wantsMe = (req: Request) => new URL(req.url).searchParams.get("me") === "1";
+const wantsBest = (req: Request) => new URL(req.url).searchParams.get("best") === "1";
 type Rows = RowsOf<ReturnType<typeof fitReads>>;
 type MeRows = RowsOf<ReturnType<typeof meterReads>>;
 
@@ -40,12 +42,15 @@ export const GET = accountRoute(
     failed: "Couldn't read the fit right now. Please try again.",
     readsFor: async (req: Request) => (id: AccountId, now: number) =>
       ({ ...fitReads(id), ...(wantsMe(req) ? meterReads(id, now) : {}) }) as Parts,
+    // A page of best matches is a page of the job list.
+    limit: (req: Request) => (wantsBest(req) ? dailyJobs("pages") : null),
+    tooMany: tooManyJobs,
   },
   async (account, req: Request) => {
     const { user } = account;
     const rows = account.rows as Rows;
     const params = new URL(req.url).searchParams;
-    const best = params.get("best") === "1";
+    const best = wantsBest(req);
     const page = Number(params.get("page") ?? 1);
     const ids = [
       ...new Set(
@@ -79,7 +84,7 @@ export const GET = accountRoute(
     };
     // The statement has read them already: the page's bookmarks need no question of their own.
     const pro = seesFullJobs(user);
-    const saved = pro ? rows.saved.map(({ jobId }) => jobId) : undefined;
+    const saved = rows.saved.map(({ jobId }) => jobId);
     const slug = params.get("founders");
     const founders =
       pro && !best && slug && isSlug(slug)

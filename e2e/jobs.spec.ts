@@ -542,8 +542,8 @@ test.describe("Application tracking", () => {
   });
 });
 
-test.describe("what Free may track and save", () => {
-  test("Free tracks every application, and saving a job needs Pro", async ({ page }) => {
+test.describe("what Free may track", () => {
+  test("Free adds applications of its own", async ({ page }) => {
     await signedIn(page);
     await logApplication(page, "Juniper Robotics", "Content Marketing Manager");
     await logApplication(page, "Copperleaf", "Lifecycle Marketing Manager");
@@ -560,15 +560,5 @@ test.describe("what Free may track and save", () => {
     await andSaved(page, () => dialog.getByRole("button", { name: "Add application" }).click());
     await expect(dialog).toBeHidden();
     await expect(page.getByText(/^3 applications, 0 interviews so far\./)).toBeVisible();
-
-    // Any job at all: the plan is checked before the job.
-    const save = () => page.request.put(`/api/jobs/saved/${FEED_JOBS[0]!.id}`);
-    const refused = await save();
-    expect(refused.status()).toBe(402);
-    expect(((await refused.json()) as { error: { code: string } }).error.code).toBe(
-      "upgrade_required",
-    );
-    await subscribe(page, "pro", "month");
-    expect((await save()).status()).toBe(404);
   });
 });

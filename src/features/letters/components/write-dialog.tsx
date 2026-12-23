@@ -146,9 +146,7 @@ export function WriteDialog({
     resumes.find((item) => item.id === resumeId) ?? targetResume ?? defaultResume(resumes);
   const writing = useWriting(resume ?? NO_RESUME, job);
   const busy = writing.busy !== null || saving || reading;
-  const allowance = loading
-    ? null
-    : otto.writing(user?.plan, me?.usage?.letter, me?.period, me?.billing.trial !== false);
+  const allowance = loading ? null : otto.writing(user?.plan, me?.usage?.letter, me?.period);
 
   // A post read for the picked job lands in state first, so the write sends it.
   useEffect(() => {

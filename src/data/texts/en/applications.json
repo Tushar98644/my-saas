@@ -170,7 +170,7 @@
     "noReplyYet": ", no reply yet",
     "postClosed": "Post closed",
     "openLetter": "Open the cover letter",
-    "letter": "Letter",
+    "letter": "Cover letter",
     "about": "About this job",
     "next": {
       "to_apply": "I applied",
@@ -231,7 +231,7 @@
     "tryAgain": "Try again",
     "edit": "Edit details",
     "delete": "Delete application",
-    "letterKept": "Letter kept with this application",
+    "letterKept": "Cover letter kept with this application",
     "timeline": "How it's going",
     "now": " (now)",
     "notYet": " (not yet)",
@@ -254,16 +254,16 @@
     "notesHint": "Who you spoke to, what they asked, what to send next.",
     "editNotes": "Edit notes",
     "addNotes": "Add notes",
-    "letters": "Letters and messages",
+    "letters": "Cover letters",
     "tally": {
       "letter": {
-        "one": "{count} letter",
-        "other": "{count} letters"
+        "one": "{count} cover letter",
+        "other": "{count} cover letters"
       }
     },
     "onCopy": "On your tailored copy",
     "copy": "Copy",
-    "noLetters": "No letter or message yet. What you write for this job shows up here by itself.",
+    "noLetters": "No cover letter yet. What you write for this job shows up here by itself.",
     "writeLetter": "Write a cover letter",
     "nextUp": "Next step"
   },

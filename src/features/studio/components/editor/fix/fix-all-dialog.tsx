@@ -7,7 +7,6 @@ import { Dialog } from "@/components/ui/dialog";
 import { fmt } from "@/i18n/format";
 import { countText } from "@/features/studio/components/count";
 import { OttoWords } from "@/features/studio/components/step-head";
-import { thisPeriodIn } from "@/features/studio/components/usage";
 import { countItems, groupByPlace, type FixAllCounts } from "./fix-all";
 import { FixAllRow } from "./fix-all-row";
 import { FixMeter } from "./fix-meter";
@@ -93,7 +92,7 @@ export function FixAllDialog({ all }: FixAllDialogProps) {
             <Alert variant="info">
               {fmt(t.capped, {
                 fixes: countText(format, t.fixesLeft, counts.taken),
-                period: thisPeriodIn(words.usage, words.account.period),
+                period: words.usage.thisMonth,
                 lines: countText(format, t.firstLines, counts.taken),
                 rest: countText(format, t.restLines, state.capped),
               })}

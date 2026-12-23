@@ -7,7 +7,8 @@ import { publicJobId } from "@/features/jobs/lib/store/codes";
 import { rebuildMatchIndex } from "@/features/jobs/lib/match/match-index";
 import { saveJobs, syncBoards } from "@/features/jobs/lib/store/store";
 import { storedJobIds } from "@/features/jobs/lib/test-fixtures";
-import { MINUTE_MS } from "@/lib/time";
+import { CEILINGS } from "@/lib/limits/ceiling";
+import { HOUR_MS, MINUTE_MS } from "@/lib/time";
 import { DELETE, GET, OPTIONS, POST } from "./route";
 
 vi.mock(
@@ -280,19 +281,21 @@ describe("/api/mcp", () => {
     );
     expect(hiring.status).toBe(429);
     expect((await legacyCall("search", { query: "x" })).isError).toBeFalsy();
-    // Counted in memory only: a call writes nothing to the database.
-    expect(await (await getDb()).select().from(rateLimits)).toEqual([]);
+    // Counted in memory: only every tenth call writes to the database, for everybody's total (ceiling.ts).
+    const written = await (await getDb()).select().from(rateLimits);
+    expect(written.filter(({ key }) => !key.startsWith("ceiling:mcp:"))).toEqual([]);
   });
 
-  it("gives calls that name an AI platform their own, higher limit per network", async () => {
-    const ip = "203.0.113.10";
-    useUp(`mcp:call:${ip}`, 60);
-    const claude = { "mcp-protocol-version": LEGACY, "user-agent": "Claude-User/1.0" };
+  it("gives Claude's own addresses a higher limit and a door of their own, whatever the others claim to be", async () => {
     const call = { name: "search", arguments: { query: "x" } };
-    expect((await POST(rpc("tools/call", call, claude, ip))).status).toBe(200);
-    expect((await legacy("tools/call", call, ip)).status).toBe(429);
-    useUp(`mcp:call:ai:${ip}`, 600);
-    expect((await POST(rpc("tools/call", call, claude, ip))).status).toBe(429);
+    const named = { "mcp-protocol-version": LEGACY, "user-agent": "Claude-User/1.0" };
+    const from = async (ip: string) => (await POST(rpc("tools/call", call, named, ip))).status;
+    for (const ip of ["160.79.104.10", "153.61.223.7", "203.0.113.10"])
+      burstAllowed(`mcp:call:${ip}:hour`, 1, HOUR_MS, Date.now(), 60);
+    expect(await from("160.79.104.10")).toBe(200);
+    expect(await from("153.61.223.7")).toBe(200);
+    expect(await from("203.0.113.10")).toBe(429);
+    expect(CEILINGS.claude.hour).toBeGreaterThanOrEqual(300);
   });
 
   it("counts companies hiring for a role from company boards, with no job text", async () => {
@@ -325,7 +328,7 @@ describe("/api/mcp", () => {
         company: "GitLab",
         openRoles: 1,
         exampleTitles: ["Senior Backend Engineer"],
-        careersUrl: "https://job-boards.greenhouse.io/gitlab",
+        ottoUrl: "http://localhost:3000/company/gitlab?utm_source=mcp&utm_medium=connector",
         source: "via Greenhouse",
       },
     ];

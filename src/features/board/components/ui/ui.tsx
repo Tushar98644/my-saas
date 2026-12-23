@@ -4,9 +4,8 @@ import { cn } from "@/lib/utils";
 /* The job board's shared looks. Each one is written here once; pages pass only what differs. */
 
 const LOOK = {
-  ink: "bg-neutral-950 text-white hover:bg-neutral-800",
+  ink: "bg-neutral-950 text-white hover:bg-neutral-800 disabled:cursor-default disabled:opacity-60",
   light: "bg-white text-neutral-950 shadow-button hover:shadow-button-hover",
-  pen: "bg-pen-600 text-white hover:bg-neutral-950 disabled:cursor-default disabled:opacity-60",
 };
 const SIZE = {
   xs: "h-8 px-3.5 text-[13.5px]",

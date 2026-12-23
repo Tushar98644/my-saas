@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { failToast } from "@/features/account/components/fail-toast";
 import { errorMessage } from "@/features/account/components/errors";
-import { useProTools, useTryProLabel } from "@/features/account/components/upgrade/pro-tools";
+import { useProTools } from "@/features/account/components/upgrade/pro-tools";
 import { useSessionUserId } from "@/features/account/components/sign-in/session-user";
 import {
   saveLookingForChoice,
@@ -48,6 +48,7 @@ import {
 import { resumeTitle } from "@/features/resume/lib/ops";
 import { jobsWorkPromptShows } from "@/features/onboarding/lib/checklist";
 import { useResumeList, useStudioHydrated } from "@/features/resume/lib/store/resume-store";
+import { useWithOlder } from "@/features/resume/lib/sync/older-copies";
 import { useFirstLoadPending } from "@/features/resume/lib/sync/use-cloud-sync";
 import { useApplications } from "@/features/applications/components/use-applications";
 import type { JobsMessages } from "@/features/dashboard/components/i18n";
@@ -136,6 +137,7 @@ export function JobsPage() {
   const format = useFormat();
   const hydrated = useStudioHydrated();
   const resumes = useResumeList();
+  const copies = useWithOlder(resumes);
   const actions = useStudioActions();
   const router = useRouter();
   const work = useWorkProfile();
@@ -145,7 +147,7 @@ export function JobsPage() {
   const now = useNow();
   const cards = useLazy(jobCards, true);
   const listRef = useRef<HTMLDivElement>(null);
-  const tryPro = useTryProLabel();
+  const tryPro = useMessages("app").seePro;
   const pro = useProTools();
   const guess = useSetupGuess();
 
@@ -236,12 +238,12 @@ export function JobsPage() {
     () =>
       new Map(
         (data?.jobs ?? []).map((job) => {
-          const copy = tailoredFor(resumes, job);
+          const copy = tailoredFor(copies, job);
           const applied = appliedFor(applications, job);
           return [job.id, { applied, tailoredTitle: copy ? resumeTitle(copy) : null }] as const;
         }),
       ),
-    [data, resumes, applications],
+    [data, copies, applications],
   );
   const prompts = useAppliedPrompts({
     userId,
@@ -260,7 +262,7 @@ export function JobsPage() {
     markApplied,
     openJob,
     answerApplied,
-  } = useJobActions({ data, resume, resumes, applications, userId, patch, actions, free });
+  } = useJobActions({ data, resume, copies, applications, userId, patch, actions, free });
   // On a new device the resumes arrive from the cloud after hydration, and the link needs one.
   useLinkedJob("tailor", hydrated && !loadingResumes, (id, from) => void tailorById(id, from));
   // Back from tailoring: the job comes to the top of the cards, or opens on the job board when this page has moved on.

@@ -24,25 +24,19 @@ type ViewProps = { search: string | null; examples: ExampleLinks };
 
 type ViewModule = { default: (props: ViewProps) => ReactNode };
 
-const load = {
-  [ROUTES.dashboard]: () => import("./views/home-view"),
-  [ROUTES.dashboardApplications]: () => import("./views/applications-view"),
-  [ROUTES.dashboardJobs]: () => import("./views/jobs-view"),
-  [ROUTES.dashboardResumes]: () => import("./views/resumes-view"),
-} satisfies Record<KeptView, () => Promise<ViewModule>>;
-
-// The page asked for is in the printed HTML; the others are drawn from code the browser already has.
+// The page asked for is in the printed HTML; the others are drawn from code the browser already has. import() is written
+// inside dynamic(): only there does Next.js see it and name the page's code in the HTML (scripts/checks/view-code.ts).
 const Printed = {
-  [ROUTES.dashboard]: dynamic(load[ROUTES.dashboard]),
-  [ROUTES.dashboardApplications]: dynamic(load[ROUTES.dashboardApplications]),
-  [ROUTES.dashboardJobs]: dynamic(load[ROUTES.dashboardJobs]),
-  [ROUTES.dashboardResumes]: dynamic(load[ROUTES.dashboardResumes]),
+  [ROUTES.dashboard]: dynamic(() => import("./views/home-view")),
+  [ROUTES.dashboardApplications]: dynamic(() => import("./views/applications-view")),
+  [ROUTES.dashboardJobs]: dynamic(() => import("./views/jobs-view")),
+  [ROUTES.dashboardResumes]: dynamic(() => import("./views/resumes-view")),
 };
 const code: Record<KeptView, StepLoader<ViewModule>> = {
-  [ROUTES.dashboard]: lazyModule(load[ROUTES.dashboard]),
-  [ROUTES.dashboardApplications]: lazyModule(load[ROUTES.dashboardApplications]),
-  [ROUTES.dashboardJobs]: lazyModule(load[ROUTES.dashboardJobs]),
-  [ROUTES.dashboardResumes]: lazyModule(load[ROUTES.dashboardResumes]),
+  [ROUTES.dashboard]: lazyModule(() => import("./views/home-view")),
+  [ROUTES.dashboardApplications]: lazyModule(() => import("./views/applications-view")),
+  [ROUTES.dashboardJobs]: lazyModule(() => import("./views/jobs-view")),
+  [ROUTES.dashboardResumes]: lazyModule(() => import("./views/resumes-view")),
 };
 const hub = lazyModule(() => import("@/features/applications/components/hub/application-hub"));
 

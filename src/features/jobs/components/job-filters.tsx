@@ -113,7 +113,7 @@ function SearchInput({ value, onCommit }: { value: string; onCommit: (value: str
         spellCheck={false}
         className={cn(
           QUIET_FIELD,
-          "h-9 rounded-lg pl-9.5 text-sm pointer-coarse:h-11 [&::-webkit-search-cancel-button]:appearance-none",
+          "h-9 rounded-lg pl-9.5 text-sm text-ellipsis pointer-coarse:h-11 [&::-webkit-search-cancel-button]:appearance-none",
           text && "pr-10",
         )}
       />

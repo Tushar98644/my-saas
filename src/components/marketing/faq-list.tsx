@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 export type FaqItem = { question: string; answer: ReactNode };
 
-export function FaqList({ items, className }: { items: readonly FaqItem[]; className?: string }) {
+function FaqList({ items, className }: { items: readonly FaqItem[]; className?: string }) {
   return (
     <div className={cn(k.rows, className)}>
       {items.map((item) => (

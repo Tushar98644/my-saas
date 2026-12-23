@@ -8,8 +8,10 @@ import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade
 import { rememberJobOrigin, type JobOrigin } from "@/features/tailor/components/job/job-origin";
 import { queueJobForTailor, type QueuedJob } from "@/features/tailor/components/session";
 import { toast } from "@/components/ui/toast";
+import { SAVED_JOB_LIMITS } from "@/config/plans";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
+import { isApiError } from "@/lib/api/account";
 import { api } from "@/lib/api/client";
 import type {
   Application,
@@ -19,6 +21,7 @@ import type {
 } from "@/lib/api/types";
 import type { AskedAppliedAnswer, FeedJob } from "@/features/jobs/lib/types";
 import type { Resume } from "@/features/resume/lib/schema";
+import type { CopyRef } from "@/features/resume/lib/sync/api-types";
 import { forgetSavedJobs } from "@/features/applications/components/board/use-board-extras";
 import { formatDay } from "@/features/dashboard/components/i18n";
 import type { StudioActions } from "@/features/dashboard/components/use-studio-actions";
@@ -31,7 +34,7 @@ import { readsLink, tailoredFor } from "./view";
 type JobActionsInput = {
   data: JobMatchesResponse | null;
   resume: Resume | null;
-  resumes: Resume[];
+  copies: readonly CopyRef[];
   applications: Application[];
   userId: string | null;
   patch: (change: (data: JobMatchesResponse) => JobMatchesResponse, mark: SavedMark) => void;
@@ -42,7 +45,7 @@ type JobActionsInput = {
 export function useJobActions({
   data,
   resume,
-  resumes,
+  copies,
   applications,
   userId,
   patch,
@@ -115,10 +118,11 @@ export function useJobActions({
       const post = await api.jobPost(job.id);
       text = post.text;
       posting = post.posting ?? undefined;
-    } catch {
-      if (!readsLink(job)) {
+    } catch (error) {
+      // Free has no link to read instead.
+      if (!job.url || !readsLink(job)) {
         setBusy(null);
-        toast({ title: t.cantOpen, description: t.tryLater, variant: "error" });
+        failToast(t.cantOpen, error);
         return;
       }
     }
@@ -134,7 +138,7 @@ export function useJobActions({
     if (!resume) return;
     const shown = data?.jobs.find((item) => item.id === id);
     if (shown) {
-      if (tailoredFor(resumes, shown)) openTailored(shown, from);
+      if (tailoredFor(copies, shown)) openTailored(shown, from);
       else if (shown.closed) closedToast();
       else await tailor(shown, from);
       return;
@@ -142,7 +146,7 @@ export function useJobActions({
     setBusy({ id, action: "tailor" });
     try {
       const post = await api.jobPost(id);
-      const copy = tailoredFor(resumes, post.job);
+      const copy = tailoredFor(copies, post.job);
       if (copy) {
         rememberJobOrigin(id, from);
         actions.open(copy.id, "download");
@@ -162,7 +166,7 @@ export function useJobActions({
 
   // Opens where the copy is downloaded and the job applied to.
   function openTailored(job: MatchedJob, from: JobOrigin | null = "matches") {
-    const copy = tailoredFor(resumes, job);
+    const copy = tailoredFor(copies, job);
     if (!copy) return;
     rememberJobOrigin(job.id, from);
     actions.open(copy.id, "download");
@@ -170,8 +174,8 @@ export function useJobActions({
 
   // Clicks on one job queue up so a quick save-unsave reaches the server in order.
   function toggleSave(job: MatchedJob) {
-    if (free && !job.saved) {
-      openUpgradePrompt("jobs");
+    if (free && !job.saved && savedCount.current >= SAVED_JOB_LIMITS.free) {
+      openUpgradePrompt("saved");
       return;
     }
     const save = !job.saved;
@@ -201,7 +205,8 @@ export function useJobActions({
         // Only this job goes back: others may have been saved since. A count the server gave since never had this one.
         const counted = countAnswers.current === answersBefore;
         show(job.saved, savedCount.current - (counted ? step : 0));
-        failToast(save ? t.cantSave : t.cantRemove, error);
+        if (isApiError(error, "upgrade_required")) openUpgradePrompt("saved");
+        else failToast(save ? t.cantSave : t.cantRemove, error);
       } finally {
         forgetSavedJobs();
       }
@@ -211,7 +216,7 @@ export function useJobActions({
 
   async function markApplied(job: OpenedJobRef): Promise<"logged" | "blocked" | "failed"> {
     if (!(await roomForApplication(applications.length))) return "blocked";
-    const sent = tailoredFor(resumes, job) ?? resume;
+    const sent = tailoredFor(copies, job) ?? resume;
     setBusy({ id: job.id, action: "apply" });
     try {
       const application = await logJobApplied(job, sent);

@@ -12,7 +12,8 @@ export const maxDuration = 60;
 const COPY: MeteredCopy = {
   signIn: "Sign in to let Otto write a cover letter.",
   invalid: `Otto couldn't read that job post. Paste the full post (up to ${TEXT_LIMITS.jobPostChars.toLocaleString("en-US")} characters) and try again.`,
-  refused: "Otto can't write a letter for that job post. Try pasting just the job description.",
+  refused:
+    "Otto can't write a cover letter for that job post. Try pasting just the job description.",
   tooLong: "That job post or resume is too long for Otto. Try a shorter job post.",
 };
 

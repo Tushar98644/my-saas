@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as readMe } from "@/app/api/me/route";
+import { getDb } from "@/db/client";
+import { userSettings } from "@/db/schema";
 import { countStatements, execSql } from "@/db/testing";
-import { cookieJar, resetDb, signInAs } from "@/features/auth/lib/test-helpers";
+import { clearSession } from "@/features/auth/lib/session";
+import { AUTH_COOKIE, cookieJar, resetDb, signInAs } from "@/features/auth/lib/test-helpers";
 import { calendarDay } from "@/lib/analytics/activity";
 import { captureServerEvent, captureBatch } from "@/lib/analytics/server";
 import { POST } from "./route";
@@ -105,6 +108,18 @@ describe("POST /api/start", () => {
     await execSql("update user_settings set active_on = active_on - 3");
     await ask({ ...said, search: "" });
     expect(events()[1]).toEqual(["returned", { section: "jobs", days_away: 3 }]);
+  });
+
+  it("marks no day for a session that ended, though its cookie still names the account", async () => {
+    vi.stubEnv("TEST_POSTHOG_KEY", "phc_test");
+    await signIn();
+    const token = cookieJar.get(AUTH_COOKIE)!.value;
+    await clearSession();
+    cookieJar.set(AUTH_COOKIE, token);
+    const res = await ask({ path: "/dashboard", timeZone: "Asia/Tokyo" });
+    expect(await res.json()).toMatchObject({ me: { user: null }, seeds: {} });
+    const settings = await (await getDb()).select().from(userSettings);
+    expect(settings.filter(({ activeOn }) => activeOn)).toEqual([]);
   });
 
   it("counts nobody who refuses it, and no crawler", async () => {

@@ -28,7 +28,7 @@ import {
   type ResumeReview,
   type ReviewItem,
 } from "@/features/resume/lib/lint/review";
-import { nextPlan, PLANS, PRO_TRIAL } from "@/config/plans";
+import { nextPlan } from "@/config/plans";
 import { useFormat, useLocale, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
@@ -200,9 +200,7 @@ export function ReviewStep() {
                   href={upgradeLink(me, upgradeTo, ROUTES.studio)}
                   className="font-medium text-ink underline decoration-border-strong underline-offset-4 hover:decoration-ink"
                 >
-                  {(user?.plan ?? "free") === "free" && me?.billing.trial !== false
-                    ? fmt(t.trialForAi, { plan: PLANS[PRO_TRIAL.plan].name, days: PRO_TRIAL.days })
-                    : t.upgradeForAi}
+                  {t.upgradeForAi}
                 </ViewLink>
               ) : (
                 fmt(t.aiBack, { when: resetWhenIn(studio.usage, format, me?.period) })

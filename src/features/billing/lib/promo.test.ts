@@ -14,20 +14,10 @@ import {
   PROMO_COOKIE_MAX_AGE_S,
   promoCodeFromCookies,
 } from "./promo-code";
-import { trialSwitch } from "@/features/billing/lib/intervals";
-
-// These tests cover the $1 trial, which is switched off on the site.
-beforeEach(() => {
-  trialSwitch.on = true;
-});
-afterEach(() => {
-  trialSwitch.on = false;
-});
 
 const PRO_MONTH = dodoId("pdt", "promonth");
 const PRO_WEEK = dodoId("pdt", "proweek");
 const PRO_3MONTH = dodoId("pdt", "pro3month");
-const PRO_TRIAL = dodoId("pdt", "protrial");
 const NOW = Date.parse("2026-12-01T12:00:00.000Z");
 const MINUTE = 60_000;
 
@@ -40,7 +30,6 @@ const DODO = {
   DODO_PRO_MONTH_PRODUCT_ID: PRO_MONTH,
   DODO_PRO_WEEK_PRODUCT_ID: undefined,
   DODO_PRO_3MONTH_PRODUCT_ID: undefined,
-  DODO_PRO_TRIAL_PRODUCT_ID: PRO_TRIAL,
 };
 
 let dodo: FakeDodo;
@@ -155,7 +144,7 @@ describe("lookupPromo", () => {
       expires_at: "2099-12-31T23:59:00.000Z",
       usage_limit: 100,
       times_used: 7,
-      restricted_to: [PRO_MONTH, PRO_TRIAL],
+      restricted_to: [PRO_MONTH, PRO_WEEK],
       customer_eligibility: "first_time",
     });
     expect(await lookupPromo("producthunt", NOW)).toEqual({
@@ -164,7 +153,7 @@ describe("lookupPromo", () => {
       cycles: 3,
       startsAt: null,
       expiresAt: "2099-12-31T23:59:00.000Z",
-      productIds: [PRO_MONTH, PRO_TRIAL],
+      productIds: [PRO_MONTH, PRO_WEEK],
       customers: "new",
     });
     expect(dodo.callsTo("GET /discounts/code/PRODUCTHUNT")).toHaveLength(1);
@@ -291,7 +280,7 @@ describe("promoCovers", () => {
   it("covers every product without a restriction, else only the listed ones", () => {
     expect(promoCovers(promo(), PRO_3MONTH)).toBe(true);
     expect(promoCovers(promo({ productIds: [PRO_MONTH] }), PRO_MONTH)).toBe(true);
-    expect(promoCovers(promo({ productIds: [PRO_MONTH] }), PRO_TRIAL)).toBe(false);
+    expect(promoCovers(promo({ productIds: [PRO_MONTH] }), PRO_WEEK)).toBe(false);
   });
 });
 
@@ -301,14 +290,13 @@ describe("promoOffer", () => {
     return offer && promoLine(en, formatFor("en"), offer);
   };
 
-  it("names Pro alone, with no trial note, for an unrestricted code", () => {
+  it("names Pro alone for an unrestricted code", () => {
     expect(promoOffer(promo())).toEqual({
       code: "LAUNCH",
       off: { kind: "percent", percent: 50, capCents: null },
       cycles: 3,
       interval: "month",
       plans: [{ plan: "pro", interval: null }],
-      trial: null,
       expiresAt: null,
       customers: "any",
     });
@@ -324,12 +312,10 @@ describe("promoOffer", () => {
     expect(promoOffer(promo({ productIds: [PRO_MONTH] }))).toMatchObject({
       plans: [{ plan: "pro", interval: "month" }],
       interval: "month",
-      trial: "excluded",
     });
     expect(promoOffer(promo({ productIds: [PRO_3MONTH] }))).toMatchObject({
       plans: [{ plan: "pro", interval: "3month" }],
       interval: "3month",
-      trial: null,
     });
   });
 
@@ -354,36 +340,6 @@ describe("promoOffer", () => {
     );
   });
 
-  it("says a code only on the trial product comes only with the trial", () => {
-    expect(promoOffer(promo({ productIds: [PRO_TRIAL] }))).toMatchObject({
-      plans: [{ plan: "pro", interval: null }],
-      interval: "month",
-      trial: "only",
-    });
-    expect(line({ productIds: [PRO_TRIAL] })).toBe(
-      "Code LAUNCH: 50% off Pro for your first 3 months. Pro only with the $1 trial.",
-    );
-    useEnv({ DODO_PRO_3MONTH_PRODUCT_ID: PRO_3MONTH });
-    expect(line({ productIds: [PRO_TRIAL] })).toBe(
-      "Code LAUNCH: 50% off Pro monthly for your first 3 months. Pro monthly only with the $1 trial.",
-    );
-  });
-
-  it("says nothing about the trial when the code covers both ways to pay Pro monthly", () => {
-    expect(promoOffer(promo({ productIds: [PRO_MONTH, PRO_TRIAL] }))?.trial).toBeNull();
-  });
-
-  it("is null when the code covers the trial and Pro for 3 months but not paid Pro monthly", () => {
-    useEnv({ DODO_PRO_3MONTH_PRODUCT_ID: PRO_3MONTH });
-    expect(promoOffer(promo({ productIds: [PRO_TRIAL, PRO_3MONTH] }))).toBeNull();
-  });
-
-  it("says nothing about the trial when none is on sale", () => {
-    useEnv({ DODO_PRO_TRIAL_PRODUCT_ID: undefined });
-    expect(promoOffer(promo())?.trial).toBeNull();
-    expect(promoOffer(promo({ productIds: [PRO_MONTH] }))?.trial).toBeNull();
-  });
-
   it("is null when the code covers nothing on sale, or its saving can't be put in dollars", () => {
     expect(promoOffer(promo({ productIds: [dodoId("pdt", "elsewhere")] }))).toBeNull();
     expect(promoOffer(promo({ off: null }))).toBeNull();
@@ -396,10 +352,9 @@ describe("createCheckout with a launch code", () => {
       userId: "u1",
       email: "ada@example.com",
       customerId: null,
-      productId: PRO_TRIAL,
+      productId: PRO_MONTH,
       plan: "pro",
       interval: "month",
-      trial: true,
       ...(promoCode === undefined ? {} : { promoCode }),
     });
   const body = () => dodo.checkouts[0]!.body;
@@ -408,7 +363,7 @@ describe("createCheckout with a launch code", () => {
     await checkout("LAUNCH");
     expect(body().discount_codes).toEqual(["LAUNCH"]);
     expect(body().discount_code).toBeUndefined();
-    expect(body().metadata).toMatchObject({ promo: "LAUNCH", trial: "true" });
+    expect(body().metadata).toMatchObject({ promo: "LAUNCH" });
     expect(body().feature_flags).toMatchObject({ allow_discount_code: false });
   });
 

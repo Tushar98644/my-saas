@@ -6,7 +6,6 @@
     "questions": "Questions",
     "keepReading": "Keep reading",
     "seePlan": "See what {pro} includes",
-    "trialFor": "{headline} for {price}.",
     "checkButtons": {
       "match": "Match my resume to a job",
       "check": "Check my resume"
@@ -172,14 +171,14 @@
   "tracker": {
     "meta": {
       "title": "Job application tracker with reminders",
-      "description": "Track every job application on one board, with the resume you sent, follow-up reminders and interview dates. See which resume gets you interviews."
+      "description": "Track your job applications on one board, with the resume you sent, follow-up reminders and interview dates. See which resume gets you interviews."
     },
     "crumb": "Job application tracker",
     "eyebrow": "Free with an account",
     "title": "A job application tracker",
     "titleEm": "that reminds you to follow up.",
     "action": "Track my applications",
-    "planNote": "{free} and {pro} both track up to {freeApplications}.",
+    "planNote": "{free} tracks up to {freeApplications}, {pro} up to {proApplications}.",
     "applications": {
       "one": "{count} application",
       "other": "{count} applications"
@@ -189,11 +188,11 @@
       "text": "Before you log the next application, see which of the post's skills your resume shows and what hiring software reads from your file. Both checks are free."
     },
     "closing": {
-      "title": "Every application, on one board.",
+      "title": "Your applications, on one board.",
       "note": "Add the jobs you've already applied to, and Otto tells you when to follow up.",
       "art": "Otto the otter, reading a job application"
     },
-    "intro": "Every job you apply to on one board, with the resume you sent and when to follow up.",
+    "intro": "The jobs you apply to on one board, with the resume you sent and when to follow up.",
     "featuresTitle": "What the tracker keeps for you",
     "features": {
       "board": {

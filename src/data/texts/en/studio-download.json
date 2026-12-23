@@ -252,11 +252,11 @@
   "letter": {
     "title": "Cover letter",
     "description": "Saved with this copy, in the same format as the resume.",
-    "download": "Download letter",
+    "download": "Download cover letter",
     "copy": "Copy",
-    "see": "See the letter",
+    "see": "See the cover letter",
     "failed": "Your PDF didn't come out",
-    "failedNote": "Try again, or copy the letter instead."
+    "failedNote": "Try again, or copy the cover letter instead."
   },
   "next": {
     "title": "Next: a job to send it to",

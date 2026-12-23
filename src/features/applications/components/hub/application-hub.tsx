@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { PenLine, Trash2 } from "lucide-react";
 import { ViewLink } from "@/features/dashboard/components/view-link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { deleteWithUndo } from "@/features/applications/components/undo";
 import { failToast } from "@/features/account/components/fail-toast";
 import { errorMessage } from "@/features/account/components/errors";
@@ -31,6 +31,8 @@ import { applicationHref, copyLetter } from "@/features/applications/lib/thread"
 import { savedJobText } from "@/features/applications/lib/saved-job";
 import { resumeTitle } from "@/features/resume/lib/ops";
 import { useResumeList, useStudioHydrated } from "@/features/resume/lib/store/resume-store";
+import { useOlderCopies } from "@/features/resume/lib/sync/older-copies";
+import { bringCopy } from "@/features/resume/lib/sync/use-cloud-sync";
 import { LazyWriteDialog } from "@/features/letters/components/lazy-write-dialog";
 import { forgetWritings } from "@/features/letters/components/use-writings";
 import { useJobFacts } from "@/features/jobs/components/use-job-facts";
@@ -80,6 +82,11 @@ export function ApplicationHub({ applicationId }: { applicationId: string }) {
     [sentId, resumes],
   );
   const copy = sent?.tailor ? sent : null;
+  // Sent with a copy this browser only knows by name: its letter and job post show once it's here.
+  const older = useOlderCopies().some(({ id }) => id === sentId) ? sentId : null;
+  useEffect(() => {
+    if (older) void bringCopy(older);
+  }, [older]);
   const letters = useMemo(
     () => (thread ? hubLetters(thread.writings, copy, copyLetter(copy)) : []),
     [thread, copy],

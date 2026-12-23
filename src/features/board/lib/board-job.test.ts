@@ -19,10 +19,14 @@ import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
 import { publicJobId } from "@/features/jobs/lib/store/codes";
 import { saveJobs, syncBoards } from "@/features/jobs/lib/store/store";
 import { storedJobs } from "@/features/jobs/lib/test-fixtures";
+import { createSampleResume } from "@/features/resume/lib/sample";
 import { boardJobAlone, boardJobById, boardPage, type BoardResponse } from "./board";
 import { BOARD_FILES, type RowBlock } from "./board-file";
 import { resetBoardData } from "./data";
+import { jobFacts } from "./facts";
+import { boardFit } from "./fit";
 import { memberPage } from "./member-pages";
+import { boardMore } from "./more";
 import { parseBoardQuery } from "./query";
 import { ofRun, readyFile, readyKey, type ReadyAnswers } from "./ready";
 
@@ -214,6 +218,50 @@ describe("the board from a run's own files", () => {
       }
     expect(quick).toEqual(slow);
     expect(quick[1]!.jobs.length).toBeGreaterThan(0);
+  });
+
+  it("scores jobs, finds more like one and tells a card's facts from a few columns, as from the whole scan", async () => {
+    const db = await getDb();
+    const own = path.join(dir, "private", "v", versionOf(NOW, "one"), "board");
+    const ids = (await storedJobs(db)).map((job) => publicJobId(job.id));
+    const rows = { resume: [{ data: createSampleResume() }], settings: [] };
+    const known = { now: NOW, rows: { ...rows, saved: [], passes: [], kept: [] } };
+    const fitOf = (plan: "free" | "pro", of: string[]) =>
+      boardFit(db, { id: crypto.randomUUID(), plan }, of, known);
+    // Each from a server that has read nothing yet.
+    const all = async () => {
+      const answers = [];
+      for (const ask of [
+        () => fitOf("pro", ids.slice(0, 20)),
+        () => fitOf("pro", ids.slice(20)),
+        () => jobFacts(db, ids, ["Acme"], NOW),
+        ...ids.map((id) => () => boardMore(db, id, NOW)),
+      ]) {
+        fresh();
+        answers.push(await ask());
+      }
+      return answers;
+    };
+    const quick = await all();
+    await rename(own, `${own}-away`);
+    const slow = await all();
+    await rename(`${own}-away`, own);
+    const plain = (answer: unknown) =>
+      JSON.parse(JSON.stringify(answer, (key, value) => (key === "first" ? undefined : value)));
+    expect(plain(quick)).toEqual(plain(slow));
+    // Every job but the one the board doesn't list.
+    expect(quick.flatMap((answer) => (answer && "fits" in answer ? answer.fits : []))).toHaveLength(
+      ids.length - 1,
+    );
+
+    // No score to give and no job to tell of: the columns stay where they are.
+    const columns = () => read.filter((key) => key.endsWith(`/${BOARD_FILES.parts}`));
+    fresh();
+    const nurses = (await storedJobs(db)).filter((job) => /Nurse/.test(job.title));
+    const free = await fitOf("free", [publicJobId(nurses[0]!.id)]);
+    expect(free).toEqual({ hasResume: true, locked: true, fits: [] });
+    expect(await jobFacts(db, [], ["Acme"], NOW)).toMatchObject({ jobs: {} });
+    expect(columns()).toEqual([]);
   });
 
   it("holds the answer each job list page's links open with, and the pages after the first", async () => {

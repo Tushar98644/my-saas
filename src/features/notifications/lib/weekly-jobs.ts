@@ -12,7 +12,7 @@ import { lookingForOf } from "@/features/jobs/lib/match/looking-for";
 import { type StoredCounts } from "@/features/jobs/lib/match/match-index";
 import { matchProfileOf } from "@/features/jobs/lib/match/profile";
 import { rankJobs } from "@/features/jobs/lib/match/rank";
-import { listingRows } from "@/features/jobs/lib/read/records";
+import { poolRows } from "@/features/jobs/lib/read/records";
 import { DEFAULT_FILTERS, type MatchedJob } from "@/features/jobs/lib/types";
 import type { Resume } from "@/features/resume/lib/schema";
 import { ResumeSchema } from "@/features/resume/lib/validation";
@@ -46,7 +46,7 @@ export function defaultResumeOf(rows: readonly { data: unknown }[]): Resume | nu
 // New means Otto first read it after the last note: a feed's post date can be older than the day it was read.
 async function firstSeenAfter(db: Db, ids: string[], since: number): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
-  const rows = await listingRows(
+  const rows = await poolRows(
     db,
     ids.flatMap((id) => listingIdOf(id) ?? []),
   );

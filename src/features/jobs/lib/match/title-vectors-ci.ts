@@ -16,18 +16,17 @@ import {
 // The daily workflow's title vector and match index steps (scripts/matching/title-vectors-ci.ts). They run on
 // GitHub's runner straight against the database, so Vercel's small daily CPU allowance isn't spent on them.
 
-// app: the app's database (APP_DATABASE_URL) once the jobs live in the workflow's own (JOB_DB_DIR): share copies the
-// job database's coded titles there (scripts/matching/title-vectors-ci.ts, which holds both), only the titles people chose
-// then wait there, and prune drops what nobody chose for 14 days (docs/job-files.md).
+// app: the app's database (APP_DATABASE_URL) once the jobs live in the workflow's own (JOB_DB_DIR): only the titles
+// people chose wait there, and prune drops those nobody chose for 14 days and job titles no longer common
+// (title-vectors.ts shareTitles, docs/job-files.md).
 export type TitleVectorsStep =
   | { step: "waiting"; out: string; limit: number; app?: boolean }
   | { step: "save"; file: string; app?: boolean }
   | { step: "prune"; app: true }
-  | { step: "share"; app: true }
   | { step: "rebuild"; full?: boolean };
 
 export const TITLE_VECTORS_USAGE =
-  "Say which step: waiting OUT.json [--limit N] [--app], save VECTORS.json [--app], share --app, prune --app or rebuild [--full].";
+  "Say which step: waiting OUT.json [--limit N] [--app], save VECTORS.json [--app], prune --app or rebuild [--full].";
 
 // What scripts/matching/title-vectors.py embed writes; it also writes "dims", which saving doesn't need.
 const VectorsFile = z.object({ vectors: z.array(titleVectorRowSchema) });
@@ -40,7 +39,7 @@ export function parseTitleVectorsStep(args: readonly string[]): TitleVectorsStep
     const parsed = parseTitleVectorsStep([step!, ...rest]);
     if (parsed?.step === "waiting" || parsed?.step === "save") return { ...parsed, app };
     if (rest.length > 0) return null;
-    return step === "prune" || step === "share" ? { step, app } : null;
+    return step === "prune" ? { step, app } : null;
   }
   const at = rest.indexOf("--limit");
   const asked = at === -1 ? undefined : rest[at + 1];
@@ -104,9 +103,7 @@ export async function runTitleVectorsStep(
   if (step.step === "save")
     return `${await saveVectorsFile(db, step.file, { markJobs: !step.app })} titles saved`;
   if (step.step === "prune")
-    return `${await pruneChosenTitles(db, now)} titles nobody chose for 14 days pruned`;
-  if (step.step === "share")
-    throw new Error("share reads the job database and writes the app's: run it from the script");
+    return `${await pruneChosenTitles(db, now)} titles past their stamp pruned`;
   let stats: RebuildStats | null = null;
   const indexed = await rebuildMatchIndex(db, now, {
     full: step.full === true,
@@ -116,7 +113,7 @@ export async function runTitleVectorsStep(
   const done = stats as RebuildStats | null;
   const how = done
     ? `${done.full ? "every job read (full build)" : "only changed openings read"}, ${done.read} rows read, ` +
-      `${done.written} jobs rewritten; ${egressLine()}`
+      `${done.written} jobs rewritten, ${done.relabelled} given another level or type; ${egressLine()}`
     : "";
   return `Rebuilt the match index and counts: ${indexed} jobs in the index${how ? `; ${how}` : ""}.`;
 }

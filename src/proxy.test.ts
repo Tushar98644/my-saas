@@ -416,6 +416,11 @@ describe("proxy", () => {
         "/wp-login.php",
         "/ads.txt",
         "/wp-content/uploads/x.png",
+        // Look like Next's own files, or a language's navigation file, and are neither.
+        "/_a1",
+        "/_a1/pricing",
+        "/en.a1/pricing",
+        "/api.x1/pricing",
       ]) {
         expect(runsOn(url), url).toBe(false);
         expect(target(url), url).toBe("/en/not-found");

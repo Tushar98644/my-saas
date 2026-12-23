@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useTryProLabel } from "@/features/account/components/upgrade/pro-tools";
 import { openFeaturePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { useMe } from "@/features/account/components/use-me";
 import { countText } from "@/features/studio/components/count";
@@ -114,7 +113,7 @@ function Offer({ onSignIn }: { onSignIn?: () => void }) {
   const { usage: usageWords } = useMessages("studio");
   const format = useFormat();
   const { me } = useMe();
-  const tryPro = useTryProLabel();
+  const tryPro = useMessages("app").seePro;
   const usage = me?.usage?.tailor;
   const when = resetWhenIn(usageWords, format, me?.period);
   const limit = usage?.limit || PLANS.free.limits.tailor;

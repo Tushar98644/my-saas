@@ -103,7 +103,7 @@ export function CompaniesPage({
   const [page, setPage] = useState(1);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const narrow = useNarrow();
-  const { data, failed, loading } = useCompanies(query, page, initial);
+  const { data, failed, refused, loading } = useCompanies(query, page, initial);
   const waiting = useSlow(loading);
   const list = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -257,7 +257,7 @@ export function CompaniesPage({
                 </ul>
               </div>
             ) : null}
-            {failed && !data ? <EmptyState alert>{t.failed}</EmptyState> : null}
+            {failed && !data ? <EmptyState alert>{refused ?? t.failed}</EmptyState> : null}
             {data && !waiting && data.companies.length === 0 ? (
               <div className="grid justify-items-start gap-3.5 rounded-2xl bg-white px-6 py-8.5 text-neutral-600 shadow-line">
                 <p>{now.q.trim() ? t.noName : t.noFilters}</p>

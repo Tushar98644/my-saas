@@ -32,7 +32,6 @@ const ARRIVAL_PARAMS = [
   "first",
   "checkout",
   "topup",
-  "trial",
   "portal",
   "next",
 ] as const;

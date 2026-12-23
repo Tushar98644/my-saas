@@ -11,7 +11,6 @@ import { fmt } from "@/i18n/format";
 import { getLocalize, isPublished, localizedMetadata, requirePublished } from "@/i18n/publish";
 import { rich } from "@/i18n/rich";
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
-import { trialOffered } from "@/features/billing/lib/intervals";
 import { cardSource, FIRST_TRY } from "@/features/resume/components/formats/format-image-sources";
 import { TEMPLATE_INFO } from "@/features/resume/lib/pdf/templates";
 import { DEFAULT_TEMPLATE } from "@/features/resume/lib/schema";
@@ -183,7 +182,7 @@ export default async function ResumeBuilderPage() {
               },
               {
                 planId: "pro",
-                copy: planCopy(pricing, format, "pro", "month", NO_COUNT),
+                copy: planCopy(pricing, format, "pro", NO_COUNT),
                 price: {
                   amount: prices.planPrice("pro", "month"),
                   period: month.short,
@@ -194,7 +193,7 @@ export default async function ResumeBuilderPage() {
                   label: fmt(page.plans.paidCta, { pro: PLAN_NAMES.pro }),
                   primary: false,
                 },
-                note: trialOffered() ? prices.trialHeadline() : page.plans.cancelAnytime,
+                note: page.plans.cancelAnytime,
               },
             ]}
           />

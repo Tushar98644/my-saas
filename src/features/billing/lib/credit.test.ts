@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { AI_TOKEN_BUDGETS, PLANS } from "@/config/plans";
+import { AI_TOKEN_BUDGET, PLANS } from "@/config/plans";
 import { creditCents } from "@/config/topup";
 import { getDb } from "@/db/client";
 import { billingLog, usage, users } from "@/db/schema";
@@ -104,12 +104,10 @@ describe("who can use credit", () => {
     expect(creditUsable(pro)).toBe(true);
   });
 
-  it("is only for Pro and Max past any trial, never Free or the trial", async () => {
+  it("is only for Pro and the old Max, never Free", async () => {
     const free = await createUser("free@example.com");
-    const trial = await setPlan(await createUser("trial@example.com"), "trial", NOW + DAY);
     const max = await paidUser("max@example.com", "max");
     expect(creditUsable(free)).toBe(false);
-    expect(creditUsable(trial)).toBe(false);
     expect(creditUsable(max)).toBe(true);
   });
 });
@@ -259,7 +257,7 @@ describe("spending credit", () => {
   it("pays from credit once the AI budget runs out, even with allowance left", async () => {
     const pro = await paidUser("pro@example.com");
     await setBalance(pro.id, 50);
-    await spendAllowance(pro, AI_TOKENS, AI_TOKEN_BUDGETS.pro);
+    await spendAllowance(pro, AI_TOKENS, AI_TOKEN_BUDGET);
     const paid = await takeUnitOrCredit(pro, "fix", NOW);
     expect(paid).toMatchObject({ allowed: true, credit: { cents: creditCents("fix") } });
     await setBalance(pro.id, 0);
@@ -269,16 +267,12 @@ describe("spending credit", () => {
     });
   });
 
-  it("refuses Free and the trial even with a balance", async () => {
+  it("refuses Free even with a balance", async () => {
     const free = await createUser("free@example.com");
-    const trial = await setPlan(await createUser("trial@example.com"), "trial", NOW + DAY);
-    for (const user of [free, trial]) {
-      await setBalance(user.id, 1000);
-      await spendAllowance(user, "fix", 1_000);
-      const taken = await takeUnitOrCredit(user, "fix", NOW);
-      expect(taken).toMatchObject({ allowed: false });
-      expect(await balanceOf(user.id)).toBe(1000);
-    }
+    await setBalance(free.id, 1000);
+    await spendAllowance(free, "fix", 1_000);
+    expect(await takeUnitOrCredit(free, "fix", NOW)).toMatchObject({ allowed: false });
+    expect(await balanceOf(free.id)).toBe(1000);
   });
 
   it("never lets two requests spend the same cents", async () => {

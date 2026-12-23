@@ -10,21 +10,6 @@
     "expires": "It expires in 10 minutes.",
     "ignore": "If you didn't ask for this, you can ignore this email."
   },
-  "trialEnding": {
-    "subject": "Your {plan} trial ends on {day}",
-    "at": "{day} at {time}",
-    "price": {
-      "week": "{price}/week",
-      "month": "{price}/month",
-      "3month": "{price}/3 months"
-    },
-    "lead": "A quick heads-up: your {plan} trial ends on {when}.",
-    "charge": "After that, {plan} costs {price} (in US dollars, plus any sales tax or VAT where you live) until you cancel. If you'd like to keep {plan}, there's nothing to do.",
-    "cancel": "If you don't want to continue, you can cancel anytime before then from your account page, and you won't be charged anything more.",
-    "account": "Your account",
-    "button": "Go to your account",
-    "footer": "You're getting this because your {plan} trial is about to end. It's a billing notice, so it comes even if reminder emails are off."
-  },
   "processorNotice": {
     "subject": "Dodo Payments takes live payments for {brand} from {day}",
     "intro": "A short notice about payments: Dodo Payments now handles checkout for {brand} in place of Paddle, and takes live payments from {day}.",
@@ -57,7 +42,7 @@
       },
       "tips": {
         "name": "Tips and reminders",
-        "ask": "Stop tips and reminder emails, like the note when Free's line fixes come back? Billing notices about a trial still come.",
+        "ask": "Stop tips and reminder emails, like the note when Free's line fixes come back?",
         "press": "Stop tips and reminders",
         "done": "Done. You won't get tips and reminder emails any more."
       },
@@ -83,7 +68,7 @@
   },
   "updates": {
     "reason": "You get this because you asked {brand} to email you new matches.",
-    "trial": "Try Pro for {price} for {days} days",
+    "pro": "Get Pro for {price} a month",
     "weekly": {
       "subject": {
         "one": "A new job matches you this week",

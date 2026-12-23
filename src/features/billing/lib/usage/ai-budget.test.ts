@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AI_TOKEN_BUDGETS, aiTokenBudget } from "@/config/plans";
+import { AI_TOKEN_BUDGET, aiTokenBudget } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { usage } from "@/db/schema";
 import { noteTokens } from "@/lib/ai/token-meter";
@@ -14,7 +14,6 @@ import {
   cycleKey,
   getUsageState,
   monthKey,
-  TRIAL_PERIOD_KEY,
 } from "@/features/billing/lib/usage/usage";
 import { runPaid } from "@/app/api/metered-free";
 import { checkAiBudget, payerFor, recordAiTokens, takeUnitOrCredit } from "./testing";
@@ -26,11 +25,9 @@ const HOUR = 60 * MINUTE;
 const P_START = Date.UTC(2026, 10, 10, 9, 30);
 const P_END = Date.UTC(2026, 11, 10, 9, 30);
 const P_NEXT = Date.UTC(2027, 0, 10, 9, 30);
-const TRIAL_END = Date.UTC(2026, 10, 17, 12);
 
 let free: SessionUser;
 let pro: SessionUser;
-let trial: SessionUser;
 
 async function storedTokens(user: SessionUser, period: string): Promise<number | null> {
   const db = await getDb();
@@ -53,13 +50,6 @@ beforeEach(async () => {
     planPeriodStartsAt: P_START,
     planPeriodEndsAt: P_END,
   };
-  trial = {
-    ...(await createUser("trial@example.com")),
-    plan: "pro",
-    planInterval: "month",
-    planRenewsAt: TRIAL_END,
-    trialEndsAt: TRIAL_END,
-  };
 });
 
 afterEach(() => {
@@ -67,11 +57,9 @@ afterEach(() => {
 });
 
 describe("aiTokenBudget", () => {
-  it("is 5M on Pro, half a million for the whole trial, and none on Free", () => {
-    expect(AI_TOKEN_BUDGETS).toEqual({ pro: 5_000_000, trial: 500_000 });
-    expect(aiTokenBudget("pro", "month")).toBe(5_000_000);
-    expect(aiTokenBudget("pro", "trial")).toBe(500_000);
-    expect(aiTokenBudget("free", "month")).toBeNull();
+  it("is 5M on Pro and none on Free", () => {
+    expect(aiTokenBudget("pro")).toBe(5_000_000);
+    expect(aiTokenBudget("free")).toBeNull();
   });
 });
 
@@ -81,12 +69,6 @@ describe("recordAiTokens", () => {
     await recordAiTokens(pro, 2_250, NOV);
     expect(await storedTokens(pro, cycleKey(P_START))).toBe(3_750);
     expect((await getUsageState(pro, NOV)).aiBudget).toEqual({ used: 3_750, limit: 5_000_000 });
-  });
-
-  it("keeps the trial on its own fixed row", async () => {
-    await recordAiTokens(trial, 9_000, NOV);
-    expect(await storedTokens(trial, TRIAL_PERIOD_KEY)).toBe(9_000);
-    expect((await getUsageState(trial, NOV)).aiBudget).toEqual({ used: 9_000, limit: 500_000 });
   });
 
   it("leaves Free untouched, and ignores nothing billed", async () => {
@@ -114,10 +96,10 @@ describe("recordAiTokens", () => {
 
 describe("checkAiBudget", () => {
   it("allows calls under the budget and refuses once it's reached, never reporting over 100%", async () => {
-    await recordAiTokens(pro, AI_TOKEN_BUDGETS.pro - 1, NOV);
+    await recordAiTokens(pro, AI_TOKEN_BUDGET - 1, NOV);
     expect(await checkAiBudget(pro, NOV)).toMatchObject({
       allowed: true,
-      period: { kind: "month", resetsAt: P_END, renews: true },
+      period: { resetsAt: P_END, renews: true },
     });
     await recordAiTokens(pro, 12_000, NOV);
     expect((await checkAiBudget(pro, NOV)).allowed).toBe(false);
@@ -130,14 +112,14 @@ describe("checkAiBudget", () => {
       subject: pro.id,
       feature: AI_TOKENS,
       period: "week:2026-11-19T09:30:00.000Z",
-      count: AI_TOKEN_BUDGETS.pro,
+      count: AI_TOKEN_BUDGET,
     });
     expect((await checkAiBudget(pro, NOV)).allowed).toBe(true);
     expect((await getUsageState(pro, NOV)).aiBudget).toEqual({ used: 0, limit: 5_000_000 });
   });
 
   it("starts over at the period boundary, not on the 1st", async () => {
-    await recordAiTokens(pro, AI_TOKEN_BUDGETS.pro, NOV);
+    await recordAiTokens(pro, AI_TOKEN_BUDGET, NOV);
     expect((await checkAiBudget(pro, DEC)).allowed).toBe(false);
     expect((await checkAiBudget(pro, P_END - MINUTE)).allowed).toBe(false);
     const renewed = {
@@ -151,19 +133,6 @@ describe("checkAiBudget", () => {
       used: 0,
       limit: 5_000_000,
     });
-  });
-
-  it("gives the trial half a million for the whole trial, then Pro's full budget", async () => {
-    await recordAiTokens(trial, AI_TOKEN_BUDGETS.trial, NOV);
-    expect(await checkAiBudget(trial, NOV)).toMatchObject({
-      allowed: false,
-      period: { kind: "trial", resetsAt: TRIAL_END },
-    });
-    expect((await checkAiBudget({ ...trial, trialEndsAt: TRIAL_END + HOUR }, DEC)).allowed).toBe(
-      false,
-    );
-    const paid = { ...trial, trialEndsAt: null, planRenewsAt: addMonths(TRIAL_END, 1) };
-    expect((await checkAiBudget(paid, TRIAL_END + MINUTE)).allowed).toBe(true);
   });
 
   it("carries the count over when monthly Pro moves to 3 months partway through the month", async () => {

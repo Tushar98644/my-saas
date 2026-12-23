@@ -41,6 +41,7 @@ import {
   writeBoards,
   type PackJob,
 } from "../store/packs";
+import { labelsNow } from "../store/labels";
 import { allSkillNames, settleBoard, settleContext } from "../store/settle";
 import {
   CANDIDATE_POOL,
@@ -48,8 +49,8 @@ import {
   DEFAULT_SKILL_WEIGHT,
   SHOWN_FOR_MS,
   jobCounts,
-  listingRows,
   matchesWords,
+  poolRows,
   queryWords,
   readSkills,
   rowsOf,
@@ -162,11 +163,11 @@ export const REBUILD_LIMITS = { finishMs: 60_000 } as const;
 // rules, the city readings or the skill names reaches every job within a month. Monthly, not weekly (2026-12-18): a
 // full build sends 200-400 MB, and the month's egress was on pace for 6.5-7.5 GB of Supabase Free's 5 GB.
 export const FULL_REBUILD_DATE = 1;
-// Bump when a stored job's own fields give another answer than before (titles to fields, remote, visa marks): the next
-// build then settles every job again, whatever the date. 1: 2026-12-22.
-export const RULES_VERSION = 1;
+// Bump when a stored job's own fields give another answer than before (titles to fields, level and type, remote, visa
+// marks): the next build then settles every job again, whatever the date. 2: 2026-12-23, level and type are stored.
+export const RULES_VERSION = 2;
 
-async function builtByTheseRules(db: Db): Promise<boolean> {
+export async function builtByTheseRules(db: Db): Promise<boolean> {
   const [row] = await db.select({ rules: jobCountsRow.rules }).from(jobCountsRow).limit(1);
   return row?.rules === RULES_VERSION;
 }
@@ -176,6 +177,8 @@ export type RebuildStats = {
   // Jobs read for the build and the company tallies' rows.
   read: number;
   written: number;
+  // Jobs a whole build gave another level or type: the older ones once after a new RULES_VERSION, else about none.
+  relabelled: number;
   matchable: number;
 };
 
@@ -202,16 +205,11 @@ export async function rebuildMatchIndex(
     (await readStoredCounts(db)) === null ||
     !(await builtByTheseRules(db));
   const recoded = await recodeTitles(db, until);
-  const built = await buildMatchIndex(db, now, whole);
-  const companiesWritten = await rebuildCompanies(db, built.slots);
+  const { slots, ...built } = await buildMatchIndex(db, now, whole);
+  const companiesWritten = await rebuildCompanies(db, slots);
   // The public search's postings, from the jobs as the build left them (a minute or so at 500K).
   const words = await buildWords(db, now);
-  const stats: RebuildStats = {
-    full: whole,
-    read: built.read,
-    written: built.written,
-    matchable: built.matchable,
-  };
+  const stats: RebuildStats = { full: whole, ...built };
   log.info("jobs.rebuilt", {
     ...stats,
     recoded,
@@ -298,7 +296,7 @@ async function buildMatchIndex(
   db: Db,
   now: number,
   whole: boolean,
-): Promise<{ matchable: number; slots: CompanySlot[]; read: number; written: number }> {
+): Promise<Omit<RebuildStats, "full"> & { slots: CompanySlot[] }> {
   builtCache = null;
   // Every board, or most days only those the build would set differently now: a part marked dirty (a title's
   // occupation newly read, a board renamed, every part the migration that made the packs wrote), or a job too
@@ -321,6 +319,7 @@ async function buildMatchIndex(
   const skillName = await allSkillNames(db);
   let jobsRead = 0;
   let written = 0;
+  let relabelled = 0;
   for (let at = 0; at < boards.length; at += BUILD_BOARDS) {
     const batch = boards.slice(at, at + BUILD_BOARDS);
     await db.transaction(async (tx) => {
@@ -336,6 +335,12 @@ async function buildMatchIndex(
           const rules = job.facts.slice(1);
           job.facts = postFacts({ location: job.location, text: rules });
           job.places = jobPlaces(job.location, rules).join(" ");
+        }
+      if (whole)
+        for (const job of all) {
+          const labels = labelsNow(job);
+          if (labels.level !== job.level || labels.flags !== job.flags) relabelled += 1;
+          Object.assign(job, labels);
         }
       const ctx = { ...(await settleContext(tx, all)), skillName };
       const byBoard = new Map<number, PackJob[]>(batch.map((board) => [board, []]));
@@ -363,7 +368,7 @@ async function buildMatchIndex(
     .values({ id: 1, ...counts })
     .onConflictDoUpdate({ target: jobCountsRow.id, set: counts });
   await pruneTitles(db, now);
-  return { matchable, slots, read: jobsRead + slots.length, written };
+  return { matchable, slots, read: jobsRead + slots.length, written, relabelled };
 }
 
 // A call that changed no job keeps the index and its build time (so cached Matches stay), and only notes its read.
@@ -842,6 +847,7 @@ function fileScored(
   return out.sort(order);
 }
 
+// The openings to rank, in the index's own order. From the job files their rows come without links or posts (poolRows).
 export async function poolOpenings(
   db: Db,
   query: PoolQuery,
@@ -857,34 +863,23 @@ export async function poolOpenings(
   const searching = words.some((list) => list.length > 0);
   let scored: Scored[];
   let groups: number;
-  let rows: CandidateRow[];
-  let copies: CandidateRow[];
   if (!searching) {
     scored = await scoredOpenings(db, query, table, now, { limit, offset }, counts !== null);
     groups = scored[0]?.groups ?? 0;
-    rows = await listingRows(
-      db,
-      scored.map((item) => item.id),
-    );
-    copies = await copyRows(
-      db,
-      rows.filter((row) => row.flags & FLAG.hasCopies),
-      query.places,
-    );
   } else {
     const matched = await searchMatches(db, query, table, now, counts !== null);
     groups = matched.length;
     scored = matched.slice(offset, offset + limit);
-    rows = await listingRows(
-      db,
-      scored.map((item) => item.id),
-    );
-    copies = await copyRows(
-      db,
-      rows.filter((row) => row.flags & FLAG.hasCopies),
-      query.places,
-    );
   }
+  const rows = await poolRows(
+    db,
+    scored.map((item) => item.id),
+  );
+  const copies = await copyRows(
+    db,
+    rows.filter((row) => row.flags & FLAG.hasCopies),
+    query.places,
+  );
   const byId = new Map(rows.map((row) => [row.listing, row]));
   const byGroup = groupCopies(copies);
   const openings: PooledOpening[] = [];

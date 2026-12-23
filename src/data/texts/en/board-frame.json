@@ -45,7 +45,7 @@
         "free": "On Free: {count} a month"
       },
       "letters": {
-        "pro": "{count} cover letters and form answers a month",
+        "pro": "{letters} cover letters and {answers} form answers a month",
         "free": "On Free: none"
       },
       "forms": {
@@ -53,8 +53,8 @@
         "free": "On Free: you type them in"
       },
       "pages": {
-        "pro": "Every page of every search, and saved jobs",
-        "free": "On Free: the first {count} pages"
+        "pro": "Every page of every search, and {saved} saved jobs",
+        "free": "On Free: the first {count} pages and {saved} saved jobs"
       },
       "formats": {
         "pro": "All {formats} formats, {resumes} resumes and Word downloads",

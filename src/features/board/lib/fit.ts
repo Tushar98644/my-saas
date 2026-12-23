@@ -52,6 +52,7 @@ import { defaultResumeOf, defaultResumePart } from "@/features/notifications/lib
 import { DAY_MS } from "@/lib/time";
 import { boardJobById, jobsOfRows, type BoardJob } from "./board";
 import { qRowsFor } from "./postings";
+import type { BoardPart } from "./board-file";
 import { boardData } from "./data";
 import { displayTitle } from "./display";
 import { BOARD_PAGE_SIZE, canonicalQuery, type BoardQuery } from "./query";
@@ -83,7 +84,7 @@ export type BoardFitResponse = {
   // Free: fits holds only today's best matches; every other job's score stays on the server.
   locked: boolean;
   fits: BoardFit[];
-  // Pro: the ids of the jobs they saved.
+  // The ids of the jobs they saved.
   saved?: string[];
 };
 // ?me=1: GET /api/me's answer beside it; fit null when only that half could be read.
@@ -268,16 +269,23 @@ async function personOf(db: Db, userId: string, ask: Ask, now: number) {
 }
 type Known = NonNullable<Awaited<ReturnType<typeof personOf>>>;
 
-async function readerOf(db: Db, known: Known, now: number) {
-  const [data, skills] = await Promise.all([boardData(db), readSkills(db).catch(() => null)]);
+async function readerOf(db: Db, known: Known, now: number, parts?: readonly BoardPart[]) {
+  const [data, skills] = await Promise.all([
+    boardData(db, parts),
+    readSkills(db).catch(() => null),
+  ]);
   const lookingFor = withOccupation(known.lookingFor, known.profile.skills);
   const person = personFrom(known.profile, lookingFor, OCCUPATIONS);
   const weight = (skill: string) => skills?.weights.get(skill) ?? DEFAULT_SKILL_WEIGHT;
   return { data, lookingFor, person, weight, prep: preparedFor(data, now) };
 }
 
+// What a job's fit is read from, beside its title (jobOfRow): under half of the board's columns.
+const FIT_PARTS: BoardPart[] = ["id", "byId", "blocks", "level", "facts", "skillAt", "skills"];
+
 async function fitsOf(db: Db, known: Known, publicIds: readonly string[], now: number) {
-  const { data, lookingFor, person, weight, prep } = await readerOf(db, known, now);
+  if (publicIds.length === 0) return [];
+  const { data, lookingFor, person, weight, prep } = await readerOf(db, known, now, FIT_PARTS);
   const wanted = publicIds.flatMap((publicId) => {
     const id = listingIdOf(publicId);
     if (id === null) return [];

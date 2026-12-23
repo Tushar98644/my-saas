@@ -131,11 +131,6 @@ const textOf = (html: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-export function hrmosCompanyName(html: string): string | null {
-  const title = /<meta property="og:title" content="([^"]*)"/.exec(html)?.[1];
-  return title ? textOf(title) || null : null;
-}
-
 export type HrmosPage = { jobs: RawJob[]; listed: number; total: number };
 
 export function parseHrmos(html: string, company: string): HrmosPage {

@@ -12,13 +12,12 @@ import { cancelSubscription, getSubscription, refundPayment, succeededPayments }
 import { DodoSubscriptionSchema } from "./dodo-status";
 import { dodoId } from "./dodo-testing";
 import {
-  AFTER_TRIAL,
   BILLING_TEST_SIGNING_SECRET,
   DODO_TEST_IDS,
   DODO_TEST_PRODUCTS,
   DODO_WEBHOOK_TEST_SECRET,
-  ON_TRIAL,
   TEST_DATES,
+  UNPAID_TRIAL,
   disputeEvent,
   dodoTime,
   paymentEvent,
@@ -31,9 +30,8 @@ import {
 } from "./dodo-webhook-testing";
 import { chargeableSubscriptionId } from "./entitlements";
 import { BillingError } from "./errors";
-import { addTrialHistory, eventRows, replacementRows, trialRows } from "./log-testing";
-import { retryPendingReplacements } from "./replacements";
-import { emailFingerprint } from "./trial";
+import { eventRows, paidRows } from "./log-testing";
+import { emailFingerprint } from "./paid-before";
 import { processWebhook, type WebhookConfig } from "./webhook";
 
 vi.mock("@/lib/analytics/server", async (importOriginal) => ({
@@ -56,16 +54,15 @@ const lookup = vi.mocked(getSubscription);
 
 const SECRET = DODO_WEBHOOK_TEST_SECRET;
 const SIGNING = BILLING_TEST_SIGNING_SECRET;
-const { proMonth: PRO_MONTH, proTrial: PRO_TRIAL, pro3Month: PRO_3MONTH } = DODO_TEST_PRODUCTS;
+const { proMonth: PRO_MONTH, pro3Month: PRO_3MONTH, oldTrial: OLD_TRIAL } = DODO_TEST_PRODUCTS;
 const CUS = DODO_TEST_IDS.customer;
 const SUB = DODO_TEST_IDS.subscription;
 const PAY = DODO_TEST_IDS.payment;
-const PAY_TRIAL = dodoId("pay", "trial");
+const PAY_FIRST = dodoId("pay", "first");
 const OTHER_SECRET = `whsec_${Buffer.from("someone-elses-endpoint").toString("base64")}`;
 
 const PRODUCTS: Record<string, { plan: PaidPlanId; interval: BillingInterval }> = {
   [PRO_MONTH]: { plan: "pro", interval: "month" },
-  [PRO_TRIAL]: { plan: "pro", interval: "month" },
   [PRO_3MONTH]: { plan: "pro", interval: "3month" },
 };
 
@@ -74,7 +71,6 @@ const CONFIG: WebhookConfig = {
   signingSecret: SIGNING,
   productIds: Object.keys(PRODUCTS),
   planForProduct: (id) => PRODUCTS[id] ?? null,
-  trialProductId: PRO_TRIAL,
 };
 
 const APPLIED = { status: 200, message: "applied" };
@@ -145,7 +141,7 @@ beforeEach(async () => {
   refund.mockReset();
   refund.mockResolvedValue("refunded");
   payments.mockReset();
-  payments.mockResolvedValue([PAY_TRIAL]);
+  payments.mockResolvedValue([PAY_FIRST]);
   for (const level of LEVELS) vi.spyOn(console, level).mockImplementation(() => undefined);
   await resetDb();
 });
@@ -221,22 +217,19 @@ describe("idempotency and order", () => {
 
   it("applies an event once: a redelivery with the same webhook-id is a duplicate", async () => {
     await createUser();
-    const body = event("subscription.active", { product_id: PRO_TRIAL, ...ON_TRIAL, ...mine });
-    expect(await sendAs("msg_trial_1", body)).toEqual(APPLIED);
-    expect(await sendAs("msg_trial_1", body)).toEqual(DUPLICATE);
-    expect(await recordedIds()).toEqual(["msg_trial_1"]);
+    const body = event("subscription.active", mine);
+    expect(await sendAs("msg_first_1", body)).toEqual(APPLIED);
+    expect(await sendAs("msg_first_1", body)).toEqual(DUPLICATE);
+    expect(await recordedIds()).toEqual(["msg_first_1"]);
   });
 
   it("ignores an older event for the same subscription, and applies one from the same moment", async () => {
     await createUser();
     const at = Date.parse("2026-11-11T10:00:02.000Z");
-    const onTrial = { product_id: PRO_TRIAL, ...ON_TRIAL };
-    const after = { product_id: PRO_TRIAL, ...AFTER_TRIAL };
-    expect(await send("subscription.renewed", { ...after, ...mine }, at)).toEqual(APPLIED);
-    expect(await send("subscription.active", onTrial, at - 1_000)).toEqual(IGNORED);
-    const row = { planStatus: "active", trialEndsAt: null, billingEventAt: at };
-    expect(await reload()).toMatchObject(row);
-    expect(await send("subscription.updated", { ...after, ...cancelling }, at)).toEqual(APPLIED);
+    expect(await send("subscription.renewed", mine, at)).toEqual(APPLIED);
+    expect(await send("subscription.on_hold", {}, at - 1_000)).toEqual(IGNORED);
+    expect(await reload()).toMatchObject({ planStatus: "active", billingEventAt: at });
+    expect(await send("subscription.updated", cancelling, at)).toEqual(APPLIED);
     expect((await reload())?.planStatus).toBe("scheduled_cancel");
   });
 
@@ -339,8 +332,7 @@ describe("idempotency and order", () => {
 
 // How Dodo's statuses are read is toState's, in dodo-events.test.ts; these check the row it writes.
 describe("statuses", () => {
-  const { start, trialEnd, monthEnd, monthAfterTrial } = TEST_DATES;
-  const trialing = { planStatus: "trialing", trialEndsAt: trialEnd } as const;
+  const { start, monthEnd } = TEST_DATES;
   const nothingRenews = { planInterval: null, planRenewsAt: null, planPeriodEndsAt: null };
 
   type Case = [
@@ -349,38 +341,23 @@ describe("statuses", () => {
     type: string,
     fields: SubscriptionFields,
     after: Partial<Row>,
-    history?: "trial" | "paid",
+    records?: "paid",
   ];
   it.each<Case>([
     [
-      "a paid trial's first period is trialing: Pro until next_billing_date, written down as a trial",
+      "a first full charge gives Pro until next_billing_date, written down as paid",
       null,
       "subscription.active",
-      { product_id: PRO_TRIAL, ...ON_TRIAL, ...mine },
+      mine,
       {
         plan: "pro",
         planInterval: "month",
-        ...trialing,
-        planRenewsAt: trialEnd,
+        planStatus: "active",
+        planRenewsAt: monthEnd,
         planPeriodStartsAt: start,
-        planPeriodEndsAt: trialEnd,
+        planPeriodEndsAt: monthEnd,
         billingCustomerId: CUS,
         billingSubscriptionId: SUB,
-      },
-      "trial",
-    ],
-    [
-      "the first full charge ends the trial and starts the paid period",
-      trialing,
-      "subscription.renewed",
-      { product_id: PRO_TRIAL, ...AFTER_TRIAL, payment_id: PAY },
-      {
-        plan: "pro",
-        planStatus: "active",
-        trialEndsAt: null,
-        planRenewsAt: monthAfterTrial,
-        planPeriodStartsAt: trialEnd,
-        planPeriodEndsAt: monthAfterTrial,
       },
       "paid",
     ],
@@ -389,29 +366,27 @@ describe("statuses", () => {
       { planRenewsAt: 9 },
       "subscription.updated",
       { cancel_at_next_billing_date: true },
-      { plan: "pro", planStatus: "scheduled_cancel", planRenewsAt: null, trialEndsAt: null },
+      { plan: "pro", planStatus: "scheduled_cancel", planRenewsAt: null },
     ],
     ...["paused", "cancelled", "expired"].map((ending): Case => [
       `${ending} drops the plan to Free`,
-      { trialEndsAt: 5, planRenewsAt: 9, planPeriodEndsAt: 9 },
+      { planRenewsAt: 9, planPeriodEndsAt: 9 },
       `subscription.${ending}`,
       { cancelled_at: dodoTime(monthEnd) },
       {
         plan: "free",
         planStatus: ending === "paused" ? "paused" : "canceled",
-        trialEndsAt: null,
         ...nothingRenews,
       },
     ]),
-  ])("%s", async (_name, before, type, fields, after, history) => {
+  ])("%s", async (_name, before, type, fields, after, records) => {
     await (before ? tracked(before) : createUser());
     expect(await send(type, fields)).toEqual(APPLIED);
     expect(await reload()).toMatchObject(after);
-    if (history) {
+    if (records) {
       const emailHash = emailFingerprint("ada@example.com");
-      expect(await trialRows()).toMatchObject([{ emailHash, kind: history }]);
+      expect(await paidRows()).toMatchObject([{ emailHash }]);
     }
-    expect(await replacementRows()).toEqual([]);
   });
 
   it("on_hold after the grace period moves the user to Free, keeps the subscription chargeable, and a fixed card brings the plan back", async () => {
@@ -454,34 +429,21 @@ describe("statuses", () => {
     expect(await recordedIds()).toEqual([]);
   });
 
-  it("warns when a trial-product subscription isn't seen as a trial in its first days, and still applies it", async () => {
+  it("never gives Pro inside trial days or for the old trial product: only a full charge does", async () => {
     await createUser();
-    const from = (at: number, days: number) => ({
-      created_at: dodoTime(at),
-      previous_billing_date: dodoTime(at),
-      next_billing_date: dodoTime(at + days * DAY_MS),
-    });
-    const missed = event("subscription.active", {
-      product_id: PRO_TRIAL,
-      trial_period_days: 0,
-      ...from(Date.now() - DAY_MS, 30),
-      ...mine,
-    });
-    expect(await sendAs("msg_missed", missed)).toEqual(APPLIED);
-    expect(await sendAs("msg_missed", missed)).toEqual(DUPLICATE);
-    expect((await reload())?.planStatus).toBe("active");
-    expect(logged("warn", "billing.trial_not_detected")).toContain(SUB);
-
-    const id = crypto.randomUUID();
-    await tracked({ id, email: "t@example.com", billingSubscriptionId: sub("t") });
-    const recentTrial = { trial_period_days: 3, ...from(Date.now() - HOUR_MS, 3) };
-    for (const dates of [recentTrial, AFTER_TRIAL]) {
-      const fields = { subscription_id: sub("t"), product_id: PRO_TRIAL, ...dates };
-      expect(await send("subscription.updated", fields)).toEqual(APPLIED);
+    for (const fields of [
+      UNPAID_TRIAL,
+      { ...UNPAID_TRIAL, status: "past_due" },
+      { ...UNPAID_TRIAL, cancel_at_next_billing_date: true },
+      { product_id: OLD_TRIAL, ...UNPAID_TRIAL },
+      { product_id: OLD_TRIAL },
+    ]) {
+      expect(await send("subscription.active", { ...fields, ...mine })).toEqual(IGNORED);
+      expect(await reload()).toMatchObject({ plan: "free", planStatus: null });
     }
-    expect((await reload(id))?.planStatus).toBe("active");
-    expect(calls("warn", "billing.trial_not_detected")).toHaveLength(1);
-    expect(logged("warn")).not.toContain("ada@example.com");
+    expect(await paidRows()).toEqual([]);
+    expect(await send("subscription.renewed", mine)).toEqual(APPLIED);
+    expect((await reload())?.plan).toBe("pro");
   });
 });
 
@@ -556,11 +518,7 @@ describe("signed metadata", () => {
 
   it("won't let a forged user_id move a paying user's plan or tracking, or end it", async () => {
     const victim = await tracked();
-    for (const fields of [
-      { product_id: PRO_3MONTH },
-      { product_id: PRO_TRIAL, ...ON_TRIAL },
-      { status: "cancelled" },
-    ]) {
+    for (const fields of [{ product_id: PRO_3MONTH }, { status: "cancelled" }]) {
       const body = { ...attacker, ...fields, metadata: forged };
       expect(await send("subscription.updated", body)).toEqual(IGNORED);
     }
@@ -595,7 +553,7 @@ describe("signed metadata", () => {
 
   it("credits a checkout only to a signed user_id", async () => {
     await createUser();
-    const choice = { plan: "max", interval: "year", trial: "false" };
+    const choice = { plan: "max", interval: "year" };
     const metadata = { user_id: USER, user_sig: "f".repeat(64), ...choice };
     expect(await deliver(paid({ ...attacker, metadata }))).toEqual(IGNORED);
     expect(captured).not.toHaveBeenCalled();
@@ -604,7 +562,7 @@ describe("signed metadata", () => {
 });
 
 describe("checkout_completed analytics", () => {
-  const choice = { plan: "pro", interval: "3month", trial: "false" };
+  const choice = { plan: "pro", interval: "3month" };
   const checkout = (extra: Record<string, unknown> = {}) => ({
     metadata: { user_id: USER, ...choice, ...extra },
   });
@@ -622,30 +580,26 @@ describe("checkout_completed analytics", () => {
     expect(await deliver(body)).toEqual(DUPLICATE);
     const replayed = paid({ payment_id: dodoId("pay", "replayed"), ...checkout() });
     expect(await deliver(replayed)).toEqual(DUPLICATE);
-    expect(captured.mock.calls).toEqual([sent({ plan: "pro", trial: false, usd: 232 })]);
+    expect(captured.mock.calls).toEqual([sent({ plan: "pro", usd: 232 })]);
     expect(await recordedIds()).toEqual([`checkout:${SUB}`]);
     expect((await reload())?.plan).toBe("free");
   });
 
-  it("reads the old Max yearly plan as Pro, a trial as a string or a boolean and a launch code, and never guesses a price", async () => {
+  it("reads the old Max yearly plan as Pro and a launch code, and never guesses a price", async () => {
     await createUser({ billingCustomerId: CUS, billingSubscriptionId: SUB });
     const month = { interval: "month" };
     const cases: [PaymentFields, Record<string, unknown>][] = [
       [
         { total_amount: 25_520, tax: 2_320, ...checkout({ plan: "max", interval: "year" }) },
-        { trial: false, usd: 232 },
+        { usd: 232 },
       ],
-      [checkout({ ...month, trial: "true" }), { trial: true, usd: 1 }],
-      [checkout({ ...month, trial: true }), { trial: true, usd: 1 }],
+      [checkout(month), { usd: 15 }],
       [
         { total_amount: 750, tax: 0, ...checkout({ ...month, promo: "launch" }) },
-        { trial: false, usd: 7.5, promo: "LAUNCH" },
+        { usd: 7.5, promo: "LAUNCH" },
       ],
-      [
-        { currency: "EUR", ...checkout({ promo: "REDDIT" }) },
-        { trial: false, promo: "REDDIT" },
-      ],
-      [checkout({ promo: "not a code" }), { trial: false, usd: 1 }],
+      [{ currency: "EUR", ...checkout({ promo: "REDDIT" }) }, { promo: "REDDIT" }],
+      [checkout({ promo: "not a code" }), { usd: 15 }],
     ];
     for (const [index, [fields]] of cases.entries()) {
       const ids = { payment_id: dodoId("pay", index), subscription_id: sub(`s${index}`) };
@@ -654,7 +608,7 @@ describe("checkout_completed analytics", () => {
     // Without a user_id, the stored subscription says who paid.
     expect(await deliver(paid({ metadata: choice }))).toEqual(APPLIED);
     expect(captured.mock.calls).toEqual(
-      [...cases.map(([, props]) => props), { trial: false, usd: 1 }].map((props) =>
+      [...cases.map(([, props]) => props), { usd: 15 }].map((props) =>
         sent({ plan: "pro", ...props }),
       ),
     );
@@ -666,6 +620,7 @@ describe("checkout_completed analytics", () => {
     for (const body of [
       paid({ charge_type: "renewal", ...checkout() }),
       paid({ charge_type: "on_demand", ...checkout() }),
+      paid({ charge_type: "plan_change", ...checkout() }),
       paid({ charge_type: null, ...checkout() }),
       paid(checkout({ plan: "ebook" })),
       paid(checkout({ interval: "2week" })),
@@ -713,172 +668,6 @@ describe("a declined plan-change charge", () => {
   });
 });
 
-describe("one trial per person", () => {
-  const second = { subscription_id: SUB2, customer: { customer_id: CUS2 } };
-  const trial = { ...second, product_id: PRO_TRIAL, ...ON_TRIAL, ...mine };
-  const choice = { plan: "pro", interval: "month", trial: "true" };
-  const trialCharge = (payment_id = PAY_TRIAL, owner: Record<string, unknown> = mine.metadata) =>
-    paid({ payment_id, ...second, metadata: { ...owner, ...choice } });
-
-  beforeEach(() => {
-    vi.stubEnv("DODO_API_KEY", "dodo_test_apikey");
-    resetEnvForTests();
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    resetEnvForTests();
-  });
-
-  const hadTrial = (email = "ada@example.com") =>
-    addTrialHistory({ emailHash: emailFingerprint(email), kind: "trial", createdAt: 1 });
-
-  // Someone whose email already had a trial, back for another.
-  async function trialAgain(overrides: Partial<typeof users.$inferInsert> = {}) {
-    await hadTrial();
-    return createUser(overrides);
-  }
-  const ended = {
-    planStatus: "canceled",
-    billingCustomerId: CUS,
-    billingSubscriptionId: SUB,
-  } as const;
-
-  it("cancels a second trial by the same user at once, refunds its charge, and grants and records nothing on them", async () => {
-    const user = await trialAgain(ended);
-    expect(await sendAs("msg_again", event("subscription.active", trial))).toEqual(IGNORED);
-    expect(cancel).toHaveBeenCalledExactlyOnceWith(SUB2, { immediately: true });
-    expect(await replacementRows()).toMatchObject([
-      { replacedSubscriptionId: SUB2, userId: USER, cancelledAt: expect.any(Number) },
-    ]);
-    // A paid trial's charge goes back in full when the trial is refused.
-    expect(payments).toHaveBeenCalledExactlyOnceWith(SUB2);
-    expect(refund).toHaveBeenCalledExactlyOnceWith(PAY_TRIAL);
-    expect(await recordedIds()).toContain(`refund:${PAY_TRIAL}`);
-    const reused = logged("warn", "billing.trial_reused");
-    for (const id of ["msg_again", USER, SUB2]) expect(reused).toContain(id);
-    expect(logged("warn")).not.toContain(user.email);
-
-    for (const [type, dates] of [
-      ["subscription.updated", ON_TRIAL],
-      ["subscription.renewed", AFTER_TRIAL],
-      ["subscription.cancelled", ON_TRIAL],
-    ] as const) {
-      expect(await send(type, { ...trial, ...dates })).toEqual(IGNORED);
-    }
-    expect(await reload()).toEqual(user);
-    expect(cancel).toHaveBeenCalledTimes(1);
-  });
-
-  it("cancels a trial by an email that already had one, even on a new account", async () => {
-    const user = await createUser({ email: "maya@example.com" });
-    await hadTrial(" Maya@Example.com");
-    expect(await send("subscription.active", trial)).toEqual(IGNORED);
-    expect(await reload()).toEqual(user);
-    expect(cancel).toHaveBeenCalledExactlyOnceWith(SUB2, { immediately: true });
-  });
-
-  it("cancels a second trial checkout by someone already paying, and keeps their plan", async () => {
-    const user = await tracked();
-    expect(await send("subscription.active", trial)).toEqual(IGNORED);
-    expect(await reload()).toEqual(user);
-    expect(cancel).toHaveBeenCalledExactlyOnceWith(SUB2, { immediately: true });
-    expect(console.error).not.toHaveBeenCalled();
-  });
-
-  it("still refuses a second trial when its refund fails, logs it, and lets a later payment.succeeded refund it", async () => {
-    refund.mockRejectedValueOnce(new BillingError("refused", "Dodo refused the refund request"));
-    await trialAgain();
-    expect(await send("subscription.active", trial)).toEqual(IGNORED);
-    expect(cancel).toHaveBeenCalledExactlyOnceWith(SUB2, { immediately: true });
-    expect(calls("error", "billing.reused_trial_refund_failed")).toHaveLength(1);
-    expect(await deliver(trialCharge(PAY_TRIAL, {}))).toEqual(IGNORED);
-    expect(refund.mock.calls).toEqual([[PAY_TRIAL], [PAY_TRIAL]]);
-  });
-
-  it("refunds a refused trial's charge that succeeds after the cancel, once however often it's delivered", async () => {
-    payments.mockResolvedValue([]);
-    await trialAgain();
-    await send("subscription.active", trial);
-    expect(refund).not.toHaveBeenCalled();
-    const late = trialCharge(dodoId("pay", "late"));
-    expect(await deliver(late)).toEqual(IGNORED);
-    expect(await deliver(late)).toEqual(IGNORED);
-    expect(refund).toHaveBeenCalledExactlyOnceWith(dodoId("pay", "late"));
-    expect(captured).not.toHaveBeenCalled();
-  });
-
-  it("refunds exactly once when payment.succeeded comes before the subscription, even if Dodo already refunded it", async () => {
-    refund.mockResolvedValueOnce("already_refunded");
-    await trialAgain();
-    expect(await deliver(trialCharge())).toEqual(APPLIED);
-    expect(refund).not.toHaveBeenCalled();
-    expect(await send("subscription.active", trial)).toEqual(IGNORED);
-    expect(cancel).toHaveBeenCalledExactlyOnceWith(SUB2, { immediately: true });
-    expect(await deliver(trialCharge())).toEqual(IGNORED);
-    expect(refund).toHaveBeenCalledExactlyOnceWith(PAY_TRIAL);
-  });
-
-  it("also refuses a trial that went past_due unpaid inside its window, or has a cancel scheduled", async () => {
-    const user = await trialAgain();
-    expect(await send("subscription.past_due", trial)).toEqual(IGNORED);
-    const third = { ...trial, subscription_id: sub(3), cancel_at_next_billing_date: true };
-    expect(await send("subscription.updated", third)).toEqual(IGNORED);
-    expect(await reload()).toEqual(user);
-    expect(cancel.mock.calls.map(([id]) => id)).toEqual([SUB2, sub(3)]);
-  });
-
-  it.each<[string, SubscriptionFields]>([
-    ["a trial-product subscription that was paid for", { ...trial, ...AFTER_TRIAL }],
-    ["a paid product", { ...trial, product_id: PRO_MONTH, trial_period_days: 0 }],
-  ])("keeps %s and only later fell past_due", async (_name, fields) => {
-    await trialAgain(ended);
-    expect(await send("subscription.past_due", fields)).toEqual(APPLIED);
-    const row = { plan: "pro", planStatus: "past_due", billingSubscriptionId: SUB2 };
-    expect(await reload()).toMatchObject(row);
-    expect(cancel).not.toHaveBeenCalled();
-    expect(await replacementRows()).toEqual([]);
-  });
-
-  it("lets one first trial through when its events arrive together, and its failed first charge stays its own", async () => {
-    await createUser();
-    const first = { ...trial, subscription_id: SUB, customer: { customer_id: CUS } };
-    const results = await Promise.all([
-      send("subscription.active", first, TEST_DATES.start),
-      send("subscription.updated", first, TEST_DATES.start),
-    ]);
-    expect(results).toEqual([APPLIED, APPLIED]);
-    const row = { plan: "pro", planStatus: "trialing", billingSubscriptionId: SUB };
-    expect(await reload()).toMatchObject(row);
-    expect(await send("subscription.past_due", first)).toEqual(APPLIED);
-    expect((await reload())?.planStatus).toBe("past_due");
-    expect(cancel).not.toHaveBeenCalled();
-    expect(await replacementRows()).toEqual([]);
-  });
-
-  it.each([
-    [new BillingError("provider_error", "Dodo is down"), 1],
-    [new Error("socket hang up"), 0],
-  ])(
-    "answers 200 when the cancel fails, and leaves the cancel and refund to the daily retry (%s)",
-    async (failure, attempts) => {
-      await trialAgain();
-      cancel.mockRejectedValueOnce(failure);
-      expect(await send("subscription.active", trial)).toEqual(IGNORED);
-      expect(await replacementRows()).toMatchObject([{ attempts, cancelledAt: null }]);
-      expect(calls("error", "billing.replace_cancel_failed")).toHaveLength(1);
-      expect(refund).not.toHaveBeenCalled();
-
-      const now = Date.now();
-      expect(await retryPendingReplacements({ now, deadline: now + 30_000, limit: 10 })).toBe(1);
-      expect(cancel).toHaveBeenCalledTimes(2);
-      expect(await replacementRows()).toMatchObject([{ attempts: attempts + 1, cancelledAt: now }]);
-      expect(refund).toHaveBeenCalledExactlyOnceWith(PAY_TRIAL);
-      expect((await reload())?.plan).toBe("free");
-    },
-  );
-});
-
 describe("a subscription signed for a deleted account", () => {
   const deleted = "6f1c2b9e-3d4a-4e5f-8a7b-9c0d1e2f3a4b";
   let current: SubscriptionFields = {};
@@ -886,8 +675,6 @@ describe("a subscription signed for a deleted account", () => {
   const orphan = (fields: SubscriptionFields = {}): SubscriptionFields => ({
     subscription_id: SUB2,
     customer: { customer_id: CUS2 },
-    product_id: PRO_TRIAL,
-    ...ON_TRIAL,
     metadata: { user_id: deleted },
     ...fields,
   });
@@ -934,21 +721,20 @@ describe("a subscription signed for a deleted account", () => {
     expect(lookup).toHaveBeenCalledExactlyOnceWith(SUB2);
     expect(cancel).toHaveBeenCalledExactlyOnceWith(SUB2, { immediately: true });
     expect(payments).toHaveBeenCalledExactlyOnceWith(SUB2);
-    expect(refund).toHaveBeenCalledExactlyOnceWith(PAY_TRIAL);
+    expect(refund).toHaveBeenCalledExactlyOnceWith(PAY_FIRST);
     expect(await recordedIds()).toContain(`orphan:${SUB2}`);
     const flagged = logged("error", "billing.orphan_subscription_cancelled");
     for (const id of ["msg_orphan", deleted, SUB2]) expect(flagged).toContain(id);
     for (const level of LEVELS) expect(logged(level)).not.toContain("ada@example.com");
 
     expect(await sendAs("msg_orphan", body)).toEqual(IGNORED);
-    expect(await send("subscription.renewed", orphan(AFTER_TRIAL))).toEqual(IGNORED);
+    expect(await send("subscription.renewed", orphan())).toEqual(IGNORED);
     const late = dodoId("pay", "late");
-    for (const id of [PAY_TRIAL, late, late]) expect(await deliver(charge(id))).toEqual(IGNORED);
+    for (const id of [PAY_FIRST, late, late]) expect(await deliver(charge(id))).toEqual(IGNORED);
     expect(cancel).toHaveBeenCalledTimes(1);
-    expect(refund.mock.calls).toEqual([[PAY_TRIAL], [late]]);
+    expect(refund.mock.calls).toEqual([[PAY_FIRST], [late]]);
     expect(calls("error", "billing.orphan_subscription_cancelled")).toHaveLength(1);
     expect(await (await getDb()).select().from(users)).toEqual([]);
-    expect(await replacementRows()).toEqual([]);
   });
 
   it("is cancelled when it is on hold too, and Dodo's redelivery retries a cancel that failed", async () => {
@@ -960,7 +746,7 @@ describe("a subscription signed for a deleted account", () => {
     expect(refund).not.toHaveBeenCalled();
     expect(await sendAs("msg_hold", body)).toEqual(IGNORED);
     expect(cancel).toHaveBeenCalledTimes(2);
-    expect(refund).toHaveBeenCalledExactlyOnceWith(PAY_TRIAL);
+    expect(refund).toHaveBeenCalledExactlyOnceWith(PAY_FIRST);
   });
 
   it("keeps its charges when Dodo says it already ended or is set to end, as after the deletion's own cancel", async () => {
@@ -1002,7 +788,7 @@ describe("a subscription signed for a deleted account", () => {
     vi.stubEnv("NODE_ENV", "test");
     resetEnvForTests();
     expect(await send("subscription.active", orphan())).toEqual(IGNORED);
-    expect(await deliver(charge(PAY_TRIAL))).toEqual(IGNORED);
+    expect(await deliver(charge(PAY_FIRST))).toEqual(IGNORED);
     expect(lookup).not.toHaveBeenCalled();
     await nothingCancelled();
     expect(logged("warn", "billing.webhook_ignored")).toContain("no_user");

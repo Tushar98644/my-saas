@@ -502,3 +502,16 @@ describe("startCloudSync's failures", () => {
     expect(cloud.get(mine.id)?.title).toBe("Edited");
   });
 });
+
+describe("startCloudSync with no record of the last sync", () => {
+  it("keeps the older of two different copies as a saved version", async () => {
+    const there = resume("There", 3_000);
+    const { api } = fakeAccount([there]);
+    store().addResume({ ...there, title: "Here", updatedAt: 2_000 });
+
+    await start(api, createLedger(memoryStorage())).flush();
+
+    expect(local()[there.id]?.title).toBe("There");
+    expect(store().versions[there.id]?.map((v) => v.resume.title)).toEqual(["Here"]);
+  });
+});

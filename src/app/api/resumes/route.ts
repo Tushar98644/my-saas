@@ -1,6 +1,5 @@
 import { bodyOf, userRoute } from "@/features/auth/lib/user-route";
 import { NO_STORE, ok } from "@/lib/api/respond";
-import type { ResumesResponse } from "@/lib/api/types";
 import type { ResumeList } from "@/features/resume/lib/sync/api-types";
 import { KnownResumesSchema, listBackups } from "./backups";
 
@@ -13,8 +12,7 @@ const LIST_FAILED = "Couldn't load your saved resumes. Please try again.";
 export const GET = userRoute(
   { signIn: SIGN_IN, name: "resumes.list", failed: LIST_FAILED },
   async (user) => {
-    const { resumes, deletedIds } = await listBackups(user.id);
-    const response: Omit<ResumesResponse, "ok"> = { resumes, deletedIds };
+    const response: Omit<ResumeList, "ok"> = await listBackups(user.id);
     return ok(response, { headers: NO_STORE });
   },
 );

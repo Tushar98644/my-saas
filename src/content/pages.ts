@@ -171,7 +171,7 @@ export const RESUME_BUILDER_PAGE: SeoPage = {
 export const TRACKER_PAGE: SeoPage = {
   path: SEO_PATHS.applicationTracker,
   ...fitTitle("Job application tracker with reminders"),
-  description: `Track every job application on one board, with the resume you sent, follow-up reminders and interview dates. See which resume gets you interviews.`,
+  description: `Track your job applications on one board, with the resume you sent, follow-up reminders and interview dates. See which resume gets you interviews.`,
   lastModified: PRODUCT_PAGES_UPDATED,
 };
 

@@ -1,13 +1,12 @@
 import { safeNextPath } from "@/features/account/components/sign-in/next-path";
 import { isAlertReturn } from "@/features/board/components/home/alert-choice";
 import { ROUTES } from "@/components/site/routes";
-import { PRO_TRIAL } from "@/config/plans";
 import { isWithin } from "@/lib/request-path";
 
 const BASE = "https://login.invalid";
 
 // The headings /login can open with besides "Sign in", each prerendered at /login/<variant> (see src/proxy.ts).
-export const LOGIN_VARIANTS = ["trial", "upgrade", "jobs", "alert"] as const;
+export const LOGIN_VARIANTS = ["upgrade", "jobs", "alert"] as const;
 export type LoginVariant = (typeof LOGIN_VARIANTS)[number];
 
 export function isLoginVariant(value: string): value is LoginVariant {
@@ -19,16 +18,9 @@ export function loginVariant(next: string | null | undefined): LoginVariant | nu
   const path = safeNextPath(next, "");
   if (!path) return null;
   const { pathname, searchParams } = new URL(path, BASE);
-  if (searchParams.has("upgrade") || searchParams.has("plan")) {
-    const plan = searchParams.get("plan") ?? PRO_TRIAL.plan;
-    const interval = searchParams.get("interval") ?? PRO_TRIAL.interval;
-    return plan === PRO_TRIAL.plan && interval === PRO_TRIAL.interval ? "trial" : "upgrade";
-  }
   // ?pro=<period>: pressed Get Pro on the board or the Pricing page.
-  if (searchParams.has("pro")) return "upgrade";
+  if (["upgrade", "plan", "pro"].some((name) => searchParams.has(name))) return "upgrade";
   if (isWithin(pathname, ROUTES.dashboardJobs)) return "jobs";
   if (isAlertReturn(path)) return "alert";
   return null;
 }
-
-// `trial`: the Pro trial is on offer.

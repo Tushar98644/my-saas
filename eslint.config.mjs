@@ -9,7 +9,7 @@ const restrictedImports = builtinRules.get("no-restricted-imports");
 
 // Browser code: these paths, plus any file that starts with "use client".
 const CLIENT_PATHS =
-  /\/src\/(components|features\/[^/]+\/components|features\/resume\/lib\/(store|sync)|lib\/queries)\/|\/src\/(lib\/api\/client|instrumentation-client)\.ts$/;
+  /\/src\/(components|features\/[^/]+\/components|features\/resume\/lib\/(store|sync)|lib\/queries)\/|\/src\/(lib\/api\/(client|tools)|instrumentation-client)\.ts$/;
 
 const COPY_PROPS = new Set(["aria-label", "title", "placeholder", "alt"]);
 // CSS and scripts inside JSX are code, not words.

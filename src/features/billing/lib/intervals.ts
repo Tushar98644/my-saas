@@ -2,7 +2,6 @@ import {
   BILLING_INTERVALS,
   DEFAULT_INTERVAL,
   PAID_PLANS,
-  PRO_TRIAL,
   type BillingInterval,
   type PaidPlanId,
 } from "@/config/plans";
@@ -49,10 +48,6 @@ function legacyProducts(): (ProductPlan & { legacyId: string })[] {
   ].flatMap(({ id, ...plan }) => (id ? [{ ...plan, legacyId: id }] : []));
 }
 
-export function trialProductId(): string | undefined {
-  return env().DODO_PRO_TRIAL_PRODUCT_ID;
-}
-
 export function topupProductId(): string | undefined {
   return env().DODO_TOPUP_PRODUCT_ID;
 }
@@ -72,16 +67,6 @@ export function offeredIntervals(plan: PaidPlanId = "pro"): BillingInterval[] {
   );
 }
 
-// The $1 Pro trial is no longer offered (owner, 2026-12-18). The billing code stays for anyone still on one.
-// Tests that cover the trial itself set `on` back to true.
-export const trialSwitch = { on: false };
-
-export function trialOffered(): boolean {
-  if (!trialSwitch.on) return false;
-  const mode = billingMode();
-  return mode === "mock" || (mode === "dodo" && trialProductId() !== undefined);
-}
-
 export type BillingOffer = Record<PaidPlanId, BillingInterval[]>;
 
 export function billingOffer(): BillingOffer {
@@ -92,7 +77,6 @@ export type ProductPlan = { plan: PaidPlanId; interval: BillingInterval };
 
 export function planForProduct(id: string | null | undefined): ProductPlan | null {
   if (!id) return null;
-  if (id === trialProductId()) return { plan: PRO_TRIAL.plan, interval: PRO_TRIAL.interval };
   for (const plan of PAID_PLANS) {
     const interval = BILLING_INTERVALS.find((candidate) => productId(plan, candidate) === id);
     if (interval) return { plan, interval };
@@ -104,7 +88,6 @@ export function planForProduct(id: string | null | undefined): ProductPlan | nul
 export function paidProductIds(): string[] {
   return [
     ...PAID_PLANS.flatMap((plan) => BILLING_INTERVALS.map((interval) => productId(plan, interval))),
-    trialProductId(),
     ...legacyProducts().map((product) => product.legacyId),
   ].filter((id): id is string => id !== undefined);
 }

@@ -399,36 +399,20 @@ export async function signInAs(email = "ada@example.com"): Promise<SessionUser> 
   return user;
 }
 
-const TRIAL_MS = 3 * 24 * 60 * 60 * 1000;
-
-export async function setPlan(
-  user: SessionUser,
-  plan: "pro" | "max" | "trial",
-  trialEndsAt = Date.now() + TRIAL_MS,
-): Promise<SessionUser> {
-  const trial = plan === "trial";
+export async function setPlan(user: SessionUser, plan: "pro" | "max"): Promise<SessionUser> {
   const [row] = await (
     await getDb()
   )
     .update(users)
-    .set({
-      plan: trial ? "pro" : plan,
-      planInterval: "month",
-      planStatus: trial ? "trialing" : "active",
-      planRenewsAt: trial ? trialEndsAt : null,
-      trialEndsAt: trial ? trialEndsAt : null,
-    })
+    .set({ plan, planInterval: "month", planStatus: "active", planRenewsAt: null })
     .where(eq(users.id, user.id))
     .returning();
   if (!row) throw new Error("setPlan: no such user");
   return toSessionUser(row);
 }
 
-export async function signInOnTrial(
-  email = "ada@example.com",
-  trialEndsAt?: number,
-): Promise<SessionUser> {
-  return setPlan(await signInAs(email), "trial", trialEndsAt);
+export async function signInOnPro(email = "ada@example.com"): Promise<SessionUser> {
+  return setPlan(await signInAs(email), "pro");
 }
 
 export async function resetDb(): Promise<void> {

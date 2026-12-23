@@ -118,8 +118,8 @@ export function TailorResults({
     if (saved.copyId && !saved.letter && takeLetterRequest(saved.copyId)) writeRequestedLetter();
   }, [saved.copyId, saved.letter]);
 
-  async function makeCopy() {
-    if (!(await roomForTailoredCopy())) return;
+  function makeCopy() {
+    if (!roomForTailoredCopy()) return;
     const meta = tailorMeta(result, job, saved.letter?.text);
     const id = createTailoredCopy(source.id, meta, (fresh) =>
       applyTailorChoices(fresh, result, choices),
@@ -136,7 +136,7 @@ export function TailorResults({
 
   const actions = {
     made: copy !== undefined,
-    onUse: () => void makeCopy(),
+    onUse: makeCopy,
     onOpen: () => {
       if (!copy) return;
       setActive(copy.id);

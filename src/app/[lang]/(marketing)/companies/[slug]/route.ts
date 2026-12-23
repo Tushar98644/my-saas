@@ -1,6 +1,7 @@
 import { builtAssets } from "@/lean/assets";
 import { companyPageFor } from "@/lean/pages/company";
 import { companyPage } from "@/features/jobs/lib/companies/company-page-read";
+import { refusePageFlood } from "@/lib/limits/flood";
 
 // A company page as lean HTML (src/lean/pages/company.tsx): no React flight and no hydration. Rendered on request
 // and kept by the CDN, not by ISR: ~24K addresses (5 languages) each wrote an ISR entry on its first visit after
@@ -14,9 +15,12 @@ const PAGE_CACHE = "public, max-age=3600, s-maxage=259200, stale-while-revalidat
 const NOT_FOUND_CACHE = "public, max-age=3600, s-maxage=86400";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ lang: string; slug: string }> },
 ): Promise<Response> {
+  // A made-up query string misses the CDN's copy, so each such visit runs this.
+  const flood = await refusePageFlood(request);
+  if (flood) return flood;
   const { lang, slug } = await params;
   const page = await companyPageFor(lang, slug, companyPage, builtAssets());
   const headers: Record<string, string> = {

@@ -450,6 +450,24 @@ describe("runJobsIngest", () => {
     expect(await storedJobs()).toHaveLength(kept);
   });
 
+  it("gives a site that never answers 15 seconds for its robots.txt, and counts it", async () => {
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    const seeds = SEEDS.filter((seed) => seed.ats === "recruitee");
+    const robots = new URL("/robots.txt", boardUrl("recruitee", "bunq")).toString();
+    fakeNet.route(robots, { stallConnect: true });
+    let done = false;
+    const run = runJobsIngest(
+      { now: Date.now(), deadline: Date.now() + 10 * 60_000 },
+      { ...OPTIONS, seeds, feeds: false },
+    ).finally(() => (done = true));
+    await vi.waitFor(() => expect(fakeNet.urls()).toEqual([robots]));
+    await vi.advanceTimersByTimeAsync(INGEST_LIMITS.robotsMs - 1_000);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect((await run).stats).toMatchObject({ boards: 0, boardsFailed: 1, boardsTimedOut: 1 });
+  });
+
   it("stops at the deadline and leaves the rest for the next run", async () => {
     const outcome = await runJobsIngest(
       { now: Date.now(), deadline: Date.now() - 1 },

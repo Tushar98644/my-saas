@@ -174,7 +174,7 @@ describe("company alert emails", () => {
     });
   });
 
-  it("lists each job with its page on Otto and a match check that reads the post", () => {
+  it("lists each job with its page on Otto, and never the employer's link", () => {
     const message = digestEmail({
       to: "ada@example.com",
       locale: "en",
@@ -183,14 +183,13 @@ describe("company alert emails", () => {
       postalAddress: POSTAL,
     });
     expect(message?.subject).toBe("2 new jobs at Stripe");
-    const match = new URL(matchUrl("en", job(1).url));
-    expect(match.pathname).toBe("/job-match");
-    expect(match.searchParams.get("job")).toBe(job(1).url);
-    expect(message?.html).toContain("See your match");
     expect(message?.html).toContain(
       `href="${ORIGIN}/?job=${encodeURIComponent(job(2).id)}&amp;utm_`,
     );
-    expect(message?.html).not.toContain(`href="${job(2).url}"`);
+    for (const body of [message?.html, message?.text]) {
+      expect(body).not.toContain("jobs.example.com");
+      expect(body).not.toContain("See your match");
+    }
     expect(message?.text).toContain("Remote · Dublin");
     expect(message?.text).toContain(`${ORIGIN}/companies/stripe?utm_source=otto`);
     expect(
@@ -202,6 +201,22 @@ describe("company alert emails", () => {
         postalAddress: POSTAL,
       }),
     ).toBeNull();
+  });
+
+  it("adds a match check that reads the post where the source asks for its link", () => {
+    const remoteOk: ListedJob = { ...job(1), source: "remoteok" };
+    const message = digestEmail({
+      to: "ada@example.com",
+      locale: "en",
+      companies: [{ slug: "stripe", name: "Stripe", jobs: [remoteOk] }],
+      token: "t".repeat(32),
+      postalAddress: POSTAL,
+    });
+    const match = new URL(matchUrl("en", remoteOk.url));
+    expect(match.pathname).toBe("/job-match");
+    expect(match.searchParams.get("job")).toBe(remoteOk.url);
+    expect(message?.html).toContain("See your match");
+    expect(message?.text).toContain(`See your match: ${match.href}&utm_`);
   });
 });
 
@@ -252,6 +267,21 @@ describe("the daily company alert run", () => {
     await run(NOW + DAY, deps(sender, { ...seen, [STRIPE[0]!.id]: NOW + HOUR }));
     expect(sender.calls).toHaveLength(2);
     expect(sender.calls[1]!.messages[0]?.subject).toBe("1 new job at Stripe");
+  });
+
+  it("sends a few emails a day, to whoever waited longest first", async () => {
+    const db = await getDb();
+    const room = COMPANY_ALERTS.digestsPerDay;
+    for (let i = 0; i < room + 2; i++)
+      await confirmAlert(db, await signUp(`p${i}@example.com`, "stripe"), NOW - 2 * DAY);
+    const sender = fakeSender();
+    const to = () => sender.calls.at(-1)!.messages.map((message) => message.to);
+    await run(NOW, deps(sender, { [STRIPE[1]!.id]: NOW - HOUR }));
+    expect(to()).toHaveLength(room);
+    const next = deps(sender, { [STRIPE[1]!.id]: NOW - HOUR, [STRIPE[2]!.id]: NOW + HOUR });
+    await run(NOW + DAY, next);
+    expect(to()).toHaveLength(room);
+    expect(to().slice(0, 2)).toEqual([`p${room}@example.com`, `p${room + 1}@example.com`]);
   });
 
   it("never calls an old post new, though Otto first read it today", async () => {

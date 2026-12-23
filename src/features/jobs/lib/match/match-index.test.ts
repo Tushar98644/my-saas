@@ -14,7 +14,7 @@ import {
 import type { RawJob } from "../read/parsers";
 import { rankJobs } from "./rank";
 import rawVectors from "@/data/job-titles/vectors.json";
-import { FLAG } from "../store/codes";
+import { FLAG, levelCode } from "../store/codes";
 import { boardJobs, writeBoards } from "../store/packs";
 import { refreshSkillWeights, saveJobs, syncBoards } from "../store/store";
 import { addJobs, dropJobs, storedJobs } from "../test-fixtures";
@@ -24,7 +24,7 @@ import {
   waitingTitles,
   type TitleVectorRow,
 } from "./title-vectors";
-import { DEFAULT_FILTERS, type JobFilters } from "../types";
+import { DEFAULT_FILTERS, SENIORITIES, type JobFilters } from "../types";
 
 const DAY = 24 * 60 * 60 * 1_000;
 const NOW = Date.UTC(2026, 10, 9, 6);
@@ -78,16 +78,23 @@ describe("match index", () => {
     const wrong = async () => {
       const [{ board } = { board: 0 }] = await db.select().from(jobPacks);
       const held = await boardJobs(db, [board]);
-      const jobs = held.get(board)!.map((job) => ({ ...job, flags: job.flags | FLAG.remote }));
+      const jobs = held.get(board)!.map((job) => ({
+        ...job,
+        flags: job.flags | FLAG.remote,
+        level: levelCode("junior"),
+      }));
       await db.transaction((tx) => writeBoards(tx, new Map([[board, jobs]])));
     };
-    const remote = async () => ((await storedJobs(db))[0]!.flags & FLAG.remote) !== 0;
+    const labels = async () => {
+      const [job] = await storedJobs(db);
+      return [(job!.flags & FLAG.remote) !== 0, SENIORITIES[job!.level]];
+    };
     await wrong();
     await rebuildMatchIndex(db, NOW + DAY);
-    expect(await remote()).toBe(true);
+    expect(await labels()).toEqual([true, "junior"]);
     await db.update(jobCountsRow).set({ rules: RULES_VERSION - 1 });
     await rebuildMatchIndex(db, NOW + 2 * DAY);
-    expect(await remote()).toBe(false);
+    expect(await labels()).toEqual([false, "senior"]);
     expect(await rules()).toBe(RULES_VERSION);
   });
 

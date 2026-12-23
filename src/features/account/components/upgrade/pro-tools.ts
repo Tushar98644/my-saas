@@ -1,31 +1,31 @@
 "use client";
 
+import { toast } from "@/components/ui/toast";
 import { trashWithUndo } from "@/components/ui/trash-with-undo";
 import {
   applicationLimit,
   hasProTools,
   isPaidPlan,
   MAX_RESUMES_PER_USER,
+  MAX_TAILORED_COPIES,
   planIncludes,
-  PLANS,
-  PRO_TRIAL,
   resumeLimit,
-  tailoredHasOwnSlot,
   type Feature,
   type PlanId,
   type ProTool,
   type ResumeSlot,
 } from "@/config/plans";
-import { useMessages } from "@/i18n/client";
+import { pageMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { resumeTitle } from "@/features/resume/lib/ops";
 import type { Resume } from "@/features/resume/lib/schema";
 import { useStudioStore } from "@/features/resume/lib/store/resume-store";
+import { olderCopies } from "@/features/resume/lib/sync/older-copies";
 import type { ReplaceOffer } from "./upgrade-dialog";
 import { openFeaturePrompt, openFullPrompt, openUpgradePrompt } from "./upgrade-prompt";
 import { currentPlan, useMe } from "../use-me";
 
-// The routes enforce Pro tools; these only spare a refused request by offering the trial first.
+// The routes enforce Pro tools; these only spare a refused request by offering Pro first.
 
 export type Library = { resumes: Readonly<Record<string, Resume>>; order: readonly string[] };
 
@@ -39,13 +39,6 @@ export function usePlan(): PlanId | null {
 export function useProTools(): boolean | null {
   const plan = usePlan();
   return plan === null ? null : hasProTools(plan);
-}
-
-export function useTryProLabel(): string {
-  const { me } = useMe();
-  const words = useMessages("app");
-  if (me?.billing.trial === false) return words.seePro;
-  return fmt(words.tryOffer, { plan: PLANS[PRO_TRIAL.plan].name, days: PRO_TRIAL.days });
 }
 
 export async function unlockProTool(tool: ProTool): Promise<boolean> {
@@ -65,8 +58,8 @@ export async function unlockFeature(feature: Feature): Promise<boolean> {
 const isSample = (resume: Resume | undefined) => resume?.source === "sample";
 const isTailored = (resume: Resume | undefined) => resume?.source === "tailored";
 
-// Free's own resumes: samples and tailored copies have slots of their own (the backup route agrees),
-// so trying a sample or tailoring never uses up Free's resume.
+// Resumes of their own: samples and tailored copies have places apart (the backup route agrees), so neither ever takes
+// a resume's.
 function ownResumeIds({ resumes, order }: Library): string[] {
   return order.filter(
     (id) => resumes[id] !== undefined && !isSample(resumes[id]) && !isTailored(resumes[id]),
@@ -77,34 +70,32 @@ export function useOwnResumeCount(): number {
   return useStudioStore((s) => ownResumeIds(s).length);
 }
 
-// The backup route's count: samples (and Free's tailored copies) apart from the rest against the plan's number,
-// and all of them against the ceiling. With no plan read, tailored copies count as resumes, the strictest count.
-function resumeCounts(
-  { resumes, order }: Library,
-  plan: PlanId | null,
-): { own: number; samples: number; total: number } {
-  const live = order.filter((id) => resumes[id] !== undefined);
-  const samples = live.filter((id) => isSample(resumes[id])).length;
-  const apart = plan !== null && tailoredHasOwnSlot(plan);
-  const tailored = apart ? live.filter((id) => isTailored(resumes[id])).length : 0;
-  return { own: live.length - samples - tailored, samples, total: live.length };
+// The backup route's counts, each against a number of its own, and all of them against the ceiling. Tailored copies are
+// counted wherever they are: the older ones are only in the account.
+function resumeCounts({ resumes, order }: Library): Record<ResumeSlot | "total", number> {
+  const live = order.flatMap((id) => resumes[id] ?? []);
+  const sample = live.filter(isSample).length;
+  const here = live.filter(isTailored).length;
+  const tailored = here + olderCopies().length;
+  const own = live.length - sample - here;
+  return { own, sample, tailored, total: own + sample + tailored };
 }
 
-// `plan` null: Free's number, counted strictly, so room there is room on every plan and the plan needn't be read.
+// `plan` null: Free's number, so room there is room on every plan and the plan needn't be read.
 function hasResumeRoom(library: Library, plan: PlanId | null, slot: ResumeSlot = "own"): boolean {
-  const { own, samples, total } = resumeCounts(library, plan);
-  if (total >= MAX_RESUMES_PER_USER) return false;
-  if (slot === "tailored" && plan !== null && tailoredHasOwnSlot(plan)) return true;
-  return (slot === "sample" ? samples : own) < resumeLimit(plan ?? "free");
+  const counts = resumeCounts(library);
+  if (counts.total >= MAX_RESUMES_PER_USER) return false;
+  if (slot === "tailored") return counts.tailored < MAX_TAILORED_COPIES;
+  return counts[slot] < resumeLimit(plan ?? "free");
 }
 
 export function noRoomForResume(plan: PlanId | null = null): boolean {
   return !hasResumeRoom(useStudioStore.getState(), plan);
 }
 
-function askPaidForRoom(plan: PlanId, sample: boolean): void {
-  const { own, samples } = resumeCounts(useStudioStore.getState(), plan);
-  openFullPrompt("resumes", sample ? samples : own);
+function askPaidForRoom(sample: boolean): void {
+  const counts = resumeCounts(useStudioStore.getState());
+  openFullPrompt("resumes", sample ? counts.sample : counts.own);
 }
 
 // `replaceOld` trashes the old resume when called, so a flow can wait until it has the new one.
@@ -131,7 +122,7 @@ export async function roomForResume(retry?: () => void): Promise<boolean> {
   const plan = await currentPlan();
   if (plan === null || !noRoomForResume(plan)) return true;
   if (isPaidPlan(plan)) {
-    askPaidForRoom(plan, false);
+    askPaidForRoom(false);
     return false;
   }
   askForResumeRoom(
@@ -143,11 +134,23 @@ export async function roomForResume(retry?: () => void): Promise<boolean> {
   return false;
 }
 
-// On Free a tailored copy has a slot of its own; on a paid plan it counts as a resume.
-export async function roomForTailoredCopy(): Promise<boolean> {
-  const plan = await currentPlan();
-  if (plan !== null && hasResumeRoom(useStudioStore.getState(), plan, "tailored")) return true;
-  return roomForResume();
+// Asked before Otto starts too, so no use is spent on a copy there is no place for.
+export function noRoomForTailoredCopy(): boolean {
+  return !hasResumeRoom(useStudioStore.getState(), null, "tailored");
+}
+
+export function copiesFullText(): string {
+  const words = pageMessages()?.messages.otto?.full.copies;
+  return fmt(words ?? COPIES_FULL, { limit: MAX_TAILORED_COPIES });
+}
+
+const COPIES_FULL =
+  "Your account keeps {limit} tailored copies. Delete some old ones to make room.";
+
+export function roomForTailoredCopy(): boolean {
+  if (!noRoomForTailoredCopy()) return true;
+  toast({ title: copiesFullText(), variant: "error" });
+  return false;
 }
 
 // A copy of the sample stays a sample, so it needs the sample's slot, not Free's resume.
@@ -157,7 +160,7 @@ export async function roomForCopyOf(resume: Resume): Promise<boolean> {
   if (hasResumeRoom(useStudioStore.getState(), null, "sample")) return true;
   const plan = await currentPlan();
   if (plan === null || hasResumeRoom(useStudioStore.getState(), plan, "sample")) return true;
-  if (isPaidPlan(plan)) askPaidForRoom(plan, true);
+  if (isPaidPlan(plan)) askPaidForRoom(true);
   else openUpgradePrompt("resumes");
   return false;
 }

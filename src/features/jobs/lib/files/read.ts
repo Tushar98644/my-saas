@@ -29,6 +29,7 @@ import {
   postShard,
   OLD_SHARDS_IN_FILE,
   wordFile,
+  type Bucket,
   type Bundled,
   type Latest,
 } from "./layout";
@@ -65,12 +66,15 @@ export function sourceFromEnv(): FileSource {
   const dir = process.env.JOB_FILES_DIR?.trim();
   if (dir) {
     const root = path.resolve(dir);
+    // The folder comes as an argument: named inside the join, it makes the build pack our public/ with every page.
+    const local = (folder: Bucket) => (key: string) => readLocal(path.join(root, folder, key));
+    const open = local("public");
     return {
       pub: async (key, part) => {
-        const bytes = await readLocal(path.join(root, "public", key));
+        const bytes = await open(key);
         return bytes && part ? partOf(bytes, part) : bytes;
       },
-      priv: (key) => readLocal(path.join(root, "private", key)),
+      priv: local("private"),
     };
   }
   const base = (process.env.JOBS_DATA_URL?.trim() || DEFAULT_DATA_URL).replace(/\/$/, "");
@@ -656,8 +660,20 @@ const shardsOf = (ids: readonly number[], shardOf: (id: number) => number) => [
 
 export type FileJob = PackJob & { history: { posts: number; first: number } };
 
-// The jobs with these ids, in no set order; with their board ids and whole links when this server has the read key
-// (links: false skips them, for readers that never show one).
+// These jobs' board ids and whole links, by id; none when this server has no read key.
+export async function fileLinks(ids: readonly number[]): Promise<Map<number, [string, string]>> {
+  if (ids.length === 0) return new Map();
+  const run = await jobRun();
+  const out = new Map<number, [string, string]>();
+  for (const map of await Promise.all(
+    shardsOf(ids, linkShard).map((shard) => linkShardOf(run, shard)),
+  ))
+    for (const id of ids) if (map.has(id)) out.set(id, map.get(id)!);
+  return out;
+}
+
+// The jobs with these ids, in no set order; with what fileLinks gives (withLinks: false skips it, for readers that
+// never show a link or ask for a few of them after).
 export async function fileJobsByIds(
   ids: readonly number[],
   { withLinks = true }: { withLinks?: boolean } = {},
@@ -665,20 +681,16 @@ export async function fileJobsByIds(
   const unique = [...new Set(ids)];
   if (unique.length === 0) return [];
   const run = await jobRun();
-  const [cardMaps, linkMaps] = await Promise.all([
+  const [cardMaps, link] = await Promise.all([
     Promise.all(shardsOf(unique, cardShard).map((shard) => cardShardOf(run, shard))),
-    withLinks
-      ? Promise.all(shardsOf(unique, linkShard).map((shard) => linkShardOf(run, shard)))
-      : Promise.resolve([]),
+    withLinks ? fileLinks(unique) : null,
   ]);
   const found = new Map<number, Card>();
   for (const map of cardMaps) for (const id of unique) if (map.has(id)) found.set(id, map.get(id)!);
-  const link = new Map<number, [string, string]>();
-  for (const map of linkMaps) for (const id of unique) if (map.has(id)) link.set(id, map.get(id)!);
   return unique.flatMap((id) => {
     const card = found.get(id);
     if (!card) return [];
-    const [ext, url] = link.get(id) ?? ["", ""];
+    const [ext, url] = link?.get(id) ?? ["", ""];
     // A copy: the cached job is shared between requests.
     return [{ ...card.job, ext, url, history: { posts: card.hp, first: card.hf } }];
   });

@@ -1,4 +1,5 @@
 import { ApiClientError, isApiError } from "@/lib/api/account";
+import type { ApiErrorBody } from "@/lib/api/types";
 import {
   cityFile,
   companyFile,
@@ -34,9 +35,18 @@ const readyOn = () => process.env.NODE_ENV === "production";
 export async function apiJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   const res = await fetch(path, { signal, credentials: "same-origin" });
   if (res.ok) return (await res.json()) as T;
+  // Its words say what to do: wait, or sign in.
+  if (res.status === 429) {
+    const { error } = ((await res.json().catch(() => null)) ?? {}) as Partial<ApiErrorBody>;
+    if (error) throw new ApiClientError("rate_limited", error.message, 429, error.reason);
+  }
   const code = res.status === 404 ? "not_found" : res.status < 500 ? "bad_request" : "server_error";
   throw new ApiClientError(code, `${path.split("?")[0]} ${res.status}`, res.status);
 }
+
+// What a list that didn't load says instead of its own words: that this was too much for now.
+export const refusedWith = (error: unknown): string | null =>
+  isApiError(error, "rate_limited") ? error.message : null;
 
 // The same, null when what it asks about isn't there.
 export async function apiJsonOrNull<T>(path: string, signal?: AbortSignal): Promise<T | null> {

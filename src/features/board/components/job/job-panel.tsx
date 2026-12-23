@@ -8,11 +8,11 @@ import { fmt } from "@/i18n/fmt";
 import { cn } from "@/lib/utils";
 import { titleText } from "../ui/format";
 import { FullPost } from "./full-post";
-import { LockIcon } from "../ui/icons";
+import { BookmarkIcon, LockIcon } from "../ui/icons";
 import { JobCompany } from "./job-company";
 import { JobMore } from "./job-more";
 import { FitBadge, FitRing, FIT_SHOWN, fitLevel, PILL, SaveButton } from "./job-row";
-import { BOARD_PATHS, tailorHref, useBoardHref } from "../ui/links";
+import { BOARD_PATHS, tailorHref, useBoardHref, useSignInLink } from "../ui/links";
 import { Logo } from "../ui/logo";
 import { openProSheet } from "../pro/pro-sheet";
 import { matchedSkills, SAMPLE_RESUME, sampleFit } from "../tour/sample-resume";
@@ -370,7 +370,8 @@ export function JobPanel({
 }) {
   const words = useBoardWords();
   const t = words.t.panel;
-  const { pro } = useViewer();
+  const { user, pro } = useViewer();
+  const signIn = useSignInLink();
   const openApplyLink = useApplyLink(job.id);
   const mayRead = useMayRead(job.id);
   // Another job starts on its first tab, with the apply window closed.
@@ -435,17 +436,13 @@ export function JobPanel({
               {t.getLink}
             </button>
           )}
-          {pro ? (
+          {user ? (
             <SaveButton job={job} full />
           ) : (
-            <button
-              type="button"
-              className={PILL}
-              onClick={() => openProSheet(words.t.jobs.savePro)}
-            >
-              <LockIcon />
+            <a className={PILL} {...signIn}>
+              <BookmarkIcon />
               {t.save}
-            </button>
+            </a>
           )}
           {fit.score !== null && fit.score >= FIT_SHOWN ? <FitBadge fit={fit.score} /> : null}
           {pro ? null : (

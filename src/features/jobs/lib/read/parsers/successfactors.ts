@@ -174,14 +174,6 @@ function field(block: string, tag: string): string | null {
   return decodeEntities(cdata ? cdata[1]! : match[1]!).trim();
 }
 
-export function sfCompanyName(xml: string): string | null {
-  const head = /<channel>([\s\S]*?)<item>/.exec(xml)?.[1] ?? "";
-  const name = field(head, "title")
-    ?.replace(/\s*[-–|:]?\s*(?:careers?|jobs?|karriere|empleos?|emplois?|carreiras?)\s*$/i, "")
-    .trim();
-  return name || null;
-}
-
 export type SfPost = {
   title: string;
   location: string;

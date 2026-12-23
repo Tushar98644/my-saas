@@ -3,14 +3,22 @@ import type { TemplateId } from "@/features/resume/lib/schema";
 export type PlanId = "free" | "pro";
 export type PaidPlanId = Exclude<PlanId, "free">;
 
-export type Feature = "fix" | "tailor" | "letter" | "import" | "draft";
+export type Feature = "fix" | "tailor" | "letter" | "answer" | "import" | "draft";
 
-export const FEATURES: readonly Feature[] = ["tailor", "letter", "fix", "import", "draft"];
+export const FEATURES: readonly Feature[] = [
+  "tailor",
+  "letter",
+  "answer",
+  "fix",
+  "import",
+  "draft",
+];
 
 export const FEATURE_LABELS: Record<Feature, string> = {
   fix: "line fixes",
   tailor: "tailored versions",
-  letter: "cover letters and answers",
+  letter: "cover letters",
+  answer: "form answers",
   import: "AI reads of an uploaded resume",
   draft: "Build with Otto drafts",
 };
@@ -27,42 +35,24 @@ export const PLANS = {
     id: "free",
     name: "Free",
     priceUsd: 0,
-    limits: { tailor: 2, letter: 0, fix: 3, import: 0, draft: 0 },
+    limits: { tailor: 2, letter: 0, answer: 0, fix: 3, import: 0, draft: 0 },
   },
   pro: {
     id: "pro",
     name: "Pro",
     priceUsd: 20,
-    limits: { tailor: 150, letter: 150, fix: 750, import: 100, draft: 50 },
+    limits: { tailor: 150, letter: 50, answer: 50, fix: 500, import: 100, draft: 50 },
   },
 } as const satisfies Record<PlanId, Plan>;
 
-export const PRO_TRIAL = {
-  plan: "pro",
-  interval: "month",
-  days: 7,
-  priceUsd: 1,
-  limits: { tailor: 10, letter: 15, fix: 50, import: 5, draft: 3 },
-} as const satisfies {
-  plan: PaidPlanId;
-  interval: BillingInterval;
-  days: number;
-  priceUsd: number;
-  limits: Record<Feature, number>;
-};
-
-// Abuse guard: heavy real use is ~3.1M a month on Pro.
-export const AI_TOKEN_BUDGETS = { pro: 5_000_000, trial: 500_000 } as const;
+// Abuse guard on Pro, a month: heavy real use is ~3.1M.
+export const AI_TOKEN_BUDGET = 5_000_000;
 
 export const PLAN_ORDER: readonly PlanId[] = ["free", "pro"];
 export const PAID_PLANS: readonly PaidPlanId[] = ["pro"];
 
 export function isPaidPlan(plan: PlanId): plan is PaidPlanId {
   return plan !== "free";
-}
-
-export function isTrialing(account: { plan: PlanId; trialEndsAt?: number | null }): boolean {
-  return isPaidPlan(account.plan) && account.trialEndsAt != null;
 }
 
 export function nextPlan(plan: PlanId): PaidPlanId | null {
@@ -81,7 +71,7 @@ export const DEFAULT_INTERVAL: BillingInterval = "month";
 export const PRICES_USD: Record<PaidPlanId, Record<BillingInterval, number>> = {
   pro: { week: 6, month: PLANS.pro.priceUsd, "3month": 40 },
 };
-// The first month at a lower price, then the monthly price: once per account, for people who never paid. The one switch
+// The first month at a lower price, then the monthly price: once per person, for those who never paid. The one switch
 // is `on`. It stays off until the code exists in Dodo (docs/first-month.md): the checkout takes the code off, and is
 // refused rather than opened at any other price.
 export const FIRST_MONTH: { on: boolean; priceUsd: number; code: string } = {
@@ -121,33 +111,28 @@ export function soldAccount<T extends { plan: StoredPlan; planInterval: StoredIn
   return { ...row, plan: asPlan(row.plan), planInterval: asInterval(row.planInterval) };
 }
 
-// From Rezi's own pricing page, checked 2026-11-08.
-
-export type AllowancePeriod = "month" | "trial";
-
-export function planLimits(plan: PlanId, period: AllowancePeriod): Record<Feature, number> {
-  if (!isPaidPlan(plan)) return PLANS.free.limits;
-  return period === "trial" ? PRO_TRIAL.limits : PLANS[plan].limits;
-}
-
-export function aiTokenBudget(plan: PlanId, period: AllowancePeriod): number | null {
-  if (!isPaidPlan(plan)) return null;
-  return period === "trial" ? AI_TOKEN_BUDGETS.trial : AI_TOKEN_BUDGETS[plan];
+export function aiTokenBudget(plan: PlanId): number | null {
+  return isPaidPlan(plan) ? AI_TOKEN_BUDGET : null;
 }
 
 export function planIncludes(plan: PlanId, feature: Feature): boolean {
   return PLANS[plan].limits[feature] > 0;
 }
 
-export type ProTool = "resumes" | "formats" | "word" | "tracker" | "jobs" | "eligibility";
+export type ProTool = "resumes" | "formats" | "word" | "tracker" | "saved" | "jobs" | "eligibility";
 
-// Tailored copies count as resumes; the trial is a Pro plan, so it has Pro's numbers.
+// Resumes of their own, tailored copies apart.
 export const RESUME_LIMITS: Record<PlanId, number> = { free: 1, pro: 25 };
-// Free tracks as much as Pro: tracking is how a new account sees Otto work.
-export const TRACKER_LIMITS: Record<PlanId, number> = { free: 1_000, pro: 1_000 };
-// These bound every read and response, so an account past its plan's number still fits:
-// they stay at the old Max numbers for anyone who saved that much before Max ended.
-export const MAX_RESUMES_PER_USER = 50;
+// Tailored copies, on every plan: room for a whole month of Pro's (owner, 2026-12-23).
+export const MAX_TAILORED_COPIES = 150;
+// Versions kept of one resume; a visitor has Free's number (owner, 2026-12-23).
+export const SAVED_VERSIONS: Record<PlanId, number> = { free: 5, pro: 20 };
+// Applications tracked, and jobs saved: so many on our site, and as many again with Otto for Chrome (owner, 2026-12-23).
+export const TRACKER_LIMITS: Record<PlanId, number> = { free: 20, pro: 1_000 };
+export const SAVED_JOB_LIMITS: Record<PlanId, number> = { free: 10, pro: 500 };
+// These bound every read, so an account past its plan's number still fits: 50 resumes (the old Max number, for anyone
+// who saved that much before Max ended) and the tailored copies.
+export const MAX_RESUMES_PER_USER = 50 + MAX_TAILORED_COPIES;
 export const MAX_APPLICATIONS_PER_USER = 2_000;
 export const FREE_JOB_MATCHES = 5;
 export const FREE_TEMPLATES = ["classic", "compact"] as const satisfies readonly TemplateId[];
@@ -161,27 +146,39 @@ export function resumeLimit(plan: PlanId): number {
   return RESUME_LIMITS[plan];
 }
 
-// On Free a tailored copy doesn't take the one resume: the tailor allowance already meters how many are made.
-export function tailoredHasOwnSlot(plan: PlanId): boolean {
-  return !isPaidPlan(plan);
-}
-
 export type ResumeSlot = "own" | "sample" | "tailored";
 
 export function applicationLimit(plan: PlanId): number {
   return TRACKER_LIMITS[plan];
 }
 
-export const ANON_LIMITS = {
-  uploadsPerDay: 30,
-  checksPerDay: 30,
+export type PerPlan = Record<PlanId, number>;
+export type ToolLimit = PerPlan & { signedOut: number; together: number };
+// The free tools our server works for, in uses a day: the same for each tool (owner, 2026-12-23), for one address signed
+// out and for an account on each plan. `together` is everybody signed out. Tools that publish theirs give strangers 2 to
+// 10 a day (Smallpdf 2, QuillBot 6, resume checkers 5 to 10). What runs in the browser has no limit, and AI has its own,
+// by the month (PLANS).
+const EACH_DAY = { signedOut: 5, free: 10, pro: 30 } as const;
+export const FREE_TOOLS = {
+  import: { ...EACH_DAY, together: 1_800 },
+  // One visit takes 3: the checker, a match check, and the one the studio makes of the finished PDF.
+  check: { ...EACH_DAY, together: 4_500 },
+  // Each fetches another site's page, so nobody can use us as a crawler.
+  job: { ...EACH_DAY, together: 3_000 },
+  "job-post-checker": { ...EACH_DAY, together: 3_000 },
+  // One for each upload, and one when its titles or skills change. Accounts have the Jobs page.
+  "guest-jobs": { ...EACH_DAY, together: 4_500 },
+} as const satisfies Record<string, ToolLimit>;
+export type FreeTool = keyof typeof FREE_TOOLS;
+// All our email leaves from one Resend account, 100 a day on its free plan: 60 codes, 10 confirmations of company alerts,
+// 5 of those alerts, 20 optional ones (OPTIONAL_EMAILS_PER_DAY) and the guard's (docs/guard.md). Past the 60, Google sign-in is open.
+// Past the first 20 a visitor passes a human check first (features/human-check), so that six addresses can't take them all.
+export const EMAIL_LIMITS = {
+  loginCodesPerHour: 5,
+  loginCodesPerNetworkPerDay: 10,
+  loginCodesPerDayTogether: 60,
+  loginCodesUnchecked: 20,
 } as const;
-export const IP_LIMITS = {
-  uploadsPerDay: 120,
-  checksPerDay: 120,
-  loginCodesPerHour: 10,
-} as const;
-export const EMAIL_LIMITS = { loginCodesPerHour: 5 } as const;
 
 // Vercel rejects bodies over 4.5 MB before our code runs; leave room for multipart overhead.
 export const UPLOAD_LIMITS = { maxBytes: 4 * 1024 * 1024, maxPages: 6 } as const;
@@ -191,4 +188,4 @@ export const SUMMARY_IMPROVE_CHARS = { min: 15, max: 3_000 } as const;
 
 export type Usage = { used: number; limit: number };
 export type UsageSnapshot = Record<Feature, Usage>;
-export type UsagePeriod = { kind: AllowancePeriod; resetsAt: number; renews?: boolean };
+export type UsagePeriod = { resetsAt: number; renews?: boolean };

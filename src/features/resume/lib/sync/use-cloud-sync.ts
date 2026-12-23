@@ -4,6 +4,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { forgetKept } from "@/lib/queries/kept";
 import { refreshMe, signedInUserId, useMe } from "@/features/account/components/use-me";
 import { noteFirstResume } from "@/features/onboarding/components/setup/first-matches";
+import { errorMessage } from "@/features/account/components/errors";
 import { toast } from "@/components/ui/toast";
 import { resetUser } from "@/lib/analytics/client";
 import { api } from "@/lib/api/client";
@@ -15,6 +16,7 @@ import {
   useStudioHydrated,
   useStudioStore,
 } from "@/features/resume/lib/store/resume-store";
+import { setVersionPlan } from "@/features/resume/lib/store/history";
 import type { KnownResumes, ResumeList } from "./api-types";
 import {
   cloudVersions,
@@ -25,6 +27,7 @@ import {
   type SyncApi,
 } from "./cloud-sync";
 import { createLedger } from "./ledger";
+import { setOlderCopies } from "./older-copies";
 import { createSyncSession } from "./sync-session";
 
 const REREAD_AFTER_MS = 5 * 60_000;
@@ -78,6 +81,7 @@ const syncApi: SyncApi = {
     removeItem(FIT_KEY, "session");
     return api.putResume(resume, options);
   },
+  getResume: (id) => api.getResume(id),
   deleteResume: (id) => api.deleteResume(id),
 };
 
@@ -128,12 +132,26 @@ const session = createSyncSession(
           description: "We kept both. The other copy is in its saved versions.",
         }),
       onBackupChange: backupChanged,
+      onOlder: setOlderCopies,
       onFirstResume: (resume) => {
         if (userId) void noteFirstResume(userId, resume).catch(() => {});
       },
     }),
   REREAD_AFTER_MS,
 );
+
+// Brings a copy the browser only knew by name; false, with a word to the person, when it couldn't.
+export async function bringCopy(id: string): Promise<boolean> {
+  let error: unknown;
+  const here = await (session.current()?.bring(id) ?? Promise.resolve(false)).catch(
+    (caught: unknown) => {
+      error = caught;
+      return false;
+    },
+  );
+  if (!here) toast({ title: errorMessage(error), variant: "error" });
+  return here;
+}
 
 export function useBackup(resumeId: string | null): Backup {
   return useSyncExternalStore(
@@ -185,9 +203,13 @@ export function useFirstLoadPending(serverUserId?: string | null): boolean {
 
 export function useCloudSync(signedInAs?: string): void {
   const hydrated = useStudioHydrated();
-  const { user, loading } = useMe();
+  const { me, user, loading } = useMe();
   const userId = user?.id ?? (loading ? (signedInAs ?? null) : null);
   const plan = user?.plan ?? null;
+  // A visitor has Free's number.
+  const versionPlan = me && !loading ? (plan ?? "free") : null;
+
+  useEffect(() => setVersionPlan(versionPlan), [versionPlan]);
 
   useEffect(() => {
     if (!hydrated) return;

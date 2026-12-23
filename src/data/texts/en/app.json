@@ -1,24 +1,17 @@
 {
   "usage": {
-    "thisPeriod": {
-      "month": "this month",
-      "trial": "this trial"
-    },
-    "perPeriod": {
-      "month": "a month",
-      "trial": "during the trial"
-    },
+    "thisPeriod": "this month",
     "renews": "when your plan renews",
     "onDayRenews": "on {day}, when your plan renews",
     "onDay": "on {day}",
-    "trialStarts": "Your full allowance starts on {day}.",
     "reset": "They reset {when}.",
     "pool": "{count} {feature}"
   },
   "features": {
     "fix": "line fixes",
     "tailor": "tailored versions",
-    "letter": "cover letters and answers",
+    "letter": "cover letters",
+    "answer": "form answers",
     "import": "AI reads of an uploaded resume",
     "draft": "Build with Otto drafts"
   },
@@ -33,7 +26,6 @@
     "comesWith": ", comes with "
   },
   "seePro": "See Pro",
-  "tryOffer": "Try {plan} for {days} days",
   "errors": {
     "fallback": "Something went wrong. Please try again.",
     "offline": "Can't reach the server. Check your connection."

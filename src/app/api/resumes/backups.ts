@@ -1,18 +1,26 @@
 import { and, eq, lt, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { MAX_RESUMES_PER_USER } from "@/config/plans";
+import { MAX_RESUMES_PER_USER, MAX_TAILORED_COPIES } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { resumes, userSettings } from "@/db/schema";
-import { insertFrom, part, resultRows, together } from "@/db/together";
+import { insertFrom, part, resultRows, selecting, together } from "@/db/together";
+import { fail, NO_STORE } from "@/lib/api/respond";
 import { log } from "@/lib/log";
 import { type Resume } from "@/features/resume/lib/schema";
 import { ResumeSchema } from "@/features/resume/lib/validation";
-import { MAX_KNOWN_RESUMES, type KnownResumes } from "@/features/resume/lib/sync/api-types";
+import {
+  MAX_KNOWN_RESUMES,
+  RESUMES_HELD,
+  type KnownResumes,
+  type OlderCopy,
+  type ResumeList,
+} from "@/features/resume/lib/sync/api-types";
 
 // Deletes leave a tombstone (user_settings.deleted_resumes, id to time), or another device would see the resume missing and upload it again.
 
-// MAX_RESUMES_PER_USER x 80 KiB keeps GET /api/resumes under Vercel's 4.5 MB response limit.
 export const MAX_RESUME_BYTES = 80 * 1024;
+// What one answer carries, under Vercel's 4.5 MB; the browser asks again for the rest.
+const MAX_LIST_BYTES = 4_000_000;
 export const MAX_DELETED_IDS_LISTED = 500;
 export const MAX_TOMBSTONES_PER_USER = 1_000;
 export const TOMBSTONE_MAX_AGE_MS = 180 * 24 * 60 * 60 * 1_000;
@@ -24,50 +32,122 @@ export const KnownResumesSchema = z.object({
 });
 
 export type SaveStatus =
-  "saved" | "stale" | "deleted" | "too_large" | "limit_reached" | "plan_limit" | "no_user";
+  | "saved"
+  | "stale"
+  | "deleted"
+  | "too_large"
+  | "limit_reached"
+  | "plan_limit"
+  | "copies_full"
+  | "no_user";
 
-export type BackupList = { resumes: Resume[]; deletedIds: string[]; unchanged: string[] };
+export type BackupList = Required<Omit<ResumeList, "ok">>;
+
+// What a row of the list is: at the version the browser holds, whole, an OlderCopy (past the newest RESUMES_HELD and
+// not held here in any version), or left for the next answer (`maxBytes` is spent; the first body always fits).
+export type ListedKind = "same" | "resume" | "older" | "more";
+
+// The account's resumes, newest first: POST /api/resumes and POST /api/start send the same. One at the version in
+// `known` comes back as its id alone, so its body is never read.
+export const listedResumes = (userId: string | SQL, known: KnownResumes, maxBytes: number) => sql`
+  select kind, id, updated_at,
+    case kind when 'resume' then data when 'older' then jsonb_build_object(
+      'id', id, 'title', coalesce(data->>'title', ''), 'updatedAt', updated_at,
+      'tailor', jsonb_build_object('jobTitle', '', 'company', '', 'createdAt', created_at)
+        || jsonb_strip_nulls(jsonb_build_object(
+          'jobTitle', data->'tailor'->'jobTitle', 'company', data->'tailor'->'company',
+          'createdAt', data->'tailor'->'createdAt', 'jobUrl', data->'tailor'->'jobUrl',
+          'jobId', data->'tailor'->'jobId')),
+      'letter', coalesce(data->'tailor'->>'coverLetter', '') <> '') end as data
+  from (
+    select id, updated_at, created_at, data, n,
+      case when kind = 'resume' and nth > 1 and upto > ${maxBytes} then 'more' else kind end as kind
+    from (
+      select *, count(*) filter (where kind = 'resume') over (order by n) as nth,
+        sum(case when kind = 'resume' then octet_length(data::text) else 0 end) over (order by n) as upto
+      from (
+        select *, case when held = updated_at::float8 then 'same'
+          when n > ${RESUMES_HELD} and held is null and data->>'source' = 'tailored' then 'older'
+          else 'resume' end as kind
+        from (
+          select r.id, r.updated_at, r.created_at, r.data,
+            (${JSON.stringify(known)}::jsonb ->> r.id)::float8 as held,
+            row_number() over (order by r.updated_at desc, r.id asc) as n
+          from ${resumes} r where r.user_id = ${userId}
+        ) numbered where n <= ${MAX_RESUMES_PER_USER}
+      ) sorted
+    ) sized
+  ) listed order by n`;
 
 // One statement is one snapshot: a delete landing mid-request can't list a resume as live and deleted.
-export async function listBackups(userId: string, known: KnownResumes = {}): Promise<BackupList> {
+export async function listBackups(
+  userId: string,
+  known: KnownResumes = {},
+  maxBytes = MAX_LIST_BYTES,
+): Promise<BackupList> {
   const db = await getDb();
-  // A resume at the version in `known` comes back as its id alone, so its data is never read.
-  const rows = resultRows<{ kind: string; id: string; data: unknown }>(
+  const rows = resultRows<{ kind: ListedKind | "deleted"; id: string; at: number; data: unknown }>(
     await db.execute(sql`
-      select kind, id, data, n from (
-        select 'resume' as kind, r.id,
-          case when k.value is null or k.value::float8 <> r.updated_at::float8 then r.data end as data,
-          row_number() over (order by r.updated_at desc, r.id asc) as n
-        from ${resumes} r
-        left join jsonb_each_text(${JSON.stringify(known)}::jsonb) k on k.key = r.id
-        where r.user_id = ${userId}
-      ) live
-      where n <= ${MAX_RESUMES_PER_USER}
+      select kind, id, updated_at as at, data from (${listedResumes(userId, known, maxBytes)}) live
       union all
-      select kind, id, null, n from (
-        select 'deleted' as kind, t.key as id,
-          row_number() over (order by t.value::bigint desc, t.key desc) as n
+      select 'deleted', key, at, null from (
+        select t.key, t.value::bigint as at
         from ${userSettings} s, jsonb_each_text(s.deleted_resumes) t
         where s.user_id = ${userId}
+        order by 2 desc, 1 desc limit ${MAX_DELETED_IDS_LISTED}
       ) gone
-      where n <= ${MAX_DELETED_IDS_LISTED}
-      order by kind, n
+      order by kind, at desc, id
     `),
   );
-  const list: Resume[] = [];
-  const unchanged: string[] = [];
-  const deletedIds: string[] = [];
-  for (const row of rows) {
-    if (row.kind === "deleted") deletedIds.push(row.id);
-    else if (row.data === null) unchanged.push(row.id);
+  const list: BackupList = { resumes: [], deletedIds: [], unchanged: [], older: [], more: false };
+  for (const { kind, id, data } of rows) {
+    if (kind === "deleted") list.deletedIds.push(id);
+    else if (kind === "same") list.unchanged.push(id);
+    else if (kind === "older") list.older.push(data as OlderCopy);
+    else if (kind === "more") list.more = true;
     else {
-      const parsed = ResumeSchema.safeParse(row.data);
-      if (parsed.success) list.push(parsed.data);
-      else log.warn("resumes.invalid_row", { resumeId: row.id });
+      const resume = readBackup(id, data);
+      if (resume) list.resumes.push(resume);
     }
   }
-  return { resumes: list, deletedIds, unchanged };
+  return list;
 }
+
+function readBackup(id: string, data: unknown): Resume | null {
+  const { data: resume } = ResumeSchema.safeParse(data);
+  if (!resume) log.warn("resumes.invalid_row", { resumeId: id });
+  return resume ?? null;
+}
+
+// One resume whole, for a copy that was only listed.
+export async function oneBackup(userId: string, id: string): Promise<Resume | null> {
+  const db = await getDb();
+  const [row] = await db
+    .select({ data: resumes.data })
+    .from(resumes)
+    .where(and(eq(resumes.userId, userId), eq(resumes.id, id)));
+  return row ? readBackup(id, row.data) : null;
+}
+
+// How many tailored copies an account keeps, for the statement that signs it in.
+export const copyReads = (id: string | SQL<string>) => ({
+  copies: part({ count: sql<number>`count(*)::int` }, (row) =>
+    selecting
+      .select(row)
+      .from(resumes)
+      .where(and(eq(resumes.userId, id), sql`${resumes.data}->>'source' = 'tailored'`)),
+  ),
+});
+
+// The answer for a tailored copy with no place left; the tailor route gives it before Otto starts.
+export const copiesFull = (): Response =>
+  fail(
+    "limit_reached",
+    `Your account keeps ${MAX_TAILORED_COPIES} tailored copies. Delete some old ones to make room.`,
+    429,
+    NO_STORE,
+    "copies",
+  );
 
 type Slot = "sample" | "tailored" | "own";
 
@@ -83,7 +163,6 @@ export async function saveBackup(
   now: number,
   planLimit: number,
   base?: number,
-  { tailoredApart = false }: { tailoredApart?: boolean } = {},
 ): Promise<{ status: SaveStatus; bytes: number; created: boolean; firstOwn: boolean }> {
   const data = JSON.stringify(resume, storableText);
   const bytes = Buffer.byteLength(data, "utf8");
@@ -91,16 +170,14 @@ export async function saveBackup(
 
   const { id, source, updatedAt } = resume;
   const newer = sql`excluded.updated_at >= ${resumes.updatedAt}`;
-  // Samples get a count of their own, so one never takes Free's slot, and so do Free's tailored copies, which only
-  // the ceiling bounds.
-  const slot: Slot =
-    source === "sample" ? "sample" : tailoredApart && source === "tailored" ? "tailored" : "own";
+  // Samples and tailored copies have counts of their own, so neither ever takes a resume's place.
+  const slot: Slot = source === "sample" || source === "tailored" ? source : "own";
   const full = {
     sample: sql`samples >= ${planLimit}`,
-    tailored: sql`false`,
-    own: sql`total - samples - ${tailoredApart ? sql`tailored` : sql`0`} >= ${planLimit}`,
+    tailored: sql`tailored >= ${MAX_TAILORED_COPIES}`,
+    own: sql`total - samples - tailored >= ${planLimit}`,
   }[slot];
-  const storedSlot = sql`case when stored_kind = 'sample' then 'sample' when ${tailoredApart} and stored_kind = 'tailored' then 'tailored' else 'own' end`;
+  const storedSlot = sql`case when stored_kind in ('sample', 'tailored') then stored_kind else 'own' end`;
 
   const { replaced, checked, written } = await together(await getDb(), {
     replaced: part(
@@ -127,7 +204,7 @@ export async function saveBackup(
           when stored = ${updatedAt} then 'saved'
           when stored is null and total >= ${MAX_RESUMES_PER_USER} then 'limit_reached'
           -- A copy changing kind counts as new.
-          when (stored is null or ${storedSlot} <> ${slot}) and ${full} then 'plan_limit'
+          when (stored is null or ${storedSlot} <> ${slot}) and ${full} then ${slot === "tailored" ? "copies_full" : "plan_limit"}
         end, stored is null, total - samples - tailored
         from (select ${userId}::uuid as account where not exists (select from "replaced")) unreplaced,
           public.resume_room(unreplaced.account, ${id}::text, ${source}::text)`,

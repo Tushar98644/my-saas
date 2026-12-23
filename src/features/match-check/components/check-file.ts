@@ -1,5 +1,5 @@
 import type { RecruiterReport } from "@/features/resume/lib/checks/types";
-import type { ApiClientError } from "@/lib/api/client";
+import { isApiError, type ApiClientError } from "@/lib/api/account";
 
 export type FileCheck =
   | { ok: true; report: RecruiterReport }
@@ -7,9 +7,9 @@ export type FileCheck =
 
 // The check route reads the file the way hiring software does and keeps nothing; it's rate-limited per device.
 export async function checkResumeFile(file: File): Promise<FileCheck> {
-  const { api, isApiError } = await import("@/lib/api/client");
+  const { tools } = await import("@/lib/api/tools");
   try {
-    const { report } = await api.checkFile(file, file.name);
+    const { report } = await tools.checkFile(file, file.name);
     return { ok: true, report };
   } catch (error) {
     return isApiError(error)

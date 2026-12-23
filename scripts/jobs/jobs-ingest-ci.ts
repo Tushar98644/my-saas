@@ -104,7 +104,8 @@ async function collect(id: number, out: string, minutes: number, workers: number
   await closeJobDb();
   console.log(
     `Collector ${id} done in ${Math.round((Date.now() - started) / 1000)}s: ${outcome.stats.boards} boards, ` +
-      `${outcome.stats.feeds} feeds, ${outcome.stats.boardsFailed} failed, ${outcome.stats.boardsLeft} left due. ` +
+      `${outcome.stats.feeds} feeds, ${outcome.stats.boardsFailed} failed (${outcome.stats.boardsTimedOut} timed out), ` +
+      `${outcome.stats.boardsLeft} left due. ` +
       `Job read: ${egressLine()}.`,
   );
   if (outcome.failed.length > 0)

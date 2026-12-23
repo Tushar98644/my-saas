@@ -7,14 +7,18 @@ import { rejectCrossSite, rejectNonJson } from "@/features/auth/lib/route-guards
 import { currentUserIdHint, signedIn } from "@/features/auth/lib/session";
 import { burstAllowed } from "@/lib/limits/burst-limit";
 import { appUrl } from "@/lib/env";
-import { clientIp, readJson } from "@/lib/http";
+import { clientNetwork, readJson } from "@/lib/http";
+import { pastCeiling } from "@/lib/limits/ceiling";
 import { log } from "@/lib/log";
+import { DAY_MS, HOUR_MS } from "@/lib/time";
 import { withApiLocale } from "@/lib/api/localize";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const PER_MINUTE = 60;
+const PER_MINUTE = 30;
+// Notes from one network, up to 20 a call: past them its visits aren't counted, so none uses up everybody's (ceiling.ts).
+const NOTES = { hour: 600, day: 2_000 } as const;
 const NOT_NOTED = { noted: false, identified: false };
 
 // The browser's beacon: page views, named events and web vitals, sent on to PostHog from here.
@@ -22,7 +26,7 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
   const blocked = rejectCrossSite(req) ?? rejectNonJson(req);
   if (blocked) return blocked;
   if (!isCounted(req)) return ok(NOT_NOTED, { headers: NO_STORE });
-  if (!burstAllowed(`activity:${clientIp(req)}`, PER_MINUTE, 60_000)) {
+  if (!burstAllowed(`activity:${clientNetwork(req)}`, PER_MINUTE, 60_000)) {
     return fail("rate_limited", "Too many at once. Try again in a minute.", 429, {
       ...NO_STORE,
       "Retry-After": "60",
@@ -31,6 +35,15 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
   const body = await readJson(req, BeaconSchema);
   if (!body.ok) return fail("bad_request", "That didn't look right.", 400, NO_STORE);
   const beacon = body.data;
+  const network = clientNetwork(req);
+  const cost = beacon.items.length;
+  const now = Date.now();
+  if (
+    !burstAllowed(`activity:hour:${network}`, NOTES.hour, HOUR_MS, now, cost) ||
+    !burstAllowed(`activity:day:${network}`, NOTES.day, DAY_MS, now, cost) ||
+    (await pastCeiling("activity", network, { cost })) !== null
+  )
+    return ok(NOT_NOTED, { headers: NO_STORE });
   try {
     const { visitor, linked, session, items } = beacon;
     // The session's own claim names who is looking; the full check only where a row is written or ids are linked.

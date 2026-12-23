@@ -8,9 +8,9 @@ import {
   type WritingResponse,
   type WritingsResponse,
 } from "@/features/letters/lib/schema";
-import { CreateWritingSchema } from "@/features/letters/lib/validation";
+import { BeforeSchema, CreateWritingSchema } from "@/features/letters/lib/validation";
 import { requirePlanFeature } from "../metered-free";
-import { INVALID, SIGN_IN, tooMany, WRITES } from "./shared";
+import { INVALID, NOT_FOUND, SIGN_IN, tooMany, WRITES } from "./shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,8 +23,11 @@ export const GET = userRoute(
     name: "writings.list",
     failed: "Couldn't load your cover letters. Please try again.",
   },
-  async (user) => {
-    const response: Omit<WritingsResponse, "ok"> = await listWritings(user.id);
+  async (user, req: Request) => {
+    const from = new URL(req.url).searchParams.get("before");
+    const before = from === null ? null : BeforeSchema.safeParse(from);
+    if (before?.success === false) return fail("bad_request", NOT_FOUND, 400, NO_STORE);
+    const response: Omit<WritingsResponse, "ok"> = await listWritings(user.id, before?.data);
     return ok(response, { headers: NO_STORE });
   },
 );
@@ -48,7 +51,7 @@ export const POST = accountRoute(
       log.info("writings.limit_reached", { max: WRITING_LIMITS.perUser });
       return fail(
         "bad_request",
-        `You can keep up to ${count.format(WRITING_LIMITS.perUser)} cover letters. Delete some old ones to save more.`,
+        `You can keep up to ${count.format(WRITING_LIMITS.perUser)} cover letters. Delete some old ones on your Applications page to save more.`,
         400,
       );
     }

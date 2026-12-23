@@ -13,13 +13,8 @@ import type { RelatedLink } from "@/content/pages";
 import { SEO_PATHS } from "@/content/paths";
 import { cn } from "@/lib/utils";
 
-// The breadcrumbs sit just under the nav, so the title starts where the board's titles do.
-export const PAGE_CLASSES = "container-page pt-0.5 pb-24";
 export const H2_CLASSES = k.h2;
 export { LINK_CLASSES } from "./section";
-export const H3_CLASSES = "text-[17px]/7 font-semibold tracking-[-0.015em] text-pretty text-ink";
-export const INTRO_CLASSES = "mt-2 max-w-prose text-base/7 text-pretty text-muted";
-export const TEXT_CLASSES = "max-w-prose text-[15px]/[1.65] text-pretty text-muted";
 
 // A hairline across the page column, between a page's major parts.
 export function Band({ className }: { className?: string }) {
@@ -138,11 +133,9 @@ export function PageIntro({ art, eyebrow, title, children, className }: PageIntr
   );
 }
 
-// A title's buttons and small print, under PageIntro.
-export const HERO_ACTIONS_CLASSES = "mt-2 flex flex-col items-start gap-3";
+// A title's buttons, under PageIntro.
 export const HERO_BUTTONS_CLASSES =
   "flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center";
-export const HERO_NOTE_CLASSES = "max-w-prose text-sm/6 text-pretty text-subtle";
 
 // The two free checks, offered in the middle of a product page: quieter than the page's own button.
 export function CheckCta({

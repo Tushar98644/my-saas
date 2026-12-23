@@ -3,13 +3,7 @@ import { z } from "zod";
 import type { BillingInterval, PaidPlanId } from "@/config/plans";
 import { log } from "@/lib/log";
 import { verifyBillingId } from "./billing-sign";
-import {
-  inTrialWindow,
-  internalStatus,
-  periodOf,
-  trialEndOf,
-  type DodoSubscription,
-} from "./dodo-status";
+import { internalStatus, periodOf, type DodoSubscription } from "./dodo-status";
 import type { SubscriptionState } from "./entitlements";
 
 const MAX_EVENT_ID_CHARS = 255;
@@ -218,13 +212,11 @@ export type ProductCatalog = {
   planForProduct: (productId: string) => ProductPlan | null | undefined;
 };
 
-export type TrustedIds = { userId: string | undefined; replacesSubscriptionId: string | null };
-
 export function toState(
   sub: DodoSubscription,
   eventAt: number | null,
   catalog: ProductCatalog,
-  ids: TrustedIds,
+  userId: string | undefined,
 ): SubscriptionState {
   const ours = catalog.productIds.includes(sub.product_id)
     ? (catalog.planForProduct(sub.product_id) ?? null)
@@ -232,7 +224,7 @@ export function toState(
   const mapped = internalStatus(sub);
   const { start, end } = periodOf(sub);
   return {
-    userId: ids.userId,
+    userId,
     customerId: sub.customer.customer_id,
     subscriptionId: sub.subscription_id,
     pricePlan: ours?.plan ?? null,
@@ -242,38 +234,22 @@ export function toState(
     renewsAt: mapped === "scheduled_cancel" || mapped === "canceled" ? null : end,
     periodStartsAt: start,
     periodEndsAt: end,
-    trialEndsAt: trialEndOf(sub),
     eventAt,
-    replacesSubscriptionId: ids.replacesSubscriptionId,
-    // A failed first full charge leaves the dates on the trial window, so it is still unpaid.
-    unpaidTrial: (sub.status === "active" || sub.status === "past_due") && inTrialWindow(sub),
   };
 }
 
-const SIGNED_KEYS = [
-  { id: "user_id", sig: "user_sig" },
-  { id: "replaces_subscription_id", sig: "replaces_sig" },
-] as const;
-
 // Anyone can put metadata on a Dodo payment link, so an id counts only with the signature our server added.
-export function metadataIds(
+export function signedUserId(
   metadata: Record<string, unknown> | null | undefined,
   signingSecret: string,
   fields: Record<string, string>,
-): TrustedIds {
-  const unsigned: string[] = [];
-  const [userId, replaces] = SIGNED_KEYS.map(({ id, sig }) => {
-    const value = metadata?.[id];
-    if (value === undefined || value === null) return null;
-    const valid = IdSchema.safeParse(value);
-    if (valid.success && verifyBillingId(valid.data, metadata?.[sig], signingSecret)) {
-      return valid.data;
-    }
-    unsigned.push(id);
-    return null;
-  });
-  if (unsigned.length > 0) {
-    log.warn("billing.unsigned_custom_data", { ...fields, keys: unsigned.join(",") });
+): string | undefined {
+  const value = metadata?.user_id;
+  if (value === undefined || value === null) return undefined;
+  const valid = IdSchema.safeParse(value);
+  if (valid.success && verifyBillingId(valid.data, metadata?.user_sig, signingSecret)) {
+    return valid.data;
   }
-  return { userId: userId ?? undefined, replacesSubscriptionId: replaces ?? null };
+  log.warn("billing.unsigned_custom_data", { ...fields, keys: "user_id" });
+  return undefined;
 }

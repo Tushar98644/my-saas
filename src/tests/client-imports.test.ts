@@ -111,6 +111,10 @@ describe("code a page loads before anyone clicks", () => {
       "features/applications/components/application-dialog.tsx",
     ],
     [
+      "features/applications/components/applications-page.tsx",
+      "features/letters/components/letters-dialog.tsx",
+    ],
+    [
       "features/dashboard/components/dashboard-nav.tsx",
       "features/feedback/components/feedback-dialog.tsx",
     ],

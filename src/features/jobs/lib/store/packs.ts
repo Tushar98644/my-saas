@@ -1,9 +1,10 @@
 import { randomInt } from "node:crypto";
-import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
+import { brotliDecompressSync } from "node:zlib";
 import { eq, inArray, sql } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import { jobPacks, jobPosts } from "@/db/schema";
 import { DAY_MS } from "@/lib/time";
+import { brotliAside } from "@/features/jobs/lib/files/format";
 import { jobFilesOn } from "@/features/jobs/lib/files/layout";
 import {
   BOARD_OF_ID_SQL,
@@ -142,15 +143,8 @@ const PLAIN = 0;
 // A part's cold bytes, in the jobs' id order (the hot ids', so decodeCold pairs them up).
 // 11, Brotli's best, takes two and a half times as long for 1.4% less; 9 is 16% bigger (2026-12-22).
 const COLD_QUALITY = 10;
-export function encodeCold(jobs: readonly PackJob[]): Buffer {
-  const text = JSON.stringify(coldOf(jobs));
-  const packed = brotliCompressSync(text, {
-    params: {
-      [constants.BROTLI_PARAM_QUALITY]: COLD_QUALITY,
-      [constants.BROTLI_PARAM_MODE]: constants.BROTLI_MODE_TEXT,
-      [constants.BROTLI_PARAM_SIZE_HINT]: Buffer.byteLength(text),
-    },
-  });
+export async function encodeCold(jobs: readonly PackJob[]): Promise<Buffer> {
+  const packed = await brotliAside(JSON.stringify(coldOf(jobs)), COLD_QUALITY, true);
   return Buffer.concat([Buffer.of(BROTLI), packed]);
 }
 
@@ -214,20 +208,20 @@ export { boardOfId } from "./codes";
 
 export type PackRow = typeof jobPacks.$inferInsert;
 
-// A board's jobs as its parts: by id, PACK_JOBS a part; hot arrays and cold in the same order.
-export function packBoard(board: number, jobs: readonly PackJob[]): PackRow[] {
+// A board's jobs as its parts: by id, PACK_JOBS a part; hot arrays and the jobs cold is made from in the same order.
+function packBoard(board: number, jobs: readonly PackJob[]) {
   const sorted = [...jobs].sort((a, b) => a.id - b.id);
   const copyCities = new Map<number, number[]>();
   for (const job of sorted)
     if ((job.flags & FLAG.copy) !== 0 && job.city > 0)
       copyCities.set(job.grp, [...(copyCities.get(job.grp) ?? []), job.city]);
-  const rows: PackRow[] = [];
+  const parts: { hot: Omit<PackRow, "cold">; jobs: PackJob[] }[] = [];
   for (let at = 0; at < sorted.length; at += PACK_JOBS) {
     // Leads (openings the build marked) first, so the match scan unnests only them (leads); by id within each.
     const ranged = sorted.slice(at, at + PACK_JOBS);
     const isLead = (job: PackJob) => (job.flags & FLAG.lead) !== 0;
     const part = [...ranged.filter(isLead), ...ranged.filter((job) => !isLead(job))];
-    rows.push({
+    const hot = {
       board,
       part: at / PACK_JOBS,
       lo: ranged[0]!.id,
@@ -259,10 +253,10 @@ export function packBoard(board: number, jobs: readonly PackJob[]): PackRow[] {
       missed: part.filter((job) => job.missed > 0).length,
       uncoded: part.filter((job) => !job.code || job.code.length === 0).length,
       urlHashes: [...new Set(part.flatMap((job) => (job.url ? [hash32(job.url)] : [])))],
-      cold: encodeCold(part),
-    });
+    };
+    parts.push({ hot, jobs: part });
   }
-  return rows;
+  return parts;
 }
 
 // postgres.js hands back an array of rows, PGlite an object holding them.
@@ -406,14 +400,27 @@ export async function lockBoards(tx: Tx, boards: readonly number[]): Promise<voi
   );
 }
 
+// Parts compressed at once: each holds its text in memory until it is done.
+const PACK_AT_ONCE = 64;
+
 // These boards' parts replaced by their jobs now (none: the board's parts go).
 export async function writeBoards(
   tx: Tx,
   boards: ReadonlyMap<number, readonly PackJob[]>,
 ): Promise<number> {
   if (boards.size === 0) return 0;
+  const parts = [...boards].flatMap(([board, jobs]) => packBoard(board, jobs));
+  // Compressed on every core, and all of it before the old parts go.
+  const rows: PackRow[] = [];
+  for (let i = 0; i < parts.length; i += PACK_AT_ONCE)
+    rows.push(
+      ...(await Promise.all(
+        parts
+          .slice(i, i + PACK_AT_ONCE)
+          .map(async ({ hot, jobs }) => ({ ...hot, cold: await encodeCold(jobs) })),
+      )),
+    );
   await tx.delete(jobPacks).where(inArray(jobPacks.board, [...boards.keys()]));
-  const rows = [...boards].flatMap(([board, jobs]) => packBoard(board, jobs));
   for (let i = 0; i < rows.length; i += 50) await tx.insert(jobPacks).values(rows.slice(i, i + 50));
   return rows.length;
 }

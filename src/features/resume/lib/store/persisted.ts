@@ -21,7 +21,8 @@ export type PersistedStudio = {
 export type SavedStudio = Pick<PersistedStudio, "resumes" | "order" | "reports" | "exportReports"> &
   Partial<Pick<PersistedStudio, "versions" | "trash">>;
 
-// When each resume ("r:<id>"), version ("v:<id>/<version id>") or trash entry ("t:<id>") went.
+// When each resume ("r:<id>"), version ("v:<id>/<version id>") or trash entry ("t:<id>") went. "l:<id>" is a copy the
+// account keeps and this browser let go of, with that copy's own updatedAt: another tab drops only that very version.
 export type Removals = Record<string, number>;
 
 export const REMOVALS_KEPT_MS = 60 * 24 * 60 * 60 * 1000;
@@ -97,7 +98,7 @@ export function readRemovals(value: unknown): Removals {
 
 function isPresent(state: PersistedStudio, key: string): boolean {
   const id = key.slice(2);
-  if (key.startsWith("r:")) return Object.hasOwn(state.resumes, id);
+  if (key.startsWith("r:") || key.startsWith("l:")) return Object.hasOwn(state.resumes, id);
   if (key.startsWith("t:")) return state.trash.some((entry) => entry.resume.id === id);
   const [resumeId = "", versionId] = id.split("/");
   return Boolean(state.versions[resumeId]?.some((v) => v.id === versionId));
@@ -109,6 +110,7 @@ export function removalsSince(
   next: PersistedStudio,
   carried: Removals,
   now: number,
+  letGo: ReadonlySet<string> = new Set(),
 ): Removals {
   const removals: Removals = {};
   for (const [key, at] of Object.entries(carried)) {
@@ -117,7 +119,9 @@ export function removalsSince(
   if (base) {
     // A copy dated ahead of this clock (another device's) is still covered by its own removal.
     for (const [id, resume] of Object.entries(base.resumes)) {
-      if (!Object.hasOwn(next.resumes, id)) removals[`r:${id}`] = Math.max(now, resume.updatedAt);
+      if (Object.hasOwn(next.resumes, id)) continue;
+      if (letGo.has(id)) removals[`l:${id}`] = resume.updatedAt;
+      else removals[`r:${id}`] = Math.max(now, resume.updatedAt);
     }
     for (const [id, list] of Object.entries(base.versions ?? {})) {
       if (!Object.hasOwn(next.resumes, id)) continue;

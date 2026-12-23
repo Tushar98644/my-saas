@@ -2,29 +2,21 @@ import type { Me } from "@/features/account/components/use-me";
 import {
   DEFAULT_INTERVAL,
   isPaidPlan,
-  isTrialing,
   PLANS,
-  PRO_TRIAL,
   type BillingInterval,
   type PaidPlanId,
 } from "@/config/plans";
-import {
-  planPriceIn,
-  trialPriceIn,
-  usdIn,
-} from "@/features/account/components/upgrade/local-prices";
+import { planPriceIn, usdIn } from "@/features/account/components/upgrade/local-prices";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
 import { threeMonthSavingsUsd } from "@/features/billing/lib/prices";
-import { DAY_MS } from "@/lib/time";
 
 export type PlanWords = Messages["account"]["plan"];
 
 export type PlanView =
-  | { kind: "free"; trialOffered: boolean }
+  | { kind: "free" }
   | { kind: "held" }
-  | { kind: "trial"; plan: PaidPlanId; interval: BillingInterval; endsAt: number; ending: boolean }
   | {
       kind: "paid";
       plan: PaidPlanId;
@@ -34,7 +26,7 @@ export type PlanView =
       ending: boolean;
     };
 
-type PillTone = "live" | "pass" | "warn" | "fail" | "neutral";
+type PillTone = "pass" | "warn" | "fail" | "neutral";
 export type Pill = { label: string; tone: PillTone };
 export type PriceParts = { amount: string; per: string | null; note: string | null };
 
@@ -42,17 +34,9 @@ export function planView(me: Me): PlanView | null {
   const user = me.user;
   if (!user) return null;
   if (me.billing.paymentIssue === true) return { kind: "held" };
-  if (!isPaidPlan(user.plan)) {
-    return {
-      kind: "free",
-      trialOffered: me.billing.trial === true && me.billing.mode !== "disabled",
-    };
-  }
+  if (!isPaidPlan(user.plan)) return { kind: "free" };
   const ending = me.billing.cancelScheduled === true;
   const interval = user.planInterval ?? DEFAULT_INTERVAL;
-  if (isTrialing(user) && user.trialEndsAt != null) {
-    return { kind: "trial", plan: user.plan, interval, endsAt: user.trialEndsAt, ending };
-  }
   const endsAt = user.planPeriodEndsAt ?? null;
   return {
     kind: "paid",
@@ -65,41 +49,22 @@ export function planView(me: Me): PlanView | null {
 }
 
 export function planName(view: PlanView): string {
-  return view.kind === "trial" || view.kind === "paid" ? PLANS[view.plan].name : PLANS.free.name;
+  return view.kind === "paid" ? PLANS[view.plan].name : PLANS.free.name;
 }
 
 const SHORT_DAY = { month: "short", day: "numeric" } as const;
 
-// "Nov 23", as features/billing/lib/usage/usage-copy's trialEndDay writes it in English.
 export function shortDay(format: Format, at: number): string {
   return format.date(at, SHORT_DAY);
 }
 
-function daysLeft(words: PlanWords, format: Format, endsAt: number, now: number): string {
-  const days = Math.max(0, Math.ceil((endsAt - now) / DAY_MS));
-  if (days === 0) return words.endsToday;
-  return format.plural(words.daysLeft, days);
-}
-
-// `now` is 0 until the browser's clock is read, and then the pill says only "Trial".
-export function planPill(words: PlanWords, format: Format, view: PlanView, now: number): Pill {
+export function planPill(words: PlanWords, format: Format, view: PlanView): Pill {
   const pills = words.pills;
   switch (view.kind) {
     case "free":
       return { label: pills.current, tone: "neutral" };
     case "held":
       return { label: pills.failed, tone: "fail" };
-    case "trial":
-      if (view.ending) {
-        return { label: fmt(pills.ends, { day: shortDay(format, view.endsAt) }), tone: "warn" };
-      }
-      return {
-        label:
-          now > 0
-            ? fmt(pills.trialLeft, { left: daysLeft(words, format, view.endsAt, now) })
-            : pills.trial,
-        tone: "live",
-      };
     case "paid":
       if (!view.ending) return { label: pills.active, tone: "pass" };
       return {
@@ -116,14 +81,6 @@ export function priceParts(words: PlanWords, format: Format, view: PlanView): Pr
     case "free":
     case "held":
       return null;
-    case "trial":
-      return view.ending
-        ? { amount: trialPriceIn(format), per: null, note: words.nothingMore }
-        : {
-            amount: planPriceIn(format, view.plan, view.interval),
-            per: words.per[view.interval],
-            note: fmt(words.from, { day: shortDay(format, view.endsAt) }),
-          };
     case "paid": {
       const day = view.ending ? view.endsAt : view.renewsAt;
       const note = day
@@ -138,40 +95,15 @@ export function priceParts(words: PlanWords, format: Format, view: PlanView): Pr
   }
 }
 
-function trialSentenceIn(words: PlanWords, format: Format): string {
-  return fmt(words.trialSentence[PRO_TRIAL.interval], {
-    price: trialPriceIn(format),
-    days: PRO_TRIAL.days,
-    plan: planPriceIn(format, PRO_TRIAL.plan, PRO_TRIAL.interval),
-  });
-}
-
 export function nextStep(words: PlanWords, format: Format, view: PlanView): string {
   switch (view.kind) {
-    case "free": {
-      const base = fmt(words.free, {
+    case "free":
+      return fmt(words.free, {
         fixes: PLANS.free.limits.fix,
         tailors: PLANS.free.limits.tailor,
       });
-      return view.trialOffered
-        ? // The usage card right below already shows Free's counts, so the trial line stands alone.
-          fmt(words.tryPro, { pro: PLANS.pro.name, trial: trialSentenceIn(words, format) })
-        : base;
-    }
     case "held":
       return fmt(words.held, { title: words.heldTitle, detail: words.heldDetail });
-    case "trial": {
-      const day = shortDay(format, view.endsAt);
-      const name = PLANS[view.plan].name;
-      return view.ending
-        ? fmt(words.trialEnding, { day, name })
-        : fmt(words.trialStarts[view.interval], {
-            trial: trialPriceIn(format),
-            day,
-            name,
-            price: planPriceIn(format, view.plan, view.interval),
-          });
-    }
     case "paid": {
       if (view.ending) {
         return view.endsAt
@@ -195,20 +127,14 @@ export function longerOffer(
   view: PlanView,
   offer: Me["billing"]["offer"],
 ): LongerOffer | null {
-  if (view.kind !== "trial" && view.kind !== "paid") return null;
+  if (view.kind !== "paid") return null;
   if (view.ending || view.interval === "3month" || !offer[view.plan].includes("3month"))
     return null;
   const saved = threeMonthSavingsUsd(view.plan);
-  const until = view.kind === "trial" ? view.endsAt : view.renewsAt;
   const price = planPriceIn(format, view.plan, "3month");
-  const how =
-    view.kind === "trial"
-      ? until
-        ? fmt(words.how.trialBefore, { day: shortDay(format, until) })
-        : words.how.trial
-      : until
-        ? fmt(words.how.paidBefore, { day: shortDay(format, until) })
-        : words.how.paid;
+  const how = view.renewsAt
+    ? fmt(words.how.paidBefore, { day: shortDay(format, view.renewsAt) })
+    : words.how.paid;
   return {
     line:
       saved > 0

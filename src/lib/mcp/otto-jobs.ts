@@ -7,9 +7,12 @@ import {
   companiesHiring,
   HIRING_SIGNALS_LIMITS,
 } from "@/features/jobs/lib/companies/hiring-signals";
+import { companyViewPath } from "@/content/paths";
+import { absoluteUrl } from "@/lib/seo/urls";
 import { loadJobCounts } from "@/features/jobs/lib/match/live-counts";
 import { cachedForDay } from "@/features/jobs/lib/companies/public-cache";
 import { searchWords } from "@/features/jobs/lib/match/search-words";
+import { companySlug } from "@/features/jobs/lib/companies/public-pages";
 import {
   PUBLIC_SEARCH_LIMITS,
   publicJobById,
@@ -71,11 +74,22 @@ const COMPANIES_HIRING = z.object({
       company: z.string(),
       openRoles: z.number().int(),
       exampleTitles: z.array(z.string()),
-      careersUrl: z.string(),
+      ottoUrl: z.string(),
       source: z.string(),
     }),
   ),
 });
+
+// A company's page on Otto: its open jobs, never the employer's own job board (that is what Pro's links open).
+function ottoCompanyUrl(company: string): string {
+  const slug = companySlug(company);
+  const query = new URLSearchParams({
+    ...(slug ? {} : { q: company }),
+    utm_source: "mcp",
+    utm_medium: "connector",
+  });
+  return absoluteUrl(`${slug ? companyViewPath(slug) : "/"}?${query}`);
+}
 
 // The SDK puts these messages in its validation error, so a bad call says what to send instead.
 function queryWords(describe: string) {
@@ -310,7 +324,7 @@ export function createOttoJobsServer(): McpServer {
       description:
         "Find which companies are hiring for a role or skill right now, from employers' own career sites (Greenhouse, Lever, Ashby, Workday and similar). " +
         `Returns up to ${maxCompanies} companies with the most matching openings first posted in the last ${days} days: ` +
-        `each with that number, up to ${maxTitles} example job titles, its careers page and its source. ` +
+        `each with that number, up to ${maxTitles} example job titles, a link to its open jobs on Otto Sensei and its source. ` +
         "A company with boards on two hiring systems is listed once per board. " +
         "Counts and titles only; job descriptions are not included.",
       inputSchema: z.object({
@@ -348,7 +362,7 @@ export function createOttoJobsServer(): McpServer {
               company: company.company,
               openRoles: company.roles,
               exampleTitles: company.titles,
-              careersUrl: company.careersUrl,
+              ottoUrl: ottoCompanyUrl(company.company),
               source: sourceCredit(company.source),
             })),
           },

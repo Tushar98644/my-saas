@@ -19,14 +19,14 @@ import {
 } from "@/features/tools/components/shared/workbench";
 import type { Locale } from "@/i18n/config";
 import { formatFor } from "@/i18n/intl";
+import { isApiError } from "@/lib/api/account";
+import { tools } from "@/lib/api/tools";
 import {
   POST_CHECK_LIMITS,
   type JobPostCheckResponse,
 } from "@/features/jobs/lib/facts/post-check-types";
 import { LEVELS, ROLE_FAMILIES, type Level, type RoleFamily } from "@/features/jobs/lib/types";
 import { PostCheckResult, type Compared, type PostCheckerWords } from "./post-check-result";
-
-const JOB_POST_CHECKER_API = "/api/job-post-checker";
 
 type Failure = keyof PostCheckerWords["tool"]["errors"];
 
@@ -66,14 +66,13 @@ const EXAMPLE: Compared = {
   },
 };
 
-function checkBody(input: CheckInput): string {
-  return JSON.stringify({
-    title: input.title.trim(),
-    post: input.post,
-    ...(input.family ? { family: input.family } : {}),
-    ...(input.level ? { level: input.level } : {}),
-  });
-}
+const checkBody = (input: CheckInput) => ({
+  title: input.title.trim(),
+  post: input.post,
+  ...(input.family ? { family: input.family } : {}),
+  ...(input.level ? { level: input.level } : {}),
+});
+const sentAs = (input: CheckInput) => JSON.stringify(checkBody(input));
 
 function failureOf(status: number): Failure {
   if (status === 429) return "busy";
@@ -103,10 +102,11 @@ export function JobPostCheckerTool({
   const titleRef = useRef<HTMLInputElement>(null);
   const familyRef = useRef<HTMLSelectElement>(null);
   const answerRef = useRef<HTMLElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
   const latest = useRef(0);
 
   const edit = (change: Partial<CheckInput>) => setInput((current) => ({ ...current, ...change }));
-  const body = checkBody(input);
+  const body = sentAs(input);
   // Only a title ends "no title"; any change may settle the role family.
   const stillWrong =
     wrong?.field === "title" ? input.title.trim().length < MIN_TITLE : wrong?.body === body;
@@ -114,7 +114,7 @@ export function JobPostCheckerTool({
 
   async function compare(next: CheckInput) {
     const id = ++latest.current;
-    const body = checkBody(next);
+    const body = sentAs(next);
     setFailure(null);
     setWrong(null);
     if (next.title.trim().length < MIN_TITLE) {
@@ -125,20 +125,20 @@ export function JobPostCheckerTool({
     setChecking(true);
     let answer: JobPostCheckResponse | Failure;
     try {
-      const res = await fetch(JOB_POST_CHECKER_API, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body,
-      });
-      answer = res.ok ? ((await res.json()) as JobPostCheckResponse) : failureOf(res.status);
-    } catch {
-      answer = "failed";
+      answer = await tools.checkPost(checkBody(next));
+    } catch (error) {
+      answer = isApiError(error) ? failureOf(error.status) : "failed";
     }
     // Cleared or asked again meanwhile.
     if (id !== latest.current) return;
     setChecking(false);
     if (typeof answer === "string") {
       setFailure(answer);
+      // The button is off while it works, so a keyboard loses its place there.
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body)
+          submitRef.current?.focus({ preventScroll: true });
+      });
     } else if (!answer.check) {
       setWrong({ field: "family", body });
       // What is wrong stands between the title and this box, so both come into view.
@@ -255,6 +255,7 @@ export function JobPostCheckerTool({
         </Field>
         <WorkActions
           submit={t.submit}
+          submitRef={submitRef}
           loading={checking}
           problem={failure ? t.errors[failure] : null}
           example={

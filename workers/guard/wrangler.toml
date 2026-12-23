@@ -1,0 +1,45 @@
+# Otto's guard: watches the site's traffic every five minutes and the services' limits every morning. What it does and how
+# to switch it on: docs/guard.md. Deployed by hand; GitHub holds no key to it.
+name = "otto-guard"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+# Deploying again keeps what was set in Cloudflare's dashboard.
+keep_vars = true
+
+# At minute 3, 8, 13…, so that Vercel has counted the five minutes before. The run at 02:33 UTC (08:03 in India) also does
+# the morning check; when that run is missed, the next one does it.
+[triggers]
+crons = ["3-58/5 * * * *"]
+
+# The guard's memory. The id comes from: npx wrangler kv namespace create GUARD
+[[kv_namespaces]]
+binding = "GUARD"
+id = "00000000000000000000000000000000"
+
+# Its own log lines name the step that failed, never an address or a number of ours.
+[observability]
+enabled = true
+
+# Set in Cloudflare's dashboard (Workers → otto-guard → Settings → Variables and Secrets), never here: this file is public.
+#
+# Secrets (npx wrangler secret put NAME):
+#   VERCEL_TOKEN           reads the traffic, changes the [guard] rules, switches the check for everybody on
+#   VERCEL_TEAM_ID         team_…
+#   VERCEL_PROJECT_ID      prj_…
+#   SUPABASE_TOKEN         Organization settings: Read only, Usage analytics: Read only
+#   SUPABASE_ORG           the organization's slug
+#   CLOUDFLARE_TOKEN       Account Analytics: Read
+#   CLOUDFLARE_ACCOUNT_ID
+#   GUARD_SECRET           the same value as on Vercel; it opens /api/cron/guard and nothing else
+#   RESEND_API_KEY         a key that can only send
+#   EMAIL_FROM             Otto <otto@…>
+#   ALERT_TO               the owner's address
+#   HEARTBEAT_URL          called after each finished run, so that silence raises an alarm somewhere else; with /fail when
+#                          the guard works but its emails don't go out
+#
+# Settings:
+#   GUARD_MODE = "act"     lets it change the firewall; without it, it only watches
+#   SITE_URL               when it is not https://www.ottosensei.com
+#   and every number of src/config.ts, by its name

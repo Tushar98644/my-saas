@@ -328,7 +328,8 @@ describe("Draft with Otto", () => {
     const body = (await res.json()) as { result: { answer: string } };
     expect(body.result.answer.length).toBeGreaterThan(20);
     const after = await getUsage(user);
-    expect(after.letter.used).toBe(before.letter.used + 1);
+    expect(after.answer.used).toBe(before.answer.used + 1);
+    expect(after.letter.used).toBe(before.letter.used);
     const again = await answer(
       bearer("POST", "/api/extension/answer", token, {
         resumeId: base.id,
@@ -338,7 +339,7 @@ describe("Draft with Otto", () => {
       }),
     );
     expect(again.status).toBe(200);
-    expect((await getUsage(user)).letter.used).toBe(after.letter.used);
+    expect((await getUsage(user)).answer.used).toBe(after.answer.used);
   });
 
   it("says Otto can't draft in production without the AI key, rather than typing a sample answer into a real form", async () => {
@@ -360,7 +361,7 @@ describe("Draft with Otto", () => {
       expect(res.status).toBe(502);
       expect(res.headers.get("access-control-allow-origin")).toBe(ORIGIN);
       expect(((await res.json()) as ApiErrorBody).error.code).toBe("ai_unavailable");
-      expect((await getUsage(user)).letter.used).toBe(before.letter.used);
+      expect((await getUsage(user)).answer.used).toBe(before.answer.used);
     } finally {
       vi.unstubAllEnvs();
       resetEnvForTests();

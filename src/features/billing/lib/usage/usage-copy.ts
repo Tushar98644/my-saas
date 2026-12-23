@@ -1,27 +1,7 @@
-import type { AllowancePeriod, UsagePeriod } from "@/config/plans";
+import type { UsagePeriod } from "@/config/plans";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
-
-type PeriodLike = UsagePeriod | AllowancePeriod | null | undefined;
-
-function kindOf(period: PeriodLike): AllowancePeriod {
-  const kind = typeof period === "string" ? period : period?.kind;
-  return kind === "trial" ? kind : "month";
-}
-
-export function periodNoun(period: PeriodLike): AllowancePeriod {
-  return kindOf(period);
-}
-
-export function thisPeriod(period: PeriodLike): string {
-  return `this ${kindOf(period)}`;
-}
-
-export function perPeriod(period: PeriodLike): string {
-  const kind = kindOf(period);
-  return kind === "trial" ? "during the trial" : `a ${kind}`;
-}
 
 const shortDate = (at: number, timeZone?: string) =>
   new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone }).format(at);
@@ -37,8 +17,6 @@ export function resetWhen(period: UsagePeriod | null | undefined, timeZone?: str
 }
 
 export function resetSentence(period: UsagePeriod | null | undefined, timeZone?: string): string {
-  if (period?.kind === "trial")
-    return `Your full allowance starts on ${resetDay(period, timeZone)}.`;
   return `They reset ${resetWhen(period, timeZone)}.`;
 }
 
@@ -46,19 +24,14 @@ export type UsageWords = Messages["app"]["usage"];
 
 // The lines above in the reader's language; English reads exactly as they do.
 export function usageCopy(words: UsageWords, format: Format) {
-  const day = (period: UsagePeriod, timeZone?: string) =>
-    format.date(period.resetsAt, { month: "short", day: "numeric", timeZone });
-  const when = (period: UsagePeriod | null | undefined, timeZone?: string) => {
+  const when = (period: UsagePeriod | null | undefined) => {
     if (!period) return words.renews;
-    return fmt(period.renews ? words.onDayRenews : words.onDay, { day: day(period, timeZone) });
+    const day = format.date(period.resetsAt, { month: "short", day: "numeric" });
+    return fmt(period.renews ? words.onDayRenews : words.onDay, { day });
   };
   return {
-    thisPeriod: (period: PeriodLike) => words.thisPeriod[kindOf(period)],
-    perPeriod: (period: PeriodLike) => words.perPeriod[kindOf(period)],
     resetWhen: when,
-    resetSentence: (period: UsagePeriod | null | undefined, timeZone?: string) =>
-      period?.kind === "trial"
-        ? fmt(words.trialStarts, { day: day(period, timeZone) })
-        : fmt(words.reset, { when: when(period, timeZone) }),
+    resetSentence: (period: UsagePeriod | null | undefined) =>
+      fmt(words.reset, { when: when(period) }),
   };
 }

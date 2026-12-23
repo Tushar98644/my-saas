@@ -89,8 +89,8 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
   }, [userId]);
   // The nav's Saved link on the other pages opens the board with ?saved=1.
   useEffect(() => {
-    if (pro && userId && takeFromAddress("saved") !== null) void loadSaved(userId);
-  }, [pro, userId, loadSaved]);
+    if (userId && takeFromAddress("saved") !== null) void loadSaved(userId);
+  }, [userId, loadSaved]);
 
   // "/" jumps to the search box, as on most boards.
   useEffect(() => {

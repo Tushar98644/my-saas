@@ -1,4 +1,5 @@
 import { api } from "@/lib/api/client";
+import { tools } from "@/lib/api/tools";
 import type { Application } from "@/features/applications/lib/schema";
 import { STATUS_NAMES, type ApplicationStatus } from "@/features/applications/lib/status";
 import {
@@ -195,7 +196,7 @@ export async function readTargetPost(post: TargetPost): Promise<string> {
       : post.kind === "feed"
         ? (await api.jobPost(post.id)).text
         : post.kind === "link"
-          ? (await api.readJob({ url: post.url })).posting.text
+          ? (await tools.readJob({ url: post.url })).posting.text
           : "";
   const trimmed = text.trim();
   return trimmed.length >= MIN_TARGET_POST_CHARS ? trimmed : "";

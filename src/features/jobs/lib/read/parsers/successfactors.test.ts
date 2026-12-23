@@ -7,7 +7,6 @@ import {
   feedJobs,
   parseSfFeed,
   parseSfSearch,
-  sfCompanyName,
   sfDate,
   sfPlace,
   sfSearchUrl,
@@ -157,7 +156,6 @@ describe("SuccessFactors job feed", () => {
     expect(post.text).toContain("Grow the brand with doctors.");
     expect(post.text).toContain("Visit clinics");
     expect(post.text).not.toContain("<p>");
-    expect(sfCompanyName(FEED)).toBe("Example");
   });
 
   it("reads the same job the next day, though the feed's end date moves on a day", () => {

@@ -6,7 +6,7 @@ import { getDb } from "@/db/client";
 import { companyVisa, rateLimits } from "@/db/schema";
 import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
 import { resetBoardData } from "@/features/board/lib/data";
-import { DAILY_JOBS } from "@/features/jobs/lib/match/daily-jobs";
+import { DAILY_JOBS, FREE_DAILY_JOBS } from "@/features/jobs/lib/match/daily-jobs";
 import { rebuildMatchIndex } from "@/features/jobs/lib/match/match-index";
 import type { RawJob } from "@/features/jobs/lib/read/parsers";
 import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/store/store";
@@ -239,7 +239,7 @@ describe("GET /api/board", () => {
     }
   });
 
-  it("opens pages 2 to 10 with an account and the rest with Pro, out of shared caches", async () => {
+  it("opens pages 2 to 120 with an account and the rest with Pro, out of shared caches", async () => {
     const refuses = async (page: number, status: number, code: string) => {
       const res = await ask(`page=${page}`);
       expect(res.status).toBe(status);
@@ -251,12 +251,15 @@ describe("GET /api/board", () => {
       expect(res.status).toBe(200);
       expect(res.headers.get("cache-control")).toBe("private, max-age=300");
     };
-    for (const page of [2, 11]) await refuses(page, 401, "unauthorized");
+    for (const page of [2, 121]) await refuses(page, 401, "unauthorized");
     const user = await signInAs("ada@example.com");
-    for (const page of [2, 10]) await opens(page);
-    await refuses(11, 403, "upgrade_required");
+    for (const page of [2, 120]) await opens(page);
+    await refuses(121, 403, "upgrade_required");
+    // Free has read its pages for today; Pro goes on, to a search's last one.
+    await (await getDb()).update(rateLimits).set({ count: FREE_DAILY_JOBS.pages });
+    expect((await ask("page=3")).status).toBe(429);
     await setPlan(user, "pro");
-    await opens(11);
+    for (const page of [121, 500]) await opens(page);
     // No account reads its way through the whole list, paid or not.
     await (await getDb()).update(rateLimits).set({ count: DAILY_JOBS.pages });
     expect((await ask("page=3")).status).toBe(429);

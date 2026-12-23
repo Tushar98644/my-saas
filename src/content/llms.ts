@@ -1,6 +1,6 @@
 import { ROUTES } from "@/components/site/routes";
 import { BRAND } from "@/config/brand";
-import { FREE_JOB_MATCHES, FREE_TEMPLATES, PLANS } from "@/config/plans";
+import { applicationLimit, FREE_JOB_MATCHES, FREE_TEMPLATES, PLANS } from "@/config/plans";
 import { fmt } from "@/i18n/format";
 import { englishMessages } from "@/i18n/messages";
 import { planPrice } from "@/features/billing/lib/prices";
@@ -405,8 +405,9 @@ export function productOverview(): string[] {
     "- Recruiter view (free): the text hiring software pulls from a resume file, with a plain check and a reason for each problem.",
     `- Line fixes: Otto asks for real numbers and results, then rewrites a weak line, and the user approves every change. Free includes ${PLANS.free.limits.fix} a month.`,
     `- ${TEMPLATE_IDS.length} resume formats, each one column of real text. ${freeFormats} are free, and PDF downloads are free with no cap.`,
-    "- Otto Jobs: a free, read-only MCP connector, so Claude, ChatGPT and other assistants can search Otto's open jobs and link to the original posts.",
-    "- Pro: every job match with filters, Fill with Otto and Draft with Otto, tailoring to a job, cover letters, outreach messages, every format, Word downloads, an application tracker with reminders.",
+    "- Otto Jobs: a free, read-only MCP connector, so Claude, ChatGPT and other assistants can search Otto's open jobs and link to each one on Otto.",
+    `- Application tracker: a board of the jobs applied to, with the resume sent and a follow-up date. Free tracks ${applicationLimit("free")}, ${PLANS.pro.name} ${applicationLimit("pro")}.`,
+    "- Pro: the apply link on every job, every job match with filters, Fill with Otto and Draft with Otto, tailoring to a job, cover letters, every format, Word downloads.",
     `- Sourced notes on ${ATS_GUIDES.length} hiring systems, such as Greenhouse, Workday and Taleo: how they read files, screen applicants and rank them with AI.`,
     "",
     "What it doesn't do:",

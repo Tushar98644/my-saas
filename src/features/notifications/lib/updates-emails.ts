@@ -1,5 +1,5 @@
 import { BRAND } from "@/config/brand";
-import { PRO_TRIAL } from "@/config/plans";
+import { PRICES_USD } from "@/config/plans";
 import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
 import { formatFor } from "@/i18n/intl";
@@ -25,9 +25,9 @@ export type UpdatesEmailBase = {
   // The sender's postal address, already checked to be set.
   postalAddress: string;
   links: EmailLinks;
-  // Jobs and the $1 trial, tagged for click counts (emailLink).
+  // Jobs and Pro, tagged for click counts (emailLink).
   jobsUrl: string;
-  trialUrl: string;
+  proUrl: string;
 };
 
 export type MatchesEmailInput = UpdatesEmailBase & {
@@ -50,14 +50,11 @@ function updates(locale: Locale) {
   return emailMessages(locale).updates;
 }
 
-function trialPrice(locale: Locale): string {
-  return formatFor(locale).currency(PRO_TRIAL.priceUsd, "USD", {
+function proLabel(locale: Locale): string {
+  const price = formatFor(locale).currency(PRICES_USD.pro.month, "USD", {
     trailingZeroDisplay: "stripIfInteger",
   });
-}
-
-function trialLabel(locale: Locale): string {
-  return fmt(updates(locale).trial, { price: trialPrice(locale), days: PRO_TRIAL.days });
+  return fmt(updates(locale).pro, { price });
 }
 
 function reason(locale: Locale): string {
@@ -100,12 +97,12 @@ function jobList(input: MatchesEmailInput): EmailBlock {
   return { text, html };
 }
 
-// Free sees "+N more on Pro" and the trial; Pro sees its top matches and nothing to buy.
+// Free sees "+N more on Pro" and its price; Pro sees its top matches and nothing to buy.
 function upsell(input: MatchesEmailInput) {
   if (!input.free) return { after: [], secondary: undefined };
   const format = formatFor(input.locale);
   const more = input.more > 0 ? [format.plural(updates(input.locale).weekly.more, input.more)] : [];
-  return { after: more, secondary: { label: trialLabel(input.locale), url: input.trialUrl } };
+  return { after: more, secondary: { label: proLabel(input.locale), url: input.proUrl } };
 }
 
 export function weeklyMatchesEmail(input: MatchesEmailInput): EmailMessage {

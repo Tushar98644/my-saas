@@ -1,31 +1,14 @@
-import {
-  and,
-  type Column,
-  count,
-  eq,
-  gt,
-  inArray,
-  isNotNull,
-  isNull,
-  ne,
-  notLike,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, count, eq, isNotNull, isNull, ne, notLike, or, type SQL, sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import type { Db, Tx } from "@/db/client";
-import { billingLog, usage, users, userSettings } from "@/db/schema";
+import { billingLog, users } from "@/db/schema";
+import { PAID } from "./log";
 
 export type ResetMode = "paddle" | "go-live";
 
 // Paddle ids are a prefix and 26 lowercase letters or digits; Dodo's never are.
 const PADDLE_CUSTOMER_ID = "^ctm_[a-z0-9]{26}$";
 const PADDLE_SUBSCRIPTION_ID = "^sub_[a-z0-9]{26}$";
-
-// TRIAL_PERIOD_KEY (usage.ts is server-only): every trial of an account shares it, so a new one would start used up.
-const TRIAL_PERIOD = "trial";
-const trialUsage = and(eq(usage.period, TRIAL_PERIOD), gt(usage.count, 0));
 
 const notMock = or(isNull(users.planStatus), notLike(users.planStatus, "mock\\_%"));
 
@@ -48,32 +31,19 @@ const billedUser = and(
   notMock,
 );
 
-const TARGETS: Record<ResetMode, { users: SQL | undefined; replacements: SQL | undefined }> = {
-  paddle: {
-    users: paddleUser,
-    replacements: and(
-      eq(billingLog.kind, "replacement"),
-      sql`${billingLog.key} ~ ${PADDLE_SUBSCRIPTION_ID}`,
-    ),
-  },
-  "go-live": { users: billedUser, replacements: eq(billingLog.kind, "replacement") },
-};
-
-const trialHistory = eq(billingLog.kind, "trial");
+const TARGETS: Record<ResetMode, SQL | undefined> = { paddle: paddleUser, "go-live": billedUser };
 
 export const RESET_USAGE = `Usage: bun scripts/billing/reset-billing.ts (--paddle | --go-live) [--apply]
 
   --paddle            Dry run: counts the accounts still holding Paddle sandbox ids (ctm_ or sub_
                       plus 26 lowercase letters or digits). Changes nothing. Migration
                       20261120000100_reset_paddle_plans.sql applies the same rule on the Dodo deploy.
-  --paddle --apply    Moves those accounts to Free, clears their billing fields and deletes their
-                      trial reminders, the Paddle trial replacements and all trial history, and
-                      sets every account's trial usage back to zero (invite extras stay).
+  --paddle --apply    Moves those accounts to Free, clears their billing fields and forgets who has
+                      paid before.
   --go-live           Dry run: counts every account holding any billing state, Dodo test-mode ids
                       included (test and live ids look alike). Changes nothing.
-  --go-live --apply   Moves all of them to Free, clears their billing fields and deletes their trial
-                      reminders, every trial replacement and all trial history, and sets every
-                      account's trial usage back to zero (invite extras stay).
+  --go-live --apply   Moves all of them to Free, clears their billing fields and forgets who has
+                      paid before.
                       Run it exactly once: after cancelling every Dodo test subscription and right
                       before switching DODO_ENVIRONMENT to live. Never run it after that: it would
                       move paying customers to Free while Dodo keeps charging them.
@@ -109,10 +79,7 @@ export function parseResetArgs(args: readonly string[]): ResetArgs {
 export type BillingResetCounts = {
   users: number;
   paidUsers: number;
-  trialReminders: number;
-  trialReplacements: number;
-  trialHistory: number;
-  trialUsage: number;
+  paidRecords: number;
 };
 
 async function tally(tx: Tx, table: PgTable, where: SQL | undefined): Promise<number> {
@@ -126,33 +93,18 @@ export async function resetBilling(
 ): Promise<BillingResetCounts> {
   const target = TARGETS[mode];
   return db.transaction(async (tx) => {
-    const ofTargetUser = (column: Column) =>
-      inArray(column, tx.select({ id: users.id }).from(users).where(target.users));
     const counts = {
-      users: await tally(tx, users, target.users),
-      paidUsers: await tally(tx, users, and(target.users, ne(users.plan, "free"))),
-      trialReminders: await tally(
-        tx,
-        userSettings,
-        and(ofTargetUser(userSettings.userId), isNotNull(userSettings.trialRemindedFor)),
-      ),
-      trialReplacements: await tally(tx, billingLog, target.replacements),
-      trialHistory: await tally(tx, billingLog, trialHistory),
-      trialUsage: await tally(tx, usage, trialUsage),
+      users: await tally(tx, users, target),
+      paidUsers: await tally(tx, users, and(target, ne(users.plan, "free"))),
+      paidRecords: await tally(tx, billingLog, eq(billingLog.kind, PAID)),
     };
     if (!apply) return counts;
-    // These go first: once the users are reset, the target rule no longer finds them.
-    await tx
-      .update(userSettings)
-      .set({ trialRemindedFor: null })
-      .where(ofTargetUser(userSettings.userId));
     await tx
       .update(users)
       .set({
         plan: "free",
         planInterval: null,
         planRenewsAt: null,
-        trialEndsAt: null,
         planPeriodStartsAt: null,
         planPeriodEndsAt: null,
         planStatus: null,
@@ -161,10 +113,8 @@ export async function resetBilling(
         billingEventAt: null,
         updatedAt: now,
       })
-      .where(target.users);
-    await tx.delete(billingLog).where(target.replacements);
-    await tx.update(usage).set({ count: 0 }).where(trialUsage);
-    await tx.delete(billingLog).where(trialHistory);
+      .where(target);
+    await tx.delete(billingLog).where(eq(billingLog.kind, PAID));
     return counts;
   });
 }

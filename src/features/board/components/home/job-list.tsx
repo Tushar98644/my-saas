@@ -25,7 +25,7 @@ import { useBoardWords } from "../ui/words";
 
 const NOTE = "border-b border-rule px-5 py-2 text-[12.5px] text-soft max-sm:px-(--edge)";
 const TOOL =
-  "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 text-[13px] leading-none font-medium whitespace-nowrap hover:border-[#cfd3da] aria-pressed:border-neutral-950 aria-pressed:bg-neutral-950 aria-pressed:text-white aria-pressed:[--fill:1] max-sm:size-11 max-sm:justify-center max-sm:gap-0 max-sm:p-0 max-sm:text-[0] max-sm:[&_svg]:size-4.5";
+  "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 text-[13px] leading-none font-medium whitespace-nowrap hover:border-[#cfd3da] aria-pressed:border-neutral-950 aria-pressed:bg-neutral-950 aria-pressed:text-white aria-pressed:[--fill:1] max-sm:size-11 max-sm:justify-center max-sm:gap-0 max-sm:p-0 max-sm:text-[0px] max-sm:[&_svg]:size-4.5";
 
 // "Best fit" without a resume: a small note asking for one, never made-up scores.
 function FitAsk({ onClose, signedIn }: { onClose: () => void; signedIn: boolean }) {
@@ -183,12 +183,7 @@ function Toolbar({ home }: { home: Home }) {
     ["fit", t.bestFit],
   ] as const;
   return (
-    <div
-      className={cn(
-        "flex min-h-15 flex-wrap items-center gap-x-3 gap-y-2 border-b border-rule py-3 pr-4 pl-5 text-neutral-600 max-sm:min-h-0 max-sm:justify-between max-sm:gap-2 max-sm:px-(--edge) max-sm:py-2.5 [&_b]:font-semibold [&_b]:text-neutral-950 [&_b]:tabular-nums",
-        !named && "max-sm:flex-nowrap",
-      )}
-    >
+    <div className="flex min-h-15 flex-wrap items-center gap-x-3 gap-y-2 border-b border-rule py-3 pr-4 pl-5 text-neutral-600 max-sm:min-h-0 max-sm:justify-between max-sm:gap-2 max-sm:px-(--edge) max-sm:py-2.5 [&_b]:font-semibold [&_b]:text-neutral-950 [&_b]:tabular-nums">
       <span
         className={cn(
           "mr-auto text-[13.5px] whitespace-nowrap",
@@ -214,25 +209,10 @@ function Toolbar({ home }: { home: Home }) {
             <BellIcon />
             {t.alert}
           </button>
-          {viewer.pro ? (
-            <button
-              className={TOOL}
-              type="button"
-              aria-pressed={!!saved.jobs}
-              onClick={saved.toggle}
-            >
-              <BookmarkIcon />
-              {savedCount ? fmt(t.savedN, { count: n(savedCount) }) : t.saved}
-            </button>
-          ) : (
-            <button className={TOOL} type="button" onClick={() => openProSheet(t.savePro)}>
-              <BookmarkIcon />
-              {t.saved}
-              <span className="inline-flex text-soft max-sm:hidden">
-                <LockIcon />
-              </span>
-            </button>
-          )}
+          <button className={TOOL} type="button" aria-pressed={!!saved.jobs} onClick={saved.toggle}>
+            <BookmarkIcon />
+            {savedCount ? fmt(t.savedN, { count: n(savedCount) }) : t.saved}
+          </button>
         </div>
       ) : null}
       <div className="relative">
@@ -247,7 +227,7 @@ function Toolbar({ home }: { home: Home }) {
               <button
                 key={mode}
                 id={mode === "fit" ? "board-fit" : undefined}
-                className="h-7.5 cursor-pointer rounded-full px-3 text-[13px] whitespace-nowrap hover:text-neutral-950 aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:text-neutral-950 aria-pressed:shadow-edge max-sm:h-9.5"
+                className="h-7.5 cursor-pointer rounded-full px-3 text-[13px] whitespace-nowrap hover:text-neutral-950 aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:text-neutral-950 aria-pressed:shadow-edge max-sm:h-10"
                 type="button"
                 aria-pressed={home.sortNow === mode}
                 aria-expanded={asks ? fit.ask : undefined}
@@ -432,13 +412,13 @@ export function JobList({ home, list }: { home: Home; list: RefObject<HTMLDivEle
       {placeholders ? <ListWaiting label={t.loading} /> : null}
       {best.on && best.failed ? (
         <EmptyState title={t.matchesFailed} alert>
-          <span>{words.t.checkConnection}</span>
+          <span>{best.refused ?? words.t.checkConnection}</span>
           <Again onClick={() => best.load(1)}>{words.t.tryAgain}</Again>
         </EmptyState>
       ) : null}
       {state.failed && !state.loading ? (
         <EmptyState title={t.failed} alert>
-          <span>{words.t.checkConnection}</span>
+          <span>{state.refused ?? words.t.checkConnection}</span>
           <Again onClick={() => void home.setQuery({})}>{words.t.tryAgain}</Again>
         </EmptyState>
       ) : null}

@@ -25,7 +25,7 @@ export function FileDropOverlay() {
       return;
     }
     const { file } = dropped;
-    // At Free's limit, "Replace it" in the trial prompt runs this again.
+    // At Free's limit, "Replace it" in the upgrade prompt runs this again.
     const open = async (): Promise<void> => {
       setOpening(file.name);
       try {

@@ -64,15 +64,14 @@ export function AccountView({ heading }: { heading?: ReactNode } = {}) {
   const wantsUpgrade =
     upgradeRequested && !loading && wanted !== null && above(user?.plan ?? "free", wanted);
   const offered = wanted !== null && (me?.billing.offer[wanted].length ?? 0) > 0;
-  // A held or ending subscription can't be upgraded, so the dialog points to Manage billing instead.
-  const portalFirst = me?.billing.paymentIssue === true || me?.billing.cancelScheduled === true;
-  // Only Free skips the dialog: Dodo's hosted checkout is its confirmation, while a paid plan is charged in place.
+  // Dodo's hosted checkout is the confirmation, so the dialog is skipped, except to point a held subscription to
+  // Manage billing.
   const straightToCheckout =
     wantsUpgrade &&
     user?.plan === "free" &&
     me?.billing.mode !== "disabled" &&
     offered &&
-    !portalFirst &&
+    me?.billing.paymentIssue !== true &&
     checkoutFromPage === true;
   const upgradeOpen = wantsUpgrade && !straightToCheckout;
   const checkingOut = straightToCheckout && checkout.pending ? wanted : null;
@@ -141,13 +140,7 @@ export function AccountView({ heading }: { heading?: ReactNode } = {}) {
                 </p>
               ) : null}
               {backFromCheckout ? (
-                <UpgradeStatus
-                  plan={user.plan}
-                  trialEndsAt={user.trialEndsAt}
-                  target={bought}
-                  watch={watch}
-                  next={arrival.next}
-                />
+                <UpgradeStatus plan={user.plan} target={bought} watch={watch} next={arrival.next} />
               ) : null}
             </div>
           ) : null

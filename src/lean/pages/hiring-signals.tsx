@@ -15,7 +15,9 @@ import { loadMessages, type Messages } from "@/i18n/messages";
 import { localizedPath } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
 import { keptLinks } from "@/content/kept";
+import { companyPath } from "@/content/paths";
 import { HIRING_SIGNALS_LIMITS } from "@/features/jobs/lib/companies/hiring-signals";
+import { companySlug } from "@/features/jobs/lib/companies/public-pages";
 import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
 import {
   claudeCodeCommand,
@@ -68,10 +70,12 @@ function ExampleSheet({
   examples,
   t,
   format,
+  href,
 }: {
   examples: readonly HiringExample[] | null;
   t: Words["example"];
   format: Format;
+  href: (path: string) => string;
 }): Html {
   return (
     <section class="hx" aria-labelledby="hiring-example-title">
@@ -93,7 +97,7 @@ function ExampleSheet({
         <Fragment>
           <div>
             {examples.map((example) => (
-              <ExampleTable example={example} t={t} format={format} />
+              <ExampleTable example={example} t={t} format={format} href={href} />
             ))}
           </div>
           <p class="nn">
@@ -112,10 +116,12 @@ function ExampleTable({
   example,
   t,
   format,
+  href,
 }: {
   example: HiringExample;
   t: Words["example"];
   format: Format;
+  href: (path: string) => string;
 }): Html {
   const more = example.totalCompanies - example.companies.length;
   const roles = fmt(t.roles, { days });
@@ -141,7 +147,7 @@ function ExampleTable({
                   <td data-h={roles}>{format.number(company.roles)}</td>
                   <td>{format.list(company.titles, { type: "unit", style: "short" })}</td>
                   <td>
-                    <a href={company.careersUrl} rel="noopener" target="_blank">
+                    <a href={href(companyPath(companySlug(company.company)))}>
                       <span class="sr">{fmt(t.careersLink, { company: company.company })} </span>
                       {fmt(t.via, { source: SOURCE_INFO[company.source].name })}
                     </a>
@@ -266,7 +272,7 @@ async function renderHiringSignals(
         facts={t.audience}
       />
       <div class="qc">
-        <ExampleSheet examples={examples} t={t.example} format={format} />
+        <ExampleSheet examples={examples} t={t.example} format={format} href={href} />
         <section aria-labelledby="hiring-how-title">
           <h2 id="hiring-how-title">{t.how.title}</h2>
           <p>{t.how.intro}</p>

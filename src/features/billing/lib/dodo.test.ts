@@ -3,7 +3,6 @@ import { resetEnvForTests } from "@/lib/env";
 import { verifyBillingId } from "./billing-sign";
 import {
   cancelSubscription,
-  changePlan,
   createCheckout,
   customersWithEmail,
   dodoKeyMatchesEnvironment,
@@ -30,7 +29,6 @@ const SUB_2 = dodoId("sub", 2);
 const CUS_1 = dodoId("cus", 1);
 const PAY_1 = dodoId("pay", 1);
 const PRO_MONTH = dodoId("pdt", "promonth");
-const PRO_TRIAL = dodoId("pdt", "protrial");
 const PRO_3MONTH = dodoId("pdt", "pro3month");
 const PRO_WEEK = dodoId("pdt", "proweek");
 const PADDLE_SUB = paddleId("sub", 1);
@@ -38,7 +36,7 @@ const PADDLE_CTM = paddleId("ctm", 1);
 const PADDLE_TXN = paddleId("txn", 1);
 const PADDLE_PRI = paddleId("pri", "promonth");
 const CREEM_CUSTOMER = "cust_3kKw0VQ8bY1lN3m9";
-const REFUND_REASON = "This account had already used its trial, so the new trial was cancelled.";
+const REFUND_REASON = "The account was deleted, so its subscription was cancelled.";
 
 const spyOnConsole = () =>
   (["info", "warn", "error"] as const).map((level) =>
@@ -65,7 +63,6 @@ const checkoutFor = (overrides: Partial<CheckoutInput> = {}) =>
     productId: PRO_MONTH,
     plan: "pro",
     interval: "month",
-    trial: false,
     ...overrides,
   });
 
@@ -125,11 +122,10 @@ describe("requests", () => {
   });
 
   it("sends writes as JSON", async () => {
-    dodo.subscriptions.push({ id: SUB_1, customer: CUS_1, product: PRO_MONTH, status: "active" });
-    await changePlan(SUB_1, PRO_3MONTH, { fromTrial: false });
+    await checkoutFor();
     const [, init] = fetched()[0] ?? [];
     expect(new Headers(init?.headers).get("content-type")).toBe("application/json");
-    expect(JSON.parse(String(init?.body))).toMatchObject({ product_id: PRO_3MONTH });
+    expect(JSON.parse(String(init?.body))).toMatchObject({ customer: { customer_id: CUS_1 } });
   });
 
   it("uses the live host only when DODO_ENVIRONMENT is live, with a live key", async () => {
@@ -195,12 +191,6 @@ describe("requests", () => {
   it.each<[string, string, number, () => Promise<unknown>]>([
     ["a refund", "POST /refunds", 503, () => refundPayment(PAY_1)],
     ["a refund", "POST /refunds", -1, () => refundPayment(PAY_1)],
-    [
-      "a plan change",
-      `POST /subscriptions/${SUB_1}/change-plan`,
-      502,
-      () => changePlan(SUB_1, PRO_3MONTH, { fromTrial: true }),
-    ],
     ["a checkout", "POST /checkouts", 500, () => checkoutFor()],
     [
       "a cancel",
@@ -279,11 +269,11 @@ describe("refusals", () => {
     [400, "_LEADING", undefined, undefined],
     [400, "A".repeat(65), undefined, undefined],
   ])("a %i %s is refused with code %s and reason %s", async (status, raw, providerCode, reason) => {
-    dodo.failNext(`POST /subscriptions/${SUB_1}/change-plan`, status, 1, raw);
-    const error = await failureOf(changePlan(SUB_1, PRO_3MONTH, { fromTrial: false }));
+    dodo.failNext("POST /checkouts", status, 1, raw);
+    const error = await failureOf(checkoutFor());
     expect(error.code).toBe("refused");
     expect(error.details).toEqual({
-      operation: "change_plan",
+      operation: "checkout",
       providerStatus: status,
       ...(providerCode ? { providerCode } : {}),
       ...(reason ? { reason } : {}),
@@ -294,25 +284,25 @@ describe("refusals", () => {
     vi.mocked(fetch)
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
       .mockResolvedValueOnce(new Response("<html>Forbidden</html>", { status: 403 }));
-    const missing = await failureOf(changePlan(SUB_1, PRO_3MONTH, { fromTrial: false }));
+    const missing = await failureOf(checkoutFor());
     expect(missing.details).toEqual({
-      operation: "change_plan",
+      operation: "checkout",
       providerStatus: 404,
       reason: "not_found",
     });
-    const forbidden = await failureOf(changePlan(SUB_1, PRO_3MONTH, { fromTrial: false }));
+    const forbidden = await failureOf(checkoutFor());
     expect(forbidden.details).toEqual({
-      operation: "change_plan",
+      operation: "checkout",
       providerStatus: 403,
       reason: "misconfigured",
     });
   });
 
   it("reports a server error as a provider error with no code or reason", async () => {
-    dodo.failNext(`POST /subscriptions/${SUB_1}/change-plan`, 500, 1, "INTERNAL_SERVER_ERROR");
-    const error = await failureOf(changePlan(SUB_1, PRO_3MONTH, { fromTrial: false }));
+    dodo.failNext("POST /checkouts", 500, 1, "INTERNAL_SERVER_ERROR");
+    const error = await failureOf(checkoutFor());
     expect(error.code).toBe("provider_error");
-    expect(error.details).toEqual({ operation: "change_plan" });
+    expect(error.details).toEqual({ operation: "checkout" });
   });
 
   it("logs the status, code and request id, never the message or an email", async () => {
@@ -352,21 +342,20 @@ describe("getSubscription", () => {
     dodo.subscriptions.push({
       id: SUB_1,
       customer: CUS_1,
-      product: PRO_TRIAL,
+      product: PRO_MONTH,
       status: "active",
-      trial: true,
       metadata: { user_id: "u1" },
     });
     expect(await getSubscription(SUB_1)).toEqual({
       subscription_id: SUB_1,
       status: "active",
-      product_id: PRO_TRIAL,
+      product_id: PRO_MONTH,
       customer: { customer_id: CUS_1, email: "ada@example.com" },
       metadata: { user_id: "u1" },
       created_at: "2026-11-08T10:00:00.000Z",
       previous_billing_date: "2026-11-08T10:00:00.000Z",
-      next_billing_date: "2026-11-11T10:00:00.000Z",
-      trial_period_days: 3,
+      next_billing_date: "2026-12-08T10:00:00.000Z",
+      trial_period_days: 0,
       cancel_at_next_billing_date: false,
       cancelled_at: null,
     });
@@ -492,63 +481,6 @@ describe("cancelSubscription", () => {
   });
 });
 
-describe("changePlan", () => {
-  it("moves a paid plan now, keeping the cycle, and a trial at full price, both only if paid", async () => {
-    dodo.subscriptions.push(
-      { id: SUB_1, customer: CUS_1, product: PRO_MONTH, status: "active" },
-      { id: SUB_2, customer: CUS_1, product: PRO_TRIAL, status: "active", trial: true },
-    );
-    await expect(changePlan(SUB_1, PRO_3MONTH, { fromTrial: false })).resolves.toBeUndefined();
-    await expect(changePlan(SUB_2, PRO_WEEK, { fromTrial: true })).resolves.toBeUndefined();
-    expect(bodyOf(`POST /subscriptions/${SUB_1}/change-plan`)).toEqual({
-      product_id: PRO_3MONTH,
-      quantity: 1,
-      proration_billing_mode: "prorated_immediately_keep_cycle",
-      effective_at: "immediately",
-      on_payment_failure: "prevent_change",
-    });
-    expect(bodyOf(`POST /subscriptions/${SUB_2}/change-plan`)).toEqual({
-      product_id: PRO_WEEK,
-      quantity: 1,
-      proration_billing_mode: "full_immediately",
-      effective_at: "immediately",
-      on_payment_failure: "prevent_change",
-    });
-    expect(dodo.subscriptions.map(({ product, trial }) => [product, trial ?? false])).toEqual([
-      [PRO_3MONTH, false],
-      [PRO_WEEK, false],
-    ]);
-  });
-
-  it("refuses an id or a product that isn't Dodo's before any request", async () => {
-    await expect(changePlan(PADDLE_SUB, PRO_3MONTH, { fromTrial: false })).rejects.toMatchObject({
-      code: "no_subscription",
-      details: { operation: "change_plan" },
-    });
-    for (const product of [PADDLE_PRI, "prod_creem_max", ""]) {
-      await expect(changePlan(SUB_1, product, { fromTrial: true })).rejects.toMatchObject({
-        code: "unavailable",
-      });
-    }
-    expect(fetched()).toEqual([]);
-  });
-
-  it("passes on Dodo's refusal to change a subscription set to cancel", async () => {
-    dodo.subscriptions.push({
-      id: SUB_1,
-      customer: CUS_1,
-      product: PRO_TRIAL,
-      status: "active",
-      trial: true,
-      cancelAtNextBillingDate: true,
-    });
-    await expect(changePlan(SUB_1, PRO_3MONTH, { fromTrial: true })).rejects.toMatchObject({
-      code: "refused",
-      details: { providerStatus: 409, reason: "inactive" },
-    });
-  });
-});
-
 describe("customersWithEmail", () => {
   it("keeps only exact matches of the normalized email", async () => {
     const [a, b, near, longer] = ["a", "b", "near", "longer"].map((name) => dodoId("cus", name));
@@ -604,7 +536,7 @@ describe("listLiveSubscriptions", () => {
       { id: id("f"), customer: mail!, product: PRO_MONTH, status: "paused" },
       { id: id("g"), customer: stored!, product: PRO_MONTH, status: "expired" },
       { id: id("h"), customer: mail!, product: PRO_MONTH, status: "failed" },
-      { id: id("i"), customer: stored!, product: PRO_TRIAL, status: "active", trial: true },
+      { id: id("i"), customer: stored!, product: PRO_WEEK, status: "active" },
     );
     const live = await listLiveSubscriptions({ customerId: stored, email: "Ada@Example.com" });
     expect(live.map((subscription) => subscription.subscription_id)).toEqual([
@@ -703,7 +635,6 @@ describe("createCheckout", () => {
         user_sig: expect.any(String),
         plan: "pro",
         interval: "month",
-        trial: "false",
       },
       return_url: `${APP}/api/billing/return?plan=pro`,
       cancel_url: `${APP}/account?checkout=cancelled`,
@@ -736,49 +667,24 @@ describe("createCheckout", () => {
     expect(sent).not.toContain(CREEM_CUSTOMER);
   });
 
-  it("marks the trial, the plan and the interval in the metadata and the return URL", async () => {
-    await checkoutFor({ productId: PRO_TRIAL, trial: true });
+  it("marks the plan and the interval in the metadata and the return URL", async () => {
     await checkoutFor({ productId: PRO_3MONTH, plan: "pro", interval: "3month" });
-    const [trial, longer] = dodo.checkouts.map(({ body }) => body);
-    expect(trial).toMatchObject({
-      product_cart: [{ product_id: PRO_TRIAL, quantity: 1 }],
-      billing_currency: "USD",
-      metadata: { plan: "pro", interval: "month", trial: "true" },
-      return_url: `${APP}/api/billing/return?plan=pro&trial=1`,
-    });
-    expect(longer).toMatchObject({
+    expect(dodo.checkouts[0]?.body).toMatchObject({
       product_cart: [{ product_id: PRO_3MONTH, quantity: 1 }],
       billing_currency: "USD",
-      metadata: { plan: "pro", interval: "3month", trial: "false" },
+      metadata: { plan: "pro", interval: "3month" },
       return_url: `${APP}/api/billing/return?plan=pro`,
     });
   });
 
   it("adds the page to go back to after the plan, and keeps it out of the metadata", async () => {
-    await checkoutFor({ productId: PRO_TRIAL, trial: true, next: "/studio?step=tailor" });
+    await checkoutFor({ next: "/studio?step=tailor" });
     const body = dodo.checkouts[0]?.body;
     expect(body).toMatchObject({
-      return_url: `${APP}/api/billing/return?plan=pro&trial=1&next=%2Fstudio%3Fstep%3Dtailor`,
+      return_url: `${APP}/api/billing/return?plan=pro&next=%2Fstudio%3Fstep%3Dtailor`,
       cancel_url: `${APP}/account?checkout=cancelled`,
     });
     expect(JSON.stringify(body?.metadata)).not.toContain("studio");
-  });
-
-  it("signs the trial it replaces", async () => {
-    const trial = dodoId("sub", "trial");
-    await checkoutFor({ productId: PRO_3MONTH, interval: "3month", replacesSubscriptionId: trial });
-    const metadata = bodyOf("POST /checkouts")?.metadata as Record<string, unknown>;
-    expect(Object.keys(metadata).sort()).toEqual([
-      "interval",
-      "plan",
-      "replaces_sig",
-      "replaces_subscription_id",
-      "trial",
-      "user_id",
-      "user_sig",
-    ]);
-    expect(metadata.replaces_subscription_id).toBe(trial);
-    expect(verifyBillingId(trial, metadata.replaces_sig, SECRET)).toBe(true);
   });
 
   it("refuses before any request without the signing secret, or with ids that aren't Dodo's", async () => {
@@ -788,10 +694,6 @@ describe("createCheckout", () => {
     for (const productId of [PADDLE_PRI, "prod_creem_pro"]) {
       await expect(checkoutFor({ productId })).rejects.toMatchObject({ code: "unavailable" });
     }
-    await expect(checkoutFor({ replacesSubscriptionId: PADDLE_SUB })).rejects.toMatchObject({
-      code: "no_subscription",
-      details: { operation: "checkout" },
-    });
     expect(fetched()).toEqual([]);
   });
 
@@ -945,12 +847,9 @@ describe("foreign ids", () => {
       cancelSubscription(PADDLE_SUB, { immediately: true }),
       cancelSubscription(PADDLE_SUB, { immediately: false }),
       endSubscription(PADDLE_SUB),
-      changePlan(PADDLE_SUB, PRO_3MONTH, { fromTrial: false }),
-      changePlan(SUB_1, PADDLE_PRI, { fromTrial: true }),
       listLiveSubscriptions({ customerId: PADDLE_CTM }),
       checkoutFor({ productId: PADDLE_PRI }),
       checkoutFor({ customerId: PADDLE_CTM }),
-      checkoutFor({ replacesSubscriptionId: PADDLE_SUB }),
       portalUrl(PADDLE_CTM),
       succeededPayments(PADDLE_SUB),
       refundPayment(PADDLE_TXN),

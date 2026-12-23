@@ -28,7 +28,7 @@ type CreditWords = Messages["account"]["credit"];
 // The features config/topup's buysSentence names, in its order.
 const BUYS_SHOWN: readonly Feature[] = ["tailor", "letter", "fix"];
 
-// "$1 = 3 tailored versions, 10 letters or 40 line fixes", as config/topup's buysSentence.
+// "$1 = 7 tailored versions, 2 cover letters or 25 line fixes", as config/topup's buysSentence.
 function buysLine(words: CreditWords, format: Format, usd: number): string {
   const parts = BUYS_SHOWN.filter((feature) => creditBuys(usd * 100, feature) > 0).map((feature) =>
     format.plural(words.labels[feature], creditBuys(usd * 100, feature)),

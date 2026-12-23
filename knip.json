@@ -11,7 +11,8 @@
     "extension/src/{background,content,bridge,scout,permission}.ts",
     "src/lean/client/*.ts",
     "src/lean/jsx-dev-runtime.ts",
-    "src/lean/site.css"
+    "src/lean/site.css",
+    "workers/guard/src/index.ts"
   ],
   "ignoreDependencies": ["server-only", "@react-pdf/reconciler", "@react-pdf/hyphenate", "fontkit"]
 }

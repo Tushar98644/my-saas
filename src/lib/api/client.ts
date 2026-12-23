@@ -23,6 +23,7 @@ import type {
   KnownResumes,
   PutResumeOptions,
   PutResumeResult,
+  ResumeAnswer,
   ResumeList,
 } from "@/features/resume/lib/sync/api-types";
 import type {
@@ -35,6 +36,7 @@ import type {
   CreateWritingBody,
   UpdateWritingBody,
   WritingResponse,
+  Writing,
   WritingsResponse,
 } from "@/features/letters/lib/schema";
 import type {
@@ -43,7 +45,6 @@ import type {
   ApplicationThreadResponse,
   BulkApplicationStatusBody,
   BulkApplicationsResponse,
-  CheckResponse,
   CheckoutRequestBody,
   CreateApplicationBody,
   CreditActivityResponse,
@@ -54,10 +55,7 @@ import type {
   FixRequestBody,
   FixResponse,
   GoogleSignInResponse,
-  ImportResponse,
   JobMatchesRequestBody,
-  GuestJobsRequestBody,
-  GuestJobsResponse,
   LookingForChoice,
   LookingForResponse,
   OccupationSearchResponse,
@@ -66,12 +64,9 @@ import type {
   CompanyJobsResponse,
   JobMapResponse,
   JobPostResponse,
-  JobRequestBody,
   MatchActionInput,
-  JobResponse,
   LetterRequestBody,
   LetterResponse,
-  RequestCodeResponse,
   SavedJobResponse,
   SavedJobsResponse,
   SummaryRequestBody,
@@ -87,7 +82,7 @@ import type {
   WorkProfileResponse,
 } from "./types";
 
-export { ApiClientError, isApiError, isBudgetReached } from "@/lib/api/account";
+export { ApiClientError, isApiError, isBudgetReached, isCopiesFull } from "@/lib/api/account";
 
 function seeded<T>(
   key: SeedKey,
@@ -123,28 +118,16 @@ async function paidOnce<T>(path: string, body: unknown): Promise<T> {
   return answer;
 }
 
-function fileForm(file: Blob, filename?: string): FormData {
-  const form = new FormData();
-  if (filename) form.append("file", file, filename);
-  else form.append("file", file);
-  return form;
-}
-
 function clipForm(clip: Blob, seconds: number): FormData {
-  const form = fileForm(clip, `speech.${/^\w+\/(\w+)/.exec(clip.type)?.[1] ?? "audio"}`);
+  const form = new FormData();
+  form.append("file", clip, `speech.${/^\w+\/(\w+)/.exec(clip.type)?.[1] ?? "audio"}`);
   form.append("seconds", seconds.toFixed(1));
   return form;
 }
 
+// The free tools' calls and the sign-in code's are in ./tools.
 export const api = {
-  importFile: (file: File, { reader }: { reader?: "ai" } = {}) =>
-    request<ImportResponse>(reader === "ai" ? "/api/import?reader=ai" : "/api/import", {
-      method: "POST",
-      body: fileForm(file),
-    }),
   draft: (body: DraftRequestBody) => request<DraftResponse>("/api/draft", postJson(body)),
-  checkFile: (file: Blob, filename: string) =>
-    request<CheckResponse>("/api/check", { method: "POST", body: fileForm(file, filename) }),
   fix: (body: FixRequestBody) => paidOnce<FixResponse>("/api/fix", body),
   transcribe: (clip: Blob, seconds: number, signal?: AbortSignal) =>
     request<TranscribeResponse>("/api/transcribe", {
@@ -155,14 +138,22 @@ export const api = {
   tailor: (body: TailorRequestBody, run: MeteredRun) =>
     request<TailorResponse>("/api/tailor", withRun(postJson(body), run)),
   letter: (body: LetterRequestBody) => paidOnce<LetterResponse>("/api/letter", body),
-  writings: () =>
-    seeded("writings", () => request<WritingsResponse>("/api/writings", { cache: "no-store" })),
+  // `before`: the last letter shown, for the older ones.
+  writings: (before?: Pick<Writing, "createdAt" | "id">) => {
+    const path = before ? `/api/writings?before=${before.createdAt}.${before.id}` : "/api/writings";
+    const ask = () => request<WritingsResponse>(path, { cache: "no-store" });
+    return before ? ask() : seeded("writings", ask);
+  },
   saveWriting: (body: CreateWritingBody) =>
     request<WritingResponse>("/api/writings", postJson(body)),
   editWriting: (id: string, body: UpdateWritingBody) =>
     request<WritingResponse>(`/api/writings/${encodeURIComponent(id)}`, postJson(body, "PATCH")),
+  deleteWriting: (id: string, { keepalive = false }: { keepalive?: boolean } = {}) =>
+    request<{ ok: true; removed: boolean }>(`/api/writings/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      keepalive,
+    }),
   summary: (body: SummaryRequestBody) => paidOnce<SummaryResponse>("/api/summary", body),
-  readJob: (body: JobRequestBody) => request<JobResponse>("/api/job", postJson(body)),
   jobMatches: (body: JobMatchesRequestBody, { prefetch = false }: { prefetch?: boolean } = {}) =>
     request<JobMatchesResponse>("/api/jobs/matches", {
       ...postJson(body),
@@ -170,8 +161,6 @@ export const api = {
         ? { headers: { "content-type": "application/json", [JOBS_PREFETCH_HEADER]: "1" } }
         : {}),
     }),
-  guestJobs: (body: GuestJobsRequestBody, signal?: AbortSignal) =>
-    request<GuestJobsResponse>("/api/jobs/guest", { ...postJson(body), signal }),
   jobMap: (body: Omit<JobMatchesRequestBody, "view" | "page">, signal?: AbortSignal) =>
     request<JobMapResponse>("/api/jobs/map", { ...postJson(body), signal }),
   companyJobs: (name: string, signal?: AbortSignal) =>
@@ -218,8 +207,6 @@ export const api = {
   jobImpressions: (body: ImpressionBatchInput) =>
     request<EmptyOk>("/api/jobs/events", { ...postJson(body), keepalive: true }),
   me: accountApi.me,
-  requestCode: (email: string) =>
-    request<RequestCodeResponse>("/api/auth/request-code", postJson({ email })),
   verifyCode: (email: string, code: string) =>
     request<VerifyCodeResponse>("/api/auth/verify", postJson({ email, code })),
   googleSignIn: (next: string) =>
@@ -238,6 +225,8 @@ export const api = {
       `/api/resumes/${encodeURIComponent(resume.id)}${base === undefined ? "" : `?base=${base}`}`,
       { ...postJson(resume, "PUT"), keepalive },
     ),
+  getResume: (id: string) =>
+    request<ResumeAnswer>(`/api/resumes/${encodeURIComponent(id)}`, { cache: "no-store" }),
   deleteResume: (id: string) =>
     request<EmptyOk>(`/api/resumes/${encodeURIComponent(id)}`, { method: "DELETE" }),
   listApplications: (cursor: string | null = null) =>

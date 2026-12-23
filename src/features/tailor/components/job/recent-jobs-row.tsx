@@ -24,7 +24,7 @@ export type RecentJobsProps = { onPick: (job: QueuedJob) => void; disabled: bool
 export function RecentJobs({ onPick, disabled }: RecentJobsProps) {
   const { user } = useMe();
   const pro = useProTools();
-  // Saving jobs is part of the Jobs tab, which only Pro and trial accounts have.
+  // Saving jobs is part of the Jobs tab, which only Pro accounts have.
   const userId = pro === true && user ? user.id : "";
   const client = useAppQueryClient();
   const saved = useQuery({ ...savedJobsQuery(userId), enabled: userId !== "" }, client);

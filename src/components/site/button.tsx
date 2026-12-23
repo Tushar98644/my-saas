@@ -19,7 +19,7 @@ const VARIANTS: Record<SiteButtonVariant, string> = {
 };
 
 const SIZES: Record<SiteButtonSize, string | undefined> = {
-  sm: "h-[38px] px-[18px]",
+  sm: "h-[38px] px-[18px] pointer-coarse:h-10",
   md: undefined,
   lg: "h-12 px-6 text-[16px]/none",
 };

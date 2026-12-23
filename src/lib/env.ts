@@ -50,7 +50,6 @@ const EnvSchema = z.object({
   DODO_PRO_YEARLY_PRODUCT_ID: optionalString,
   DODO_MAX_MONTHLY_PRODUCT_ID: optionalString,
   DODO_MAX_YEARLY_PRODUCT_ID: optionalString,
-  DODO_PRO_TRIAL_PRODUCT_ID: optionalString,
   DODO_TOPUP_PRODUCT_ID: optionalString,
   BILLING_SIGNING_SECRET: optionalString,
   // USAJOBS Search API (docs/setup.md 10f): the key and the email it was registered with, both or neither.
@@ -64,6 +63,9 @@ const EnvSchema = z.object({
   // Comma-separated Chrome extension ids allowed to call /api/extension/* (the Web Store id once published).
   OTTO_EXTENSION_IDS: optionalString,
   INBOUND_EMAIL_SECRET: optionalString,
+  // Cloudflare Turnstile, both or neither (docs/setup.md 10d).
+  TURNSTILE_SITE_KEY: optionalString,
+  TURNSTILE_SECRET_KEY: optionalString,
   // "subaddress" (default): otto+handle@track.ottosensei.com. "domain": handle@INBOUND_DOMAIN.
   INBOUND_ADDRESS_STYLE: z.preprocess(
     emptyToUndefined,
@@ -117,6 +119,11 @@ export function supabaseConfig(): SupabaseConfig | null {
 export function supabaseSecretKey(): string | undefined {
   const { SUPABASE_SECRET_KEY, SUPABASE_SERVICE_ROLE_KEY } = env();
   return SUPABASE_SECRET_KEY ?? SUPABASE_SERVICE_ROLE_KEY;
+}
+
+export function turnstileConfig(): { siteKey: string; secret: string } | null {
+  const { TURNSTILE_SITE_KEY: siteKey, TURNSTILE_SECRET_KEY: secret } = env();
+  return siteKey && secret ? { siteKey, secret } : null;
 }
 
 const LOCAL_APP_URL = "http://localhost:3000";

@@ -1,3 +1,4 @@
+import { hasProTools } from "@/config/plans";
 import { accountRoute, bodyOf, userRoute } from "@/features/auth/lib/user-route";
 import type { AccountId } from "@/features/auth/lib/session";
 import { trackStatusChanges } from "@/lib/analytics/retention";
@@ -9,6 +10,7 @@ import {
   type EmptyOk,
 } from "@/lib/api/types";
 import { ApplicationIdSchema } from "@/features/applications/lib/validation";
+import { dailyJobs } from "@/features/jobs/lib/match/daily-jobs";
 import { seesFullJobs } from "@/features/jobs/lib/match/paywall";
 import { INVALID, NOT_FOUND, SIGN_IN } from "../messages";
 import { deleteApplication, updateApplication } from "../records";
@@ -34,9 +36,12 @@ export const GET = accountRoute(
       const { id } = await params;
       return (userId: AccountId) => threadReads(userId, isApplicationId(id) ? id : null);
     },
+    // On Pro it carries its job's link, whichever job it names. Past the day's, the application still opens, without it.
+    counted: hasProTools,
+    limit: () => dailyJobs("links"),
   },
-  async ({ user, rows }) => {
-    const thread = await threadOf(rows, seesFullJobs(user));
+  async ({ user, rows, refused }) => {
+    const thread = await threadOf(rows, !refused && seesFullJobs(user));
     if (!thread) return fail("not_found", NOT_FOUND, 404, NO_STORE);
     const response: Omit<ApplicationThreadResponse, "ok"> = { thread };
     return ok(response, { headers: NO_STORE });

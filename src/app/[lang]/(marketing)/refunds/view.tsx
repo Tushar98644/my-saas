@@ -6,7 +6,6 @@ import { TextLink } from "@/components/site/text-link";
 import { siteButton } from "@/components/site/button";
 import { Icon } from "@/components/site/icons";
 import { BRAND } from "@/config/brand";
-import { PRO_TRIAL } from "@/config/plans";
 import { fmt } from "@/i18n/format";
 import { englishMessages } from "@/i18n/messages";
 import type { Localize } from "@/i18n/pages";
@@ -20,7 +19,6 @@ import {
   type LegalSection,
 } from "@/components/marketing/legal-page";
 import { MERCHANT } from "@/components/marketing/merchant";
-import { usd } from "@/components/marketing/price-copy";
 
 const PATH = ROUTES.refunds;
 
@@ -37,11 +35,10 @@ const BILLING_HREF = `${ROUTES.account}#plan`;
 
 const MAILTO = `mailto:${BRAND.supportEmail}`;
 
-function refundSections(t: LegalMessages, href: Localize, trialPrice: string): LegalSection[] {
+function refundSections(t: LegalMessages, href: Localize): LegalSection[] {
   const en = englishMessages().legal.refunds;
   const r = t.refunds;
   const values = { merchant: MERCHANT.name, email: BRAND.supportEmail };
-  const trial = { days: PRO_TRIAL.days, price: trialPrice };
   const buyerHelp = (chunk: string) => <a href={MERCHANT.buyerHelpUrl}>{chunk}</a>;
   return [
     {
@@ -74,14 +71,11 @@ function refundSections(t: LegalMessages, href: Localize, trialPrice: string): L
       title: r.cancel.title,
       anchor: en.cancel.title,
       body: (
-        <>
-          <p>
-            {rich(r.cancel.anytime, {
-              link: (chunk) => <Link href={href(ROUTES.account)}>{chunk}</Link>,
-            })}
-          </p>
-          <p>{fmt(r.cancel.trial, trial)}</p>
-        </>
+        <p>
+          {rich(r.cancel.anytime, {
+            link: (chunk) => <Link href={href(ROUTES.account)}>{chunk}</Link>,
+          })}
+        </p>
       ),
     },
     {
@@ -116,11 +110,10 @@ export default async function RefundsPage() {
   const t = await getMessages("legal");
   const format = await getFormat();
   const href = await getLocalize();
-  const trialPrice = usd(format, PRO_TRIAL.priceUsd);
   const summary = richList(
     englishMessages().legal.refunds.summary,
     t.refunds.summary,
-    { merchant: MERCHANT.name, days: PRO_TRIAL.days, price: trialPrice },
+    { merchant: MERCHANT.name },
     {
       ask: {
         link: (chunk, index) => (
@@ -147,7 +140,7 @@ export default async function RefundsPage() {
           <Icon name="arrow" />
         </IntentLink>
       }
-      sections={refundSections(t, href, trialPrice)}
+      sections={refundSections(t, href)}
     />
   );
 }

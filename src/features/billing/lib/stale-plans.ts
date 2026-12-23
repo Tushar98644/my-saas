@@ -42,10 +42,7 @@ export async function rereadStalePlans({
     if (!subscriptionId || Date.now() >= deadline) break;
     try {
       const readAt = Date.now();
-      const state = toState(await getSubscription(subscriptionId), readAt, catalog, {
-        userId,
-        replacesSubscriptionId: null,
-      });
+      const state = toState(await getSubscription(subscriptionId), readAt, catalog, userId);
       const day = Math.floor(now / DAY_MS);
       const source = { eventId: `reread:${subscriptionId}:${day}`, eventType: "plan_reread" };
       const result = await applySubscriptionState(state, source, now);

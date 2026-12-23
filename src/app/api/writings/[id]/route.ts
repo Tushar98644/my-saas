@@ -1,6 +1,6 @@
-import { accountRoute, bodyOf, type NoParts } from "@/features/auth/lib/user-route";
+import { accountRoute, bodyOf, userRoute, type NoParts } from "@/features/auth/lib/user-route";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
-import { updateWriting } from "@/features/letters/lib/records";
+import { deleteWriting, updateWriting } from "@/features/letters/lib/records";
 import type { WritingResponse } from "@/features/letters/lib/schema";
 import { UpdateWritingSchema, WritingIdSchema } from "@/features/letters/lib/validation";
 import { NOT_FOUND, SIGN_IN, tooMany, WRITES } from "../shared";
@@ -32,5 +32,18 @@ export const PATCH = accountRoute<NoParts, [Request, Context]>(
     if (result.status === "not_found") return fail("not_found", NOT_FOUND, 404);
     const response: Omit<WritingResponse, "ok"> = { writing: result.writing };
     return ok(response, { headers: NO_STORE });
+  },
+);
+
+// On any plan: a lapsed account can still remove what it kept.
+export const DELETE = userRoute(
+  {
+    signIn: SIGN_IN,
+    name: "writings.delete",
+    failed: "Couldn't delete that. Please try again.",
+  },
+  async (user, _req: Request, context: Context) => {
+    if (await isId(context)) await deleteWriting(user.id, (await context.params).id);
+    return ok({ removed: true }, { headers: NO_STORE });
   },
 );

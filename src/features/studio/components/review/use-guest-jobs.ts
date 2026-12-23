@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "@/lib/api/client";
+import { tools } from "@/lib/api/tools";
 import type { GuestJobsRequestBody, GuestJobsResponse } from "@/lib/api/types";
 import { track } from "@/lib/analytics/client";
 import { deviceTimeZone } from "@/features/eligibility/lib/profile";
@@ -41,7 +41,7 @@ function answerFor(body: GuestJobsRequestBody): { key: string; answer: Promise<G
   const key = JSON.stringify(body);
   let answer = answers.get(key);
   if (!answer) {
-    answer = api.guestJobs(body).then(({ jobs, matching, widened }) => ({
+    answer = tools.guestJobs(body).then(({ jobs, matching, widened }) => ({
       jobs,
       matching,
       widened,

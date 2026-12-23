@@ -1,6 +1,7 @@
 import { AuthRetryableFetchError } from "@supabase/supabase-js";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
 import { cookieJar, fakeAuth, resetDb, signInAs } from "@/features/auth/lib/test-helpers";
 import { deleteUserData } from "@/features/auth/lib/users";
 import { getDb } from "@/db/client";
@@ -71,9 +72,9 @@ async function send(
 ): Promise<{ status: number; error: Partial<ApiErrorBody["error"]>; cache: string | null }> {
   const url = `http://localhost/api/${route.replace(/\[(\w+)\]/g, ID)}?id=${ID}&ids=${ID}`;
   const init = { headers: { "content-type": "application/json", ...headers }, method };
-  const req = new Request(url, method === "GET" ? init : { ...init, body: "{}" });
+  const req = new NextRequest(url, method === "GET" ? init : { ...init, body: "{}" });
   const res = (await handler(req, {
-    params: Promise.resolve({ id: ID, paymentId: ID }),
+    params: Promise.resolve({ id: ID, paymentId: ID, slug: "acme" }),
   })) as Response;
   const body = await res.text();
   const error = body.startsWith("{") ? ((JSON.parse(body) as ApiErrorBody).error ?? {}) : {};
@@ -90,6 +91,25 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe("every route", () => {
+  // Each proves who calls it before it does anything, never runs in production, or gives a fixed answer, which costs
+  // no more than a refusal.
+  const NO_LIMIT =
+    /^(cron\/|dev\/|calendar\/|billing\/return |mcp\/server-card |mcp (GET|DELETE)$)/;
+
+  it.each(handlers.filter(({ name }) => !NO_LIMIT.test(name)))(
+    "$name refuses a flood from one address",
+    async (route) => {
+      const headers = { "x-forwarded-for": "203.0.113.50", "sec-fetch-site": "same-origin" };
+      const statuses = new Set<number>();
+      // The most any of them allows a minute is 120.
+      for (let i = 0; i <= 121 && !statuses.has(429); i++)
+        statuses.add((await send(route, headers)).status);
+      expect(statuses).toContain(429);
+    },
+  );
 });
 
 describe("account routes", () => {

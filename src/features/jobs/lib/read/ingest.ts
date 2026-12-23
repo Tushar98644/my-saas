@@ -98,6 +98,8 @@ export const INGEST_LIMITS = {
   ciTimeoutMs: 90_000,
   // A SuccessFactors site's job feed: Wipro's took 105 s (2026-12-22).
   sfFeedMs: 4 * MINUTE_MS,
+  // robots.txt is the first request to an employer's own site: one that is down holds its worker this long.
+  robotsMs: 15_000,
   // More workers would outrun the 5-connection database pool.
   workers: 4,
   // Workers a Workday site may hold while other boards wait; it spends most of a read waiting on its own host.
@@ -537,7 +539,15 @@ const EMPLOYER_HOSTS: ReadonlySet<BoardSource> = new Set([
 async function hostAllows(url: URL, pace: Pace, deadline: number, run: RunState) {
   let pending = run.robots.get(url.host);
   if (!pending) {
-    pending = getText(new URL("/robots.txt", url), "text", pace, deadline).catch((error) => {
+    pending = getText(
+      new URL("/robots.txt", url),
+      "text",
+      pace,
+      deadline,
+      undefined,
+      undefined,
+      INGEST_LIMITS.robotsMs,
+    ).catch((error) => {
       if (
         error instanceof JobReadError &&
         (error.reason === "not_found" || error.detail === "text/html")
@@ -712,6 +722,7 @@ async function readList(
 type Totals = SaveStats & {
   boards: number;
   boardsFailed: number;
+  boardsTimedOut: number;
   boardsPartial: number;
   feeds: number;
   feedsFailed: number;
@@ -1089,6 +1100,7 @@ export async function runJobsIngest(
     skipped: 0,
     boards: 0,
     boardsFailed: 0,
+    boardsTimedOut: 0,
     boardsPartial: 0,
     feeds: 0,
     feedsFailed: 0,
@@ -1270,6 +1282,7 @@ export async function runJobsIngest(
           continue;
         }
         totals.boardsFailed += 1;
+        if (error instanceof JobReadError && error.reason === "timeout") totals.boardsTimedOut += 1;
         const why =
           error instanceof JobReadError
             ? [error.reason, error.detail].filter(Boolean).join(" ")

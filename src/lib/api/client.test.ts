@@ -3,6 +3,7 @@ import { JOBS_PREFETCH_HEADER } from "@/features/jobs/lib/match/prefetch-header"
 import { emptyResume } from "@/features/resume/lib/schema";
 import { api, ApiClientError, isApiError, isBudgetReached } from "./client";
 import { REQUEST_ID_HEADER, RESUME_HEADER } from "./request-id";
+import { tools } from "./tools";
 
 type Sent = { url: string; init: RequestInit };
 
@@ -179,7 +180,7 @@ describe("api JSON requests", () => {
     ["saveWriting", () => api.saveWriting(BODY), "POST", "/api/writings"],
     ["editWriting", () => api.editWriting("w/1", BODY), "PATCH", "/api/writings/w%2F1"],
     ["summary", () => api.summary(BODY), "POST", "/api/summary"],
-    ["readJob", () => api.readJob(BODY), "POST", "/api/job"],
+    ["readJob", () => tools.readJob(BODY), "POST", "/api/job"],
     ["saveLookingFor", () => api.saveLookingFor(BODY), "PUT", "/api/jobs/looking-for"],
     ["createApplication", () => api.createApplication(BODY), "POST", "/api/applications"],
     [
@@ -204,7 +205,7 @@ describe("api JSON requests", () => {
   });
 
   it("sends sign-in requests with exactly what the auth routes read", async () => {
-    await api.requestCode("ada@example.com");
+    await tools.requestCode("ada@example.com");
     expect([last().url, jsonSent()]).toEqual([
       "/api/auth/request-code",
       { email: "ada@example.com" },
@@ -272,6 +273,7 @@ describe("api reads", () => {
 describe("api writes without a body", () => {
   const cases: [string, () => Promise<unknown>, string, string][] = [
     ["saveJob", () => api.saveJob("job/1"), "PUT", "/api/jobs/saved/job%2F1"],
+    ["deleteWriting", () => api.deleteWriting("w/1"), "DELETE", "/api/writings/w%2F1"],
     ["unsaveJob", () => api.unsaveJob("job/1"), "DELETE", "/api/jobs/saved/job%2F1"],
     ["logout", () => api.logout(), "POST", "/api/auth/logout"],
     ["deleteResume", () => api.deleteResume("r 1"), "DELETE", "/api/resumes/r%201"],
@@ -429,16 +431,16 @@ describe("api file uploads", () => {
   it("imports a file with the usual reader unless the AI reader is asked for", async () => {
     const file = new File(["%PDF-1.7"], "cv.pdf", { type: "application/pdf" });
 
-    await api.importFile(file);
+    await tools.importFile(file);
     expect([last().url, last().init.method]).toEqual(["/api/import", "POST"]);
     expect((formSent().get("file") as File).name).toBe("cv.pdf");
 
-    await api.importFile(file, { reader: "ai" });
+    await tools.importFile(file, { reader: "ai" });
     expect(last().url).toBe("/api/import?reader=ai");
   });
 
   it("checks a file under the name it was given", async () => {
-    await api.checkFile(new Blob(["%PDF-1.7"], { type: "application/pdf" }), "Ada Lovelace.pdf");
+    await tools.checkFile(new Blob(["%PDF-1.7"], { type: "application/pdf" }), "Ada Lovelace.pdf");
     expect([last().url, last().init.method]).toEqual(["/api/check", "POST"]);
     const file = formSent().get("file") as File;
     expect(file.name).toBe("Ada Lovelace.pdf");

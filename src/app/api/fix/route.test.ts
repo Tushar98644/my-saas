@@ -1,8 +1,8 @@
-import { eq } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AI_TOKEN_BUDGETS, PLANS, PRO_TRIAL } from "@/config/plans";
+import { AI_TOKEN_BUDGET, PLANS } from "@/config/plans";
 import { getDb } from "@/db/client";
-import { usage, users } from "@/db/schema";
+import { rateLimits, usage, users } from "@/db/schema";
 import { fixBullet } from "@/lib/ai/fix";
 import { AIError, type FixResult } from "@/lib/ai/types";
 import type { ApiErrorBody, FixRequestBody, FixResponse } from "@/lib/api/types";
@@ -11,20 +11,20 @@ import {
   jsonRequest,
   resetDb,
   signInAs,
-  signInOnTrial,
+  setPlan,
+  signInOnPro,
 } from "@/features/auth/lib/test-helpers";
 import type { SessionUser } from "@/features/auth/lib/types";
 import { resetEnvForTests } from "@/lib/env";
+import { resetBurstLimitsForTests } from "@/lib/limits/burst-limit";
 import {
   addMonths,
   AI_TOKENS,
   cycleKey,
   getUsage,
   monthKey,
-  TRIAL_PERIOD_KEY,
 } from "@/features/billing/lib/usage/usage";
 import { PASS_TTL_MS, PASS_USES } from "@/features/billing/lib/usage/call";
-import { consumeUsage } from "@/features/billing/lib/usage/testing";
 
 import { POST } from "./route";
 
@@ -38,7 +38,6 @@ vi.mock("@/lib/ai/fix", async (importOriginal) => {
 });
 
 const NOW = Date.UTC(2026, 10, 7, 12, 0, 0, 7);
-const TRIAL_END = Date.UTC(2026, 10, 9, 12);
 
 const BODY: FixRequestBody = {
   bullet: "Responsible for managing the company blog",
@@ -52,15 +51,7 @@ const answered = (body: FixRequestBody = BODY): FixRequestBody => ({
   answers: [{ question: "Roughly how many people read it?", answer: "40,000 readers a month" }],
 });
 
-async function signIn(email = "ada@example.com"): Promise<SessionUser> {
-  return signInOnTrial(email, TRIAL_END);
-}
-
-async function makePro(user: SessionUser): Promise<SessionUser> {
-  const db = await getDb();
-  await db.update(users).set({ plan: "pro", trialEndsAt: null }).where(eq(users.id, user.id));
-  return { ...user, plan: "pro", trialEndsAt: null };
-}
+const signIn = signInOnPro;
 
 async function errorOf(res: Response): Promise<ApiErrorBody["error"]> {
   return ((await res.json()) as ApiErrorBody).error;
@@ -115,6 +106,27 @@ describe("POST /api/fix", () => {
     expect((await getUsage(user)).fix).toEqual({ used: 13, limit: 13 });
   });
 
+  it("stops Free accounts together for the day, and never Pro", async () => {
+    const user = await signInAs("free@example.com");
+    expect((await fix()).status).toBe(200);
+    const db = await getDb();
+    await db.update(rateLimits).set({ count: 500 }).where(eq(rateLimits.key, "free:ai"));
+    expect((await errorOf(await fix())).message).toContain(
+      "Free accounts have used all of today's AI",
+    );
+    await db.update(rateLimits).set({ count: 0 }).where(eq(rateLimits.key, "free:ai"));
+    // One account's tries, refused ones too, are a small part of that.
+    for (let i = 0; i < 20; i++) {
+      resetBurstLimitsForTests();
+      await db.delete(rateLimits).where(like(rateLimits.key, "fix:user:%"));
+      await fix({});
+    }
+    const [all] = await db.select().from(rateLimits).where(eq(rateLimits.key, "free:ai"));
+    expect(all?.count).toBeLessThanOrEqual(15);
+    await setPlan(user, "pro");
+    expect((await fix()).status).toBe(200);
+  });
+
   it("returns Otto's demo fix and the allowance after counting it", async () => {
     const user = await signIn();
     const first = await fix();
@@ -126,7 +138,7 @@ describe("POST /api/fix", () => {
     expect(Array.isArray(body.result.issues)).toBe(true);
     expect(Array.isArray(body.result.questions)).toBe(true);
     expect(typeof body.result.needsAnswers).toBe("boolean");
-    expect(body.usage.fix).toEqual({ used: 1, limit: PRO_TRIAL.limits.fix });
+    expect(body.usage.fix).toEqual({ used: 1, limit: PLANS.pro.limits.fix });
     expect(body.demo).toBe(true);
 
     const second = (await (await fix()).json()) as FixResponse;
@@ -157,22 +169,6 @@ describe("POST /api/fix", () => {
     expect(res.status).toBe(400);
     expect((await errorOf(res)).code).toBe("bad_request");
     expect((await getUsage(user)).fix.used).toBe(0);
-  });
-
-  it("answers 429 limit_reached once the trial's fixes are used, until the trial ends", async () => {
-    const user = await signIn();
-    for (let i = 0; i < PRO_TRIAL.limits.fix; i++) await consumeUsage(user, "fix");
-
-    const res = await fix();
-    expect(res.status).toBe(429);
-    expect(res.headers.get("Retry-After")).toBe(
-      String((TRIAL_END - Date.UTC(2026, 10, 7, 12)) / 1000),
-    );
-    expect(await errorOf(res)).toEqual({
-      code: "limit_reached",
-      message: `You've used this trial's ${PRO_TRIAL.limits.fix} line fixes. Pro has ${PLANS.pro.limits.fix} a month. Your full allowance starts on Nov 9.`,
-    });
-    expect((await getUsage(user)).fix.used).toBe(PRO_TRIAL.limits.fix);
   });
 
   it("gives the fix back when the AI call fails", async () => {
@@ -236,8 +232,8 @@ describe("POST /api/fix", () => {
   });
 
   it("slows down a burst of calls even on Pro", async () => {
-    await makePro(await signIn());
-    for (let i = 0; i < 30; i++) expect((await fix()).status).toBe(200);
+    await signIn();
+    for (let i = 0; i < 15; i++) expect((await fix()).status).toBe(200);
     const res = await fix();
     expect(res.status).toBe(429);
     expect((await errorOf(res)).code).toBe("rate_limited");
@@ -245,7 +241,7 @@ describe("POST /api/fix", () => {
   });
 
   it("tells Pro accounts at their limit when it resets", async () => {
-    const user = await makePro(await signIn());
+    const user = await signIn();
     const db = await getDb();
     await db.insert(usage).values({
       subject: user.id,
@@ -274,7 +270,6 @@ describe("POST /api/fix", () => {
         planRenewsAt: addMonths(yearStart, 12),
         planPeriodStartsAt: yearStart,
         planPeriodEndsAt: addMonths(yearStart, 12),
-        trialEndsAt: null,
       })
       .where(eq(users.id, user.id));
     await db.insert(usage).values({
@@ -383,8 +378,8 @@ describe("POST /api/fix answers to Otto's questions", () => {
     await db.insert(usage).values({
       subject: user.id,
       feature: AI_TOKENS,
-      period: TRIAL_PERIOD_KEY,
-      count: AI_TOKEN_BUDGETS.trial,
+      period: monthKey(NOW),
+      count: AI_TOKEN_BUDGET,
     });
     const res = await fix(answered());
     expect(res.status).toBe(429);

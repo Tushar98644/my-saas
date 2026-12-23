@@ -97,7 +97,7 @@ function pricingLines(offer: BillingOffer, base: string): string[] {
   const plans = PLAN_ORDER.filter((plan) => !isPaidPlan(plan) || offer[plan].length > 0);
   const paid = plans.filter(isPaidPlan);
   const plansText = plans.flatMap((plan) => {
-    const copy = planCopy(pricing, format, plan, "month", NO_COUNT);
+    const copy = planCopy(pricing, format, plan, NO_COUNT);
     const prices = isPaidPlan(plan)
       ? offer[plan].map((interval) => priceSentence(plan, interval))
       : ["Free, with no card and no time limit."];

@@ -1,22 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PLANS, PRO_TRIAL } from "@/config/plans";
+import { MAX_TAILORED_COPIES, PLANS } from "@/config/plans";
 import { tailorResume } from "@/lib/ai/tailor";
 import { AIError, type TailorResult } from "@/lib/ai/types";
 import type { ApiErrorBody, TailorRequestBody, TailorResponse } from "@/lib/api/types";
 import { getDb } from "@/db/client";
-import { meteredCalls, usage } from "@/db/schema";
+import { meteredCalls, resumes, usage } from "@/db/schema";
 import { REQUEST_ID_HEADER, RESULT_TTL_MS, RESUME_HEADER } from "@/lib/api/request-id";
 import {
   cookieJar,
   jsonRequest,
   resetDb,
   signInAs,
-  signInOnTrial,
+  signInOnPro,
 } from "@/features/auth/lib/test-helpers";
 import type { SessionUser } from "@/features/auth/lib/types";
 import { resetEnvForTests } from "@/lib/env";
 import { createSampleResume } from "@/features/resume/lib/sample";
-import { consumeUsage } from "@/features/billing/lib/usage/testing";
 import { getUsage, monthKey } from "@/features/billing/lib/usage/usage";
 
 import { POST } from "./route";
@@ -30,7 +29,6 @@ vi.mock("@/lib/ai/tailor", async (importOriginal) => {
   return { ...actual, tailorResume: vi.fn(actual.tailorResume) };
 });
 
-const TRIAL_END = Date.UTC(2099, 0, 15, 12);
 const NOW = Date.UTC(2026, 10, 7, 12, 0, 0, 7);
 
 const JOB_POST =
@@ -73,9 +71,17 @@ function resumeRun(
   return POST(req);
 }
 
-async function signIn(email = "ada@example.com"): Promise<SessionUser> {
-  const user = await signInOnTrial(email, TRIAL_END);
-  return user;
+const signIn = signInOnPro;
+
+async function useAllTailors(user: SessionUser) {
+  const db = await getDb();
+  await db
+    .insert(usage)
+    .values({ subject: user.id, feature: "tailor", period: monthKey(NOW), count: 150 })
+    .onConflictDoUpdate({
+      target: [usage.subject, usage.feature, usage.period],
+      set: { count: 150 },
+    });
 }
 
 async function errorOf(res: Response): Promise<ApiErrorBody["error"]> {
@@ -110,7 +116,7 @@ describe("POST /api/tailor", () => {
     expect(result.result.requirements.length).toBeGreaterThan(0);
     expect(result.result.requirements.every((item) => item.id.startsWith("r"))).toBe(true);
     expect(Array.isArray(result.result.bulletOrder)).toBe(true);
-    expect(result.usage.tailor).toEqual({ used: 1, limit: PRO_TRIAL.limits.tailor });
+    expect(result.usage.tailor).toEqual({ used: 1, limit: PLANS.pro.limits.tailor });
     expect(result.usage.fix.used).toBe(0);
     expect(result.demo).toBe(true);
     expect((await getUsage(user)).tailor.used).toBe(1);
@@ -154,15 +160,14 @@ describe("POST /api/tailor", () => {
     expect((await getUsage(user)).tailor.used).toBe(0);
   });
 
-  it("answers 429 limit_reached after the trial's tailored versions", async () => {
+  it("answers 429 limit_reached after the month's tailored versions", async () => {
     const user = await signIn();
-    for (let i = 0; i < PRO_TRIAL.limits.tailor; i++) await consumeUsage(user, "tailor");
+    await useAllTailors(user);
     const res = await tailor();
     expect(res.status).toBe(429);
     expect(await errorOf(res)).toEqual({
       code: "limit_reached",
-      message:
-        "You've used this trial's 10 tailored versions. Pro has 150 a month. Your full allowance starts on Jan 15.",
+      message: "You've used this month's 150 tailored versions. They reset on Dec 1.",
     });
   });
 
@@ -210,6 +215,35 @@ describe("POST /api/tailor", () => {
 });
 
 describe("POST /api/tailor after a reload", () => {
+  it("spends nothing when the account has no place for another copy, but still hands over a paid one", async () => {
+    const user = await signIn();
+    const paid = (await (await tailorWithId()).json()) as TailorResponse;
+    const calls = vi.mocked(tailorResume).mock.calls.length;
+    const db = await getDb();
+    await db.insert(resumes).values(
+      Array.from({ length: MAX_TAILORED_COPIES }, (_, i) => ({
+        userId: user.id,
+        id: `copy-${i}`,
+        data: { ...createSampleResume(NOW), id: `copy-${i}`, source: "tailored" as const },
+        createdAt: NOW,
+        updatedAt: NOW,
+      })),
+    );
+
+    for (const refused of [await tailor(), await tailorWithId(OTHER_JOB)]) {
+      expect(refused.status).toBe(429);
+      expect(await errorOf(refused)).toEqual({
+        code: "limit_reached",
+        message: "Your account keeps 150 tailored copies. Delete some old ones to make room.",
+        reason: "copies",
+      });
+    }
+    const again = await tailorWithId();
+    expect(((await again.json()) as TailorResponse).result).toEqual(paid.result);
+    expect(vi.mocked(tailorResume).mock.calls).toHaveLength(calls);
+    expect((await getUsage(user)).tailor.used).toBe(1);
+  });
+
   it("hands back the paid result for the same request id without charging or calling the AI again", async () => {
     const user = await signIn();
     const first = (await (await tailorWithId()).json()) as TailorResponse;
@@ -257,7 +291,7 @@ describe("POST /api/tailor after a reload", () => {
     expect((await tailorWithId()).status).toBe(200);
     expect((await getUsage(user)).tailor.used).toBe(1);
 
-    for (let i = 1; i < PRO_TRIAL.limits.tailor; i++) await consumeUsage(user, "tailor");
+    await useAllTailors(user);
     expect((await tailorWithId(OTHER_JOB)).status).toBe(429);
     expect(await (await getDb()).select().from(meteredCalls)).toHaveLength(1);
   });

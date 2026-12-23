@@ -10,9 +10,7 @@ import { useOtto } from "@/components/mascot/use-otto";
 export function ApplyKit(props: LetterPanelProps) {
   const { user, me, loading } = useMe();
   const otto = useOtto();
-  const allowance = loading
-    ? null
-    : otto.writing(user?.plan, me?.usage?.letter, me?.period, me?.billing.trial !== false);
+  const allowance = loading ? null : otto.writing(user?.plan, me?.usage?.letter, me?.period);
   const t = useMessages("studioTailor").kit;
   return (
     <ResultSection

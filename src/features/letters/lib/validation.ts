@@ -58,3 +58,13 @@ export const CreateWritingSchema = z.object({
 export const UpdateWritingSchema = z.object({ text: bodyText(WRITING_LIMITS.letterChars) });
 
 export const WritingIdSchema = z.uuid();
+
+// "createdAt.id" of the last letter shown.
+export const BeforeSchema = z
+  .string()
+  .regex(/^\d{1,15}\../)
+  .transform((value) => ({
+    createdAt: Number(value.split(".")[0]),
+    id: value.slice(value.indexOf(".") + 1),
+  }))
+  .pipe(z.object({ createdAt: z.number(), id: WritingIdSchema }));

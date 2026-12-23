@@ -10,21 +10,6 @@
     "expires": "Er läuft in 10 Minuten ab.",
     "ignore": "Wenn du ihn nicht angefordert hast, kannst du diese E-Mail ignorieren."
   },
-  "trialEnding": {
-    "subject": "Deine {plan}-Testphase endet am {day}",
-    "at": "{day} um {time}",
-    "price": {
-      "week": "{price}/Woche",
-      "month": "{price} pro Monat",
-      "3month": "{price}/3 Monate"
-    },
-    "lead": "Kurzer Hinweis: Deine {plan}-Testphase endet am {when}.",
-    "charge": "Danach kostet {plan} {price} (in US-Dollar, zuzüglich Sales Tax oder Mehrwertsteuer an deinem Wohnort), bis du kündigst. Wenn du {plan} behalten möchtest, musst du nichts tun.",
-    "cancel": "Wenn du nicht weitermachen möchtest, kannst du jederzeit vorher auf deiner Kontoseite kündigen, und dir wird nichts weiter berechnet.",
-    "account": "Dein Konto",
-    "button": "Zu deinem Konto",
-    "footer": "Du bekommst diese E-Mail, weil deine {plan}-Testphase bald endet. Es ist ein Abrechnungshinweis, deshalb kommt er auch, wenn Erinnerungs-E-Mails aus sind."
-  },
   "processorNotice": {
     "subject": "Dodo Payments nimmt ab dem {day} die Zahlungen für {brand} an",
     "intro": "Ein kurzer Hinweis zu Zahlungen: Dodo Payments übernimmt jetzt den Bezahlvorgang für {brand} anstelle von Paddle und nimmt ab dem {day} echte Zahlungen an.",
@@ -57,7 +42,7 @@
       },
       "tips": {
         "name": "Tipps und Erinnerungen",
-        "ask": "Tipps- und Erinnerungs-E-Mails stoppen, etwa den Hinweis, wenn die Zeilenkorrekturen von Free zurück sind? Abrechnungshinweise zu einer Testphase kommen weiterhin.",
+        "ask": "Tipps- und Erinnerungs-E-Mails stoppen, etwa den Hinweis, wenn die Zeilenkorrekturen von Free zurück sind?",
         "press": "Tipps und Erinnerungen stoppen",
         "done": "Erledigt. Du bekommst keine Tipps- und Erinnerungs-E-Mails mehr."
       },
@@ -83,7 +68,7 @@
   },
   "updates": {
     "reason": "Du bekommst diese E-Mail, weil du {brand} gebeten hast, dir neue Treffer zu schicken.",
-    "trial": "Teste Pro {days} Tage für {price}",
+    "pro": "Hol dir Pro für {price} im Monat",
     "weekly": {
       "subject": {
         "one": "Ein neuer Job passt diese Woche zu dir",

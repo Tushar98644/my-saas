@@ -35,16 +35,6 @@
       "offer": "Offer"
     }
   },
-  "plan": {
-    "daysLeft": {
-      "one": "{count} day left",
-      "other": "{count} days left"
-    },
-    "endsToday": "Trial ends today",
-    "tryFor": "Try {plan} for {price}",
-    "upgradeTo": "Upgrade to {plan}",
-    "manage": "Manage"
-  },
   "errors": {
     "generic": "Something went wrong on my end. Mind trying that again?",
     "offline": "You seem to be offline. Your work is saved in this browser.",
@@ -275,6 +265,8 @@
       "one": "{count} resume, saved in this browser and backed up to your account.",
       "other": "{count} resumes, saved in this browser and backed up to your account."
     },
+    "olderTitle": "Older tailored copies",
+    "olderText": "Kept in your account. Open one and it comes back to this browser.",
     "looksTitle": "See it in another look",
     "looksText": "Your own words from “{title}” in each format. Pick one to open it.",
     "lookNow": "In use now",

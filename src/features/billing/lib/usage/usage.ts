@@ -3,9 +3,7 @@ import {
   aiTokenBudget,
   FEATURES,
   isPaidPlan,
-  isTrialing,
-  planLimits,
-  type AllowancePeriod,
+  PLANS,
   type Feature,
   type Usage,
   type UsagePeriod,
@@ -19,7 +17,6 @@ import { log } from "@/lib/log";
 import { DAY_MS, MINUTE_MS } from "@/lib/time";
 
 const CYCLE_PREFIX = "cycle:";
-export const TRIAL_PERIOD_KEY = "trial";
 export const AI_TOKENS = "ai_tokens";
 export const COUNTED = [...FEATURES, AI_TOKENS];
 const RENEWAL_SLACK_MS = DAY_MS;
@@ -28,13 +25,7 @@ export type ResolvedPeriod = UsagePeriod & { key: string; startsAt: number | nul
 
 export type PeriodAccount = Pick<
   SessionUser,
-  | "id"
-  | "plan"
-  | "planInterval"
-  | "planRenewsAt"
-  | "trialEndsAt"
-  | "planPeriodStartsAt"
-  | "planPeriodEndsAt"
+  "id" | "plan" | "planInterval" | "planRenewsAt" | "planPeriodStartsAt" | "planPeriodEndsAt"
 >;
 
 type BillingWindow = { start: number; end: number };
@@ -102,14 +93,17 @@ export function billingMonth(
 function calendarMonth(now: number): ResolvedPeriod {
   const date = new Date(now);
   return {
-    kind: "month",
     key: monthKey(now),
     startsAt: Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1),
     resetsAt: Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1),
   };
 }
 
-function monthPeriod(account: PeriodAccount, now: number, quiet: boolean): ResolvedPeriod {
+export function resolvePeriod(
+  account: PeriodAccount,
+  now = Date.now(),
+  { quiet = false }: { quiet?: boolean } = {},
+): ResolvedPeriod {
   if (!isPaidPlan(account.plan)) return calendarMonth(now);
   const window = billingMonth(account, now);
   if (!window) {
@@ -123,28 +117,11 @@ function monthPeriod(account: PeriodAccount, now: number, quiet: boolean): Resol
   }
   const renewsAt = account.planRenewsAt;
   return {
-    kind: "month",
     key: cycleKey(window.start),
     startsAt: window.start,
     resetsAt: window.end,
     renews: renewsAt != null && Math.abs(renewsAt - window.end) <= RENEWAL_SLACK_MS,
   };
-}
-
-export function resolvePeriod(
-  account: PeriodAccount,
-  now = Date.now(),
-  { quiet = false }: { quiet?: boolean } = {},
-): ResolvedPeriod {
-  if (isTrialing(account)) {
-    return {
-      kind: "trial",
-      key: TRIAL_PERIOD_KEY,
-      startsAt: null,
-      resetsAt: account.trialEndsAt ?? now,
-    };
-  }
-  return monthPeriod(account, now, quiet);
 }
 
 // Call inside the plan's transaction, under its user row lock, so a retried webhook adds nothing.
@@ -155,13 +132,13 @@ export async function carryUsageOver(
   now = Date.now(),
 ): Promise<void> {
   const to = resolvePeriod(after, now, { quiet: true });
-  if (to.kind !== "trial" && !to.key.startsWith(CYCLE_PREFIX)) return;
+  if (!to.key.startsWith(CYCLE_PREFIX)) return;
   const from = resolvePeriod(before, now, { quiet: true });
   if (from.key === to.key) return;
-  // Counts move only between paid months; Free and a trial keep their own, and pass on unspent invite extras.
-  const keepCounts = isPaidPlan(before.plan) && from.kind !== "trial" && to.kind !== "trial";
+  // Counts move only between paid months; Free keeps its own, and passes on unspent invite extras.
+  const keepCounts = isPaidPlan(before.plan);
   if (keepCounts && isRenewal(before, from, to)) return;
-  const limits = planLimits(before.plan, from.kind);
+  const { limits } = PLANS[before.plan];
   const rows = await periodCounts(db, after.id, from.key);
   const carried = rows
     .map((row) => (keepCounts ? row : { ...row, count: 0, bonus: unspentBonus(row, limits) }))
@@ -207,8 +184,8 @@ function isRenewal(before: PeriodAccount, from: ResolvedPeriod, to: ResolvedPeri
   return boundary != null && to.startsAt >= boundary - RENEWAL_SLACK_MS;
 }
 
-export function publicPeriod({ kind, resetsAt, renews }: ResolvedPeriod): UsagePeriod {
-  return renews === undefined ? { kind, resetsAt } : { kind, resetsAt, renews };
+export function publicPeriod({ resetsAt, renews }: ResolvedPeriod): UsagePeriod {
+  return renews === undefined ? { resetsAt } : { resetsAt, renews };
 }
 
 export type CountRow = { feature: string; count: number; bonus: number };
@@ -217,9 +194,7 @@ export function periodCounts(db: Db, userId: string, key: string) {
   return db
     .select({ feature: usage.feature, count: usage.count, bonus: usage.bonus })
     .from(usage)
-    .where(
-      and(eq(usage.subject, userId), inArray(usage.feature, COUNTED), eq(usage.period, key)),
-    );
+    .where(and(eq(usage.subject, userId), inArray(usage.feature, COUNTED), eq(usage.period, key)));
 }
 
 // Invite extras add to what the plan includes, Free's fixes too; a feature it leaves out stays shut.
@@ -232,8 +207,8 @@ export function snapshotOf(limits: Record<Feature, number>, rows: CountRow[]): U
   return Object.fromEntries(FEATURES.map((feature) => [feature, entry(feature)])) as UsageSnapshot;
 }
 
-function toBudget(user: SessionUser, kind: AllowancePeriod, rows: CountRow[]): Usage | null {
-  const limit = aiTokenBudget(user.plan, kind);
+function toBudget(user: SessionUser, rows: CountRow[]): Usage | null {
+  const limit = aiTokenBudget(user.plan);
   if (limit === null) return null;
   const used = rows.find((row) => row.feature === AI_TOKENS)?.count ?? 0;
   return { used: Math.min(used, limit), limit };
@@ -244,9 +219,9 @@ export type UsageState = { usage: UsageSnapshot; period: UsagePeriod; aiBudget: 
 export function usageStateOf(user: SessionUser, now: number, counts: CountRow[]): UsageState {
   const period = resolvePeriod(user, now);
   return {
-    usage: snapshotOf(planLimits(user.plan, period.kind), counts),
+    usage: snapshotOf(PLANS[user.plan].limits, counts),
     period: publicPeriod(period),
-    aiBudget: toBudget(user, period.kind, counts),
+    aiBudget: toBudget(user, counts),
   };
 }
 

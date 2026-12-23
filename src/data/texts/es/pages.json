@@ -167,7 +167,7 @@
           "free": "Gratis: {count} al mes"
         },
         "letters": {
-          "pro": "{count} cartas de presentación y respuestas de formularios al mes",
+          "pro": "{letters} cartas de presentación y {answers} respuestas de formularios al mes",
           "free": "Gratis: ninguna"
         },
         "forms": {
@@ -175,8 +175,8 @@
           "free": "Gratis: los llenas tú"
         },
         "pages": {
-          "pro": "Todas las páginas de cada búsqueda y empleos guardados",
-          "free": "Gratis: las primeras {count} páginas"
+          "pro": "Todas las páginas de cada búsqueda y {saved} empleos guardados",
+          "free": "Gratis: las primeras {count} páginas y {saved} empleos guardados"
         },
         "formats": {
           "pro": "Los {formats} formatos, {resumes} currículums y descargas en Word",
@@ -230,7 +230,7 @@
       "save": "Guardar tu currículum y editarlo en cualquier computadora",
       "fit": "Ver los {count} empleos abiertos que mejor encajan con él",
       "tailor": "Adaptarlo a {count} empleos al mes",
-      "track": "Llevar la cuenta de cada empleo al que te postulas",
+      "track": "Llevar la cuenta de los empleos a los que te postulas",
       "email": "Recibir los lunes un correo con los empleos nuevos que encajan contigo, si quieres"
     }
   },
@@ -508,7 +508,7 @@
       },
       "first": {
         "q": "¿Cómo funciona el precio del primer mes?",
-        "a": "Si nunca pagaste Pro, tu primer mes cuesta {first}. Después se renueva por {price} al mes hasta que canceles. Se usa una sola vez por cuenta y solo con el plan de 1 mes."
+        "a": "Si nunca pagaste Pro, tu primer mes cuesta {first}. Después se renueva por {price} al mes hasta que canceles. Se usa una sola vez por persona y solo con el plan de 1 mes."
       },
       "tax": {
         "q": "¿Pagaré impuestos aparte?",
@@ -950,7 +950,7 @@
       "alert": "Alerta de empleo",
       "saved": "Guardados",
       "savedN": "Guardados {count}",
-      "savePro": "Guarda los empleos que te gusten y vuelve a ellos, con Pro",
+      "saveFull": "Gratis: hasta {free} empleos guardados. Quita algunos para guardar más, o guarda {pro} con Pro",
       "sort": "Ordenar",
       "newest": "Más nuevos",
       "bestPay": "Mejor sueldo",
@@ -992,11 +992,11 @@
       "moreNone": "No hay más por hoy. Llegan empleos nuevos todos los días.",
       "morePro": "{line} Pro los muestra todos.",
       "lockFree": {
-        "title": "Las páginas 2 a 10 son gratis con una cuenta",
-        "line": "La cuenta no cuesta nada y se crea en un minuto. También lees cada descripción completa.",
+        "title": "Las páginas 2 a 120 son gratis con una cuenta",
+        "line": "La cuenta no cuesta nada y se crea en un minuto. También lees las descripciones completas.",
         "button": "Crear cuenta gratis"
       },
-      "lockTitle": "Las páginas después de la 10 son de Pro",
+      "lockTitle": "Las páginas después de la 120 son de Pro",
       "lockLine": {
         "one": "Pro te muestra el empleo de esta búsqueda, con enlace para postular y tu encaje.",
         "other": "Pro te muestra los {count} empleos de esta búsqueda, con enlaces para postular y tu encaje con cada uno."
@@ -1112,6 +1112,7 @@
       "postLocked": "Ingresa para leer la descripción completa",
       "postFailed": "No se cargó la descripción.",
       "noPost": "No tenemos la descripción de este empleo. Está en el anuncio original.",
+      "noRest": "El resto está en el anuncio original.",
       "postLoading": "Cargando la descripción",
       "aboutCompany": "Sobre {company}",
       "industry": "Sector",
@@ -1288,7 +1289,7 @@
         },
         "free": {
           "q": "¿Otto Sensei es gratis?",
-          "a": "Cualquiera ve la primera página de cada búsqueda: el puesto, la empresa, el lugar, el sueldo y las primeras líneas. Una cuenta gratis abre las 10 primeras páginas y cada descripción completa, todo el tiempo que quieras. Pro abre todas las páginas y el enlace para postularte, adapta tu currículum y llena los formularios."
+          "a": "Cualquiera ve la primera página de cada búsqueda: el puesto, la empresa, el lugar, el sueldo y las primeras líneas. Una cuenta gratis abre las 120 primeras páginas y hasta 20 descripciones completas al día, todo el tiempo que quieras. Pro abre todas las páginas y el enlace para postularte, adapta tu currículum y llena los formularios."
         },
         "fit": {
           "q": "¿Cómo encuentra Otto los empleos que encajan conmigo?",
@@ -1393,39 +1394,20 @@
         "current": "Plan actual",
         "failed": "Pago fallido",
         "ends": "Termina el {day}",
-        "trialLeft": "Prueba · {left}",
-        "trial": "Prueba",
         "active": "Activo",
         "setToEnd": "Programado para terminar"
-      },
-      "endsToday": "termina hoy",
-      "daysLeft": {
-        "one": "queda {count} día",
-        "other": "quedan {count} días"
       },
       "per": {
         "week": "/semana",
         "month": "/mes",
         "3month": "/3 meses"
       },
-      "nothingMore": "Nada más que pagar",
-      "from": "desde el {day}",
       "until": "hasta el {day}",
       "renews": "se renueva el {day}",
       "heldTitle": "Tu último pago no se procesó",
       "heldDetail": "Por ahora estás en Free. Actualiza tu tarjeta para recuperar tu plan.",
       "held": "{title}. {detail}",
       "free": "Free incluye {fixes} correcciones de línea y {tailors} versiones adaptadas al mes.",
-      "tryPro": "Prueba {pro}: {trial}",
-      "trialSentence": {
-        "month": "{price} por {days} días, luego {plan} al mes."
-      },
-      "trialEnding": "Tu prueba termina el {day} y {name} no empezará, así que no pagarás nada más.",
-      "trialStarts": {
-        "week": "Pagaste {trial} por la prueba. El {day}, {name} empieza a {price} a la semana. Te avisamos el día anterior.",
-        "month": "Pagaste {trial} por la prueba. El {day}, {name} empieza a {price} al mes. Te avisamos el día anterior.",
-        "3month": "Pagaste {trial} por la prueba. El {day}, {name} empieza a {price} cada 3 meses. Te avisamos el día anterior."
-      },
       "endsOn": "Tu plan termina el {day} y tu cuenta pasa a Free en ese momento. No se te volverá a cobrar.",
       "setToEnd": "Tu plan está programado para terminar y tu cuenta pasará a Free en ese momento. No se te volverá a cobrar.",
       "renewsOn": {
@@ -1441,8 +1423,6 @@
       "longer": "Paga cada 3 meses: {price} por 3 meses.",
       "longerSaves": "Paga cada 3 meses: {price}, {saved} menos que pagar mes a mes.",
       "how": {
-        "trial": "Un plan no puede cambiar de duración a mitad de período. Cancela tu prueba y, cuando termine, elige 3 meses en la página de precios.",
-        "trialBefore": "Un plan no puede cambiar de duración a mitad de período. Cancela tu prueba antes del {day} y, cuando termine, elige 3 meses en la página de precios.",
         "paid": "Un plan no puede cambiar de duración a mitad de período. Cancela y, cuando termine tu período actual, elige 3 meses en la página de precios.",
         "paidBefore": "Un plan no puede cambiar de duración a mitad de período. Cancela antes del {day} y, cuando termine tu período actual, elige 3 meses en la página de precios."
       },
@@ -1451,33 +1431,27 @@
       "testMode": "Modo de prueba",
       "testModeLine": "Cancelar o actualizar tu tarjeta te devuelve a Free.",
       "compare": "Comparar planes",
-      "tryFor": "Prueba {plan} por {price}",
       "upgradeTo": "Mejorar a {plan}",
-      "resumeTrial": "Reanudar la prueba",
       "resumePlan": "Reanudar el plan",
-      "change": "Cambiar de plan",
-      "cancelTrial": "Cancelar la prueba",
       "cancelPlan": "Cancelar el plan"
     },
     "usage": {
       "title": "Uso",
       "meters": {
         "tailor": "Versiones adaptadas",
-        "letter": "Cartas y respuestas",
+        "letter": "Cartas de presentación",
+        "answer": "Respuestas de formularios",
         "fix": "Correcciones de línea",
         "import": "Lecturas de currículum con IA",
         "draft": "Borradores con Otto"
       },
-      "trialEnds": "Esta prueba · termina el {day}",
-      "trial": "Esta prueba",
       "monthResets": "Este mes · se reinicia el {day}",
       "month": "Este mes",
       "allUsed": "Todo usado por ahora.",
-      "allUsedTrial": "Todo usado. Tendrás más cuando termine la prueba, el {day}.",
       "allUsedOn": "Todo usado. Tendrás más el {day}.",
       "used": "{used} de {limit} usados",
       "of": "de {limit}",
-      "proOnly": "Las cartas, las lecturas de currículum con IA y más adaptaciones vienen con {pro}.",
+      "proOnly": "Las cartas de presentación, las respuestas de formularios, las lecturas de currículum con IA y más adaptaciones vienen con {pro}.",
       "hideRest": "Ocultar los demás límites",
       "showRest": "Mostrar todos los límites",
       "basicReader": "Las cargas siguen funcionando después de las lecturas con IA, con el lector básico."
@@ -1491,7 +1465,7 @@
       },
       "none": "Aún no tienes crédito",
       "usable": "Solo se usa cuando se agota lo incluido en tu plan este mes.",
-      "waits": "El crédito funciona en {pro}, una vez que termine cualquier prueba. Tu saldo espera hasta entonces.",
+      "waits": "El crédito funciona en {pro}. Tu saldo espera hasta que tu plan esté activo.",
       "add": "Agregar crédito",
       "buys": "{price} = {list}",
       "or": "{list} o {last}",
@@ -1509,8 +1483,12 @@
           "other": "{count} versiones adaptadas"
         },
         "letter": {
-          "one": "{count} carta",
-          "other": "{count} cartas"
+          "one": "{count} carta de presentación",
+          "other": "{count} cartas de presentación"
+        },
+        "answer": {
+          "one": "{count} respuesta de formulario",
+          "other": "{count} respuestas de formularios"
         },
         "fix": {
           "one": "{count} corrección de línea",
@@ -1596,7 +1574,7 @@
     },
     "data": {
       "title": "Tus datos",
-      "intro": "Un archivo ZIP con los currículums guardados en tu cuenta, tus cartas, respuestas y mensajes, y los empleos que sigues.",
+      "intro": "Un archivo ZIP con los currículums guardados en tu cuenta, tus cartas de presentación y respuestas guardadas, y los empleos que sigues.",
       "download": "Descargar mis datos",
       "failed": "No se pudieron descargar tus datos"
     },
@@ -1676,16 +1654,9 @@
     "signedInAs": "Sesión iniciada como",
     "freePlan": "Plan gratuito",
     "plan": "Plan {plan}",
-    "trialPlan": "Prueba de {plan}",
-    "daysLeft": {
-      "one": "Queda {count} día",
-      "other": "Quedan {count} días"
-    },
-    "endsToday": "La prueba termina hoy",
     "settings": "Configuración",
     "billing": "Plan y pagos",
     "help": "Ayuda y comentarios",
-    "tryPlan": "Prueba {plan}",
     "upgrade": "Mejorar plan",
     "signOut": "Cerrar sesión",
     "signingOut": "Cerrando sesión…",
@@ -1786,6 +1757,7 @@
       "tooManyMinute": "Demasiados a la vez. Inténtalo de nuevo en un minuto.",
       "tooManyTries": "Demasiados intentos. Inténtalo de nuevo en {wait}.",
       "lotAtOnce": "Es mucho a la vez. Inténtalo de nuevo en {wait}.",
+      "busy": "Otto está muy ocupado ahora mismo. Inicia sesión para seguir o inténtalo más tarde.",
       "lotPerHour": "Son muchos {what} en una hora. Inténtalo de nuevo en {wait}.",
       "lotOfChanges": "Son muchos cambios en una hora. Inténtalo de nuevo en {wait}.",
       "lotOfLinkChanges": "Son muchos cambios de enlaces en una hora. Inténtalo de nuevo en {wait}.",
@@ -1796,9 +1768,14 @@
       "notJson": "El cuerpo de la solicitud debe ser JSON.",
       "invalid": "Esa solicitud no es válida.",
       "notValid": "Eso no se veía bien.",
-      "notAllowed": "Eso no es algo que Otto pueda hacer aquí.",
       "signInFirst": "Primero inicia sesión.",
       "tryMinute": "Inténtalo de nuevo en un minuto."
+    },
+    "humanCheck": {
+      "title": "Una comprobación rápida",
+      "text": "Hoy hay mucha gente usando Otto. Demuestra que eres una persona y seguimos enseguida.",
+      "cancel": "Ahora no",
+      "failed": "La comprobación no funcionó. Si usas un bloqueador de anuncios, desactívalo en esta página e inténtalo de nuevo."
     },
     "signIn": {
       "emails": "Inicia sesión para cambiar tus correos.",
@@ -1836,11 +1813,9 @@
     "failed": {
       "emailChoiceSave": "No se pudo guardar tu elección de correos. Inténtalo de nuevo.",
       "emailChoiceLoad": "No se pudo cargar tu elección de correos. Inténtalo de nuevo.",
-      "language": "No se pudo cambiar el idioma. Inténtalo de nuevo.",
       "promoCode": "No se pudo revisar ese código. Inténtalo de nuevo.",
       "check": "No se pudo revisar. Inténtalo de nuevo.",
       "extensionCheck": "No se pudo revisar la extensión. Inténtalo de nuevo.",
-      "clear": "No se pudo quitar. Inténtalo de nuevo.",
       "extensionConnect": "No se pudo conectar la extensión. Inténtalo de nuevo.",
       "deleteApplication": "No se pudo eliminar esa postulación. Inténtalo de nuevo.",
       "deleteResume": "No se pudo eliminar ese currículum. Inténtalo de nuevo.",
@@ -1850,20 +1825,15 @@
       "invoice": "No se pudo obtener esa factura. Inténtalo de nuevo.",
       "jobs": "No se pudieron cargar los empleos ahora. Inténtalo de nuevo.",
       "application": "No se pudo cargar esa postulación. Inténtalo de nuevo.",
-      "week": "No se pudo cargar esa semana. Inténtalo de nuevo.",
       "account": "No se pudo cargar tu cuenta. Inténtalo de nuevo.",
       "applications": "No se pudieron cargar tus postulaciones. Inténtalo de nuevo.",
       "credit": "No se pudo cargar tu crédito. Inténtalo de nuevo.",
-      "writings": "No se pudieron cargar tus cartas. Inténtalo de nuevo.",
+      "writings": "No se pudieron cargar tus cartas de presentación. Inténtalo de nuevo.",
       "payments": "No se pudieron cargar tus pagos. Inténtalo de nuevo.",
-      "reminders": "No se pudo cargar la configuración de tus recordatorios. Inténtalo de nuevo.",
       "savedJobs": "No se pudieron cargar tus empleos guardados. Inténtalo de nuevo.",
       "resumes": "No se pudieron cargar tus currículums guardados. Inténtalo de nuevo.",
       "setup": "No se pudo cargar tu configuración. Inténtalo de nuevo.",
-      "yourWeek": "No se pudo cargar tu semana. Inténtalo de nuevo.",
       "profile": "No se pudo cargar tu perfil laboral. Inténtalo de nuevo.",
-      "style": "No se pudo cargar tu estilo de escritura. Inténtalo de nuevo.",
-      "savedMessage": "No se pudo buscar tu mensaje guardado. Inténtalo de nuevo.",
       "change": "No se pudo hacer ese cambio. Inténtalo de nuevo.",
       "link": "No se pudo crear el enlace. Inténtalo de nuevo.",
       "note": "No se pudo registrar. No cambia nada más.",
@@ -1874,16 +1844,11 @@
       "saveApplication": "No se pudo guardar esa postulación. Inténtalo de nuevo.",
       "saveEdit": "No se pudo guardar esa edición. Inténtalo de nuevo.",
       "saveJob": "No se pudo guardar ese empleo. Inténtalo de nuevo.",
-      "saveReminders": "No se pudo guardar la configuración de tus recordatorios. Inténtalo de nuevo.",
       "saveResume": "No se pudo guardar tu currículum. Inténtalo de nuevo.",
       "saveProfile": "No se pudo guardar tu perfil laboral. Inténtalo de nuevo.",
-      "saveStyle": "No se pudo guardar tu estilo de escritura. Inténtalo de nuevo.",
       "send": "No se pudo enviar. Inténtalo de nuevo.",
-      "address": "No se pudo configurar tu dirección. Inténtalo de nuevo.",
       "signOut": "No se pudo cerrar tu sesión. Inténtalo de nuevo.",
-      "linkOff": "No se pudo desactivar el enlace. Inténtalo de nuevo.",
       "transcribe": "No se pudo convertir en texto. Inténtalo de nuevo o escribe.",
-      "unsubscribe": "No se pudieron desactivar esos correos. Inténtalo de nuevo.",
       "updateApplications": "No se pudieron actualizar esas postulaciones. Inténtalo de nuevo.",
       "search": "La búsqueda no funcionó. Inténtalo de nuevo.",
       "checkFile": "Algo salió mal al revisar ese archivo. Inténtalo de nuevo.",
@@ -1901,22 +1866,18 @@
       "suggestions": "No pudimos cargar las sugerencias ahora. Inténtalo de nuevo."
     },
     "ai": {
-      "askRefused": "Otto no puede responder eso. Prueba a preguntarlo de otra forma.",
       "answer": "Otto no puede responder esa pregunta. Prueba a redactarla de otra forma.",
       "line": "Otto no puede ayudar con esa línea. Prueba a redactarla de otra forma.",
       "summary": "Otto no puede ayudar con ese resumen. Prueba a redactarlo de otra forma.",
       "recording": "Otto no puede leer esa grabación. Inténtalo de nuevo o escribe.",
       "post": "Otto no puede trabajar con esa oferta de empleo. Prueba a pegar solo la descripción del puesto.",
-      "letter": "Otto no puede escribir una carta para esa oferta de empleo. Prueba a pegar solo la descripción del puesto.",
-      "message": "Otto no puede escribir un mensaje para esa oferta de empleo. Prueba a pegar solo la descripción del puesto.",
-      "projects": "Otto no pudo redactar esos proyectos. Inténtalo de nuevo.",
+      "letter": "Otto no puede escribir una carta de presentación para esa oferta de empleo. Prueba a pegar solo la descripción del puesto.",
       "unavailable": "Otto no pudo terminar eso ahora. Inténtalo de nuevo en un minuto.",
       "notCounted": "No contará en tu límite.",
       "readPost": "Otto no pudo leer esa oferta de empleo. Pega la oferta completa (hasta {max} caracteres) e inténtalo de nuevo.",
       "readLine": "Otto no pudo leer esa línea. Revisa que no esté vacía ni pase de {max} caracteres.",
       "readQuestion": "Otto no pudo leer eso. Revisa que la pregunta tenga de 8 a 500 caracteres y que la oferta esté completa.",
       "readSummary": "Otto no pudo leer eso. Escribe una o dos frases primero, o agrega un empleo a tu currículum.",
-      "saveStyle": "Otto no pudo guardar eso. Deja la despedida en {signOff} caracteres y tus notas en {notes}.",
       "draft": "Otto no pudo escribir el borrador. Inténtalo de nuevo.",
       "nothingHeard": "Otto no escuchó nada. Inténtalo de nuevo un poco más cerca del micrófono.",
       "stillWorking": "Otto sigue trabajando en esto. Inténtalo de nuevo en un minuto.",
@@ -1933,24 +1894,21 @@
     "pro": {
       "fix": "Más correcciones de línea y resúmenes vienen con Pro.",
       "tailor": "Adaptar viene con Pro.",
-      "letter": "Las cartas de presentación y las respuestas vienen con Pro.",
+      "letter": "Las cartas de presentación vienen con Pro.",
+      "answer": "Las respuestas de formularios vienen con Pro.",
       "import": "La lectura con IA de archivos subidos viene con Pro.",
       "draft": "Construir con Otto viene con Pro.",
       "resumes": "Gratis guarda {resumes}.",
       "formats": "Ese formato viene con Pro. Gratis tiene Clásico y Compacto.",
       "word": "Las descargas en Word vienen con Pro. Las descargas en PDF siguen gratis.",
       "tracker": "Gratis sigue hasta {count} postulaciones.",
-      "jobs": "Los filtros, los empleos guardados y todas las coincidencias vienen con Pro.",
-      "eligibility": "La revisión del permiso de trabajo viene con Pro.",
-      "trial": "Prueba {plan} por {days} días.",
-      "trialOffer": "Prueba {plan} por {days} días"
+      "jobs": "Los filtros y todas las coincidencias vienen con Pro.",
+      "eligibility": "La revisión del permiso de trabajo viene con Pro."
     },
     "limits": {
-      "askUsed": "Ya usaste todas tus preguntas para Otto.",
       "used": "Ya usaste tus {limit} {feature} de {period}.",
       "planHas": "{plan} tiene {count} {per}.",
       "reset": "Se reinician {when}.",
-      "trialStarts": "Tu límite completo empieza el {day}.",
       "budget": "Ya usaste el presupuesto de IA de {period}.",
       "budgetResets": "Se reinicia el {day}.",
       "budgetRenews": "Se reinicia cuando se renueve tu plan.",
@@ -1960,8 +1918,10 @@
       "tracksApplications": "{plan} sigue {limit} postulaciones.",
       "deleteApplications": "Elimina algunas antiguas para agregar más.",
       "deleteApplicationsUp": "Elimina algunas antiguas para agregar más, o pasa a {plan} para tener {limit}.",
-      "writings": "Puedes guardar hasta {max} cartas. Elimina algunas antiguas para guardar más.",
+      "writings": "Puedes guardar hasta {max} cartas de presentación. Elimina algunas antiguas en tu página de postulaciones para guardar más.",
       "savedJobs": "Puedes guardar hasta {max} empleos. Quita algunos para guardar más.",
+      "keepsCopies": "Tu cuenta guarda {limit} versiones adaptadas.",
+      "deleteCopies": "Borra algunas antiguas para hacer espacio.",
       "resumes": "Demasiados currículums."
     },
     "files": {
@@ -1981,7 +1941,9 @@
       "pdfUnreadable": "No pudimos leer ese PDF. Prueba a exportarlo de nuevo desde la app con la que lo hiciste.",
       "wordUnreadable": "No pudimos leer ese archivo de Word. Prueba a guardarlo de nuevo o sube un PDF.",
       "uploadLost": "La subida no llegó. Inténtalo de nuevo.",
-      "manyToday": "Hoy {did} muchos archivos. Inténtalo de nuevo en {wait}."
+      "usedUp": "Eso es todo por hoy. Inténtalo de nuevo en {wait}.",
+      "usedUpSignedOut": "Eso es todo por hoy sin cuenta. Inicia sesión gratis para seguir o inténtalo de nuevo en {wait}.",
+      "freeAiUsedUp": "Las cuentas gratuitas ya han usado toda la IA de hoy. Inténtalo de nuevo en {wait} o sigue con Pro."
     },
     "jobs": {
       "linksSignIn": "Inicia sesión para ver los enlaces para postular.",
@@ -1993,9 +1955,12 @@
       "notLink": "Eso no parece el enlace de un empleo. Copia la dirección completa de tu navegador, empezando por https://.",
       "list": "Ese enlace muestra una lista de empleos. Abre el empleo que quieres y copia su enlace.",
       "slow": "Esa página tardó demasiado en abrir. Inténtalo de nuevo o pega el texto de la oferta.",
-      "readMany": "Leíste muchos enlaces de empleos en esta hora. Inténtalo de nuevo en {wait}, o pega el texto de la oferta.",
+      "readMany": "Leíste muchos enlaces de empleos hoy. Inténtalo de nuevo en {wait}, o pega el texto de la oferta.",
+      "readManySignedOut": "No quedan más enlaces de empleos por hoy. Pega el texto de la oferta, inicia sesión gratis o inténtalo de nuevo en {wait}.",
       "openedMany": "Abriste muchos empleos en esta hora. Inténtalo de nuevo en {wait}.",
       "openedToday": "Llegaste al límite de empleos de hoy. Inténtalo de nuevo en {wait}.",
+      "openedTodayFree": "Ya leíste las {count} descripciones completas de hoy. Pro abre {more} al día. O inténtalo de nuevo en {wait}.",
+      "openedTodayShared": "Las cuentas gratuitas nuevas ya han abierto todos los empleos de hoy. Inténtalo de nuevo en {wait} o sigue con Pro.",
       "searches": "Son muchas búsquedas a la vez. Inténtalo de nuevo en un minuto.",
       "filters": "Esos filtros no funcionaron. Restablécelos e inténtalo de nuevo.",
       "choice": "Esa opción no funcionó. Elige una de la lista.",
@@ -2003,12 +1968,6 @@
       "savedGone": "Ese empleo guardado ya no está aquí.",
       "board": "No se pudo leer el portal de ese empleo.",
       "typeLess": "Escribe como máximo {max} caracteres.",
-      "alertsSignIn": "Inicia sesión para ver tus alertas de empleo.",
-      "alertsFailed": "No se pudieron cargar tus alertas de empleo. Inténtalo de nuevo.",
-      "alertBad": "Esa alerta no funcionó. Elige una ciudad en vez de tu ubicación y vuelve a intentarlo.",
-      "alertsFull": "Puedes tener hasta {max} alertas de empleo. Quita una para agregar otra.",
-      "alertSaveFailed": "No se pudo guardar esa alerta de empleo. Inténtalo de nuevo.",
-      "alertRemoveFailed": "No se pudo quitar esa alerta de empleo. Inténtalo de nuevo.",
       "mapFailed": "No se pudo cargar el mapa ahora. Inténtalo de nuevo.",
       "companySignIn": "Inicia sesión para ver esta empresa.",
       "companyName": "Ese nombre de empresa no funcionó.",
@@ -2018,14 +1977,12 @@
     "billing": {
       "deletionOff": "No se puede eliminar la cuenta ahora mismo. Escríbenos y lo hacemos por ti.",
       "creditOff": "El crédito no está a la venta.",
-      "creditRule": "El crédito funciona en un plan Pro de pago, cuando ya terminó cualquier prueba. Primero se usa el límite de tu plan.",
-      "moveUp": "Un plan no puede cambiar de duración a mitad de periodo. Para pagar otra duración, cancela desde la página de tu cuenta y elígela cuando termine tu periodo actual.",
+      "creditRule": "El crédito funciona en un plan Pro de pago. Primero se usa el límite de tu plan.",
       "paymentsOff": "Los pagos aún no están disponibles. Inténtalo de nuevo más tarde.",
       "pickPlan": "Elige un plan y cada cuánto quieres pagar.",
       "amount": "Elige un monto en dólares enteros, de ${min} a ${max}.",
       "cantCancelNow": "No podemos cancelar tu suscripción ahora, así que tu cuenta no se eliminó. Escríbenos y lo hacemos por ti.",
       "cantCancel": "No pudimos cancelar tu suscripción, así que tu cuenta no se eliminó. Inténtalo de nuevo o escríbenos.",
-      "lastPayment": "No pudimos cambiar tu plan: tu último pago no se procesó. Actualiza tu tarjeta en Administrar facturación e inténtalo de nuevo.",
       "noInvoice": "No encontramos esa factura.",
       "invoiceLater": "No pudimos obtener esa factura ahora. Inténtalo de nuevo en un minuto.",
       "paymentsLater": "No pudimos cargar tus pagos. Inténtalo de nuevo en un minuto.",
@@ -2042,21 +1999,19 @@
       "signInLink": "Ese enlace de inicio de sesión no es válido.",
       "sendCode": "No pudimos enviar tu código. Inténtalo de nuevo en un minuto.",
       "waitCode": "Espera un minuto antes de pedir otro código.",
+      "codesUsedUp": "El acceso por correo está completo por hoy. Continúa con Google o inténtalo mañana.",
+      "codeCheck": "Necesitamos una comprobación rápida antes de enviarte un código. Inténtalo de nuevo o continúa con Google.",
       "signInOff": "El inicio de sesión aún no está configurado. Inténtalo de nuevo más tarde.",
       "codeFailed": "Ese código no funcionó o ya venció. Revisa el correo o pide uno nuevo.",
-      "manyCodes": "Pediste demasiados códigos. Inténtalo de nuevo en {wait}.",
-      "language": "Ese idioma aún no está disponible."
+      "manyCodes": "Pediste demasiados códigos. Inténtalo de nuevo en {wait}."
     },
     "records": {
-      "answer": "Esa respuesta no es válida.",
       "applicationGone": "Esa postulación ya no está en tu lista.",
       "applicationGoneNow": "Esa postulación ya no está en tu lista.",
-      "cardChanged": "Esa tarjeta cambió desde entonces, así que Deshacer perdería tu edición. Muévela a mano.",
       "reload": "No se pudo guardar ese cambio. Recarga la página e inténtalo de nuevo.",
       "change": "Ese cambio no es válido.",
       "notSaved": "No se pudo guardar.",
       "editTooLong": "No se pudo guardar esa edición. Hazla más corta e inténtalo de nuevo.",
-      "interviewDone": "Esa entrevista ya no espera una respuesta.",
       "gone": "Eso ya no está en tu lista.",
       "tooLongKind": "Es demasiado largo para guardarlo ({kind}). Déjalo en menos de {max} caracteres.",
       "resumes": "Esa lista de currículums no es válida.",
@@ -2067,37 +2022,21 @@
       "resumeId": "Ese identificador de currículum no es válido.",
       "resumeBackup": "Ese currículum es demasiado largo para respaldarlo. Acórtalo un poco y se volverá a guardar.",
       "resumeGone": "Ese currículum ya no está en tu cuenta.",
-      "setting": "Esa opción no es válida.",
       "unsubscribe": "Ese enlace para darte de baja no es válido.",
       "update": "Esa novedad ya no está en tu lista.",
-      "weekMark": "No se pudo marcar esa semana.",
-      "weekGone": "Esa semana ya no está aquí.",
       "resumeMismatch": "El currículum no coincide con la dirección a la que se envió.",
       "details": "Algunos de esos datos no son válidos. Revísalos e inténtalo de nuevo.",
       "nothing": "Nada que cambiar.",
-      "linkOff": "Ese enlace ya está desactivado.",
-      "explicit": "Esta página tiene contenido que no podemos publicar. Quita el contenido sexual o explícito e inténtalo de nuevo.",
-      "pageChanged": "Tu página cambió mientras se guardaba. Inténtalo de nuevo.",
       "feedback": "Escribe unas palabras, hasta 2,000 caracteres, y envíalo de nuevo.",
       "feedbackMany": "Son muchas notas a la vez. Inténtalo de nuevo en {wait}.",
       "recapMany": "Demasiados a la vez. Inténtalo de nuevo en un minuto."
     },
     "email": {
-      "off": "El seguimiento por correo aún no está disponible.",
-      "taken": "Alguien ya tiene ese.",
-      "takenTry": "Alguien ya tiene ese. Prueba otro.",
-      "checks": "Demasiadas revisiones. Inténtalo de nuevo pronto.",
-      "addresses": "Son muchas direcciones nuevas hoy. Inténtalo de nuevo en {wait}.",
-      "short": "Usa al menos {min} caracteres.",
-      "long": "Usa como máximo {max} caracteres.",
-      "shape": "Usa letras minúsculas y números, con un solo punto o guion entre ellos.",
-      "reserved": "Ese está reservado para Otto. Prueba otro."
+      "checks": "Demasiadas revisiones. Inténtalo de nuevo pronto."
     },
     "words": {
       "thisMonth": "este mes",
-      "thisTrial": "esta prueba",
       "aMonth": "al mes",
-      "duringTrial": "durante la prueba",
       "renews": "cuando se renueve tu plan",
       "onDayRenews": "el {day}, cuando se renueve tu plan",
       "onDay": "el {day}",
@@ -2106,41 +2045,31 @@
       "resumes": "{count} currículums",
       "application": "{count} postulación",
       "applications": "{count} postulaciones",
-      "uploaded": "subiste",
-      "checked": "revisaste",
       "changes": "cambios",
       "linkChanges": "cambios de enlaces",
-      "letter": "carta",
-      "answer": "respuesta",
+      "letter": "cartas de presentación",
+      "answer": "respuestas de formularios",
       "message": "correo",
       "fix": "correcciones de línea",
       "tailor": "versiones adaptadas",
-      "letters": "cartas de presentación y respuestas",
       "import": "lecturas con IA de un currículum subido",
       "draft": "borradores de Construir con Otto"
     }
   },
   "app": {
     "usage": {
-      "thisPeriod": {
-        "month": "este mes",
-        "trial": "en esta prueba"
-      },
-      "perPeriod": {
-        "month": "al mes",
-        "trial": "durante la prueba"
-      },
+      "thisPeriod": "este mes",
       "renews": "cuando se renueve tu plan",
       "onDayRenews": "el {day}, cuando se renueve tu plan",
       "onDay": "el {day}",
-      "trialStarts": "Tu límite completo empieza el {day}.",
       "reset": "Se reinician {when}.",
       "pool": "{count} {feature}"
     },
     "features": {
       "fix": "correcciones de línea",
       "tailor": "versiones adaptadas",
-      "letter": "cartas de presentación y respuestas",
+      "letter": "cartas de presentación",
+      "answer": "respuestas de formularios",
       "import": "lecturas con IA de un currículum subido",
       "draft": "borradores de Construir con Otto"
     },
@@ -2155,7 +2084,6 @@
       "comesWith": ", viene con "
     },
     "seePro": "Ver Pro",
-    "tryOffer": "Prueba {plan} por {days} días",
     "errors": {
       "fallback": "Algo salió mal. Inténtalo de nuevo.",
       "offline": "No se puede conectar con el servidor. Revisa tu conexión."
@@ -2548,16 +2476,6 @@
         "offer": "Oferta"
       }
     },
-    "plan": {
-      "daysLeft": {
-        "one": "Queda {count} día",
-        "other": "Quedan {count} días"
-      },
-      "endsToday": "La prueba termina hoy",
-      "tryFor": "Prueba {plan} por {price}",
-      "upgradeTo": "Pásate a {plan}",
-      "manage": "Gestionar"
-    },
     "errors": {
       "generic": "Algo salió mal de mi lado. ¿Lo intentas de nuevo?",
       "offline": "Parece que no tienes conexión. Tu trabajo está guardado en este navegador.",
@@ -2788,6 +2706,8 @@
         "one": "{count} currículum, guardado en este navegador y respaldado en tu cuenta.",
         "other": "{count} currículums, guardados en este navegador y respaldados en tu cuenta."
       },
+      "olderTitle": "Versiones adaptadas más antiguas",
+      "olderText": "Guardadas en tu cuenta. Abre una y volverá a este navegador.",
       "looksTitle": "Míralo en otro formato",
       "looksText": "Tu propio texto de “{title}” en cada formato. Elige uno para abrirlo.",
       "lookNow": "En uso ahora",
@@ -3299,8 +3219,8 @@
       "company": "Empresa",
       "roles": "Ofertas, últimos {days} días",
       "titles": "Puestos de ejemplo",
-      "careers": "Página de empleo",
-      "careersLink": "Página de empleo de {company}",
+      "careers": "Vacantes abiertas",
+      "careersLink": "Empleos de {company} en Otto,",
       "via": "vía {source}",
       "more": {
         "one": "y {count} empresa más",
@@ -3324,7 +3244,7 @@
         },
         "link": {
           "title": "Dónde mirar",
-          "text": "Un enlace a la página de empleo de la empresa, con el software de selección que usa. No se copia ninguna descripción de oferta."
+          "text": "Un enlace a la página de la empresa en Otto con sus vacantes abiertas, y el software de selección que usa. No se copia ninguna descripción de oferta."
         }
       }
     },
@@ -3388,7 +3308,7 @@
         },
         "account": {
           "question": "¿Necesito una cuenta?",
-          "answer": "No para revisar, editar o descargar. Los respaldos, las {fixes} correcciones de línea y las {tailors} versiones adaptadas de Otto al mes necesitan una cuenta gratis: inicia sesión con Google o con un código de 6 dígitos que te llega por correo, sin contraseña. El resto de la ayuda con IA de Otto y la lista completa de empleos compatibles (Free muestra tus {matches} más cercanos) vienen con {pro}. {trialHeadline}: {trialSentence}"
+          "answer": "No para revisar, editar o descargar. Los respaldos, las {fixes} correcciones de línea y las {tailors} versiones adaptadas de Otto al mes necesitan una cuenta gratis: inicia sesión con Google o con un código de 6 dígitos que te llega por correo, sin contraseña. El resto de la ayuda con IA de Otto y la lista completa de empleos compatibles (Free muestra tus {matches} más cercanos) vienen con {pro}. {pro} cuesta {proPrice}"
         },
         "data": {
           "question": "¿Dónde se guardan mis datos?",
@@ -4322,7 +4242,6 @@
     },
     "actions": {
       "cantOpen": "No se pudo abrir esa oferta",
-      "tryLater": "Vuelve a intentarlo en un momento.",
       "closed": "Esa oferta cerró",
       "otherMatches": "Tus otras coincidencias están abajo.",
       "cantSave": "No se pudo guardar",
@@ -4474,7 +4393,7 @@
         "browser": "Tus currículums se guardan en tu navegador. Si inicias sesión, también guardamos un respaldo para que puedas abrirlos en otros dispositivos.",
         "ai": "Cada función de IA envía solo el texto que necesita, cuando la usas. Le indicamos a OpenRouter que use solo proveedores que no entrenan con él.",
         "payments": "Los pagos pasan por {merchant}. Nunca vemos el número completo de tu tarjeta.",
-        "deleting": "Eliminar tu cuenta borra los datos de tu cuenta de inmediato. Si tuviste una prueba o pagaste, solo queda una huella unidireccional de tu correo, para que cada persona reciba la prueba de Pro una sola vez."
+        "deleting": "Eliminar tu cuenta borra los datos de tu cuenta de inmediato. Si alguna vez pagaste, solo queda una huella unidireccional de tu correo, para que cada persona reciba una oferta de primera vez una sola vez."
       },
       "collect": {
         "title": "Qué recopilamos",
@@ -4482,7 +4401,7 @@
           "email": "<b>Tu dirección de correo electrónico,</b> si inicias sesión, ya sea con Google o con un código que te enviamos por correo. La usamos para iniciar tu sesión y para enviarte avisos importantes sobre tu cuenta o tu facturación. No hay contraseñas. Si usas Google, también comparte tu nombre y tu foto de perfil con nuestro proveedor de inicio de sesión; nosotros no los usamos.",
           "resumes": "<b>Tus currículums.</b> Se guardan en el almacenamiento local de tu navegador, en tu dispositivo. Si inicias sesión, también guardamos una copia de respaldo en nuestra base de datos para que puedas abrirlos en otros dispositivos.",
           "applications": "<b>Postulaciones que registras.</b> Si haces seguimiento de postulaciones, guardamos lo que ingresas (empresa, título del puesto, enlace del empleo, fecha, estado y notas) y qué currículum enviaste, para que puedas ver tu propia tasa de entrevistas. Las guías de preparación para entrevistas que creaste antes de que quitáramos esa función siguen guardadas con su postulación. Nadie más la ve.",
-          "letters": "<b>Cartas que guardas.</b> Cuando escribes una carta de presentación con la sesión iniciada, la guardamos con la empresa, el título del puesto y el enlace del empleo para el que era, y el título del currículum del que salió, para que puedas encontrarla de nuevo. Eliminar una la elimina. Nadie más las ve.",
+          "letters": "<b>Cartas de presentación que guardas.</b> Cuando escribes una carta de presentación con la sesión iniciada, la guardamos con la empresa, el título del puesto y el enlace del empleo para el que era, y el título del currículum del que salió, para que puedas encontrarla de nuevo. Eliminar una la elimina. Nadie más las ve.",
           "reminders": "<b>Fechas de seguimiento.</b> Cuando marcas un empleo como postulado, guardamos una fecha de seguimiento (7 días después, a menos que elijas otro número), y tu tablero la muestra en esa postulación. Otto no envía recordatorios. Guardamos la fecha con la postulación y el número de días que eliges.",
           "matches": "<b>Correos sobre nuevos empleos compatibles.</b> Otto solo te envía correos sobre empleos compatibles si los activas con un toque en la app; hasta entonces están desactivados para todos. Para elegirlos, usa tu currículum y tu perfil laboral igual que la pestaña Empleos, y deja fuera los empleos que guardaste o a los que postulaste. Una vez activados, recibes los nuevos empleos compatibles por correo los lunes y algún consejo ocasional, como en la primera semana de enero: como máximo uno de estos cada tres días. Guardamos cuándo los activaste y desde dónde (la tarjeta del panel o tu cuenta), cuándo salió el último y cuáles te enviamos (la semana o la campaña), nunca el texto del correo. Desactívalos en los ajustes de tu cuenta o con el enlace para darte de baja con un clic que trae cada uno. Otto ya no envía los antiguos correos de consejos o de visitas. Conservamos las preferencias de correo que elegiste antes y el registro de qué consejos te enviamos y cuándo (nunca el texto del correo), pero ya no tienen ningún efecto. Los correos enviados antes siguen teniendo un enlace que funciona para darte de baja con un clic.",
           "companyAlerts": "<b>Correos de empleos de una empresa.</b> En la página de empleos de una empresa puedes pedir un correo cuando esa empresa publique empleos nuevos, sin cuenta. Guardamos tu correo, la empresa, tu idioma, un código aleatorio para los enlaces de confirmar y darte de baja, cuándo te apuntaste, cuándo confirmaste y cuándo salió el último correo. No enviamos nada hasta que pulses Confirmar en el primer correo; las solicitudes sin confirmar se borran a los 7 días. Recibes como mucho un correo al día. El enlace para darte de baja con un clic, en cada correo, lo borra todo.",
@@ -4491,12 +4410,12 @@
           "jobs": "<b>Empleos que comparas y guardas.</b> Para ordenarte las vacantes, tu navegador envía las habilidades, los títulos de puesto y los años de experiencia que lee de tu currículum, nunca el currículum en sí ni tus datos de contacto. Los usamos solo para esa solicitud y no los guardamos ni los enviamos a una IA. Si guardas un empleo, guardamos cuál y cuándo. Los empleos vienen de las páginas públicas de empleo y de las fuentes de empleo de las empresas, cada uno enlazado a su oferta original.",
           "jobsNear": "<b>Empleos cerca de ti y el mapa.</b> Si buscas empleos cerca de tu ubicación, tu navegador te pregunta primero y luego nos envía tu posición redondeada a cerca de 1 km para esa única búsqueda. No la guardamos: no queda con tu cuenta, ni en nuestros registros, ni en las listas guardadas del día. La ciudad que eliges para buscar cerca y tus demás filtros se recuerdan solo en tu navegador. Lo que una tarjeta de empleo dice de la empresa (cuántos empleos tiene abiertos, dónde está la mayoría, si está contratando ahora) viene de las ofertas de empleo públicas, no de ti.",
           "files": "<b>Archivos que subes.</b> Los leemos en memoria para extraer el texto y hacer las revisiones. No guardamos los archivos.",
-          "usage": "<b>Recuentos de uso.</b> Para los usuarios con sesión iniciada, cuántas correcciones de línea, versiones adaptadas, cartas de presentación y respuestas usaste este mes (o durante tu prueba), más cualquier extra que te haya dado una invitación antes de que quitáramos las invitaciones, para que funcionen los límites del plan.",
-          "billing": "<b>Plan y estado de facturación.</b> Si te suscribes o empiezas una prueba, guardamos tu plan y los datos de la suscripción que nos envía {merchant}, como si está activa, cuándo termina tu prueba y cuándo se renueva. Nunca vemos el número completo de tu tarjeta.",
-          "trial": "<b>Registro de prueba.</b> Para que cada persona reciba la prueba de Pro una sola vez, guardamos una huella unidireccional (un hash SHA-256) del correo de cualquier persona que haya empezado una prueba o pagado. No se puede volver a convertir en tu correo, y la conservamos después de que eliminas tu cuenta, solo para comprobar si ese correo ya tuvo una prueba.",
+          "usage": "<b>Recuentos de uso.</b> Para los usuarios con sesión iniciada, cuántas correcciones de línea, versiones adaptadas, cartas de presentación y respuestas de formularios usaste este mes, más cualquier extra que te haya dado una invitación antes de que quitáramos las invitaciones, para que funcionen los límites del plan.",
+          "billing": "<b>Plan y estado de facturación.</b> Si te suscribes, guardamos tu plan y los datos de la suscripción que nos envía {merchant}, como si está activa y cuándo se renueva. Nunca vemos el número completo de tu tarjeta.",
+          "paid": "<b>Registro de que ya pagaste.</b> Para que cada persona reciba una oferta de primera vez una sola vez, guardamos una huella unidireccional (un hash SHA-256) del correo de cualquier persona que haya pagado. No se puede volver a convertir en tu correo, y la conservamos después de que eliminas tu cuenta, solo para comprobar si ese correo ya pagó antes.",
           "feedback": "<b>Comentarios que envías.</b> Tu nota, si es un problema o una idea, y la página desde la que la enviaste. Si iniciaste sesión, queda vinculada a tu cuenta.",
           "removed": "<b>Funciones que quitamos.</b> Los enlaces para compartir, los portafolios, la bitácora profesional, el seguimiento con correos de empleo reenviados, las invitaciones, el estilo de escritura, los mensajes de contacto, las respuestas de postulación guardadas en la app, los resúmenes semanales, los puntos y las notas de la campana del panel ya no existen, y eliminamos lo que guardaban.",
-          "abuse": "<b>Contadores de prevención de abuso.</b> Para frenar el abuso, contamos las solicitudes por dirección IP, dispositivo y dirección de correo en ventanas de tiempo cortas. Estos contadores se eliminan después de unos dos días.",
+          "abuse": "<b>Contadores de prevención de abuso.</b> Para frenar el abuso, contamos las solicitudes por dirección IP, cuenta y dirección de correo en ventanas de tiempo cortas. Estos contadores se eliminan después de unos dos días.",
           "logs": "<b>Registros técnicos.</b> Nuestros servidores registran eventos como errores. Los registros nunca incluyen el texto de tu currículum, y las direcciones de correo que aparecen en ellos están enmascaradas.",
           "events": "<b>Eventos de uso.</b> Qué páginas abren las personas y qué pasos dan, como subir un currículum, descargar un PDF o mejorar de plan, con recuentos simples como cuántas revisiones fallaron. Para una página, eso es el tipo de página, el nombre del sitio que te envió, las etiquetas de campaña del enlace, si estás en un celular, una tableta o una computadora, cuánto tiempo te quedaste en ella y, en algunas visitas, qué tan rápido cargó la página. Nunca incluyen el texto de tu currículum, ofertas de empleo, tu nombre ni tu dirección de correo. Si iniciaste sesión, se vinculan con el identificador aleatorio de tu cuenta. Si tu navegador envía Do Not Track o Global Privacy Control, no enviamos ninguno."
         }
@@ -4533,10 +4452,10 @@
       },
       "payments": {
         "title": "Pagos",
-        "checkout": "{disclosure} El pago se hace en el sitio de {merchant}, no en el nuestro. Allí, {merchant} recopila tus datos de pago y tu dirección de facturación (también para la prueba, para que el plan pueda empezar cuando termine) según su propia <link>política de privacidad</link>.",
+        "checkout": "{disclosure} El pago se hace en el sitio de {merchant}, no en el nuestro. Allí, {merchant} recopila tus datos de pago y tu dirección de facturación según su propia <link>política de privacidad</link>.",
         "items": {
           "send": "<b>Lo que le enviamos a {merchant}:</b> cuando empiezas un pago, el correo de tu cuenta, nuestro identificador aleatorio para tu cuenta y el plan que elegiste, para que el pago quede vinculado a tu cuenta. Cuando empiezas un pago o eliminas tu cuenta, también buscamos ese correo en {merchant}, para que nunca se te cobre una segunda suscripción y se cancelen todas.",
-          "receive": "<b>Lo que {merchant} nos envía:</b> el plan y el estado de tu suscripción, su período de facturación, cuándo se renueva o termina tu prueba, una cancelación pendiente, y los identificadores que {merchant} usa para ti, tu suscripción y tus pagos. Sus avisos también incluyen el nombre, el correo y la dirección de facturación del pedido, y la red y los últimos cuatro dígitos de la tarjeta. Usamos ese correo solo para vincular un pago con tu cuenta, y no guardamos ninguno de estos datos. {merchant} nunca nos envía el número completo de tu tarjeta."
+          "receive": "<b>Lo que {merchant} nos envía:</b> el plan y el estado de tu suscripción, su período de facturación, cuándo se renueva, una cancelación pendiente, y los identificadores que {merchant} usa para ti, tu suscripción y tus pagos. Sus avisos también incluyen el nombre, el correo y la dirección de facturación del pedido, y la red y los últimos cuatro dígitos de la tarjeta. Usamos ese correo solo para vincular un pago con tu cuenta, y no guardamos ninguno de estos datos. {merchant} nunca nos envía el número completo de tu tarjeta."
         }
       },
       "cookies": {
@@ -4544,7 +4463,6 @@
         "intro": "Solo usamos lo que la app necesita para funcionar:",
         "items": {
           "signIn": "<b>Las cookies de inicio de sesión</b> mantienen tu sesión iniciada. Se renuevan mientras usas la app y se eliminan cuando cierras sesión.",
-          "device": "<b>Una cookie de dispositivo</b> guarda un identificador aleatorio que limita las subidas y revisiones gratis por dispositivo. No está vinculada a tu nombre ni a tu correo, y dura un año.",
           "promo": "<b>Una cookie de código de descuento</b> guarda un código durante {promoDays} días después de que abres un enlace que lo trae, para que se aplique al pagar. Solo guarda el código.",
           "language": "<b>Una cookie de idioma</b> recuerda qué idioma elegiste para la app. Guarda solo esa elección y dura un año.",
           "signupSource": "<b>Una cookie de origen del registro</b> anota la primera página que abriste y el sitio o la campaña que te trajo (solo el nombre del sitio, nunca la dirección completa). Dura 30 días, se guarda una vez con tu cuenta si te registras y no se crea si tu navegador envía Do Not Track o Global Privacy Control.",
@@ -4560,10 +4478,10 @@
           "openRouter": "<b>OpenRouter</b> y el proveedor de modelos de IA al que dirige las solicitudes procesan el texto de los currículums para las funciones de IA de arriba.",
           "merchant": "<b>{merchant}</b> procesa los pagos como nuestro comerciante registrado y revendedor en línea.",
           "supabase": "<b>Supabase</b> aloja nuestra base de datos y gestiona el inicio de sesión, incluidas tus sesiones.",
-          "resend": "<b>Resend</b> entrega nuestros códigos de inicio de sesión y los avisos sobre tu cuenta, como el fin de una prueba.",
+          "resend": "<b>Resend</b> entrega nuestros códigos de inicio de sesión y los avisos sobre tu cuenta, como un cambio de proveedor de pagos.",
           "google": "<b>Google</b>, solo si eliges iniciar sesión con tu cuenta de Google.",
           "vercel": "<b>Vercel</b> aloja la app en sí.",
-          "cloudflare": "<b>Cloudflare</b> gestiona nuestros dominios y almacena las ofertas de empleo públicas que reúne Otto. Guardamos en él los nombres, cargos y enlaces a perfiles de fundadores de empresas (consulta «Fundadores de empresas») y ningún otro dato personal.",
+          "cloudflare": "<b>Cloudflare</b> gestiona nuestros dominios y almacena las ofertas de empleo públicas que reúne Otto. Guardamos en él los nombres, cargos y enlaces a perfiles de fundadores de empresas (consulta «Fundadores de empresas») y ningún otro dato personal. Cuando nuestras herramientas están muy ocupadas, su comprobación Turnstile distingue a las personas de los bots: tu navegador la carga entonces desde Cloudflare, que recibe tu dirección IP y datos técnicos de tu navegador y dispositivo.",
           "sentry": "<b>Sentry</b> recibe informes de errores cuando algo falla, después de quitarles los correos, los números de teléfono y el texto de los currículums.",
           "posthog": "<b>PostHog</b> recibe los eventos de uso de arriba, para que podamos ver qué pasos ayudan y dónde se traban las personas.",
           "openFreeMap": "<b>OpenFreeMap</b> sirve las imágenes del mapa cuando abres el mapa de Empleos, así que recibe tu dirección IP y las zonas que ves, incluida la zona a tu alrededor si usas “Ir a mi ubicación”. No le enviamos nada más."
@@ -4576,7 +4494,7 @@
         "items": {
           "what": "<b>Qué guardamos:</b> tu nombre, tu cargo en la empresa y un enlace a tu perfil profesional público, si existe. También anotamos de qué página salió cada dato y cuándo la leímos. Para esto no recogemos tu correo, teléfono, foto ni domicilio.",
           "where": "<b>De dónde viene:</b> solo de fuentes públicas: Wikidata y el sitio web de la propia empresa. Leemos un sitio solo donde permite la lectura automática. No recogemos datos de LinkedIn; solo guardamos un enlace a un perfil que Wikidata o el sitio de la empresa ya ofrecen.",
-          "who": "<b>Quién lo ve:</b> los miembros con sesión iniciada y un plan de pago o una prueba. Los demás solo ven cuántos fundadores tenemos registrados.",
+          "who": "<b>Quién lo ve:</b> los miembros con sesión iniciada y un plan de pago. Los demás solo ven cuántos fundadores tenemos registrados.",
           "why": "<b>Por qué podemos usarlo:</b> por nuestro interés legítimo, y el de quienes buscan trabajo, en saber quién está detrás de una empresa que contrata. Puedes oponerte en cualquier momento.",
           "long": "<b>Cuánto tiempo:</b> volvemos a revisar las empresas de vez en cuando y borramos los datos de una empresa que lleva unos 60 días sin ofertas abiertas con nosotros."
         },
@@ -4595,7 +4513,6 @@
           "abuse": "Contadores de prevención de abuso: unos dos días.",
           "uploads": "Archivos subidos: no se guardan en absoluto.",
           "emailChoices": "Tus preferencias de correo y el registro de qué consejos te enviamos: hasta que elimines tu cuenta.",
-          "trialEnd": "Una copia de la fecha de fin de tu prueba: 30 días después de que termine la prueba, o hasta que desactives los consejos.",
           "letters": "Cartas de presentación que guardas: hasta que las elimines o elimines tu cuenta."
         }
       },
@@ -4603,7 +4520,7 @@
         "title": "Tus opciones",
         "items": {
           "resumes": "Elimina cualquier currículum en el estudio cuando quieras. Su respaldo se borra de inmediato; la copia en este navegador espera en Eliminados recientemente durante 30 días, o hasta que cierres sesión o vacíes esa sección.",
-          "account": "Elimina tu cuenta desde la <link>página de tu cuenta</link>. Esto borra de inmediato tu correo, tu registro de inicio de sesión, los respaldos de currículums, las postulaciones registradas y su preparación, tu perfil laboral, cartas de presentación, respuestas guardadas, empleos guardados, la conexión de la extensión de Otto, preferencias de correo, comentarios y registros de uso, y cierra tu sesión en todos los dispositivos. Eliminar tu cuenta cancela de inmediato tu plan de pago o tu prueba, y no se te volverá a cobrar. Solo queda la huella de prueba mencionada arriba.",
+          "account": "Elimina tu cuenta desde la <link>página de tu cuenta</link>. Esto borra de inmediato tu correo, tu registro de inicio de sesión, los respaldos de currículums, las postulaciones registradas y su preparación, tu perfil laboral, cartas de presentación, respuestas guardadas, empleos guardados, la conexión de la extensión de Otto, preferencias de correo, comentarios y registros de uso, y cierra tu sesión en todos los dispositivos. Eliminar tu cuenta cancela de inmediato tu plan de pago, y no se te volverá a cobrar. Si alguna vez pagaste, solo queda la huella de tu correo mencionada arriba.",
           "data": "Pídenos una copia de tus datos, o que los corrijamos o eliminemos, escribiendo a <link>{email}</link>. También puedes presentar una queja ante tu autoridad local de protección de datos."
         }
       },
@@ -4676,8 +4593,8 @@
         "title": "Planes y sus límites",
         "includes": {
           "title": "Qué incluye cada plan",
-          "free": "<b>Free:</b> el lector básico para archivos subidos, la vista del reclutador, la edición a mano, {fixes} correcciones de línea (la ayuda con el resumen profesional cuenta como una) y {tailors} versiones adaptadas al mes con Otto, {resumes} más tus versiones adaptadas, los formatos Classic y Compact, las descargas en PDF, los {matches} empleos más compatibles, tu compatibilidad en ofertas de empleo con Otto para Chrome y hasta {applications} con recordatorios de seguimiento.",
-          "paid": "<b>Pro</b> suma todos los empleos compatibles con filtros y empleos guardados, todos los enlaces para postular y la descripción completa, Rellenar con Otto y Redactar con Otto en los formularios de postulación, más correcciones de línea y versiones adaptadas, el resto de la ayuda con IA de Otto (cartas, respuestas, Crear con Otto y lectura con IA de los archivos subidos), los demás formatos, las descargas en Word y la verificación del permiso de trabajo. {pro} y la prueba guardan hasta {proResumes} currículums y siguen hasta {proApplications} postulaciones. Las versiones adaptadas cuentan como currículums.",
+          "free": "<b>Free:</b> el lector básico para archivos subidos, la vista del reclutador, la edición a mano, {fixes} correcciones de línea (la ayuda con el resumen profesional cuenta como una) y {tailors} versiones adaptadas al mes con Otto, {resumes} más tus versiones adaptadas, los formatos Classic y Compact, las descargas en PDF, los {matches} empleos más compatibles, tu compatibilidad en ofertas de empleo con Otto para Chrome, {savedJobs} empleos guardados en el sitio y otros tantos con Otto para Chrome, y hasta {applications} con recordatorios de seguimiento.",
+          "paid": "<b>Pro</b> suma todos los empleos compatibles con filtros, hasta {proSavedJobs} empleos guardados en el sitio y otros tantos con Otto para Chrome, todos los enlaces para postular, Rellenar con Otto y Redactar con Otto en los formularios de postulación, más correcciones de línea y versiones adaptadas, el resto de la ayuda con IA de Otto (cartas de presentación, respuestas de formularios, Crear con Otto y lectura con IA de los archivos subidos), los demás formatos, las descargas en Word y la verificación del permiso de trabajo. {pro} guarda hasta {proResumes} currículums y sigue hasta {proApplications} postulaciones. Las versiones adaptadas tienen {copies} lugares propios.",
           "ends": "<b>Si termina un plan de pago,</b> no se elimina nada de lo que creaste. Puedes seguir abriéndolo, editándolo y descargándolo, pero no puedes agregar más allá de los límites de Free hasta que vuelvas a mejorar tu plan."
         },
         "resumes": {
@@ -4695,19 +4612,18 @@
             "free": "<b>Free:</b> las correcciones de línea y las versiones adaptadas se reinician al inicio de cada mes calendario (UTC).",
             "monthly": "<b>Planes semanales y mensuales:</b> los límites van de una renovación a la siguiente y se reinician cuando se renueva tu plan.",
             "threeMonth": "<b>Planes de 3 meses:</b> los mismos límites por mes, que se reinician el día del mes en que empezó el plan. En un mes más corto se reinician su último día: un plan que empezó el día 31 se reinicia el 30 en un mes de 30 días.",
-            "trial": "<b>La prueba de Pro:</b> sus propios límites, más bajos, para toda la prueba.",
             "unused": "Los límites no usados no se acumulan.",
-            "invites": "<b>Los extras por invitación que te queden</b>, de antes de que quitáramos las invitaciones, se suman al mes actual o a la prueba. En Free, cuentan para ese mes calendario, y los extras que no hayas usado pasan contigo cuando empiezas una prueba o mejoras tu plan ese mes."
+            "invites": "<b>Los extras por invitación que te queden</b>, de antes de que quitáramos las invitaciones, se suman al mes actual. En Free, cuentan para ese mes calendario, y los extras que no hayas usado pasan contigo cuando mejoras tu plan ese mes."
           },
           "next": "La página de tu cuenta muestra la fecha del próximo reinicio de tus límites."
         },
         "table": {
           "eachMonth": "Cada mes",
-          "trial": "Prueba de Pro, en total",
           "none": "Ninguno",
           "features": {
             "tailor": "Versiones adaptadas",
-            "letter": "Cartas de presentación y respuestas",
+            "letter": "Cartas de presentación",
+            "answer": "Respuestas de formularios",
             "fix": "Correcciones de línea",
             "import": "Lecturas con IA de un currículum subido",
             "draft": "Borradores de Crear con Otto"
@@ -4715,24 +4631,22 @@
         },
         "atLimit": {
           "title": "Al llegar a un límite",
-          "pauses": "Esa función se pausa hasta que se reinicien tus límites (en Free, al inicio del mes siguiente; en un plan semanal o mensual, en tu próxima renovación; en un plan de 3 meses, en el próximo día de reinicio mensual; en la prueba, hasta que empiece Pro) o, en Free, hasta que pases a Pro. Las subidas nunca se detienen: pasadas las lecturas con IA, el lector básico lee tu archivo. La edición, las revisiones del reclutador y las descargas en PDF no tienen límite en ningún plan.",
-          "budget": "Cada plan de pago también tiene un presupuesto de IA para cada período de sus límites ({proTokens} tokens en {pro}, {trialTokens} en la prueba) que cubre el uso completo de los límites de arriba y solo frena el uso automatizado o abusivo.",
-          "halfMillion": "medio millón"
+          "pauses": "Esa función se pausa hasta que se reinicien tus límites (en Free, al inicio del mes siguiente; en un plan semanal o mensual, en tu próxima renovación; en un plan de 3 meses, en el próximo día de reinicio mensual) o, en Free, hasta que pases a Pro. Pasadas las lecturas con IA, el lector básico lee tu archivo. Las subidas y las revisiones del reclutador tienen un límite diario: {freeUploads} subidas y {freeChecks} revisiones al día en Free, {proUploads} y {proChecks} en Pro. La edición y las descargas en PDF no tienen límite en ningún plan.",
+          "budget": "Cada plan de pago también tiene un presupuesto de IA para cada período de sus límites ({proTokens} tokens en {pro}) que cubre el uso completo de los límites de arriba y solo frena el uso automatizado o abusivo."
         },
         "voice": {
           "title": "Dictado por voz",
-          "body": "El dictado por voz es gratis e ilimitado en navegadores con reconocimiento de voz integrado (Chrome, Edge y Safari). En otros navegadores, como Brave y Firefox, usa nuestro servicio de voz: hasta {freeClips} clips al día en Free y {proClips} en {pro} y en la prueba, cada uno de hasta 2 minutos."
+          "body": "El dictado por voz es gratis e ilimitado en navegadores con reconocimiento de voz integrado (Chrome, Edge y Safari). En otros navegadores, como Brave y Firefox, usa nuestro servicio de voz: hasta {freeClips} clips al día en Free y {proClips} en {pro}, cada uno de hasta 2 minutos."
         }
       },
       "payments": {
         "title": "Pagos y cancelación",
         "prices": "Pro cuesta {week} a la semana, {month} al mes o {threeMonths} cada 3 meses. Los precios están en dólares estadounidenses, más los impuestos que apliquen donde vivas.",
-        "firstMonth": "Cuando la página de precios ofrece un primer mes por {price}, ese precio cubre solo tu primer pago, una vez por cuenta. Después, Pro se renueva por {month} al mes hasta que canceles.",
-        "trial": "Las cuentas nuevas pueden tener una prueba de Pro de {days} días por {price}, una vez por persona. Agregas una tarjeta al pagar, y el cargo de {price} (más los impuestos que apliquen) se cobra cuando empieza la prueba. Cuando termina la prueba, Pro empieza a {proMonth} al mes, a menos que canceles antes.",
+        "firstMonth": "Cuando la página de precios ofrece un primer mes por {price}, ese precio cubre solo tu primer pago, una vez por persona. Después, Pro se renueva por {month} al mes hasta que canceles.",
         "merchant": "{disclosure} Sus <link>términos para compradores</link> también se aplican a la compra.",
         "renewal": "Pro se renueva al final de cada período que elegiste (1 semana, 1 mes o 3 meses) hasta que canceles. Cancela cuando quieras desde la <link>página de tu cuenta</link>, y lo conservas hasta el final del período que pagaste. Un plan no puede cambiar de duración a mitad de período: para pagar otra duración, cancela y elígela cuando termine tu período actual.",
-        "credit": "Un plan de pago {pro}, pasada cualquier prueba, puede agregar crédito prepago, de {min} a {maxUsd} cada vez, en dólares enteros, más los impuestos que apliquen. Paga la ayuda con IA solo cuando se agota la asignación del mes para esa ayuda, o el presupuesto de IA, a los precios vigentes en el momento de usarlo. El crédito es prepago y no es reembolsable una vez usado. No vence mientras exista tu cuenta, solo se puede usar mientras tengas un plan de pago y se elimina cuando se borra tu cuenta.",
-        "failed": "Si un pago falla cuando se renueva tu plan o termina tu prueba, conservas el plan unos días mientras se vuelve a intentar el pago. Si sigue fallando, tu cuenta pasa a Free hasta que actualices tu tarjeta desde la página de tu cuenta y el pago se complete.",
+        "credit": "Un plan de pago {pro} puede agregar crédito prepago, de {min} a {maxUsd} cada vez, en dólares enteros, más los impuestos que apliquen. Paga la ayuda con IA solo cuando se agota la asignación del mes para esa ayuda, o el presupuesto de IA, a los precios vigentes en el momento de usarlo. El crédito es prepago y no es reembolsable una vez usado. No vence mientras exista tu cuenta, solo se puede usar mientras tengas un plan de pago y se elimina cuando se borra tu cuenta.",
+        "failed": "Si un pago falla cuando se renueva tu plan, conservas el plan unos días mientras se vuelve a intentar el pago. Si sigue fallando, tu cuenta pasa a Free hasta que actualices tu tarjeta desde la página de tu cuenta y el pago se complete.",
         "changes": "Los precios y los límites pueden cambiar. Si cambia el precio o los límites de tu plan, te avisaremos por correo antes de que el cambio te aplique, para que puedas cancelar antes si lo prefieres.",
         "refunds": "Las solicitudes de reembolso las gestiona {merchant} según sus <link>términos para compradores</link>. Nuestra <link>página de reembolsos</link> explica cómo pedirlo."
       },
@@ -4762,7 +4676,6 @@
       "intro": "{merchant} es nuestro comerciante registrado, y en el estado de cuenta de tu tarjeta el cargo aparece a su nombre, empezando con <b>{prefix}</b>. Así funcionan los pagos, los reembolsos y la cancelación en Pro.",
       "summary": {
         "cancel": "Cancela cuando quieras desde la página de tu cuenta. Conservas tu plan hasta el final del período que pagaste.",
-        "trial": "La prueba de Pro de {days} días cuesta {price}, que se cobra cuando empieza. Cancela antes de que termine y no pagarás nada más.",
         "ask": "Para pedir un reembolso, contacta a {merchant} a través de su <link>página de ayuda para compradores</link>, o <link>escríbenos</link> desde la dirección con la que inicias sesión."
       },
       "manageBilling": "Gestionar facturación",
@@ -4776,8 +4689,7 @@
       },
       "cancel": {
         "title": "Cancela cuando quieras",
-        "anytime": "Cancela desde la <link>página de tu cuenta</link> cuando quieras. Conservas tu plan hasta el final del período que pagaste, y luego tu cuenta pasa al plan Free. Tus currículums siguen siendo tuyos en cualquier caso.",
-        "trial": "La prueba de Pro de {days} días cuesta {price}, que se cobra cuando empieza. Cancela antes de que termine la prueba y no pagarás nada más; si no, tu primer pago de Pro se cobra cuando termine."
+        "anytime": "Cancela desde la <link>página de tu cuenta</link> cuando quieras. Conservas tu plan hasta el final del período que pagaste, y luego tu cuenta pasa al plan Free. Tus currículums siguen siendo tuyos en cualquier caso."
       },
       "deleting": {
         "title": "Eliminar tu cuenta",
@@ -4827,7 +4739,7 @@
   },
   "letters": {
     "page": {
-      "title": "Cartas",
+      "title": "Cartas de presentación",
       "and": "{list} y {last}",
       "write": "Escribir",
       "noResume": "Necesito un currículum para escribir. Agrega uno y vuelve aquí.",
@@ -4837,12 +4749,12 @@
       },
       "from": "a partir de “{title}”",
       "newest": "Mostrando tus {shown} más recientes guardadas de {total}.",
-      "loading": "Cargando tus cartas"
+      "loading": "Cargando tus cartas de presentación"
     },
     "counts": {
       "letter": {
-        "one": "{count} carta",
-        "other": "{count} cartas"
+        "one": "{count} carta de presentación",
+        "other": "{count} cartas de presentación"
       }
     },
     "kinds": {
@@ -4862,7 +4774,7 @@
     },
     "quick": {
       "unkept": {
-        "letter": "No se pudo guardar esta carta"
+        "letter": "No se pudo guardar esta carta de presentación"
       }
     },
     "boxes": {
@@ -4872,7 +4784,7 @@
     "write": {
       "letterTitle": "Escribir una carta de presentación",
       "letterNote": "Escribiré unas 200 palabras a partir de tu currículum y esta oferta, sin inventar nada.",
-      "letterLabel": "Escribir mi carta",
+      "letterLabel": "Escribir mi carta de presentación",
       "sent": ", la versión que enviaste.",
       "tailored": ", la copia adaptada a este empleo.",
       "lastEdited": ", el currículum que editaste por última vez.",
@@ -4897,7 +4809,8 @@
         "one": "{count} palabra",
         "other": "{count} palabras"
       },
-      "all": "Todas las cartas",
+      "all": "Todas las cartas de presentación",
+      "deleted": "Carta de presentación eliminada",
       "post": "Oferta",
       "copy": "Copiar",
       "writtenFrom": "Aquí está, escrita a partir de “{source}”. Léela una vez y luego cópiala o envíala como correo.",
@@ -5170,7 +5083,6 @@
     },
     "heading": {
       "signIn": "Iniciar sesión",
-      "trial": "Inicia sesión para empezar tu prueba",
       "upgrade": "Inicia sesión para mejorar tu plan",
       "jobs": "Inicia sesión para ver tus empleos compatibles"
     },
@@ -5530,7 +5442,8 @@
     "comesWithPro": {
       "fix": "Más correcciones de línea vienen con Pro.",
       "tailor": "Adaptar viene con Pro.",
-      "letter": "Las cartas y las respuestas vienen con Pro.",
+      "letter": "Las cartas de presentación vienen con Pro.",
+      "answer": "Las respuestas de formularios vienen con Pro.",
       "import": "La lectura con IA de archivos subidos viene con Pro.",
       "draft": "Crear borradores conmigo viene con Pro."
     },
@@ -5538,13 +5451,18 @@
       "resumes": "Free guarda {free}. {pro} guarda {proCount}.",
       "formats": "Este formato viene con Pro. Free tiene Classic y Compact.",
       "word": "Las descargas en Word vienen con Pro. Tu descarga en PDF sigue gratis.",
-      "tracker": "Free registra hasta {free}.",
-      "jobs": "Los filtros, los empleos guardados y todas las coincidencias vienen con Pro.",
+      "tracker": "Free registra hasta {free}. Borra algunas para agregar más, o pásate a {pro} para tener {proCount}.",
+      "saved": "Free guarda {free}. Quita algunos para guardar más, o pásate a {pro} para tener {proCount}.",
+      "jobs": "Los filtros y todas las coincidencias vienen con Pro.",
       "eligibility": "Revisar desde dónde puede contratar un empleo viene con Pro."
     },
     "resumes": {
       "one": "{count} currículum",
       "other": "{count} currículums"
+    },
+    "savedJobs": {
+      "one": "{count} empleo guardado",
+      "other": "{count} empleos guardados"
     },
     "applications": {
       "one": "{count} postulación",
@@ -5553,44 +5471,38 @@
     "labels": {
       "fix": "correcciones de línea",
       "tailor": "versiones adaptadas",
-      "letter": "cartas y respuestas",
+      "letter": "cartas de presentación",
+      "answer": "respuestas de formularios",
       "import": "lecturas con IA",
       "draft": "borradores"
     },
-    "withTrial": "{line} Prueba {plan} por {days} días.",
-    "reached": {
-      "month": "Ya usaste tus {limit} {label} de este mes. {reset}",
-      "trial": "Ya usaste tus {limit} {label} de esta prueba. {reset}"
-    },
+    "reached": "Ya usaste tus {limit} {label} de este mes. {reset}",
     "freeUsed": "Ya usaste tus {limit} {label} de este mes. {pro} tiene {proLimit} al mes.",
     "near": "Uy, ya usaste {used} de {limit} {label}. {reset}",
     "full": {
       "resumes": "{plan} guarda {limit} currículums. Borra uno para guardar otro{upsell}.",
       "resumesOver": "{plan} guarda {limit} currículums; tienes {held}. Borra {over} para guardar otro{upsell}.",
+      "copies": "Tu cuenta guarda {limit} versiones adaptadas. Borra algunas antiguas para hacer espacio.",
       "tracker": "{plan} registra {limit} postulaciones. Borra algunas antiguas para agregar más{upsell}.",
       "trackerOver": "{plan} registra {limit} postulaciones; tienes {held}. Borra {over} para agregar otra{upsell}.",
       "upsell": ", o pásate a {plan} para tener {limit}"
     },
     "signedOut": "Se cerró tu sesión. Vuelve a iniciar sesión para continuar.",
     "writing": {
-      "none": "No te quedan cartas ni respuestas {period}. {reset}",
-      "left": "Te quedan {left} de {limit} cartas y respuestas {period}."
+      "none": "No te quedan cartas de presentación {period}. {reset}",
+      "left": "Te quedan {left} de {limit} cartas de presentación {period}."
     },
     "errors": {
       "generic": "Algo salió mal de mi lado. ¿Lo intentas de nuevo?",
       "aiUnavailable": "Me trabé con eso. Inténtalo de nuevo en un minuto. La mayoría de estos tropiezos no cuentan en tu límite.",
       "offline": "Parece que no tienes conexión. Tu trabajo está guardado en este navegador.",
-      "rateLimited": "Es mucho a la vez. Dame un minuto para ponerme al día.",
       "notFound": "Busqué por todas partes, pero esta página no está aquí."
     },
     "upgrade": {
-      "done": "Ya estás en {plan}. Tus nuevos límites se aplican de inmediato.",
-      "trial": "Prueba toda mi ayuda con IA: {plan} por {days} días, {price}. Cancela antes de que termine y no pagas nada más.",
-      "trialStarted": "Tu prueba de Pro dura hasta el {day}. Manos a la obra."
+      "done": "Ya estás en {plan}. Tus nuevos límites se aplican de inmediato."
     },
     "budget": {
       "month": "Ya usaste el presupuesto de IA de este mes.",
-      "trial": "Ya usaste el presupuesto de IA de esta prueba.",
       "resetsOn": "Se reinicia el {day}.",
       "resetsWhenRenews": "Se reinicia cuando se renueve tu plan."
     },
@@ -5611,32 +5523,22 @@
   "pricing": {
     "prices": {
       "cancelAnytime": "Cancela cuando quieras.",
-      "perInterval": {
-        "week": "a la semana",
-        "month": "al mes",
-        "3month": "cada 3 meses"
-      },
       "priceLabel": {
         "week": "{price}/semana",
         "month": "{price}/mes",
         "3month": "{price}/3 meses"
       },
-      "trialOffer": "{plan} {days} días",
-      "trialHeadline": "Prueba {offer}",
-      "trialSentence": "{price} por {days} días, luego {planPrice} {perInterval}. Cancela cuando quieras antes de que termine la prueba.",
       "monthly": "{price} al mes. Cancela cuando quieras.",
       "weekly": "{price} a la semana. Cancela cuando quieras.",
       "threeMonths": "{price} cada 3 meses, unos {perMonth} al mes. {saved} menos que pagar mes a mes.",
       "threeMonthsFlat": "{price} cada 3 meses. Cancela cuando quieras.",
-      "perPeriod": {
-        "month": "al mes",
-        "trial": "durante la prueba"
-      }
+      "perPeriod": "al mes"
     },
     "features": {
       "fix": "correcciones de línea",
       "tailor": "versiones adaptadas",
-      "letter": "cartas de presentación y respuestas",
+      "letter": "cartas de presentación",
+      "answer": "respuestas de formularios",
       "import": "lecturas con IA de un currículum subido",
       "draft": "borradores de Crear con Otto"
     },
@@ -5645,14 +5547,16 @@
       "item": "{count} {label}",
       "labels": {
         "tailor": "versiones adaptadas",
-        "letter": "cartas",
+        "letter": "cartas de presentación",
+        "answer": "respuestas de formularios",
         "fix": "correcciones de línea",
         "import": "lecturas de currículum con IA",
         "draft": "borradores de Crear con Otto"
       },
       "each": {
         "tailor": "{price} por versión adaptada",
-        "letter": "{price} por carta",
+        "letter": "{price} por carta de presentación",
+        "answer": "{price} por respuesta de formulario",
         "fix": "{price} por corrección de línea",
         "import": "{price} por lectura de currículum con IA",
         "draft": "{price} por borrador de Crear con Otto"
@@ -5681,7 +5585,10 @@
             "one": "Otto corrige líneas y adapta tu currículum a {count} empleo al mes",
             "other": "Otto corrige líneas y adapta tu currículum a {count} empleos al mes"
           },
-          "track": "Sigue todas tus postulaciones, con recordatorios de seguimiento"
+          "track": {
+            "one": "Sigue {count} postulación, con recordatorios de seguimiento",
+            "other": "Sigue hasta {count} postulaciones, con recordatorios de seguimiento"
+          }
         }
       },
       "pro": {
@@ -5695,8 +5602,8 @@
           "apply": "Rellenar con Otto completa los formularios de postulación, y Redactar con Otto escribe las respuestas",
           "links": "El enlace para postular de cada empleo",
           "formats": "Los {formats} formatos, hasta {resumes} currículums y descargas en Word",
-          "jobs": "Todos los empleos compatibles entre {open} vacantes, con filtros y empleos guardados",
-          "jobsNoCount": "Vacantes que encajan con tu currículum, con filtros y empleos guardados"
+          "jobs": "Todos los empleos compatibles entre {open} vacantes, con filtros",
+          "jobsNoCount": "Vacantes que encajan con tu currículum, con filtros"
         }
       },
       "resumes": {
@@ -5711,15 +5618,10 @@
       "quota": {
         "free": "{resumes} · {fix} {fixLabel} · {tailor} {tailorLabel} {period} con Otto",
         "paid": "{items} {period}",
-        "item": "{count} {label}",
-        "letters": "cartas y mensajes"
+        "item": "{count} {label}"
       }
     },
     "faq": {
-      "trial": {
-        "question": "¿Cómo funciona la prueba de Pro?",
-        "answer": "Las cuentas nuevas pueden probar Pro durante {days} días, una vez por persona. Agregas una tarjeta al pagar y pagas {price} (más los impuestos que apliquen) cuando empieza la prueba. Cuando termina, Pro empieza a {priceLabel}. Cancela cuando quieras antes de que termine la prueba y no pagas nada más."
-      },
       "free": {
         "question": "¿Qué sigue siendo gratis?",
         "answer": "Tus {matches} empleos más compatibles, tu compatibilidad en ofertas de empleo con Otto para Chrome, subir archivos con el lector básico, la vista del reclutador, editar y corregir a mano, {fix} correcciones de línea y {tailor} versiones adaptadas al mes con Otto, {resumes}, los formatos Classic y Compact, las descargas en PDF y hasta {applications} con recordatorios de seguimiento. Sin tarjeta y sin límite de tiempo. La lista completa de empleos compatibles con filtros, Rellenar con Otto y Redactar con Otto, más correcciones de línea y versiones adaptadas, el resto de la ayuda con IA de Otto, los demás formatos, hasta {proResumes} currículums, las descargas en Word y la verificación del permiso de trabajo vienen con Pro. Si termina un plan de pago, todo lo que creaste se queda: puedes seguir abriéndolo, editándolo y descargándolo."
@@ -5745,10 +5647,8 @@
         "free": "Free tiene {fix} {fixLabel} (la ayuda con el resumen profesional cuenta como una) y {tailor} {tailorLabel} al mes, que se reinician al inicio de cada mes, y ninguna otra ayuda con IA.",
         "monthly": "Los límites de Pro se reinician cuando se renueva tu plan (en el plan de 3 meses, cada mes el día en que empezó): {list}.",
         "monthlyItem": "{label}: {pro} en Pro",
-        "trial": "La prueba de Pro de {days} días tiene su propia asignación para toda la prueba: {list}.",
-        "trialItem": "{count} {label}",
-        "kept": "Currículums: {freeResumes} en Free, más tus versiones adaptadas; {proResumes} en Pro y en la prueba, contando las versiones adaptadas. Postulaciones en seguimiento: {freeApplications} en Free, {proApplications} en Pro y en la prueba.",
-        "uploads": "Subir archivos siempre funciona: en Free, o pasadas las lecturas con IA, los lee el lector básico."
+        "kept": "Currículums: {freeResumes} en Free, {proResumes} en Pro, más {copies} versiones adaptadas en cada uno. Postulaciones en seguimiento: {freeApplications} en Free, {proApplications} en Pro. Empleos guardados: {freeSaved} en Free, {proSaved} en Pro, y otros tantos con Otto para Chrome.",
+        "uploads": "Subidas al día: {freeUploads} en Free, {proUploads} en Pro. Revisiones del reclutador al día: {freeChecks} en Free, {proChecks} en Pro. En Free, o pasadas las lecturas con IA, el lector básico lee tus archivos."
       },
       "switch": {
         "question": "¿Puedo cambiar cada cuánto pago?",
@@ -5760,7 +5660,7 @@
       },
       "credit": {
         "question": "¿Y si se me acaba antes de que se renueve mi plan?",
-        "answer": "En {pro} puedes agregar crédito de {min} a {maxUsd} cada vez, en dólares enteros, más los impuestos que apliquen. {buys}: {prices}. El crédito se usa solo cuando se agota la asignación de ese mes para la función, o cuando se agota el presupuesto de IA, a los precios vigentes en el momento de usarlo. Es prepago y no es reembolsable una vez usado, nunca vence mientras exista tu cuenta, solo funciona en un plan de pago (no en Free ni en la prueba) y se elimina si borras tu cuenta. Un saldo puede llegar hasta {balance}."
+        "answer": "En {pro} puedes agregar crédito de {min} a {maxUsd} cada vez, en dólares enteros, más los impuestos que apliquen. {buys}: {prices}. El crédito se usa solo cuando se agota la asignación de ese mes para la función, o cuando se agota el presupuesto de IA, a los precios vigentes en el momento de usarlo. Es prepago y no es reembolsable una vez usado, nunca vence mientras exista tu cuenta, solo funciona en un plan de pago (no en Free) y se elimina si borras tu cuenta. Un saldo puede llegar hasta {balance}."
       }
     }
   },
@@ -5772,7 +5672,6 @@
       "questions": "Preguntas",
       "keepReading": "Sigue leyendo",
       "seePlan": "Mira lo que incluye {pro}",
-      "trialFor": "{headline} por {price}.",
       "checkButtons": {
         "match": "Comparar mi currículum con un empleo",
         "check": "Revisar mi currículum"
@@ -5938,14 +5837,14 @@
     "tracker": {
       "meta": {
         "title": "Seguimiento de postulaciones con recordatorios",
-        "description": "Sigue cada postulación en un tablero, con el currículum que enviaste, recordatorios de seguimiento y fechas de entrevista. Mira qué currículum te consigue entrevistas."
+        "description": "Sigue tus postulaciones en un tablero, con el currículum que enviaste, recordatorios de seguimiento y fechas de entrevista. Mira qué currículum te consigue entrevistas."
       },
       "crumb": "Seguimiento de postulaciones",
       "eyebrow": "Gratis con una cuenta",
       "title": "Un seguimiento de postulaciones",
       "titleEm": "que te recuerda hacer seguimiento.",
       "action": "Organizar mis postulaciones",
-      "planNote": "{free} y {pro} siguen hasta {freeApplications}.",
+      "planNote": "{free} sigue hasta {freeApplications}; {pro}, hasta {proApplications}.",
       "applications": {
         "one": "{count} postulación",
         "other": "{count} postulaciones"
@@ -5955,7 +5854,7 @@
         "text": "Antes de registrar la próxima postulación, mira cuáles de las habilidades de la oferta muestra tu currículum y qué lee el software de selección de tu archivo. Las dos revisiones son gratis."
       },
       "closing": {
-        "title": "Todas tus postulaciones, en un tablero.",
+        "title": "Tus postulaciones, en un tablero.",
         "note": "Agrega las postulaciones que ya enviaste y Otto te avisa cuándo hacer seguimiento.",
         "art": "Otto, la nutria, leyendo una postulación"
       },
@@ -6044,8 +5943,6 @@
     "cap": "Como máximo {cap} de descuento por pago.",
     "newCustomers": "Para clientes nuevos.",
     "existingCustomers": "Para clientes actuales.",
-    "noTrial": "No vale con la prueba de {price}.",
-    "trialOnly": "{plan} solo con la prueba de {price}.",
     "ends": "Termina el {date}."
   },
   "resumeChecker": {
@@ -6100,7 +5997,7 @@
       },
       "free": {
         "question": "¿De verdad es gratis?",
-        "answer": "Sí. Sin cuenta, sin correo y sin tarjeta. Para que siga gratis para todos, un dispositivo puede revisar hasta {checks} archivos al día."
+        "answer": "Sí. Sin cuenta, sin correo y sin tarjeta. Para que siga gratis para todos, puedes revisar hasta {checks} archivos al día, y más con una cuenta gratis."
       },
       "files": {
         "question": "¿Qué archivos puede leer?",
@@ -6673,7 +6570,6 @@
       "otto": "Usa Google o un código de 6 dígitos por correo, y volvemos a donde lo dejaste."
     },
     "upgrade": {
-      "trial": "Inicia sesión para empezar tu prueba",
       "upgrade": "Inicia sesión para mejorar tu plan",
       "otto": "Primero inicia sesión. Luego te llevo directo al pago.",
       "description": "Usa Google o un código de 6 dígitos por correo. Sin contraseña."
@@ -6693,9 +6589,10 @@
       "reasons": {
         "fix": "Inicia sesión para corregir líneas conmigo. En Free tienes {limit} al mes.",
         "tailor": "Inicia sesión para adaptar conmigo. En Free tienes {limit} al mes.",
-        "letter": "Inicia sesión y prueba {plan} por {days} días para cartas y respuestas.",
-        "import": "Inicia sesión y prueba {plan} por {days} días para lecturas con IA.",
-        "draft": "Inicia sesión y prueba {plan} por {days} días para crear borradores conmigo."
+        "letter": "Inicia sesión para escribir cartas de presentación conmigo. Vienen con Pro.",
+        "answer": "Inicia sesión para escribir respuestas de formularios conmigo. Vienen con Pro.",
+        "import": "Inicia sesión para que la IA lea tu currículum. Viene con Pro.",
+        "draft": "Inicia sesión para crear borradores conmigo. Vienen con Pro."
       }
     }
   },
@@ -6788,7 +6685,7 @@
       },
       "tracker": {
         "title": "Seguimiento de postulaciones",
-        "text": "Ten todas tus postulaciones en un solo tablero, con el currículum que enviaste, recordatorios para hacer seguimiento y fechas de entrevista."
+        "text": "Ten tus postulaciones en un solo tablero, con el currículum que enviaste, recordatorios para hacer seguimiento y fechas de entrevista."
       },
       "templates": {
         "title": "Plantillas de currículum",
@@ -7018,11 +6915,9 @@
     },
     "usage": {
       "thisMonth": "este mes",
-      "thisTrial": "en esta prueba",
       "whenRenews": "cuando se renueve tu plan",
       "onDay": "el {day}",
       "onDayRenews": "el {day}, cuando se renueve tu plan",
-      "fullAllowance": "Tu cupo completo empieza el {day}.",
       "reset": "Se reinician {when}."
     },
     "upload": {
@@ -7110,7 +7005,6 @@
       "scratch": "Empezar desde cero",
       "anotherFile": "Probar otro archivo",
       "basicReader": "Leído con el lector básico.",
-      "trialForAi": "Prueba {plan} por {days} días para la lectura con IA",
       "upgradeForAi": "Mejora tu plan para la lectura con IA",
       "aiBack": "La lectura con IA vuelve {when}.",
       "readByRules": "Esta vez tus secciones se ordenaron con reglas simples, no con IA. Revisa que cada parte haya quedado en su lugar.",
@@ -7496,9 +7390,9 @@
       "description": "Guardada con esta copia, en el mismo formato que el currículum.",
       "download": "Descargar la carta",
       "copy": "Copiar",
-      "see": "Ver la carta",
+      "see": "Ver la carta de presentación",
       "failed": "Tu PDF no salió",
-      "failedNote": "Inténtalo de nuevo o copia la carta."
+      "failedNote": "Inténtalo de nuevo o copia la carta de presentación."
     },
     "next": {
       "title": "Siguiente: un empleo al que enviarlo",
@@ -8361,7 +8255,7 @@
       "rewrite": "Escribir una nueva",
       "write": "Escribir una carta de presentación",
       "pdfFailed": "Tu PDF no salió",
-      "pdfFailedNote": "Inténtalo de nuevo o copia la carta."
+      "pdfFailedNote": "Inténtalo de nuevo o copia la carta de presentación."
     },
     "answers": {
       "title": "Responder una pregunta de la postulación",
@@ -8564,22 +8458,16 @@
     "otto": {
       "pitch": "Todos los empleos compatibles, Rellenar con Otto en los formularios y más ayuda de Otto cada mes.",
       "billingOff": "Los pagos aún no están activos, pero igual puedes escribirnos sobre un plan.",
-      "biggest": "Estás en {plan}, el plan más grande a la venta aquí. Escríbenos si necesitas más.",
-      "hasMore": "{line} {plan} tiene más."
+      "biggest": "Estás en {plan}, el plan más grande a la venta aquí. Escríbenos si necesitas más."
     },
     "title": {
-      "reached": {
-        "month": "Llegaste al límite de este mes",
-        "trial": "Llegaste al límite de esta prueba"
-      },
+      "reached": "Llegaste al límite de este mes",
       "onPlan": "Estás en {plan}",
       "updateCard": "Actualiza tu tarjeta",
-      "upgradeTo": "Pásate a {plan}",
-      "trial": "Prueba {plan} por {days} días"
+      "upgradeTo": "Pásate a {plan}"
     },
     "resets": "Se reinicia {when}. ¿Necesitas más antes? Escríbenos.",
     "resetsCredit": "Se reinicia {when}. ¿Necesitas más antes? Agrega crédito o escríbenos.",
-    "inPlace": "Tu suscripción cambia en el momento: solo pagas la diferencia, nunca dos veces.",
     "creditFrom": "O agrega crédito desde {min}: {buys}.",
     "balance": "Tu saldo: {balance}.",
     "replace": "O reemplaza “{title}” por el nuevo. El anterior espera en Eliminados recientemente {days} días, solo en este navegador.",
@@ -8596,31 +8484,19 @@
       "alreadyOn": "Ya estás en {plan}.",
       "backOn": "Estás en {plan}. Sigamos donde lo dejaste."
     },
-    "trial": {
-      "notice": "{plan} empieza ahora y tu prueba de {trialPlan} termina. {charge}",
-      "charge": "Pagas {price} (más impuestos, si aplican) de inmediato, con la tarjeta que tienes registrada. El cargo de {trial} de la prueba no se descuenta.",
-      "paymentIssue": "Tu último pago no se procesó, así que por ahora estás en Free. Actualiza tu tarjeta en Gestionar pagos para recuperar tu plan.",
-      "resumeTrial": "Tu prueba está programada para terminar. Reanúdala en Gestionar pagos y luego empieza {plan}.",
-      "resumePlan": "Tu plan está programado para terminar. Reanúdalo en Gestionar pagos para cambiar de plan."
+    "notice": {
+      "paymentIssue": "Tu último pago no se procesó, así que por ahora estás en Free. Actualiza tu tarjeta en Gestionar pagos para recuperar tu plan."
     },
     "offer": {
       "howLong": "¿Por cuánto tiempo lo necesitas?",
-      "perWeek": "Cerca de {price} por semana",
+      "perDay": "Cerca de {price} al día",
       "popular": "Popular",
       "intervals": {
         "week": "1 semana",
         "month": "1 mes",
         "3month": "3 meses"
       },
-      "per": {
-        "week": "/semana",
-        "month": "/mes",
-        "3month": "/3 meses"
-      },
       "save": "Ahorra {amount}",
-      "noCommitment": {
-        "trial": "Sin compromiso. Cancela cuando quieras antes de que acabe la prueba."
-      },
       "renews": {
         "week": "{price} ahora y {price} cada semana hasta que canceles. Pueden aplicarse impuestos.",
         "month": "{price} ahora y {price} cada mes hasta que canceles. Pueden aplicarse impuestos.",
@@ -8631,14 +8507,12 @@
         "then": "Después, {price} al mes",
         "renews": "{first} por el primer mes y después {price} cada mes hasta que canceles. Pueden aplicarse impuestos."
       },
-      "highlight": {
-        "month": "{count} {label} al mes",
-        "trial": "{count} {label} durante la prueba"
-      },
+      "highlight": "{count} {label} al mes",
       "labels": {
         "fix": "correcciones de línea",
         "tailor": "versiones adaptadas",
-        "letter": "cartas de presentación y respuestas",
+        "letter": "cartas de presentación",
+        "answer": "respuestas de formularios",
         "import": "lecturas con IA de un currículum subido",
         "draft": "borradores de Construir con Otto"
       },
@@ -8646,19 +8520,10 @@
       "proPoints": {
         "tailor": "Otto adapta tu currículum a cada empleo y escribe cartas de presentación",
         "apply": "Rellenar con Otto completa los formularios de postulación, y Redactar con Otto escribe las respuestas",
-        "jobs": "Vacantes que encajan con tu currículum, con filtros y empleos guardados",
+        "jobs": "Vacantes que encajan con tu currículum, con filtros",
         "links": "El enlace para postular de cada empleo"
       },
-      "tryPlan": "Prueba {plan} {days} días por {price}",
-      "upgradeTo": "Pásate a {plan}",
-      "startNow": "Empezar {plan} ahora",
-      "trialThen": "Luego {planPrice} {perInterval}.",
-      "perInterval": {
-        "week": "a la semana",
-        "month": "al mes",
-        "3month": "cada 3 meses"
-      },
-      "endsTrial": "Termina hoy tu prueba de {trialPlan} y empieza {plan} a {priceLabel}."
+      "upgradeTo": "Pásate a {plan}"
     },
     "billing": {
       "testMode": "Modo de prueba",
@@ -8685,7 +8550,8 @@
       "item": "{count} {label}",
       "labels": {
         "tailor": "versiones adaptadas",
-        "letter": "cartas",
+        "letter": "cartas de presentación",
+        "answer": "respuestas de formularios",
         "fix": "correcciones de línea",
         "import": "lecturas de currículum con IA",
         "draft": "borradores de Construir con Otto"

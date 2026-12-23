@@ -10,21 +10,6 @@
     "expires": "Vence en 10 minutos.",
     "ignore": "Si no lo pediste, puedes ignorar este correo."
   },
-  "trialEnding": {
-    "subject": "Tu prueba de {plan} termina el {day}",
-    "at": "{day} a las {time}",
-    "price": {
-      "week": "{price}/semana",
-      "month": "{price} al mes",
-      "3month": "{price}/3 meses"
-    },
-    "lead": "Un aviso rápido: tu prueba de {plan} termina el {when}.",
-    "charge": "Después, {plan} cuesta {price} (en dólares estadounidenses, más el impuesto sobre las ventas o IVA de donde vives) hasta que canceles. Si quieres quedarte con {plan}, no tienes que hacer nada.",
-    "cancel": "Si no quieres continuar, puedes cancelar cuando quieras antes de esa fecha desde la página de tu cuenta, y no se te cobrará nada más.",
-    "account": "Tu cuenta",
-    "button": "Ir a tu cuenta",
-    "footer": "Recibes este correo porque tu prueba de {plan} está por terminar. Es un aviso de facturación, así que llega aunque hayas desactivado los correos de recordatorio."
-  },
   "processorNotice": {
     "subject": "Dodo Payments recibe los pagos de {brand} desde el {day}",
     "intro": "Un aviso breve sobre pagos: Dodo Payments ahora gestiona el pago de {brand} en lugar de Paddle, y recibe pagos reales desde el {day}.",
@@ -57,7 +42,7 @@
       },
       "tips": {
         "name": "Consejos y recordatorios",
-        "ask": "¿Detener los correos de consejos y recordatorios, como el aviso cuando vuelven las correcciones de línea de Free? Los avisos de facturación de una prueba siguen llegando.",
+        "ask": "¿Detener los correos de consejos y recordatorios, como el aviso cuando vuelven las correcciones de línea de Free?",
         "press": "Detener consejos y recordatorios",
         "done": "Listo. Ya no recibirás correos de consejos y recordatorios."
       },
@@ -83,7 +68,7 @@
   },
   "updates": {
     "reason": "Te llega porque pediste a {brand} que te enviara coincidencias nuevas.",
-    "trial": "Prueba Pro por {price} durante {days} días",
+    "pro": "Pásate a Pro por {price} al mes",
     "weekly": {
       "subject": {
         "one": "Un empleo nuevo encaja contigo esta semana",

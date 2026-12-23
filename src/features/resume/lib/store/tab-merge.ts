@@ -1,6 +1,16 @@
 import type { RecruiterReport } from "@/features/resume/lib/checks/types";
 import type { Resume } from "@/features/resume/lib/schema";
-import { capVersions, freshTrash, type ResumeVersion, type TrashedResume } from "./history";
+import {
+  addVersion,
+  capVersions,
+  CONFLICT_VERSION_NAMES,
+  freshTrash,
+  isSaved,
+  newVersion,
+  sameContent,
+  type ResumeVersion,
+  type TrashedResume,
+} from "./history";
 import type { PersistedStudio, Removals, SavedStudio } from "./persisted";
 
 // Record by record: something missing from another tab's save is gone only if it's listed as removed.
@@ -31,13 +41,20 @@ function mergeResumes(
   base: Record<string, Resume> | undefined,
   theirs: Record<string, Resume>,
   removed: Removals,
+  inUse: (id: string) => boolean,
 ) {
   const out: Record<string, Resume> = {};
   const replaced = new Set<string>();
+  // Changed in both tabs since the last save both saw, so the newer one doesn't hold what the older one says.
+  const lost: Resume[] = [];
   let extra = false;
   for (const [id, m] of Object.entries(mine)) {
     const t = has(theirs, id) ? theirs[id] : undefined;
     if (t) {
+      const was = base && has(base, id) ? base[id]?.updatedAt : undefined;
+      const all = new Set([was, m.updatedAt, t.updatedAt]);
+      if (was !== undefined && all.size === 3 && !sameContent(m, t))
+        lost.push(t.updatedAt > m.updatedAt ? m : t);
       if (t.updatedAt > m.updatedAt) {
         out[id] = t;
         replaced.add(id);
@@ -45,7 +62,10 @@ function mergeResumes(
         out[id] = m;
         if (m.updatedAt > t.updatedAt) extra = true;
       }
-    } else if (m.updatedAt <= (removed[`r:${id}`] ?? -Infinity)) {
+    } else if (
+      m.updatedAt <= (removed[`r:${id}`] ?? -Infinity) ||
+      (m.updatedAt === removed[`l:${id}`] && !inUse(id))
+    ) {
       replaced.add(id);
     } else {
       // Edited here after another tab removed it, or that tab never had it.
@@ -58,7 +78,7 @@ function mergeResumes(
     if (base && has(base, id)) extra = true;
     else out[id] = t;
   }
-  return { resumes: sameRecord(out, mine) ? mine : out, replaced, extra };
+  return { resumes: sameRecord(out, mine) ? mine : out, replaced, lost, extra };
 }
 
 function mergeVersions(
@@ -203,9 +223,19 @@ export function mergeSaves(
   if (!theirs) {
     return { state: emptyStudio(), replaced: new Set(Object.keys(mine.resumes)), extra: false };
   }
-  const merged = mergeResumes(mine.resumes, base?.resumes, theirs.resumes, removed);
+  // A copy another tab let go of stays while it is open here, or has saved versions, which only this browser holds.
+  const inUse = (id: string) => mine.activeId === id || (mine.versions[id]?.length ?? 0) > 0;
+  const merged = mergeResumes(mine.resumes, base?.resumes, theirs.resumes, removed, inUse);
   const { resumes } = merged;
   const versions = mergeVersions(mine.versions, base?.versions, theirs.versions, removed, resumes);
+  for (const resume of merged.lost) {
+    const { id } = resume;
+    const kept = versions.versions[id] ?? [];
+    if (isSaved(resume, kept)) continue;
+    const version = newVersion(resume, CONFLICT_VERSION_NAMES.here, now, true);
+    versions.versions = { ...versions.versions, [id]: addVersion(kept, version) };
+    versions.extra = true;
+  }
   const trash = mergeTrash(mine.trash, base?.trash, theirs.trash, removed, now);
   const reports = mergeReports(mine.reports, theirs.reports, resumes);
   const exportReports = mergeReports(mine.exportReports, theirs.exportReports, resumes);

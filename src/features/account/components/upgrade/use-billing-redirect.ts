@@ -45,10 +45,9 @@ export function useBillingRedirect(destination: BillingDestination) {
         window.location.assign(url);
       } catch (error) {
         setPending(false);
-        const changingPlan = isApiError(error, "plan_change_failed");
-        failToast(changingPlan ? "Couldn't change your plan" : FAILURE_TITLES[destination], error);
+        failToast(FAILURE_TITLES[destination], error);
         if (isApiError(error, "offer_unavailable")) endFirstMonth();
-        if (changingPlan || isApiError(error, "bad_request") || isApiError(error, "unauthorized")) {
+        if (isApiError(error, "bad_request") || isApiError(error, "unauthorized")) {
           void refreshMe();
         }
       }

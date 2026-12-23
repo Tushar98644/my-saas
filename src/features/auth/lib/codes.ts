@@ -1,14 +1,23 @@
 import { isAuthApiError, type AuthError as SupabaseAuthError } from "@supabase/supabase-js";
-import { EMAIL_LIMITS, IP_LIMITS } from "@/config/plans";
+import { EMAIL_LIMITS } from "@/config/plans";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
-import { ipBucket } from "@/lib/http";
+import { checkedKey, humanCheck } from "@/features/human-check/lib/check";
+import type { HumanCheck } from "@/lib/api/types";
+import { turnstileConfig } from "@/lib/env";
+import { clientNetwork } from "@/lib/http";
 import { log, maskEmail } from "@/lib/log";
-import { rateLimitsAtOnce, waitText } from "@/lib/limits/rate-limit";
+import { reportShut } from "@/lib/limits/ceiling";
+import {
+  giveBackOwn,
+  giveBackRateLimit,
+  rateLimitsInTurn,
+  waitLong,
+} from "@/lib/limits/rate-limit";
 import {
   createSupabaseServerClient,
   type ServerSupabase,
 } from "@/features/auth/lib/supabase/server";
-import { HOUR_MS } from "@/lib/time";
+import { DAY_MS, HOUR_MS } from "@/lib/time";
 import { ensureUser, toSessionUser } from "@/features/auth/lib/users";
 import { AUTH_LOCALE_KEY } from "./code-email";
 import { DevCodeError, requestDevCode, verifyDevCode } from "./dev";
@@ -27,12 +36,15 @@ export type AuthErrorCode =
 export class AuthError extends Error {
   readonly code: AuthErrorCode;
   readonly retryAfterMs?: number;
+  // Passing it gets the code sent.
+  readonly check?: HumanCheck;
 
-  constructor(code: AuthErrorCode, message: string, retryAfterMs?: number) {
+  constructor(code: AuthErrorCode, message: string, retryAfterMs?: number, check?: HumanCheck) {
     super(message);
     this.name = "AuthError";
     this.code = code;
     this.retryAfterMs = retryAfterMs;
+    this.check = check;
   }
 }
 
@@ -45,6 +57,9 @@ export const AUTH_MESSAGES = {
   invalid_email: "Enter a valid email address.",
   email_send_failed: "We couldn't send the email. Try again in a minute.",
   wait: "Please wait a minute before asking for another code.",
+  codes_used_up:
+    "Email sign-in is full for today. Please continue with Google, or try again tomorrow.",
+  check: "We need a quick check before we email a code. Try again, or continue with Google.",
 } as const;
 
 async function requireSupabase(): Promise<ServerSupabase> {
@@ -80,26 +95,46 @@ function sendFailure(error: SupabaseAuthError): AuthError {
 
 // Never looks the address up, so the response is the same with or without an account. A new account's code email reads in `locale`.
 export async function requestLoginCode(
+  req: Request,
   email: string,
-  ip: string,
-  now = Date.now(),
   locale: Locale = DEFAULT_LOCALE,
+  now = Date.now(),
 ): Promise<{ devCode?: string }> {
   const address = normalizeEmail(email);
   const supabase = devAuthActive() ? null : await requireSupabase();
-  const limits = await rateLimitsAtOnce(
-    [
-      { key: `code:email:${address}`, max: EMAIL_LIMITS.loginCodesPerHour, windowMs: HOUR_MS },
-      { key: `code:ip:${ipBucket(ip)}`, max: IP_LIMITS.loginCodesPerHour, windowMs: HOUR_MS },
-    ],
-    now,
-  );
-  if (limits.some((limit) => !limit.allowed)) {
-    const retryAfterMs = Math.max(...limits.map((limit) => limit.retryAfterMs));
-    log.warn("auth.code_rate_limited", { limit: limits[0]?.allowed ? "ip" : "email" });
+  // The network first: one already refused can't use up somebody else's email address.
+  const own = [
+    {
+      key: `code:ip:day:${clientNetwork(req)}`,
+      max: EMAIL_LIMITS.loginCodesPerNetworkPerDay,
+      windowMs: DAY_MS,
+    },
+    { key: `code:email:${address}`, max: EMAIL_LIMITS.loginCodesPerHour, windowMs: HOUR_MS },
+  ];
+  // With the human check on, the day's codes past the first ones are for people who passed it.
+  const { loginCodesPerDayTogether, loginCodesUnchecked } = EMAIL_LIMITS;
+  const unchecked = turnstileConfig() ? loginCodesUnchecked : loginCodesPerDayTogether;
+  const everyone = { key: "code:everyone", max: unchecked, windowMs: DAY_MS };
+  // A development code sends no email.
+  const refused = await rateLimitsInTurn(supabase ? [...own, everyone] : own, now);
+  const most = loginCodesPerDayTogether - unchecked;
+  const check =
+    refused?.index === own.length
+      ? await humanCheck(req, { action: "code", most, own, now })
+      : "shut";
+  if (typeof check === "object")
+    throw new AuthError("rate_limited", AUTH_MESSAGES.check, undefined, check);
+  if (refused && check !== "passed") {
+    const { retryAfterMs } = refused.result;
+    const by = (["ip", "email", "everyone"] as const)[refused.index];
+    log.warn("auth.code_rate_limited", { limit: by });
+    if (by === "everyone") reportShut("sign-in codes");
+    // The same words to a member and a stranger, or they would say who has an account.
+    if (by !== "email")
+      throw new AuthError("rate_limited", AUTH_MESSAGES.codes_used_up, retryAfterMs);
     throw new AuthError(
       "rate_limited",
-      `Too many codes requested. Try again in ${waitText(retryAfterMs)}.`,
+      `Too many codes requested. Try again in ${waitLong(retryAfterMs)}.`,
       retryAfterMs,
     );
   }
@@ -111,7 +146,18 @@ export async function requestLoginCode(
     email: address,
     options: { shouldCreateUser: true, ...data },
   });
-  if (error) throw sendFailure(error);
+  if (error) {
+    const failure = sendFailure(error);
+    // No email left, so it isn't one of the day's, nor one of the visitor's unless they gave a bad address or asked too
+    // fast.
+    const counted = check === "passed" ? checkedKey("code") : everyone.key;
+    const theirs = failure.code === "invalid_email" || failure.code === "rate_limited";
+    await Promise.all([
+      giveBackRateLimit(counted, DAY_MS, now).catch(() => false),
+      theirs || giveBackOwn(own, "failed", now),
+    ]);
+    throw failure;
+  }
   log.info("auth.code_sent", { to: maskEmail(address) });
   return {};
 }

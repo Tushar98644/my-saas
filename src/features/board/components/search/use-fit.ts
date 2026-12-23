@@ -1,5 +1,6 @@
 "use client";
 
+import { refusedWith } from "../data/ask";
 import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
 import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { useAppQueryClient } from "@/lib/queries/client";
@@ -54,6 +55,7 @@ export type Best = {
   data: BoardBestResponse | null;
   loading: boolean;
   failed: boolean;
+  refused: string | null;
   load: (page: number) => void;
   clear: () => void;
 };
@@ -90,6 +92,7 @@ export function useBest(userId: string | null, applied: BoardQuery, ready: boole
   return {
     data,
     failed,
+    refused: refusedWith(answer.error),
     loading: on && !failed && (!ready || data === null || answer.isPlaceholderData),
     load,
     clear,

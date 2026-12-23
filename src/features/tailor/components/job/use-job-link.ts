@@ -3,7 +3,8 @@
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import { useOtto } from "@/components/mascot/use-otto";
 import { fmt } from "@/i18n/format";
-import { api, isApiError } from "@/lib/api/client";
+import { isApiError } from "@/lib/api/account";
+import { tools } from "@/lib/api/tools";
 import { useJobFormCopy, type JobFormCopy } from "./job-form-copy";
 import { closedSite, looksLikeLink } from "./job-links";
 import { clearQueuedJob, type QueuedJob, type ReadJob, type TailorDraft } from "../session";
@@ -197,7 +198,7 @@ export function useJobLink({
     setNotice(null);
     setReading(true);
     try {
-      const { text, ...job } = (await api.readJob({ url: value })).posting;
+      const { text, ...job } = (await tools.readJob({ url: value })).posting;
       send(
         {
           link: value,

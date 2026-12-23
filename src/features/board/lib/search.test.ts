@@ -15,7 +15,9 @@ import { parseBoardQuery, parseCompaniesQuery, parsePlacesQuery, type BoardQuery
 import { histogramOf, salaryStats } from "./salaries";
 import { parseSalariesQuery } from "./query";
 import {
+  countBoard,
   countryCodeOf,
+  groupRows,
   prepareBoard,
   roleRankOf,
   searchBoard,
@@ -206,6 +208,50 @@ describe("the number of jobs", () => {
       searchBoard(prep, { query: query(params), qRows: null, where: null, now }).total;
     for (const params of ["", "sort=pay"])
       for (const hours of [0, 6, 30]) expect(total(params, NOW + hours * 3_600_000)).toBe(2);
+  });
+});
+
+describe("the search-box names' counts", () => {
+  it("are the same from the rows that match alone as from every row", () => {
+    // Every kind of place whereTest tells apart, hidden and too old rows, repeats and pay, in no order.
+    const at = [
+      { places: "DE", city: BERLIN, location: "Berlin, Germany" },
+      { places: "DE", location: "Berlin, Germany" },
+      { places: "US", location: "Berlin, NH" },
+      { places: "GB", city: LONDON },
+      { places: "GB", location: "London", remote: true },
+      { places: "g:eu", location: "Remote, EU", remote: true },
+      { location: "Main Campus" },
+      {},
+    ];
+    const pays = [null, 60_000, 60_000, 90_000];
+    const rows = Array.from({ length: 600 }, (_, i): Row => {
+      const pay = pays[(i * 7) % 4];
+      return {
+        ...at[(i * 5) % at.length],
+        board: (i % 3) + 1,
+        daysAgo: (i * 37) % 97 === 0 ? 4_000 : (i * 37) % 97,
+        rep: i % 5 === 0 ? 1 + (i % 9) : 0,
+        occ: i % 2 ? 15_1252_00 : 0,
+        flags: i % 11 === 0 ? FLAG.copy : 0,
+        ...(pay ? { pay: { min: pay, max: pay, currency: "EUR", period: "year" } as Pay } : {}),
+      };
+    });
+    const prep = prepareBoard(dataOf(rows), NOW);
+    const groups = groupRows(prep);
+    const words = [null, ...[2, 3, 50].map((of) => Uint8Array.from(rows, (_, i) => +(i % of < 1)))];
+    const places = ["", "Remote", "Germany", "Berlin", "Berlin, Germany", "Berlin, US", "London"];
+    const ranks = [null, { occupation: 151252, family: 0, only: true }];
+    const totals = new Set<number>();
+    for (const qRows of [...words, new Uint8Array(rows.length)])
+      for (const place of [...places, "London, UK", "Atlantis", "Main Campus", "GB"])
+        for (const rank of ranks) {
+          const filters = { qRows, where: whereTest(prep, place), rank };
+          const every = countBoard(prep, filters);
+          expect(countBoard(prep, filters, groups), `${place} ${rank}`).toEqual(every);
+          totals.add(every.total);
+        }
+    expect(totals.size).toBeGreaterThan(20);
   });
 });
 

@@ -188,11 +188,13 @@ export function AnswerRow({ label, children }: { label: ReactNode; children: Rea
 // above them why a press gave no answer (no connection, too many checks).
 export function WorkActions({
   submit,
+  submitRef,
   loading,
   problem,
   example,
 }: {
   submit?: string;
+  submitRef?: Ref<HTMLButtonElement>;
   loading?: boolean;
   problem?: ReactNode;
   example?: { label: string } & Omit<ComponentProps<"button">, "children">;
@@ -205,6 +207,7 @@ export function WorkActions({
         {submit ? (
           // Wide enough for its spinner too, so the button beside it stays where it is, and black while it works.
           <SiteButton
+            ref={submitRef}
             type="submit"
             size="lg"
             loading={loading}

@@ -6,7 +6,7 @@ import { dodoId, installFakeDodo, type FakeDodo, type FakeDodoDiscount } from ".
 import { firstMonthOpen, firstMonthProblems, firstMonthShown } from "./first-month";
 import { createCheckoutUrl } from "./index";
 import { lookupPromo, resetPromoCacheForTests, type Promo } from "./promo";
-import type { KnownBilling } from "./trial";
+import type { KnownBilling } from "./paid-before";
 
 const MONTH = dodoId("pdt", "promonth");
 const DODO = {
@@ -32,9 +32,9 @@ const never: KnownBilling = {
   planStatus: null,
   billingSubscriptionId: null,
   billingCustomerId: null,
-  trials: [],
+  paid: [],
 };
-const paidBefore: KnownBilling = { ...never, trials: [{ kind: "paid" }] };
+const paidBefore: KnownBilling = { ...never, paid: [{}] };
 
 let dodo: FakeDodo;
 

@@ -10,21 +10,6 @@
     "expires": "Il expire dans 10 minutes.",
     "ignore": "Si tu ne l'as pas demandé, tu peux ignorer cet e-mail."
   },
-  "trialEnding": {
-    "subject": "Ton essai {plan} se termine le {day}",
-    "at": "{day} à {time}",
-    "price": {
-      "week": "{price}/semaine",
-      "month": "{price} par mois",
-      "3month": "{price}/3 mois"
-    },
-    "lead": "Petit rappel : ton essai {plan} se termine le {when}.",
-    "charge": "Ensuite, {plan} coûte {price} (en dollars américains, plus la taxe sur les ventes ou la TVA de ton pays) jusqu'à ce que tu annules. Si tu veux garder {plan}, tu n'as rien à faire.",
-    "cancel": "Si tu ne veux pas continuer, tu peux annuler à tout moment avant cette date depuis la page de ton compte, et rien de plus ne te sera facturé.",
-    "account": "Ton compte",
-    "button": "Aller à ton compte",
-    "footer": "Tu reçois cet e-mail parce que ton essai {plan} se termine bientôt. C'est un avis de facturation, il arrive donc même si les e-mails de rappel sont désactivés."
-  },
   "processorNotice": {
     "subject": "Dodo Payments encaisse les paiements de {brand} à partir du {day}",
     "intro": "Un petit avis sur les paiements : Dodo Payments gère désormais le paiement de {brand} à la place de Paddle, et encaisse les paiements réels à partir du {day}.",
@@ -57,7 +42,7 @@
       },
       "tips": {
         "name": "Conseils et rappels",
-        "ask": "Arrêter les e-mails de conseils et de rappels, comme le mot quand les corrections de ligne de Free reviennent ? Les avis de facturation d'un essai arrivent toujours.",
+        "ask": "Arrêter les e-mails de conseils et de rappels, comme le mot quand les corrections de ligne de Free reviennent ?",
         "press": "Arrêter conseils et rappels",
         "done": "C'est fait. Tu ne recevras plus d'e-mails de conseils et de rappels."
       },
@@ -83,7 +68,7 @@
   },
   "updates": {
     "reason": "Tu reçois cet e-mail parce que tu as demandé à {brand} de t'envoyer tes nouvelles correspondances.",
-    "trial": "Essaie Pro pour {price} pendant {days} jours",
+    "pro": "Passe à Pro pour {price} par mois",
     "weekly": {
       "subject": {
         "one": "Une nouvelle offre te correspond cette semaine",

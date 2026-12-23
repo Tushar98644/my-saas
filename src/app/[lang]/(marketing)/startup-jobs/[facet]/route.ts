@@ -6,24 +6,22 @@ import {
   loadStartupSlice,
   loaded,
 } from "@/features/jobs/lib/companies/public-pages-load";
+import { refusePageFlood } from "@/lib/limits/flood";
 
-// One startup jobs facet (a role family, a city, remote, YC) as lean HTML (src/lean/pages/startup-jobs.tsx), one
-// ISR entry per address. Kept a day. The ingest drops it with the jobs cache (public-cache.ts), and a failed read
-// throws, so Next keeps the last good page and reads again on the next visit. Rebuilt hourly, crawlers ran a
-// function on 9 of 10 visits (13K in 12 hours). An unknown facet is a 404, kept as long; a facet with no jobs is
-// a page, but never indexed. Route handlers get no layouts: startupFacetFor checks the language and publishing.
-export const dynamic = "force-static";
-export const revalidate = 86400;
-
-// None at build time: each facet renders on its first visit (ISR), as the App Router page did.
-export function generateStaticParams(): { lang: string; facet: string }[] {
-  return [];
-}
+// One startup jobs facet (a role family, a city, remote, YC) as lean HTML (src/lean/pages/startup-jobs.tsx). Like the
+// company pages, rendered on request and kept a day by the CDN, not by ISR: each made-up name a bot tried was saved. A
+// failed read throws: the 500 is not kept, and the next visit reads again. An unknown facet is a 404, kept as long; a
+// facet with no jobs is a page, but never indexed. Route handlers get no layouts: startupFacetFor checks the language
+// and publishing.
+const PAGE_CACHE = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400";
+const NOT_FOUND_CACHE = "public, max-age=3600, s-maxage=86400";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ lang: string; facet: string }> },
 ): Promise<Response> {
+  const flood = await refusePageFlood(request);
+  if (flood) return flood;
   const { lang, facet } = await params;
   const page = await startupFacetFor(
     lang,
@@ -34,7 +32,10 @@ export async function GET(
     },
     builtAssets(),
   );
-  const headers: Record<string, string> = { "Content-Type": "text/html; charset=utf-8" };
+  const headers: Record<string, string> = {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": page.status === 200 ? PAGE_CACHE : NOT_FOUND_CACHE,
+  };
   // An empty facet's page and a 404 stay out of search (the page says so in its head too).
   if (page.noindex) headers["X-Robots-Tag"] = "noindex";
   return new Response(page.html, { status: page.status, headers });

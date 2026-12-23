@@ -70,18 +70,17 @@ const TONES: Record<NextFix["tone"], string> = {
 };
 const TAG = "rounded-full px-2.5 py-0.5 text-[13px] leading-5 font-medium whitespace-nowrap";
 const WHEN = "text-[14px] leading-normal wrap-anywhere text-(--ink-3)";
-const KEY =
+export const KEY =
   "inline-flex h-10.5 items-center justify-center gap-2 rounded-full px-[17px] text-[14.5px] font-medium whitespace-nowrap text-(--ink) inset-ring inset-ring-(--line-2) hover:inset-ring-(--ink) pointer-coarse:h-11";
 const WIDE_KEY = `${KEY} max-[760px]:flex-[1_0_auto]`;
-const QUIET =
+export const QUIET =
   "h-10.5 rounded-full px-2.5 text-[14.5px] text-(--ink-2) hover:text-(--ink) hover:underline hover:underline-offset-4 pointer-coarse:h-11";
 
 const FULL_DATE = { dateStyle: "medium", timeStyle: "short" } as const;
 
-function Edited({ resume, now }: { resume: Resume; now: number }) {
+export function Edited({ at, now }: { at: number; now: number }) {
   const { card } = useMessages("dashboard");
   const format = useFormat();
-  const at = resume.updatedAt;
   const known = Number.isFinite(at)
     ? { dateTime: new Date(at).toISOString(), title: format.date(at, FULL_DATE) }
     : {};
@@ -92,14 +91,18 @@ function Edited({ resume, now }: { resume: Resume; now: number }) {
   );
 }
 
+export function jobOf(
+  { jobTitle, company: at }: { jobTitle: string; company: string },
+  { card }: DashboardMessages,
+): string | null {
+  const [role, company] = [jobTitle.trim(), at.trim()];
+  if (role && company) return fmt(card.roleAt, { role, company });
+  return role || company || null;
+}
+
 // The job a version was made for, or the kind of work a resume is about.
-function roleOf(resume: Resume, { card }: DashboardMessages): string | null {
-  const { tailor } = resume;
-  if (tailor) {
-    const [role, company] = [tailor.jobTitle.trim(), tailor.company.trim()];
-    if (role && company) return fmt(card.roleAt, { role, company });
-    return role || company || null;
-  }
+function roleOf(resume: Resume, t: DashboardMessages): string | null {
+  if (resume.tailor) return jobOf(resume.tailor, t);
   return resume.basics.headline.trim() || resume.experience[0]?.title.trim() || null;
 }
 
@@ -195,7 +198,7 @@ export function ResumeCard({ resume, versions, now, actions, onShowBase, base }:
           ) : null,
         )}
         <p className={WHEN}>
-          <Edited resume={resume} now={now} />
+          <Edited at={resume.updatedAt} now={now} />
         </p>
         {base ? (
           <p className={WHEN}>
@@ -325,10 +328,10 @@ function Version({ resume, now, actions }: { resume: Resume; now: number; action
         </b>
         <span className="flex flex-wrap gap-x-3.5 text-[14px] leading-normal text-(--ink-2)">
           {job && titleKey(job) !== titleKey(title) ? <span>{job}</span> : null}
-          <Edited resume={resume} now={now} />
+          <Edited at={resume.updatedAt} now={now} />
         </span>
       </span>
-      <span className="flex items-center gap-1.5 max-[760px]:pl-5">
+      <span className="flex items-center gap-1.5 max-[760px]:flex-wrap max-[760px]:pl-5">
         <Applied resume={resume} describedBy={titleId} />
         <button
           type="button"

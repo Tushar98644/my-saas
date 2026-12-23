@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { mePayload } from "@/app/api/me/payload";
 import { startReads } from "@/app/[lang]/dashboard/account-rows";
+import { hasProTools } from "@/config/plans";
+import { dailyJobs } from "@/features/jobs/lib/match/daily-jobs";
+import { seesFullJobs } from "@/features/jobs/lib/match/paywall";
 import { startSeeds } from "@/app/[lang]/dashboard/seeds";
 import { sessionHintHeader } from "@/features/account/components/sign-in/session-hint";
 import { rejectCrossSite, rejectNonJson } from "@/features/auth/lib/route-guards";
@@ -61,6 +64,9 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     const marking = markingDay(today === ask.day ? null : today);
     const account = await signedIn({
       ...marking,
+      // An application's page comes with its job's link (../applications/[id]/route.ts).
+      counted: hasProTools,
+      limits: async () => (opening.application ? dailyJobs("links") : []),
       reads: (id, now) => ({ ...startReads(id, now, opening), ...marking.reads(id, now) }),
     });
     if (!account) return ok({ me: await mePayload(null), seeds: {} }, { headers: NO_STORE });
@@ -80,7 +86,7 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     }
     const [me, seeds] = await Promise.all([
       mePayload(user, account.billing, metersOf(account)),
-      startSeeds(user, rows),
+      startSeeds(user, rows, !account.refused && seesFullJobs(user)),
     ]);
     const headers = new Headers(NO_STORE);
     headers.append("Set-Cookie", sessionHintHeader(user.id));

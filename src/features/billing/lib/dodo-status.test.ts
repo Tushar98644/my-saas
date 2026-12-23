@@ -2,23 +2,20 @@ import { describe, expect, it } from "vitest";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
 import {
   DodoSubscriptionSchema,
-  inTrialWindow,
   internalStatus,
   isDodoId,
   periodOf,
-  trialEndOf,
   type DodoSubscription,
 } from "./dodo-status";
 
 const STARTED = Date.UTC(2026, 10, 20, 9, 30, 15, 123);
-const TRIAL_END = STARTED + 3 * DAY_MS;
+const FIRST_END = STARTED + 3 * DAY_MS;
 const RENEWS = Date.UTC(2026, 11, 23, 9, 30, 15, 123);
 
 // Dodo sends microseconds and a Z, like 2026-11-20T09:30:15.123456Z.
 const iso = (ms: number) => new Date(ms).toISOString().replace("Z", "456Z");
 
-// A paid trial in its first three days.
-
+// Inside three trial days, so the full price is still to pay.
 function subscription(overrides: Partial<DodoSubscription> = {}): DodoSubscription {
   return {
     subscription_id: "sub_Iuaq622bbmmfOGrVTqdXv",
@@ -28,7 +25,7 @@ function subscription(overrides: Partial<DodoSubscription> = {}): DodoSubscripti
     metadata: {},
     created_at: iso(STARTED),
     previous_billing_date: iso(STARTED),
-    next_billing_date: iso(TRIAL_END),
+    next_billing_date: iso(FIRST_END),
     trial_period_days: 3,
     cancel_at_next_billing_date: false,
     cancelled_at: null,
@@ -36,9 +33,9 @@ function subscription(overrides: Partial<DodoSubscription> = {}): DodoSubscripti
   };
 }
 
-const converted = (overrides: Partial<DodoSubscription> = {}) =>
+const paid = (overrides: Partial<DodoSubscription> = {}) =>
   subscription({
-    previous_billing_date: iso(TRIAL_END),
+    previous_billing_date: iso(FIRST_END),
     next_billing_date: iso(RENEWS),
     ...overrides,
   });
@@ -68,10 +65,10 @@ describe("DodoSubscriptionSchema", () => {
 });
 
 describe("internalStatus", () => {
-  // Its status in the trial and in a paid period, set to renew and set to cancel.
+  // Its status inside trial days and in a paid period, set to renew and set to cancel.
   it.each([
-    ["active", "trialing", "scheduled_cancel", "active", "scheduled_cancel"],
-    ["past_due", "past_due", "past_due", "past_due", "past_due"],
+    ["active", "unpaid_trial", "unpaid_trial", "active", "scheduled_cancel"],
+    ["past_due", "unpaid_trial", "unpaid_trial", "past_due", "past_due"],
     ["on_hold", "on_hold", "on_hold", "on_hold", "on_hold"],
     ["paused", "paused", "paused", "paused", "paused"],
     ["cancelled", "canceled", "canceled", "canceled", "canceled"],
@@ -80,32 +77,20 @@ describe("internalStatus", () => {
     ["pending", null, null, null, null],
     ["failed", null, null, null, null],
     ["something_new", null, null, null, null],
-  ])("reads %s", (status, trial, trialCancels, paid, paidCancels) => {
+  ])("reads %s", (status, unpaid, unpaidCancels, renews, ends) => {
     const cancels = { status, cancel_at_next_billing_date: true };
-    expect(internalStatus(subscription({ status }))).toBe(trial);
-    expect(internalStatus(subscription(cancels))).toBe(trialCancels);
-    expect(internalStatus(converted({ status }))).toBe(paid);
-    expect(internalStatus(converted(cancels))).toBe(paidCancels);
+    expect(internalStatus(subscription({ status }))).toBe(unpaid);
+    expect(internalStatus(subscription(cancels))).toBe(unpaidCancels);
+    expect(internalStatus(paid({ status }))).toBe(renews);
+    expect(internalStatus(paid(cancels))).toBe(ends);
   });
 
-  it("keeps the trial's end through a cancel or a failed charge, and has none once converted", () => {
-    for (const fields of [{}, { cancel_at_next_billing_date: true }, { status: "past_due" }]) {
-      expect(trialEndOf(subscription(fields))).toBe(TRIAL_END);
-      // trial_period_days is still 3 after the trial.
-      expect(trialEndOf(converted(fields))).toBeNull();
-    }
-  });
-
-  it("never treats trial_period_days 0, null or missing as a trial", () => {
+  it("reads a short paid period with trial_period_days 0, null or missing as active", () => {
     for (const trial_period_days of [0, null, undefined]) {
-      const sub = subscription({ trial_period_days });
-      expect(internalStatus(sub)).toBe("active");
-      expect(trialEndOf(sub)).toBeNull();
+      expect(internalStatus(subscription({ trial_period_days }))).toBe("active");
     }
   });
-});
 
-describe("inTrialWindow", () => {
   const LIMIT = 3 * DAY_MS + HOUR_MS;
   const later = STARTED + 31 * DAY_MS;
   const period = (start: number, end: number) => ({
@@ -114,8 +99,8 @@ describe("inTrialWindow", () => {
   });
 
   it.each<[string, Partial<DodoSubscription>, boolean]>([
-    ["exactly the trial", { next_billing_date: iso(STARTED + 3 * DAY_MS) }, true],
-    ["the trial plus an hour", { next_billing_date: iso(STARTED + LIMIT) }, true],
+    ["exactly the trial days", { next_billing_date: iso(STARTED + 3 * DAY_MS) }, true],
+    ["the trial days plus an hour", { next_billing_date: iso(STARTED + LIMIT) }, true],
     ["any longer", { next_billing_date: iso(STARTED + LIMIT + 1) }, false],
     [
       "a longer trial_period_days",
@@ -133,10 +118,10 @@ describe("inTrialWindow", () => {
     ["an unreadable end", { next_billing_date: "not a date" }, false],
     ["an empty period", { next_billing_date: iso(STARTED) }, false],
     ["an end before the start", { next_billing_date: iso(STARTED - DAY_MS) }, false],
-    // Only the first period is a trial, however short a later one is.
+    // Only the first period can be unpaid, however short a later one is.
     ["a 2-day period after a keep_cycle plan change", period(later, later + 2 * DAY_MS), false],
     [
-      "a trial that activated a while after it was created",
+      "one that activated a while after it was created",
       period(STARTED + LIMIT, STARTED + LIMIT + 3 * DAY_MS),
       true,
     ],
@@ -152,21 +137,21 @@ describe("inTrialWindow", () => {
         true,
       ],
     ),
-  ])("measures %s", (_name, fields, trial) => {
-    expect(inTrialWindow(subscription(fields))).toBe(trial);
+  ])("tells an unpaid first period by %s", (_name, fields, unpaid) => {
+    expect(internalStatus(subscription(fields))).toBe(unpaid ? "unpaid_trial" : "active");
   });
 });
 
 describe("periodOf", () => {
   it("runs from the previous billing date to the next one", () => {
-    expect(periodOf(converted())).toEqual({ start: TRIAL_END, end: RENEWS });
+    expect(periodOf(paid())).toEqual({ start: FIRST_END, end: RENEWS });
   });
 
   it("falls back to created_at for the start and keeps a missing end null", () => {
     const missing = { previous_billing_date: null, next_billing_date: null };
     const { next_billing_date: end } = subscription();
     const open = subscription({ ...missing, next_billing_date: end });
-    expect(periodOf(open)).toEqual({ start: STARTED, end: TRIAL_END });
+    expect(periodOf(open)).toEqual({ start: STARTED, end: FIRST_END });
     expect(periodOf(subscription(missing))).toEqual({ start: STARTED, end: null });
     const undated = subscription({ ...missing, created_at: null });
     expect(periodOf(undated)).toEqual({ start: null, end: null });

@@ -5,6 +5,7 @@ import { asPlan, type PlanId } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { users, type UserRow } from "@/db/schema";
 import { part, selecting, together, type Part, type Parts, type RowsOf } from "@/db/together";
+import { reportShut } from "@/lib/limits/ceiling";
 import { firstRefused, limitParts, type AnyonesLimit, type Refusal } from "@/lib/limits/rate-limit";
 import { log } from "@/lib/log";
 import { SESSION_HINT_COOKIE } from "@/features/account/components/sign-in/session-hint";
@@ -16,8 +17,8 @@ import {
 } from "@/features/auth/lib/supabase/server";
 import { ensureUser, isUserId, toSessionUser, type AuthIdentity } from "@/features/auth/lib/users";
 import { clearDevSession, devUserPart } from "./dev";
-import { DEV_SESSION_COOKIE, devAuthActive } from "./dev-mode";
-import { authErrorFields, isSignedOutError } from "./supabase-errors";
+import { devAuthActive } from "./dev-mode";
+import { authErrorFields, isOutage, isSignedOutError } from "./supabase-errors";
 import type { AccountBilling, AuthMode, SessionUser } from "./types";
 
 export function authMode(): AuthMode {
@@ -39,20 +40,23 @@ export const SIGNED_IN_ID = sql<string>`(select "id" from "user")`;
 export type Ask<P extends Parts> = {
   // More of the account's rows, by part name.
   reads?: (id: AccountId, now: number) => P;
-  // Limits of this account the call counts against, each only once the one before allowed it. A function runs after
-  // the session is checked.
+  // Those parts write too, so they wait for the session check, as counting does.
+  writes?: boolean;
+  // Limits of this account the call counts against, each only once the one before allowed it. Asked for before the
+  // session is checked, so it reads the request and nothing else.
   limits?: () => Promise<readonly AccountLimit[]>;
   // The plans the limits count; a route refuses the others itself, so their calls use nothing up.
   counted?: (plan: PlanId) => boolean;
 };
 
 // `key` as the limit is stored, up to where the account's id ends it.
-export type AccountLimit = AnyonesLimit;
+// `shared`: many accounts' total, so the owner hears of it when it is used up.
+export type AccountLimit = AnyonesLimit & { shared?: boolean };
 
 export type SignedIn<P extends Parts> = CurrentAccount & {
   rows: RowsOf<P>;
-  // The limit that refused the call, when one did.
-  refused: Refusal | null;
+  // The limit that refused the call, when one did, and whether it was many accounts' total: nothing this one did.
+  refused: (Refusal & { shared: boolean }) | null;
   now: number;
 };
 
@@ -83,12 +87,12 @@ export async function readAccount<P extends Parts, Extra extends Parts = Record<
     ...limitParts(limits, now, sql`from "user"${plans}`, SIGNED_IN_ID),
   } as Parts)) as RowsOf<P> &
     RowsOf<Extra> & { user: UserRow[] } & Record<string, { count: number }[]>;
-  return {
-    row: answer.user[0] ?? null,
-    rows: answer,
-    also: answer,
-    refused: firstRefused(limits, answer, now),
-  };
+  const row = answer.user[0] ?? null;
+  const hit = firstRefused(limits, answer, now);
+  const full = hit && limits[hit.index];
+  if (full?.shared) reportShut(full.key);
+  const refused = hit && { ...hit, shared: full?.shared === true };
+  return { row, rows: answer, also: answer, refused };
 }
 
 export function accountOf(row: UserRow): CurrentAccount {
@@ -119,13 +123,17 @@ export async function signedIn<P extends Parts = Record<never, never>>(
   }
   const supabase = await createSupabaseServerClient();
   if (!supabase) return null;
-  // Reading may overlap the check, which decides what is used; counting waits for it, so a forged cookie can't use
-  // up somebody's limits.
-  const early = ask.limits ? null : readEarly(supabase, ask, now);
+  // Reading may overlap the check, which decides what is used; writing and counting wait for it, so a forged cookie
+  // can't change anything of somebody's or use up their limits.
+  const asked = (async () => (await ask.limits?.()) ?? [])();
+  const early = asked.then(
+    (limits) => (ask.writes || limits.length > 0 ? null : readEarly(supabase, ask, now)),
+    // Thrown again below, to someone who is signed in.
+    () => null,
+  );
   const identity = await checkedIdentity(supabase);
   if (!identity) return null;
-  const claimed = await early;
-  const limits = (await ask.limits?.()) ?? [];
+  const [claimed, limits] = await Promise.all([early, asked]);
   const read = () => readById(identity.id, ask, limits, now);
   const first = claimed?.id === identity.id ? claimed.read : await read();
   const row = await ensureUser(identity, now, first.row);
@@ -201,23 +209,19 @@ async function checkedIdentity(supabase: ServerSupabase): Promise<AuthIdentity |
   return email ? { id, email } : null;
 }
 
-// The JWT alone (signature checked, revocation not): only for choices that grant nothing.
-export async function currentUserIdHint(): Promise<string | null> {
-  if (devAuthActive()) return (await getCurrentUser())?.id ?? null;
+// The JWT alone (signature checked, revocation not): only for choices that grant nothing. `unsure`: Supabase itself
+// failed, which says nothing about the session.
+export async function sessionHint(): Promise<{ id: string | null; unsure: boolean }> {
+  if (devAuthActive()) return { id: (await getCurrentUser())?.id ?? null, unsure: false };
   const supabase = await createSupabaseServerClient();
-  if (!supabase) return null;
-  const { data } = await supabase.auth.getClaims();
-  return data?.claims.sub ?? null;
+  if (!supabase) return { id: null, unsure: false };
+  const { data, error } = await supabase.auth.getClaims();
+  return { id: data?.claims.sub ?? null, unsure: error !== null && isOutage(error) };
 }
 
-// Cookie presence only, for logs: it says nothing about whether the session still works.
-export async function hasSessionCookie(): Promise<boolean> {
-  const names = (await cookies()).getAll().map(({ name }) => name);
-  return names.some(
-    (name) =>
-      name === DEV_SESSION_COOKIE || (isAuthCookie(name) && !name.includes("-code-verifier")),
-  );
-}
+export const currentUserIdHint = async () => (await sessionHint()).id;
+
+export { hasSessionCookie } from "./session-cookie";
 
 export async function clearSession(): Promise<void> {
   // First: left behind, /login would take the person for signed in.

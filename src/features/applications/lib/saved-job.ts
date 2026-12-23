@@ -6,6 +6,7 @@ import {
   type SavedRequirement,
   type TailorMeta,
 } from "@/features/resume/lib/schema";
+import type { CopyRef, OlderCopy } from "@/features/resume/lib/sync/api-types";
 
 // Read by shape, not type: localStorage copies are never re-parsed and may hold anything.
 
@@ -13,7 +14,7 @@ const MIN_JOB_CHARS = 80;
 
 type LooseMeta = { jobText?: unknown; jobUrl?: unknown; requirements?: unknown };
 
-function loose(meta: TailorMeta): LooseMeta {
+function loose(meta: TailorMeta | OlderCopy["tailor"]): LooseMeta {
   return meta as LooseMeta;
 }
 
@@ -26,7 +27,7 @@ export function savedJobText(resume: Resume | null | undefined): string {
   return text.length >= MIN_JOB_CHARS && text.length <= TEXT_LIMITS.jobPostChars ? text : "";
 }
 
-export function savedJobUrl(resume: Resume | null | undefined): string {
+export function savedJobUrl(resume: CopyRef | null | undefined): string {
   const meta = resume?.tailor;
   if (!meta) return "";
   const value = loose(meta).jobUrl;

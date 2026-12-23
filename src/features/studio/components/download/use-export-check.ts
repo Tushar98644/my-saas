@@ -1,10 +1,12 @@
 "use client";
 
+import { useMe } from "@/features/account/components/use-me";
 import { useEffect, useEffectEvent, useState } from "react";
 import type { OttoLines } from "@/components/mascot/lines";
 import { useOtto } from "@/components/mascot/use-otto";
 import { useMessages } from "@/i18n/client";
-import { api, isApiError } from "@/lib/api/client";
+import { isApiError, isBusy } from "@/lib/api/account";
+import { tools } from "@/lib/api/tools";
 import type { RecruiterReport } from "@/features/resume/lib/checks/types";
 import type { Resume } from "@/features/resume/lib/schema";
 import { useActiveReport, useStudioStore } from "@/features/resume/lib/store/resume-store";
@@ -22,11 +24,12 @@ export type ExportCheck = {
 
 // Waits out quick format and color flips, so only the PDF someone settles on is sent.
 const AUTO_CHECK_PAUSE_MS = 2_000;
-// Checks have a daily per-device limit, so a long run of small changes stops checking on its own.
-const MAX_AUTO_CHECKS = 3;
+// Checks have a daily limit (FREE_TOOLS), so a long run of small changes stops checking on its own: after one signed
+// out, which leaves the rest of the day's few to the person.
+const AUTO_CHECKS = { signedOut: 1, account: 3 } as const;
 
 function errorMessage(error: unknown, fallback: string, errors: OttoLines["errors"]): string {
-  if (isApiError(error, "rate_limited")) return errors.rateLimited;
+  if (isBusy(error) || isApiError(error, "rate_limited")) return error.message;
   if (isApiError(error, "network_error")) return errors.offline;
   return fallback;
 }
@@ -45,13 +48,14 @@ function shouldAutoCheck(state: {
   checking: boolean;
   failed: boolean;
   autoRuns: number;
+  mostAuto: number;
 }): boolean {
   return (
     state.fileKey !== null &&
     !state.fresh &&
     !state.checking &&
     !state.failed &&
-    state.autoRuns < MAX_AUTO_CHECKS
+    state.autoRuns < state.mostAuto
   );
 }
 
@@ -68,6 +72,7 @@ export function useExportCheck(
   const [autoRuns, setAutoRuns] = useState(0);
   const failed = useMessages("studioDownload").check.failed;
   const ottoErrors = useOtto().errors;
+  const { user } = useMe();
 
   async function run() {
     if (!file || checking) return;
@@ -76,7 +81,7 @@ export function useExportCheck(
     setChecking(true);
     setError(null);
     try {
-      const { report } = await api.checkFile(file.blob, fileName);
+      const { report } = await tools.checkFile(file.blob, fileName);
       setExportReport(resume.id, { ...report, checkedAt: startedAt });
     } catch (caught) {
       setError(errorMessage(caught, failed, ottoErrors));
@@ -93,6 +98,7 @@ export function useExportCheck(
     checking,
     failed: error !== null,
     autoRuns,
+    mostAuto: user ? AUTO_CHECKS.account : AUTO_CHECKS.signedOut,
   });
   const runOnItsOwn = useEffectEvent(() => {
     setAutoRuns((count) => count + 1);

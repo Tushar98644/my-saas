@@ -61,21 +61,14 @@ export type ServerEventProps = {
   signed_in: { plan: PlanId };
   checkout_started: { plan: PaidPlanId; interval: BillingInterval };
   // A launch code Dodo accepted onto a checkout; checkout_completed carries it once paid.
-  promo_applied: { code: string; plan: PaidPlanId; interval: BillingInterval; trial: boolean };
-  checkout_completed: { plan: "pro" | "max"; trial?: boolean; usd?: number; promo?: string };
+  promo_applied: { code: string; plan: PaidPlanId; interval: BillingInterval };
+  checkout_completed: { plan: "pro" | "max"; usd?: number; promo?: string };
   credit_checkout_started: { usd: number };
   credit_added: { usd: number };
   // From the Dodo webhook; usd is before tax for charges and as Dodo reports it for refunds and disputes.
   subscription_renewed: { plan: PaidPlanId; interval: BillingInterval; usd: number };
-  // usd only when the change was charged.
-  subscription_plan_changed: {
-    from_plan: PaidPlanId;
-    to_plan: PaidPlanId;
-    interval: BillingInterval;
-    usd?: number;
-  };
-  subscription_cancelled: { plan: PaidPlanId; at_period_end: boolean; trial: boolean };
-  subscription_ended: { plan: PaidPlanId; status: SubscriptionEndStatus; trial: boolean };
+  subscription_cancelled: { plan: PaidPlanId; at_period_end: boolean };
+  subscription_ended: { plan: PaidPlanId; status: SubscriptionEndStatus };
   payment_failed: {
     kind: BillingKind;
     plan?: PaidPlanId;

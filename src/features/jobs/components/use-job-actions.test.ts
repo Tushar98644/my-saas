@@ -1,7 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SAVED_JOB_LIMITS } from "@/config/plans";
 import { failToast } from "@/features/account/components/fail-toast";
+import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { api } from "@/lib/api/client";
 import type { JobMatchesResponse, MatchedJob } from "@/lib/api/types";
 import { useJobActions } from "./use-job-actions";
@@ -12,8 +14,16 @@ vi.mock("@/i18n/client", async () => {
   return { useMessages: () => jobs, useFormat: () => ({}) };
 });
 vi.mock("@/features/account/components/fail-toast", () => ({ failToast: vi.fn() }));
+vi.mock("@/features/account/components/upgrade/upgrade-prompt", () => ({
+  openUpgradePrompt: vi.fn(),
+}));
 vi.mock("@/lib/api/client", () => ({
-  api: { saveJob: vi.fn(), unsaveJob: vi.fn(), jobEvent: vi.fn(async () => ({ ok: true })) },
+  api: {
+    saveJob: vi.fn(),
+    unsaveJob: vi.fn(),
+    jobPost: vi.fn(),
+    jobEvent: vi.fn(async () => ({ ok: true })),
+  },
 }));
 
 let page: JobMatchesResponse;
@@ -22,13 +32,13 @@ let marks: SavedMark[];
 const job = (id: string): MatchedJob => page.jobs.find((item) => item.id === id)!;
 const shown = () => [page.savedCount, ...page.jobs.filter((j) => j.saved).map((j) => j.id)];
 
-function openPage() {
+function openPage(free = false) {
   let actions!: ReturnType<typeof useJobActions>;
   function Page() {
     actions = useJobActions({
       data: page,
-      resume: null,
-      resumes: [],
+      resume: { id: "r1" } as never,
+      copies: [],
       applications: [],
       userId: "u1",
       patch: (change, mark) => {
@@ -36,7 +46,7 @@ function openPage() {
         marks.push(mark);
       },
       actions: {} as never,
-      free: false,
+      free,
     });
     return null;
   }
@@ -100,5 +110,33 @@ describe("saving a job that fails", () => {
     await settle();
 
     expect(shown()).toEqual([4]);
+  });
+});
+
+describe("tailoring to a job the server refuses", () => {
+  it("shows the server's reason, and never opens the studio without a post or a link", async () => {
+    Object.assign(job("a"), { source: "greenhouse", url: "" });
+    const refused = new Error("You've read today's 20 full descriptions.");
+    vi.mocked(api.jobPost).mockRejectedValue(refused);
+    await openPage(true).tailor(job("a"));
+    expect(failToast).toHaveBeenCalledWith("Couldn't open that job", refused);
+  });
+});
+
+describe("saving on Free", () => {
+  it("saves up to its number, then offers Pro instead of asking the server", async () => {
+    const server = answers();
+    page.savedCount = SAVED_JOB_LIMITS.free - 1;
+    const { toggleSave } = openPage(true);
+    toggleSave(job("a"));
+    await settle();
+    server.saved("a", SAVED_JOB_LIMITS.free);
+    await settle();
+    expect(openUpgradePrompt).not.toHaveBeenCalled();
+
+    toggleSave(job("b"));
+    await settle();
+    expect(openUpgradePrompt).toHaveBeenCalledWith("saved");
+    expect(shown()).toEqual([SAVED_JOB_LIMITS.free, "a"]);
   });
 });

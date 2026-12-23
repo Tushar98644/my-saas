@@ -170,7 +170,7 @@
     "noReplyYet": ", pas encore de réponse",
     "postClosed": "Offre fermée",
     "openLetter": "Ouvrir la lettre de motivation",
-    "letter": "Lettre",
+    "letter": "Lettre de motivation",
     "about": "À propos de cette offre",
     "next": {
       "to_apply": "J'ai postulé",
@@ -231,7 +231,7 @@
     "tryAgain": "Réessayer",
     "edit": "Modifier les infos",
     "delete": "Supprimer la candidature",
-    "letterKept": "Lettre gardée avec cette candidature",
+    "letterKept": "Lettre de motivation gardée avec cette candidature",
     "timeline": "Où ça en est",
     "now": " (maintenant)",
     "notYet": " (pas encore)",
@@ -254,16 +254,16 @@
     "notesHint": "À qui tu as parlé, ce qu'on t'a demandé, ce qu'il faut envoyer ensuite.",
     "editNotes": "Modifier les notes",
     "addNotes": "Ajouter des notes",
-    "letters": "Lettres et messages",
+    "letters": "Lettres de motivation",
     "tally": {
       "letter": {
-        "one": "{count} lettre",
-        "other": "{count} lettres"
+        "one": "{count} lettre de motivation",
+        "other": "{count} lettres de motivation"
       }
     },
     "onCopy": "Sur ta copie adaptée",
     "copy": "Copier",
-    "noLetters": "Pas encore de lettre ni de message. Ce que tu écris pour ce poste apparaît ici tout seul.",
+    "noLetters": "Pas encore de lettre de motivation. Ce que tu écris pour ce poste apparaît ici tout seul.",
     "writeLetter": "Écrire une lettre de motivation",
     "nextUp": "Prochaine étape"
   },

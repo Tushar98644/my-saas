@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
@@ -8,7 +8,14 @@ import { titles } from "@/db/schema";
 import { buildDatabase, MIGRATIONS_TIMEOUT_MS } from "@/db/test-template";
 import { resetDb } from "@/features/auth/lib/test-helpers";
 import { parseTitleVectorsStep } from "@/features/jobs/lib/match/title-vectors-ci";
-import { pruneChosenTitles, shareTitles, today } from "@/features/jobs/lib/match/title-vectors";
+import {
+  commonTitles,
+  pruneChosenTitles,
+  shareTitles,
+  titleId,
+  titleVectorKey,
+  today,
+} from "@/features/jobs/lib/match/title-vectors";
 import { BucketFullError } from "@/features/jobs/lib/files/sink";
 import { DROP_SQL } from "../../../../../scripts/db/jobs-cutover";
 import { packDir, settleDir, unpackTo } from "./archive";
@@ -186,6 +193,45 @@ describe("drop migration", () => {
   );
 });
 
+describe("common titles migration", () => {
+  it(
+    "leaves the titles where the jobs live, and only people's own in the app's database",
+    async () => {
+      const file = "supabase/migrations/20261223120000_common_titles_only.sql";
+      const migration = await readFile(file, "utf8");
+      const client = await buildDatabase();
+      const day = today(Date.now());
+      const moved = Date.UTC(2026, 11, 19) / DAY;
+      const user = "00000000-0000-4000-8000-000000000001";
+      await client.exec(`insert into auth.users (id, email) values ('${user}', 'a@example.com');
+        insert into public.users (id, email, created_at, updated_at) values ('${user}', 'a@example.com', 0, 0);
+        insert into public.user_settings (user_id, target_title, updated_at) values ('${user}', ' Saved Role', 0);
+        insert into public.titles (id, text, code, seen) values
+          (1, 'copied', decode(repeat('01', 64), 'hex'), ${day - 11}), (2, 'copied before', decode(repeat('01', 64), 'hex'), ${moved}),
+          (3, 'chosen', decode(repeat('03', 64), 'hex'), ${day}), (4, 'chosen waiting', null, ${day}),
+          (5, 'saved role', decode(repeat('05', 64), 'hex'), ${day - 12})`);
+      const run = async () => {
+        await client.exec(migration);
+        const { rows } = await client.query<{ id: number }>(
+          "select id from public.titles order by id",
+        );
+        return rows.map((row) => row.id);
+      };
+      expect(await run()).toEqual([1, 2, 3, 4, 5]);
+      await client.exec("select set_config('otto.keep_job_tables', '', false)");
+      expect(await run()).toEqual([1, 2, 3, 4, 5]);
+      await client.exec(DROP_SQL);
+      expect(await run()).toEqual([3, 4, 5]);
+      const { rows } = await client.query(
+        "select text, code, seen from public.titles where id = 3",
+      );
+      expect(rows).toEqual([{ text: "chosen", code: new Uint8Array(64).fill(3), seen: day }]);
+      await client.close();
+    },
+    MIGRATIONS_TIMEOUT_MS,
+  );
+});
+
 describe("people's titles in the app's database", () => {
   it("parses the --app steps", () => {
     expect(parseTitleVectorsStep(["waiting", "p.json", "--limit", "20", "--app"])).toEqual({
@@ -199,13 +245,31 @@ describe("people's titles in the app's database", () => {
       file: "v.json",
       app: true,
     });
-    expect(parseTitleVectorsStep(["share", "--app"])).toEqual({ step: "share", app: true });
     expect(parseTitleVectorsStep(["prune", "--app"])).toEqual({ step: "prune", app: true });
     expect(parseTitleVectorsStep(["prune"])).toBeNull();
     expect(parseTitleVectorsStep(["rebuild", "--app"])).toBeNull();
   });
 
-  it("shares job codes without overwriting coded keys, and prunes what nobody chose for 14 days", async () => {
+  it("counts the titles at least 3 coded jobs carry", () => {
+    const job = (title: string, code: Uint8Array | null = Buffer.alloc(64, 1)) => ({
+      tid: titleId(titleVectorKey(title)),
+      title,
+      code,
+    });
+    const long = `${"a".repeat(119)}😀`;
+    const common = commonTitles([
+      ...["Baker", "Cook", "BAKER (m/w/d)", "Cook", "baker", "Baker"].map((title) => job(title)),
+      ...[job("Clerk", null), job("Clerk"), job("Clerk")],
+      ...[long, long, long].map((title) => job(title)),
+    ]);
+    const code = Buffer.alloc(64, 1).toString("base64");
+    expect(common).toEqual([
+      [titleId("baker"), "baker", code],
+      [titleId(titleVectorKey(long)), `${"a".repeat(119)}\ufffd`, code],
+    ]);
+  });
+
+  it("shares common titles, leaves people's as they are, and lets go of those no longer common", async () => {
     await resetDb();
     const db = await getDb();
     const code = (byte: number) => Buffer.alloc(64, byte);
@@ -214,18 +278,38 @@ describe("people's titles in the app's database", () => {
       { id: 2, text: "chosen coded", code: code(2), seen: today(NOW) },
       { id: 3, text: "old choice", seen: today(NOW - 20 * DAY) },
     ]);
-    const shared = await shareTitles(db, [
-      { id: 1, text: "chosen waiting", code: code(9), occ: 1, sim: 5, seen: today(NOW - 11 * DAY) },
-      { id: 2, text: "chosen coded", code: code(9), occ: 1, sim: 5, seen: today(NOW - 11 * DAY) },
-      { id: 4, text: "job title", code: code(9), occ: 1, sim: 5, seen: today(NOW - 11 * DAY) },
+    const common = [1, 2, 4, 5].map((id): [number, string, string] => [
+      id,
+      id === 5 ? `${"a".repeat(119)}\ufffd` : `title "${id}"`,
+      code(9).toString("base64"),
     ]);
-    expect(shared).toBe(2);
-    const rows = new Map((await db.select().from(titles)).map((row) => [row.id, row]));
-    expect(rows.get(1)?.code?.[0]).toBe(9);
-    expect(rows.get(1)?.seen).toBe(today(NOW));
-    expect(rows.get(2)?.code?.[0]).toBe(2);
+    const rows = async () =>
+      new Map((await db.select().from(titles)).map((row) => [row.id, { ...row }]));
+    expect(await shareTitles(db, common, NOW)).toBe(3);
+    const first = await rows();
+    expect(first.get(1)).toMatchObject({ text: "chosen waiting", seen: today(NOW) });
+    expect(first.get(1)?.code?.[0]).toBe(9);
+    expect(first.get(2)?.code?.[0]).toBe(2);
+    expect(first.get(4)).toMatchObject({ text: 'title "4"', seen: today(NOW - 9 * DAY) });
     expect(await pruneChosenTitles(db, NOW)).toBe(1);
-    expect(await pruneChosenTitles(db, NOW + 4 * DAY)).toBe(1);
-    expect((await db.select().from(titles)).map((row) => row.id).sort()).toEqual([1, 2]);
+
+    // Nothing is written again until a stamp is 3 days old; title 5 is no longer common.
+    const still = common.slice(0, 3);
+    for (const [day, written] of [
+      [1, 0],
+      [2, 0],
+      [3, 1],
+      [5, 0],
+    ] as const) {
+      expect(await pruneChosenTitles(db, NOW + day * DAY)).toBe(0);
+      expect(await shareTitles(db, still, NOW + day * DAY)).toBe(written);
+    }
+    expect(await pruneChosenTitles(db, NOW + 6 * DAY)).toBe(1);
+    const last = await rows();
+    expect([...last.keys()].sort()).toEqual([1, 2, 4]);
+    expect(last.get(2)).toEqual(first.get(2));
+    // A person's stamp grows once it runs out, never shrinks.
+    expect(await shareTitles(db, still, NOW + 12 * DAY)).toBe(3);
+    expect((await rows()).get(2)).toMatchObject({ seen: today(NOW + 3 * DAY) });
   });
 });

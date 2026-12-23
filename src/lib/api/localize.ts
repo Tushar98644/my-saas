@@ -3,6 +3,7 @@ import { fmt } from "@/i18n/format";
 import { formatFor, type Format } from "@/i18n/intl";
 import { englishMessages, loadMessages } from "@/i18n/messages";
 import { uiLocaleOf } from "@/i18n/request";
+import { refuseFlood } from "@/lib/limits/flood";
 
 // Routes answer in English; their error messages go out in the reader's language here, so no route changes how it words them.
 // A message is found in the api namespace by its English text, whole or a sentence at a time, and {values} carry over.
@@ -152,13 +153,14 @@ export async function localizeError(req: Request, response: Response): Promise<R
   );
 }
 
-// Wraps a route handler so its error answers follow the reader's language; Next always passes the request, a direct call may not.
+// Every route's wrapper: refuses a flood before the handler runs (lib/limits/flood.ts), and its error answers follow the
+// reader's language. Next always passes the request, a direct call may not.
 export function withApiLocale<A extends unknown[]>(
   handler: (...args: A) => Response | Promise<Response>,
 ): (...args: A) => Promise<Response> {
   return async (...args) => {
-    const response = await handler(...args);
     const [req] = args;
-    return req instanceof Request ? localizeError(req, response) : response;
+    if (!(req instanceof Request)) return handler(...args);
+    return localizeError(req, (await refuseFlood(req)) ?? (await handler(...args)));
   };
 }

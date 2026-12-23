@@ -1,8 +1,10 @@
+import { BlockList, isIPv4 } from "node:net";
 import { burstAllowed, burstLimit } from "@/lib/limits/burst-limit";
-import { clientIp, ipBucket } from "@/lib/http";
+import { clientNetwork } from "@/lib/http";
+import { pastCeiling } from "@/lib/limits/ceiling";
 import { log } from "@/lib/log";
 import { staticReply } from "@/lib/mcp/static-replies";
-import { MINUTE_MS, retryAfterHeader } from "@/lib/time";
+import { DAY_MS, HOUR_MS, MINUTE_MS, retryAfterHeader } from "@/lib/time";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,14 +21,14 @@ const CORS: Record<string, string> = {
 };
 
 const MCP_LIMITS = {
-  // Tool calls per network a minute: ten jobs each, so this is also how fast the list could be copied from here.
-  callsPerMinute: 20,
+  // Tool calls per network: ten jobs each, so this is also how fast the list could be copied from here.
+  calls: { minute: 20, hour: 60, day: 200 },
   // Every request, handshakes included.
-  burstPerMinute: 120,
-  // Calls that name an AI platform (Claude, ChatGPT): many people's calls share one of its addresses. The name can be
-  // faked, so the ceiling stays per address.
-  platformCallsPerMinute: 300,
-  platformBurstPerMinute: 900,
+  burstPerMinute: 60,
+  // Claude's own servers, which many people's calls share. ChatGPT calls from hundreds of addresses, so each is a
+  // network like any other.
+  claudeCalls: { minute: 100, hour: 100, day: 500 },
+  claudeBurstPerMinute: 300,
   maxBodyBytes: 64 * 1024,
 } as const;
 
@@ -76,27 +78,32 @@ function noteOrigin(req: Request): void {
 }
 
 // In memory, per instance: the answers come from files, so a database write per call would cost more than the call.
-function callLimit(bucket: string, platform: boolean) {
-  return platform
-    ? burstLimit(`mcp:call:ai:${bucket}`, MCP_LIMITS.platformCallsPerMinute, MINUTE_MS)
-    : burstLimit(`mcp:call:${bucket}`, MCP_LIMITS.callsPerMinute, MINUTE_MS);
+function callLimit(bucket: string, claude: boolean) {
+  const most = claude ? MCP_LIMITS.claudeCalls : MCP_LIMITS.calls;
+  const key = `mcp:call:${bucket}`;
+  const minute = burstLimit(key, most.minute, MINUTE_MS);
+  if (!minute.allowed) return minute;
+  const hour = burstLimit(`${key}:hour`, most.hour, HOUR_MS);
+  return hour.allowed ? burstLimit(`${key}:day`, most.day, DAY_MS) : hour;
 }
 
-// Claude's and ChatGPT's connector calls name themselves in the user agent.
-const AI_PLATFORM = /\b(?:Claude-User|ClaudeBot-MCP|anthropic|ChatGPT-User|OpenAI|openai-mcp)\b/i;
+// The fixed addresses Claude calls other servers from (platform.claude.com/docs/en/api/ip-addresses, read 2026-12-23).
+// A name in the user agent can be made up; an address can't.
+const CLAUDE = new BlockList();
+CLAUDE.addSubnet("160.79.104.0", 21);
+CLAUDE.addSubnet("153.61.208.0", 20);
 
-function fromPlatform(req: Request): boolean {
-  return AI_PLATFORM.test(req.headers.get("user-agent") ?? "");
-}
+const isClaude = (address: string) => isIPv4(address) && CLAUDE.check(address);
 
-const SLOW_DOWN = "Too many requests from this network. Try again in a minute.";
+const SLOW_DOWN = "Too many requests from this network. Try again later.";
+const BUSY = "Otto Jobs has answered as much as it can for now. Try again later.";
 
 export async function POST(req: Request): Promise<Response> {
   noteOrigin(req);
-  const bucket = ipBucket(clientIp(req));
-  const platform = fromPlatform(req);
-  const burst = platform ? MCP_LIMITS.platformBurstPerMinute : MCP_LIMITS.burstPerMinute;
-  if (!burstAllowed(`mcp:${platform ? "ai:" : ""}${bucket}`, burst, MINUTE_MS))
+  const bucket = clientNetwork(req);
+  const claude = isClaude(bucket);
+  const burst = claude ? MCP_LIMITS.claudeBurstPerMinute : MCP_LIMITS.burstPerMinute;
+  if (!burstAllowed(`mcp:${bucket}`, burst, MINUTE_MS))
     return rpcError(null, -32000, SLOW_DOWN, 429, retryAfterHeader(MINUTE_MS));
   if (Number(req.headers.get("content-length") ?? "0") > MCP_LIMITS.maxBodyBytes)
     return rpcError(null, -32600, "Request is too large.", 413);
@@ -124,9 +131,11 @@ export async function POST(req: Request): Promise<Response> {
     });
     if (fast) return withCors(fast);
     if (message.method === "tools/call") {
-      const limit = callLimit(bucket, platform);
+      const limit = callLimit(bucket, claude);
       if (!limit.allowed)
         return rpcError(message.id, -32000, SLOW_DOWN, 429, retryAfterHeader(limit.retryAfterMs));
+      const shut = await pastCeiling(claude ? "claude" : "mcp", bucket);
+      if (shut !== null) return rpcError(message.id, -32000, BUSY, 429, retryAfterHeader(shut));
     }
     const headers = new Headers(req.headers);
     headers.delete("content-length");

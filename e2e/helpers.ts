@@ -72,7 +72,7 @@ export async function resumePdf(): Promise<{ name: string; mimeType: string; buf
   };
 }
 
-// Mock billing switches the plan at once; a new account's first Pro monthly starts the Pro trial instead.
+// Mock billing switches the plan at once.
 export async function subscribe(
   page: Page,
   plan: PaidPlanId = "pro",

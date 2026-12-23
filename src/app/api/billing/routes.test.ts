@@ -12,15 +12,6 @@ import { HOUR_MS } from "@/lib/time";
 import { toSessionUser } from "@/features/auth/lib/users";
 import { POST as checkout } from "./checkout/route";
 import { POST as portal } from "./portal/route";
-import { trialSwitch } from "@/features/billing/lib/intervals";
-
-// These tests cover the $1 trial, which is switched off on the site.
-beforeEach(() => {
-  trialSwitch.on = true;
-});
-afterEach(() => {
-  trialSwitch.on = false;
-});
 
 vi.mock(
   "next/headers",
@@ -34,7 +25,6 @@ vi.mock(
 const APP_URL = "https://otto.example";
 const SIGNING_SECRET = "billing_signing_secret_for_route_tests";
 const PRO_MONTH = dodoId("pdt", "promonth");
-const PRO_TRIAL = dodoId("pdt", "protrial");
 const PRO_3MONTH = dodoId("pdt", "pro3month");
 const SUB_1 = dodoId("sub", 1);
 const CUS_1 = dodoId("cus", 1);
@@ -47,14 +37,12 @@ const DODO_UNSET = {
   DODO_PRO_MONTH_PRODUCT_ID: undefined,
   DODO_PRO_3MONTH_PRODUCT_ID: undefined,
   DODO_PRO_WEEK_PRODUCT_ID: undefined,
-  DODO_PRO_TRIAL_PRODUCT_ID: undefined,
 };
 const DODO = {
   DODO_API_KEY: "dodo_test_apikey_for_route_tests",
   DODO_WEBHOOK_SECRET: `whsec_${Buffer.from("otto-route-test-webhook-key").toString("base64")}`,
   BILLING_SIGNING_SECRET: SIGNING_SECRET,
   DODO_PRO_MONTH_PRODUCT_ID: PRO_MONTH,
-  DODO_PRO_TRIAL_PRODUCT_ID: PRO_TRIAL,
   DODO_PRO_3MONTH_PRODUCT_ID: PRO_3MONTH,
 };
 
@@ -114,16 +102,16 @@ afterEach(() => {
 });
 
 describe("POST /api/billing/checkout", () => {
-  it("returns where to send the browser: a new account starts on the Pro trial", async () => {
+  it("returns where to send the browser: a new account is on Pro after the mock checkout", async () => {
     const user = await signIn();
     const res = await checkout(checkoutRequest());
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       ok: true,
-      url: "/account?checkout=success&plan=pro&trial=1",
+      url: "/account?checkout=success&plan=pro",
     });
-    expect(await reload(user.id)).toMatchObject({ plan: "pro", planStatus: "mock_trialing" });
+    expect(await reload(user.id)).toMatchObject({ plan: "pro", planStatus: "mock_active" });
   });
 
   it("tells a Pro user they're already subscribed", async () => {
@@ -158,7 +146,7 @@ describe("POST /api/billing/checkout", () => {
     const res = await checkout(checkoutRequest({ next: "/studio?step=tailor" }));
     expect(await res.json()).toEqual({
       ok: true,
-      url: "/account?checkout=success&plan=pro&trial=1&next=%2Fstudio%3Fstep%3Dtailor",
+      url: "/account?checkout=success&plan=pro&next=%2Fstudio%3Fstep%3Dtailor",
     });
   });
 
@@ -186,7 +174,7 @@ describe("POST /api/billing/checkout", () => {
       expect(res.status, next).toBe(200);
       expect(await res.json(), next).toEqual({
         ok: true,
-        url: "/account?checkout=success&plan=pro&trial=1",
+        url: "/account?checkout=success&plan=pro",
       });
     }
   });
@@ -208,7 +196,7 @@ describe("POST /api/billing/checkout with Dodo", () => {
     dodo = installFakeDodo();
   });
 
-  it("returns Dodo's hosted checkout for a new account, on the trial", async () => {
+  it("returns Dodo's hosted checkout for a new account", async () => {
     const user = await signIn();
     const res = await checkout(checkoutRequest());
 
@@ -216,7 +204,7 @@ describe("POST /api/billing/checkout with Dodo", () => {
     expect(await res.json()).toEqual({ ok: true, url: hosted(1) });
     expect(dodo.callsTo("POST /checkouts")).toHaveLength(1);
     expect(dodo.callsTo("POST /checkouts")[0]?.body).toEqual({
-      product_cart: [{ product_id: PRO_TRIAL, quantity: 1 }],
+      product_cart: [{ product_id: PRO_MONTH, quantity: 1 }],
       billing_currency: "USD",
       customer: { email: user.email },
       metadata: {
@@ -224,9 +212,8 @@ describe("POST /api/billing/checkout with Dodo", () => {
         user_sig: signBillingId(user.id, SIGNING_SECRET),
         plan: "pro",
         interval: "month",
-        trial: "true",
       },
-      return_url: `${APP_URL}/api/billing/return?plan=pro&trial=1`,
+      return_url: `${APP_URL}/api/billing/return?plan=pro`,
       cancel_url: `${APP_URL}/account?checkout=cancelled`,
       feature_flags: {
         allow_customer_editing_email: false,
@@ -242,7 +229,7 @@ describe("POST /api/billing/checkout with Dodo", () => {
     await signIn();
     await checkout(checkoutRequest({ next: "/dashboard/jobs" }));
     expect(dodo.callsTo("POST /checkouts")[0]?.body).toMatchObject({
-      return_url: `${APP_URL}/api/billing/return?plan=pro&trial=1&next=%2Fdashboard%2Fjobs`,
+      return_url: `${APP_URL}/api/billing/return?plan=pro&next=%2Fdashboard%2Fjobs`,
       cancel_url: `${APP_URL}/account?checkout=cancelled`,
     });
   });

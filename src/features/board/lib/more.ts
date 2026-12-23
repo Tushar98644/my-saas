@@ -2,6 +2,7 @@ import type { Db } from "@/db/client";
 import { listingIdOf } from "@/features/jobs/lib/store/codes";
 import { FACTS_SHIFT } from "@/features/jobs/lib/store/packs";
 import { boardJobOf, type BoardJob } from "./board";
+import { PARTS, type BoardPart } from "./board-file";
 import { boardData, type BoardCard } from "./data";
 import { titleKey } from "./display";
 import { preparedFor, type Prepared, oldestShown } from "./search";
@@ -11,6 +12,12 @@ import { preparedFor, type Prepared, oldestShown } from "./search";
 export const MORE_MAX = 4;
 // Read for each list, so repeats found by their titles leave enough.
 const READ = 16;
+
+// What moreRows and a row of the board read.
+const MORE_PARTS: BoardPart[] = [
+  ...PARTS.list,
+  ...(["id", "byId", "occ", "city", "facts", "company", "names"] as const),
+];
 
 export type BoardMore = { similar: BoardJob[]; company: BoardJob[] };
 
@@ -82,7 +89,7 @@ export async function boardMore(
 ): Promise<BoardMore | null> {
   const id = listingIdOf(publicId.trim());
   if (id === null) return null;
-  const data = await boardData(db);
+  const data = await boardData(db, MORE_PARTS);
   const prep = preparedFor(data, now);
   const { scan } = data;
   const row = data.rowOf(id);

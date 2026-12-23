@@ -2,7 +2,12 @@ import { vi } from "vitest";
 import { ApiClientError } from "@/lib/api/client";
 import { emptyResume, type Resume } from "./schema";
 import type { PersistedStudio } from "./store/persisted";
-import type { KnownResumes, PutResumeOptions, ResumeList } from "./sync/api-types";
+import {
+  RESUMES_HELD,
+  type KnownResumes,
+  type PutResumeOptions,
+  type ResumeList,
+} from "./sync/api-types";
 import type { SyncApi } from "./sync/cloud-sync";
 
 // For the store and sync tests.
@@ -46,18 +51,36 @@ export function fakeAccount(initial: Resume[] = [], deleted: string[] = []) {
     delete failures[name];
     if (failure) throw failure;
   };
-  // Like the route: resumes at the version the browser named come back as ids only.
+  // Like the route: resumes at the version the browser named come back as ids only, and tailored copies past the
+  // newest RESUMES_HELD that it didn't name as older ones.
   const api = {
     listResumes: vi.fn(async (known?: KnownResumes): Promise<ResumeList> => {
       takeFailure("listResumes");
       const all = [...cloud.values()];
       const same = (r: Resume) => known?.[r.id] === r.updatedAt;
+      const old = [...cloud.values()]
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .slice(RESUMES_HELD)
+        .filter((r) => r.source === "tailored" && known?.[r.id] === undefined);
       return {
         ok: true as const,
-        resumes: all.filter((r) => !same(r)).map((r) => structuredClone(r)),
+        resumes: all.filter((r) => !same(r) && !old.includes(r)).map((r) => structuredClone(r)),
         deletedIds: [...tombstones],
         unchanged: all.filter(same).map((r) => r.id),
+        older: old.map(({ id, title, updatedAt, createdAt }) => ({
+          id,
+          title,
+          updatedAt,
+          tailor: { jobTitle: "", company: "", createdAt },
+          letter: false,
+        })),
       };
+    }),
+    getResume: vi.fn(async (id: string) => {
+      takeFailure("getResume");
+      const found = cloud.get(id);
+      if (!found) throw new ApiClientError("not_found", "Not found.", 404);
+      return { ok: true as const, resume: structuredClone(found) };
     }),
     putResume: vi.fn(async (next: Resume, options?: PutResumeOptions) => {
       takeFailure("putResume");

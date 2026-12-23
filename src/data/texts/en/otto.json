@@ -2,7 +2,8 @@
   "comesWithPro": {
     "fix": "More line fixes come with Pro.",
     "tailor": "Tailoring comes with Pro.",
-    "letter": "Cover letters and answers come with Pro.",
+    "letter": "Cover letters come with Pro.",
+    "answer": "Form answers come with Pro.",
     "import": "AI reading of uploads comes with Pro.",
     "draft": "Building drafts with me comes with Pro."
   },
@@ -10,13 +11,18 @@
     "resumes": "Free keeps {free}. {pro} keeps {proCount}.",
     "formats": "This format comes with Pro. Free has Classic and Compact.",
     "word": "Word downloads come with Pro. Your PDF download stays free.",
-    "tracker": "Free tracks up to {free}.",
-    "jobs": "Filters, saved jobs and every match come with Pro.",
+    "tracker": "Free tracks up to {free}. Delete some old ones to add more, or get {pro} for {proCount}.",
+    "saved": "Free keeps {free}. Remove some to save more, or get {pro} for {proCount}.",
+    "jobs": "Filters and every match come with Pro.",
     "eligibility": "Checking where a job can hire from comes with Pro."
   },
   "resumes": {
     "one": "{count} resume",
     "other": "{count} resumes"
+  },
+  "savedJobs": {
+    "one": "{count} saved job",
+    "other": "{count} saved jobs"
   },
   "applications": {
     "one": "{count} application",
@@ -25,44 +31,38 @@
   "labels": {
     "fix": "line fixes",
     "tailor": "tailored versions",
-    "letter": "cover letters and answers",
+    "letter": "cover letters",
+    "answer": "form answers",
     "import": "AI reads",
     "draft": "drafts"
   },
-  "withTrial": "{line} Try {plan} for {days} days.",
-  "reached": {
-    "month": "You've used this month's {limit} {label}. {reset}",
-    "trial": "You've used this trial's {limit} {label}. {reset}"
-  },
+  "reached": "You've used this month's {limit} {label}. {reset}",
   "freeUsed": "You've used this month's {limit} {label}. {pro} has {proLimit} a month.",
   "near": "Uh-oh, {used} of {limit} {label} used. {reset}",
   "full": {
     "resumes": "{plan} keeps {limit} resumes. Delete one to save another{upsell}.",
     "resumesOver": "{plan} keeps {limit} resumes; you have {held}. Delete {over} to save another{upsell}.",
+    "copies": "Your account keeps {limit} tailored copies. Delete some old ones to make room.",
     "tracker": "{plan} tracks {limit} applications. Delete some old ones to add more{upsell}.",
     "trackerOver": "{plan} tracks {limit} applications; you have {held}. Delete {over} to add another{upsell}.",
     "upsell": ", or move to {plan} for {limit}"
   },
   "signedOut": "You've been signed out. Sign in again to keep going.",
   "writing": {
-    "none": "No cover letters or answers left {period}. {reset}",
-    "left": "{left} of {limit} cover letters and answers left {period}."
+    "none": "No cover letters left {period}. {reset}",
+    "left": "{left} of {limit} cover letters left {period}."
   },
   "errors": {
     "generic": "Something went wrong on my end. Mind trying that again?",
     "aiUnavailable": "I'm stuck on that one. Try again in a minute. Most hiccups like this won't count against you.",
     "offline": "You seem to be offline. Your work is saved in this browser.",
-    "rateLimited": "That's a lot at once. Give me a minute to catch up.",
     "notFound": "I looked everywhere, but this page isn't here."
   },
   "upgrade": {
-    "done": "You're on {plan} now. Your new limits apply straight away.",
-    "trial": "Try all my AI help: {plan} for {days} days, {price}. Cancel before it ends to pay nothing more.",
-    "trialStarted": "Your Pro trial runs until {day}. Let's get to work."
+    "done": "You're on {plan} now. Your new limits apply straight away."
   },
   "budget": {
     "month": "You've used this month's AI budget.",
-    "trial": "You've used this trial's AI budget.",
     "resetsOn": "It resets on {day}.",
     "resetsWhenRenews": "It resets when your plan renews."
   },

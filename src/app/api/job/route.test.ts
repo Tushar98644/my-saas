@@ -3,7 +3,7 @@ import type { ApiErrorBody, JobResponse } from "@/lib/api/types";
 import { cookieJar, jsonRequest, resetDb } from "@/features/auth/lib/test-helpers";
 import { GREENHOUSE_JOB } from "@/features/jobs/lib/posting/test-fixtures";
 import { fakeNet } from "@/features/jobs/lib/posting/test-network";
-import { JOB_READ_LIMITS } from "./limits";
+import { FREE_TOOLS } from "@/config/plans";
 import { POST } from "./route";
 
 vi.mock(
@@ -123,32 +123,22 @@ describe("POST /api/job", () => {
     });
   });
 
-  it(`allows ${JOB_READ_LIMITS.perDevicePerHour} reads an hour per device`, async () => {
-    for (let i = 0; i < JOB_READ_LIMITS.perDevicePerHour; i++) {
-      expect((await readLink(LINK)).status).toBe(200);
-    }
-    const res = await readLink(LINK);
-    expect(res.status).toBe(429);
-    expect(Number(res.headers.get("Retry-After"))).toBe(60 * 60);
-    expect(await errorOf(res)).toEqual({
-      code: "rate_limited",
-      message:
-        "You've read a lot of job links this hour. Try again in 60 minutes, or paste the job text instead.",
-    });
-  });
-
-  it(`allows ${JOB_READ_LIMITS.perIpPerHour} reads an hour per network`, async () => {
-    for (let i = 0; i < JOB_READ_LIMITS.perIpPerHour; i++) {
+  it(`allows ${FREE_TOOLS.job.signedOut} reads a day signed out, from one address`, async () => {
+    for (let i = 0; i < FREE_TOOLS.job.signedOut; i++) {
       cookieJar.clear();
       expect((await readLink(LINK, "198.51.100.20")).status).toBe(200);
     }
-    cookieJar.clear();
-    expect((await readLink(LINK, "198.51.100.20")).status).toBe(429);
+    const res = await readLink(LINK, "198.51.100.20");
+    expect(res.status).toBe(429);
+    expect(Number(res.headers.get("Retry-After"))).toBeGreaterThan(60 * 60);
+    expect((await errorOf(res)).message).toMatch(
+      /^That's all the job links for today\. Paste the job text instead, sign in for free, or try again in \d+ hours\.$/,
+    );
     expect((await readLink(LINK, "198.51.100.21")).status).toBe(200);
   });
 
   it("doesn't count links it refuses before reading", async () => {
-    for (let i = 0; i < JOB_READ_LIMITS.perDevicePerHour + 5; i++) {
+    for (let i = 0; i < FREE_TOOLS.job.signedOut + 5; i++) {
       expect((await readLink("https://www.linkedin.com/jobs/view/1")).status).toBe(422);
     }
     expect((await readLink(LINK)).status).toBe(200);

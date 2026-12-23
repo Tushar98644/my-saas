@@ -6,7 +6,7 @@ const DISPLAY = '"Not Found Display","Not Found Display Fallback"';
 export function NotFoundFonts() {
   return (
     <style href="not-found-fonts" precedence="default">
-      {`:root{--font-inter:${SANS};--font-garamond:${DISPLAY};--font-site-sans:${SANS};--font-site-mono:ui-monospace,SFMono-Regular,Menlo,monospace}`}
+      {`:root{--font-inter:${SANS};--font-garamond:${DISPLAY};--font-site-sans:${SANS};--font-site-title:${DISPLAY};--font-site-mono:ui-monospace,SFMono-Regular,Menlo,monospace}`}
     </style>
   );
 }

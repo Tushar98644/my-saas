@@ -27,7 +27,7 @@
       },
       "account": {
         "question": "Do I need an account?",
-        "answer": "Not to check, edit or download. Backups, Otto's {fixes} line fixes and {tailors} tailored versions a month need a free account: sign in with Google or an emailed 6-digit code, no password. The rest of Otto's AI help and the full list of job matches (Free shows your closest {matches}) come with {pro}. {trialHeadline}: {trialSentence}"
+        "answer": "Not to check, edit or download. Backups, Otto's {fixes} line fixes and {tailors} tailored versions a month need a free account: sign in with Google or an emailed 6-digit code, no password. The rest of Otto's AI help and the full list of job matches (Free shows your closest {matches}) come with {pro}. {pro} costs {proPrice}"
       },
       "data": {
         "question": "Where is my data stored?",

@@ -10,21 +10,6 @@
     "expires": "Ele expira em 10 minutos.",
     "ignore": "Se você não pediu este código, pode ignorar este e-mail."
   },
-  "trialEnding": {
-    "subject": "Seu teste do {plan} termina em {day}",
-    "at": "{day} às {time}",
-    "price": {
-      "week": "{price}/semana",
-      "month": "{price} por mês",
-      "3month": "{price}/3 meses"
-    },
-    "lead": "Um aviso rápido: seu teste do {plan} termina {when}.",
-    "charge": "Depois disso, o {plan} custa {price} (em dólares americanos, mais impostos sobre vendas ou IVA de onde você mora) até você cancelar. Se quiser continuar com o {plan}, não precisa fazer nada.",
-    "cancel": "Se não quiser continuar, você pode cancelar quando quiser antes disso na página da sua conta, e não será cobrado mais nada.",
-    "account": "Sua conta",
-    "button": "Ir para sua conta",
-    "footer": "Você está recebendo este e-mail porque seu teste do {plan} está acabando. É um aviso de cobrança, então ele chega mesmo com os e-mails de lembrete desativados."
-  },
   "processorNotice": {
     "subject": "A Dodo Payments recebe os pagamentos do {brand} a partir de {day}",
     "intro": "Um aviso rápido sobre pagamentos: a Dodo Payments agora cuida do checkout do {brand} no lugar da Paddle e recebe pagamentos reais a partir de {day}.",
@@ -57,7 +42,7 @@
       },
       "tips": {
         "name": "Dicas e lembretes",
-        "ask": "Parar os e-mails de dicas e lembretes, como o aviso de quando os ajustes de linha do Free voltam? Os avisos de cobrança sobre um teste continuam chegando.",
+        "ask": "Parar os e-mails de dicas e lembretes, como o aviso de quando os ajustes de linha do Free voltam?",
         "press": "Parar dicas e lembretes",
         "done": "Pronto. Você não vai mais receber e-mails de dicas e lembretes."
       },
@@ -83,7 +68,7 @@
   },
   "updates": {
     "reason": "Você recebe isto porque pediu ao {brand} para enviar vagas novas por e-mail.",
-    "trial": "Teste o Pro por {price} durante {days} dias",
+    "pro": "Assine o Pro por {price} por mês",
     "weekly": {
       "subject": {
         "one": "Uma vaga nova combina com você esta semana",

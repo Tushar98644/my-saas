@@ -15,9 +15,6 @@ import {
 
 // What a signed-out visitor sees right after the upload: the top few of Free's own ranking.
 export const GUEST_JOBS_SHOWN = 5;
-// One upload asks once (the studio keeps the answer for the page's life); a few more cover edits and re-uploads.
-export const GUEST_JOBS_LIMITS = { perDevicePerHour: 12, perIpPerHour: 60 } as const;
-
 export type GuestJobsRequest = {
   profile: MatchProfile;
   place: PlaceChoice;

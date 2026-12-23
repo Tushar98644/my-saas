@@ -4,7 +4,7 @@ import type { MeteredRoute } from "../fix/metered";
 
 // Otto for Chrome's answer flow (/api/extension/answer): its plan rule, allowance and limits.
 export const ANSWER_ROUTE = {
-  feature: "letter",
+  feature: "answer",
   schema: AnswerRequestSchema,
   copy: {
     signIn: "Sign in to let Otto draft an answer.",

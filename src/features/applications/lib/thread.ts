@@ -1,5 +1,5 @@
 import type { JobSourceId } from "@/features/jobs/lib/types";
-import type { Resume } from "@/features/resume/lib/schema";
+import type { CopyRef } from "@/features/resume/lib/sync/api-types";
 import type { Writing } from "@/features/letters/lib/schema";
 import { normalizeJobUrl, type Application } from "./schema";
 import type { StatusEvent } from "./status";
@@ -30,7 +30,7 @@ export function sameJobUrl(a: string | null | undefined, b: string | null | unde
   return left !== null && left !== "" && left === normalizeJobUrl(b ?? "");
 }
 
-function copyJob(copy: Resume): { jobId: string | null; jobUrl: string } {
+function copyJob(copy: CopyRef): { jobId: string | null; jobUrl: string } {
   const meta = copy.tailor as { jobId?: unknown; jobUrl?: unknown } | null;
   return {
     jobId: typeof meta?.jobId === "string" && meta.jobId ? meta.jobId : null,
@@ -45,11 +45,11 @@ type ApplicationIndex = {
   byUrl: Map<string, Application>;
 };
 
-type CopyIndex = { byJob: Map<string, Resume>; byUrl: Map<string, Resume> };
+type CopyIndex = { byJob: Map<string, CopyRef>; byUrl: Map<string, CopyRef> };
 
 // Built once per list, so labelling many jobs reads each link once instead of once per job.
 const applicationIndexes = new WeakMap<readonly Application[], ApplicationIndex>();
-const copyIndexes = new WeakMap<readonly Resume[], CopyIndex>();
+const copyIndexes = new WeakMap<readonly CopyRef[], CopyIndex>();
 
 function indexApplications(applications: readonly Application[]): ApplicationIndex {
   const known = applicationIndexes.get(applications);
@@ -75,7 +75,7 @@ function indexApplications(applications: readonly Application[]): ApplicationInd
   return index;
 }
 
-function indexCopies(resumes: readonly Resume[]): CopyIndex {
+function indexCopies(resumes: readonly CopyRef[]): CopyIndex {
   const known = copyIndexes.get(resumes);
   if (known) return known;
   const index: CopyIndex = { byJob: new Map(), byUrl: new Map() };
@@ -107,7 +107,7 @@ export function applicationForJob(
 
 export function applicationForCopy(
   applications: readonly Application[],
-  copy: Resume,
+  copy: CopyRef,
 ): Application | null {
   if (!copy.tailor) return null;
   const index = indexApplications(applications);
@@ -119,15 +119,15 @@ export function applicationForCopy(
   );
 }
 
-export function copyForJob(resumes: readonly Resume[], job: JobRef): Resume | null {
+export function copyForJob(resumes: readonly CopyRef[], job: JobRef): CopyRef | null {
   const index = indexCopies(resumes);
   return index.byJob.get(job.id) ?? byUrl(index.byUrl, job.url);
 }
 
 export function copyForApplication(
-  resumes: readonly Resume[],
+  resumes: readonly CopyRef[],
   application: Pick<Application, "resumeId">,
-): Resume | null {
+): CopyRef | null {
   if (!application.resumeId) return null;
   const copy = resumes.find((resume) => resume.id === application.resumeId);
   return copy?.tailor ? copy : null;
@@ -158,12 +158,12 @@ export function writingsByApplication(
   return out;
 }
 
-export function copyLetter(copy: Resume | null | undefined): string {
+export function copyLetter(copy: CopyRef | null | undefined): string {
   const letter = (copy?.tailor as { coverLetter?: unknown } | null | undefined)?.coverLetter;
   return typeof letter === "string" ? letter.trim() : "";
 }
 
-export function copyJobId(copy: Resume | null | undefined): string | null {
+export function copyJobId(copy: CopyRef | null | undefined): string | null {
   return copy ? copyJob(copy).jobId : null;
 }
 

@@ -4,9 +4,12 @@ import type { Resume } from "@/features/resume/lib/schema";
 import { isApplyingAnotherTab } from "@/features/resume/lib/store/studio-storage";
 import {
   MAX_KNOWN_RESUMES,
+  RESUMES_HELD,
   type KnownResumes,
+  type OlderCopy,
   type PutResumeOptions,
   type PutResumeResult,
+  type ResumeAnswer,
   type ResumeList,
 } from "./api-types";
 import type { SyncLedger } from "./ledger";
@@ -14,6 +17,7 @@ import type { SyncLedger } from "./ledger";
 export type SyncApi = {
   listResumes: (known?: KnownResumes) => Promise<ResumeList>;
   putResume: (resume: Resume, options?: PutResumeOptions) => Promise<PutResumeResult>;
+  getResume: (id: string) => Promise<ResumeAnswer>;
   deleteResume: (id: string) => Promise<EmptyOk>;
 };
 
@@ -26,6 +30,7 @@ type SyncStoreState = {
     conflicted?: ReadonlySet<string>,
   ) => Resume[];
   removeResume: (id: string) => void;
+  letGo: (copies: readonly Resume[]) => void;
 };
 
 export type DeletedElsewhere = {
@@ -50,6 +55,8 @@ export type CloudSyncOptions = {
   onConflict?: (ids: string[]) => void;
   // The account's first resume of its own was just saved (PutResumeResponse.first).
   onFirstResume?: (resume: Resume) => void;
+  // The tailored copies the account keeps and this browser doesn't hold, as of the newest read.
+  onOlder?: (copies: OlderCopy[]) => void;
   // Something backupOf() reads may have changed.
   onBackupChange?: () => void;
   warn?: (message: string, error?: unknown) => void;
@@ -65,6 +72,8 @@ export type CloudSync = {
   leave: () => void;
   retryRefused: () => void;
   backupOf: (id: string) => Backup;
+  // Brings an older copy here whole; false when it was deleted meanwhile.
+  bring: (id: string) => Promise<boolean>;
   stop: () => void;
   isStopped: () => boolean;
   // Settles once the account has been read (or that failed): what's shown no longer changes.
@@ -75,6 +84,8 @@ let releasing = false;
 
 const DEFAULT_DEBOUNCE_MS = 5_000;
 const DEFAULT_MAX_WAIT_MS = 30_000;
+// Reads of one list that comes in parts; MAX_RESUMES_PER_USER of the largest take 5.
+const MAX_LIST_READS = 10;
 const RETRY_BASE_MS = 5_000;
 const RETRY_MAX_MS = 60_000;
 // keepalive requests share 64 KiB in flight per page, beacons included.
@@ -135,6 +146,39 @@ export function cloudVersions(listed: ResumeList, known: KnownResumes): Map<stri
   return versions;
 }
 
+// The whole list, however many answers it takes: half of one would let an edit overwrite a version it never saw.
+async function listWhole(api: SyncApi, known: KnownResumes): Promise<ResumeList> {
+  let list = await api.listResumes(known);
+  for (let read = 1; list.more && read < MAX_LIST_READS; read++) {
+    const came = Object.fromEntries(list.resumes.map((resume) => [resume.id, resume.updatedAt]));
+    const next = await api.listResumes({ ...known, ...came });
+    const again = new Set(next.resumes.map((resume) => resume.id));
+    list = {
+      ...next,
+      resumes: [...list.resumes.filter((resume) => !again.has(resume.id)), ...next.resumes],
+      // What came a moment ago is unchanged since, but isn't what the browser held.
+      unchanged: next.unchanged?.filter((id) => came[id] === undefined),
+    };
+  }
+  return list;
+}
+
+function olderCopy({ id, title, updatedAt, createdAt, tailor }: Resume): OlderCopy {
+  return {
+    id,
+    title,
+    updatedAt,
+    tailor: {
+      jobTitle: tailor?.jobTitle ?? "",
+      company: tailor?.company ?? "",
+      createdAt: tailor?.createdAt ?? createdAt,
+      jobUrl: tailor?.jobUrl,
+      jobId: tailor?.jobId,
+    },
+    letter: Boolean(tailor?.coverLetter),
+  };
+}
+
 export type ReleaseOptions = {
   userId: string;
   store: SyncStore;
@@ -185,8 +229,12 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
   // Copies sent whose answer never came: the account holding one is this browser's doing.
   const unanswered = new Map<string, Set<number>>();
   const gone = new Set<string>();
+  // Opened here after all, so kept until the page closes.
+  const brought = new Set<string>();
   // While the store changes on the cloud's behalf, so those removals aren't sent back as deletions.
   let applyingCloud = false;
+  let lettingGo = false;
+  let older: OlderCopy[] = [];
   let loaded = false;
   let loadedAt = 0;
   let stopped = false;
@@ -218,13 +266,33 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
       recordDeletion(only);
     } else if (removed.length > 0) {
       // Deleted in the cloud, clearAll(), or another tab's doing: never a deletion to send.
-      ledger.forget(removed);
       for (const id of removed) remote.delete(id);
+      // The ledger is every tab's. A copy let go of may still be open in one, which needs its owner and synced version;
+      // one deleted in another tab was struck off there.
+      if (!lettingGo && !elsewhere) ledger.forget(removed);
     }
+    if (removed.length > 0) relistOlder(removed, elsewhere ? prev.resumes : {});
     // Another tab uploads its own edits.
     if (!elsewhere) scheduleEdit();
     changed();
   });
+
+  function showOlder(copies: OlderCopy[]) {
+    older = copies;
+    options.onOlder?.(copies);
+  }
+
+  // What went from here is no older copy, unless another tab only let go of it: the account is still its owner then.
+  function relistOlder(removed: readonly string[], were: Readonly<Record<string, Resume>>) {
+    ledger.refresh();
+    const back = removed.flatMap((id) => {
+      const copy = were[id];
+      const kept = copy?.source === "tailored" && !gone.has(id) && ledger.ownerOf(id) === userId;
+      return kept ? olderCopy(copy) : [];
+    });
+    const rest = older.filter(({ id }) => !removed.includes(id));
+    if (back.length > 0 || rest.length < older.length) showOlder([...back, ...rest]);
+  }
 
   function fromCloud(change: () => void) {
     applyingCloud = true;
@@ -293,6 +361,8 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
   async function pass(user: string): Promise<boolean> {
     ledger.refresh();
     if (!loaded && !(await load(user))) return false;
+    // Everything here that is nobody else's, so signing out leaves none of it for the next person.
+    ledger.claim(Object.keys(store.getState().resumes), user);
     if (!(await pushDeletions(user))) return false;
     if (!(await pushChanges(user))) return false;
     failures = 0;
@@ -309,7 +379,7 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
     });
     let listed: ResumeList;
     try {
-      listed = await api.listResumes(known);
+      listed = await listWhole(api, known);
     } catch (error) {
       settleFirstLoad();
       return failed(error, "couldn't load resumes from the account");
@@ -330,6 +400,7 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
     const isLive = (id: string) => !buried.has(id) && !deleted.has(id);
     const live = listed.resumes.filter((resume) => isLive(resume.id));
     const liveIds = [...versions.keys()].filter(isLive);
+    const seen = new Map(remote);
     for (const id of liveIds) remote.set(id, versions.get(id)!);
     const before = store.getState();
     const isOurs = (id: string) => unanswered.get(id)?.has(versions.get(id)!) === true;
@@ -337,11 +408,10 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
       live
         .filter((resume) => {
           const here = before.resumes[resume.id];
-          const base = ledger.syncedAt(resume.id);
-          // Both changed since they last matched; with no record of that, the newer one wins.
+          const base = ledger.syncedAt(resume.id) ?? seen.get(resume.id);
+          // Both changed since they last matched, or nothing says they ever did.
           return (
             here !== undefined &&
-            base !== undefined &&
             here.updatedAt !== resume.updatedAt &&
             here.updatedAt !== base &&
             resume.updatedAt !== base &&
@@ -360,7 +430,6 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
     }
     if (conflicted.size > 0) options.onConflict?.([...conflicted]);
     ledger.assign(liveIds, user);
-    ledger.claim(Object.keys(store.getState().resumes), user);
     const after = store.getState().resumes;
     // A settled conflict counts as matched, so the next read doesn't keep another copy again.
     ledger.markSynced(
@@ -370,11 +439,55 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
         )
         .map((id) => [id, versions.get(id)!] as const),
     );
+    const letGo = letGoOfOld(versions, user);
+    showOlder([...letGo, ...(listed.older ?? []).filter(({ id }) => isLive(id))]);
     noRoom.clear();
     loaded = true;
     loadedAt = Date.now();
     settleFirstLoad();
     changed();
+    return true;
+  }
+
+  // Past the newest RESUMES_HELD, a tailored copy leaves this browser when the list just read shows the account holds
+  // this very version. The store keeps the ones in use.
+  function letGoOfOld(versions: ReadonlyMap<string, number>, user: string): OlderCopy[] {
+    const old = Object.values(store.getState().resumes)
+      .filter((resume) => versions.get(resume.id) === resume.updatedAt)
+      .sort((a, b) => b.updatedAt - a.updatedAt || (a.id < b.id ? -1 : 1))
+      .slice(RESUMES_HELD)
+      .filter(
+        ({ id, source }) =>
+          source === "tailored" && !brought.has(id) && ledger.ownerOf(id) === user,
+      );
+    if (old.length === 0) return [];
+    lettingGo = true;
+    try {
+      fromCloud(() => store.getState().letGo(old));
+    } finally {
+      lettingGo = false;
+    }
+    const { resumes } = store.getState();
+    return old.filter(({ id }) => !resumes[id]).map(olderCopy);
+  }
+
+  async function bring(id: string): Promise<boolean> {
+    if (store.getState().resumes[id]) return true;
+    if (!userId || stopped) return false;
+    const { resume } = await api.getResume(id).catch((error: unknown) => {
+      if (isApiError(error, "not_found")) relistOlder([id], {});
+      throw error;
+    });
+    if (stopped) return false;
+    relistOlder([id], {});
+    if (gone.has(id) || ledger.buried(userId).includes(id)) return false;
+    // Another tab may have brought it, and changed it, meanwhile.
+    if (store.getState().resumes[id]) return true;
+    brought.add(id);
+    remote.set(id, resume.updatedAt);
+    fromCloud(() => store.getState().mergeFromCloud([resume]));
+    ledger.assign([id], userId);
+    ledger.markSynced([[id, resume.updatedAt]]);
     return true;
   }
 
@@ -398,7 +511,8 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
 
   // Settled before the request counts as done, so nothing sends the same copy in between.
   function send(resume: Resume, keepalive: boolean): Promise<void> {
-    const base: PutResumeOptions = { base: remote.get(resume.id) };
+    // One that came from another tab is known only to the ledger; without a base it would replace a version nobody saw.
+    const base: PutResumeOptions = { base: remote.get(resume.id) ?? ledger.syncedAt(resume.id) };
     const flight = { at: resume.updatedAt, keepalive };
     sending.set(resume.id, flight);
     changed();
@@ -525,6 +639,7 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
     clearTimeout(timer);
     timer = undefined;
     unsubscribe();
+    showOlder([]);
     settleFirstLoad();
     changed();
   }
@@ -560,6 +675,7 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
     leave,
     retryRefused,
     backupOf,
+    bring,
     stop,
     isStopped: () => stopped,
     firstLoad,

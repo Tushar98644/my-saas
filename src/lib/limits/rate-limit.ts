@@ -1,8 +1,17 @@
 import { and, eq, gt, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { rateLimits } from "@/db/schema";
-import { insertFrom, part, together, type Part, type Parts, type RowsOf } from "@/db/together";
-import { HOUR_MS, retryAfterHeader } from "@/lib/time";
+import { asPlan, type PerPlan } from "@/config/plans";
+import { rateLimits, users } from "@/db/schema";
+import {
+  insertFrom,
+  part,
+  selecting,
+  together,
+  type Part,
+  type Parts,
+  type RowsOf,
+} from "@/db/together";
+import { retryAfterHeader, waitLong, waitText } from "@/lib/time";
 
 export type RateLimitResult = {
   allowed: boolean;
@@ -12,8 +21,9 @@ export type RateLimitResult = {
 
 // cost: how much one call takes, 1 unless said.
 export type Limit = { key: string; max: number; windowMs: number; cost?: number };
-// Counted in the statement that reads an account. whole: the key isn't the account's own; when: only then counted.
-export type AnyonesLimit = Limit & { whole?: boolean; when?: SQL };
+// Counted in the statement that reads an account. whole: the key isn't the account's own; when: only then counted;
+// once: what the call asks for, which this limit and those after it count only the first time in a window.
+export type AnyonesLimit = Limit & { whole?: boolean; when?: SQL; once?: string };
 
 // Old windows go in the daily cleanup (src/lib/cron/cleanup.ts), never in a request.
 // Keys embed caller-controlled text (emails, forwarded IPs), so cap them to keep rows small.
@@ -38,10 +48,9 @@ export function limitPart(
   from: SQL = sql``,
   owner?: SQL,
 ): Part<{ count: number }> {
-  const clipped = key.slice(0, MAX_KEY_LENGTH);
   return insertFrom(rateLimits, {
     values: {
-      key: owner ? sql`(${clipped}::text || ${owner}::text)` : clipped,
+      key: storedKey(key, owner),
       windowStart: windowStartOf(now, windowMs),
       count: cost,
     },
@@ -52,6 +61,11 @@ export function limitPart(
     },
     returning: { count: rateLimits.count },
   });
+}
+
+function storedKey(key: string, owner?: SQL): string | SQL {
+  const clipped = key.slice(0, MAX_KEY_LENGTH);
+  return owner ? sql`(${clipped}::text || ${owner}::text)` : clipped;
 }
 
 export function limitResult(
@@ -74,6 +88,26 @@ export async function rateLimitsInTurn(
   now = Date.now(),
 ): Promise<Refusal | null> {
   return (await limitsBeside(limits, {}, now)).refused;
+}
+
+// One account's use, against its plan's number; `reads` come from the same trip. An account without a row yet is new.
+export async function rateLimitForPlan(
+  key: string,
+  userId: string,
+  most: PerPlan,
+  windowMs: number,
+  { reads = {}, now = Date.now() }: { reads?: Parts; now?: number } = {},
+): Promise<{ result: RateLimitResult; rows: Record<string, unknown[]> }> {
+  const limit = { key: `${key}:user:${userId}`, windowMs };
+  const rows = await together(await getDb(), {
+    ...reads,
+    used: limitPart(limit, now),
+    account: part({ plan: users.plan }, (row) =>
+      selecting.select(row).from(users).where(eq(users.id, userId)),
+    ),
+  });
+  const max = most[asPlan(rows.account[0]?.plan) ?? "free"];
+  return { result: limitResult({ max, windowMs }, rows.used[0]?.count ?? 0, now), rows };
 }
 
 export type Refusal = { index: number; result: RateLimitResult };
@@ -103,7 +137,17 @@ export async function rateLimitsAtOnce(
   );
 }
 
-const limitName = (index: number) => `limit${index}`;
+export const limitName = (index: number) => `limit${index}`;
+
+const onceKey = ({ key, once }: AnyonesLimit) => `once:${once}:${key}`;
+
+const notYet = (limit: AnyonesLimit, now: number, owner?: SQL) =>
+  limit.once
+    ? sql`not exists (select from ${rateLimits} where ${and(
+        eq(rateLimits.key, storedKey(onceKey(limit), owner)),
+        eq(rateLimits.windowStart, windowStartOf(now, limit.windowMs)),
+      )})`
+    : undefined;
 
 // The parts rateLimitsInTurn counts with, for a statement that does more; `from` gates the first of them, and
 // `owner` ends every key that isn't whole.
@@ -118,10 +162,23 @@ export function limitParts(
     const before = limits[index - 1];
     const allowed = before && sql`"count" <= ${before.max}`;
     const gate = before
-      ? sql`from ${sql.identifier(limitName(index - 1))} where ${and(allowed, limit.when)}`
+      ? sql`from ${sql.identifier(limitName(index - 1))} where ${and(allowed, limit.when, notYet(limit, now, owner))}`
       : from;
     parts[limitName(index)] = limitPart(limit, now, gate, limit.whole ? undefined : owner);
   });
+  const index = limits.findIndex(({ once }) => once);
+  const limit = limits[index];
+  if (limit) {
+    // Noted only when no limit refused the call: what was refused once isn't free the next time.
+    const passed = limits
+      .slice(index)
+      .map(
+        ({ max }, later) =>
+          sql`not exists (select from ${sql.identifier(limitName(index + later))} where "count" > ${max})`,
+      );
+    const gate = sql`from ${sql.identifier(limitName(index))} where ${and(...passed)}`;
+    parts.once = limitPart({ key: onceKey(limit), windowMs: limit.windowMs }, now, gate, owner);
+  }
   return parts satisfies Parts;
 }
 
@@ -163,21 +220,19 @@ export async function giveBackRateLimit(
   return !cap || limitResult(cap, tries?.[0]?.count ?? 0, now).allowed;
 }
 
+// A visitor's own limits, for a call that came to nothing. Given back only as often as each limit itself allows, so
+// that nobody can ask without end.
+export const giveBackOwn = (own: readonly Limit[], why: string, now: number): Promise<unknown> =>
+  Promise.all(
+    own.map((limit) =>
+      giveBackRateLimit(limit.key, limit.windowMs, now, { ...limit, key: `${limit.key}:${why}` }),
+    ),
+  ).catch(() => {});
+
 function windowStartOf(now: number, windowMs: number): number {
   if (!(windowMs > 0)) throw new RangeError("rateLimit: windowMs must be positive");
   return Math.floor(now / windowMs) * windowMs;
 }
 
-// Lives in @/lib/time so light routes can name it without loading the database.
-export { retryAfterHeader };
-
-export function waitText(retryAfterMs: number): string {
-  const minutes = Math.max(1, Math.ceil(retryAfterMs / 60_000));
-  return minutes === 1 ? "1 minute" : `${minutes} minutes`;
-}
-
-export function waitLong(retryAfterMs: number): string {
-  if (retryAfterMs < HOUR_MS) return waitText(retryAfterMs);
-  const hours = Math.ceil(retryAfterMs / HOUR_MS);
-  return hours === 1 ? "1 hour" : `${hours} hours`;
-}
+// They live in @/lib/time so light routes can name them without loading the database.
+export { retryAfterHeader, waitLong, waitText };

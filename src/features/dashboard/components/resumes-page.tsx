@@ -7,8 +7,16 @@ import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { ownResumes } from "@/features/onboarding/lib/checklist";
 import { useResumeList } from "@/features/resume/lib/store/resume-store";
+import { useOlderCopies } from "@/features/resume/lib/sync/older-copies";
 import { useFirstLoadPending } from "@/features/resume/lib/sync/use-cloud-sync";
-import { cardId, filterCounts, libraryView, type LibraryFilter, type LibrarySort } from "./library";
+import {
+  cardId,
+  filterCounts,
+  libraryView,
+  olderView,
+  type LibraryFilter,
+  type LibrarySort,
+} from "./library";
 import { StartHere } from "./library/start-here";
 import { StartMore, type ExampleLinks } from "./library/start-more";
 import { LibraryToolbar } from "./library-toolbar";
@@ -48,6 +56,11 @@ export function ResumesPage({ examples }: { examples?: ExampleLinks }) {
   const shown = useMemo(
     () => libraryView(resumes, { query, filter, sort }),
     [resumes, query, filter, sort],
+  );
+  const olderCopies = useOlderCopies();
+  const older = useMemo(
+    () => olderView(olderCopies, { query, filter, sort }),
+    [olderCopies, query, filter, sort],
   );
   const narrowed = query.trim() !== "" || filter !== "all";
   const parts = useLazy(resumeSections, true);
@@ -124,8 +137,8 @@ export function ResumesPage({ examples }: { examples?: ExampleLinks }) {
           />
           <p aria-live="polite" className="sr-only">
             {narrowed
-              ? format.plural(library.shownOf, shown.length, {
-                  total: format.number(resumes.length),
+              ? format.plural(library.shownOf, shown.length + older.length, {
+                  total: format.number(resumes.length + olderCopies.length),
                 })
               : ""}
           </p>
@@ -136,7 +149,7 @@ export function ResumesPage({ examples }: { examples?: ExampleLinks }) {
               actions={actions}
               onShowBase={showBase}
             />
-          ) : (
+          ) : older.length > 0 ? null : (
             <div className="grid justify-items-start gap-4 rounded-[20px]! bg-white px-7 py-[30px] text-[16px] text-(--ink) shadow-line">
               <p>
                 {query.trim() ? fmt(library.noMatch, { query: query.trim() }) : library.nothingYet}
@@ -146,6 +159,7 @@ export function ResumesPage({ examples }: { examples?: ExampleLinks }) {
               </button>
             </div>
           )}
+          {older.length > 0 ? <parts.OlderList copies={older} actions={actions} /> : null}
         </section>
       ) : null}
 

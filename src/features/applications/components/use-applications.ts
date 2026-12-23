@@ -9,7 +9,7 @@ import { firstFollowUpAt, FOLLOW_UP_DAYS } from "@/features/applications/lib/fol
 import { cleanLine, normalizeJobUrl } from "@/features/applications/lib/schema";
 import { isStage, stageAfter } from "@/features/applications/lib/status";
 import { getQueryClient, useAppQueryClient } from "@/lib/queries/client";
-import { APPLICATIONS, queryKeys } from "@/lib/queries/keys";
+import { APPLICATIONS, queryKeys, SAVED_POSTS } from "@/lib/queries/keys";
 import { APPLICATIONS_STALE_MS, fetchAllApplications } from "@/lib/queries/options";
 import { sortApplications, upsertApplication, withoutApplication } from "./view";
 
@@ -21,8 +21,10 @@ const EMPTY: Application[] = [];
 
 // Changes made during a load, replayed over its answer so none is lost.
 let replay: Change[] = [];
-// Deletes in their undo window: the server still has them, so a fresh load must not restore them.
-const hidden = new Set<string>();
+// Deletes in their undo window, each with the way to send it now: the server still has them, so a fresh load must not
+// restore them.
+const hidden = new Map<string, () => void>();
+const deleting = new Map<string, Promise<unknown>>();
 const creating = new Map<string, Promise<unknown>>();
 
 export const applicationsQuery = (userId: string) =>
@@ -79,10 +81,25 @@ async function created(id: string): Promise<void> {
   await creating.get(id);
 }
 
+// The server still counts a deleted application until its Undo closes, so a full plan refuses the next one. Those
+// deletes are sent then, and the application once more.
+async function create(body: CreateApplicationBody) {
+  try {
+    return await api.createApplication(body);
+  } catch (error) {
+    // One still being made is left out: its delete waits for its own answer, which may be this one.
+    const waiting = [...hidden].filter(([id]) => !creating.has(id));
+    if (!isApiError(error, "limit_reached") || waiting.length === 0) throw error;
+    for (const [, sendNow] of waiting) sendNow();
+    await Promise.all(waiting.map(([id]) => deleting.get(id)));
+    return api.createApplication(body);
+  }
+}
+
 export async function addApplication(body: CreateApplicationBody): Promise<Application> {
   const id = crypto.randomUUID();
   apply((items) => upsertApplication(items, draftApplication(id, body, Date.now())));
-  const request = api.createApplication({ ...body, id });
+  const request = create({ ...body, id });
   creating.set(
     id,
     request.catch(() => undefined),
@@ -91,6 +108,9 @@ export async function addApplication(body: CreateApplicationBody): Promise<Appli
     const { application } = await request;
     // The draft uses the browser's clock, so the server's copy replaces it whatever its time.
     apply((items) => upsertApplication(withoutApplication(items, id), application));
+    // A post saved from the extension may be this job (SavedPost's jobId): read again when next shown.
+    if (application.jobId)
+      void getQueryClient().invalidateQueries({ queryKey: SAVED_POSTS, refetchType: "none" });
     return application;
   } catch (error) {
     apply((items) => withoutApplication(items, id));
@@ -139,8 +159,8 @@ export async function changeApplication(
   }
 }
 
-export function hideApplication(application: Application): void {
-  hidden.add(application.id);
+export function hideApplication(application: Application, sendNow: () => void = () => {}): void {
+  hidden.set(application.id, sendNow);
   apply((items) => withoutApplication(items, application.id));
 }
 
@@ -153,13 +173,20 @@ export async function commitDelete(
   application: Application,
   options: { keepalive: boolean },
 ): Promise<void> {
+  const { id } = application;
+  const request = created(id).then(() => api.deleteApplication(id, options));
+  deleting.set(
+    id,
+    request.catch(() => undefined),
+  );
   try {
-    await created(application.id);
-    await api.deleteApplication(application.id, options);
-    hidden.delete(application.id);
+    await request;
+    hidden.delete(id);
   } catch (error) {
     restoreApplication(application);
     throw error;
+  } finally {
+    deleting.delete(id);
   }
 }
 

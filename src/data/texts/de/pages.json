@@ -167,7 +167,7 @@
           "free": "Kostenlos: {count} im Monat"
         },
         "letters": {
-          "pro": "{count} Anschreiben und Formularantworten im Monat",
+          "pro": "{letters} Anschreiben und {answers} Formularantworten im Monat",
           "free": "Kostenlos: keine"
         },
         "forms": {
@@ -175,8 +175,8 @@
           "free": "Kostenlos: du tippst selbst"
         },
         "pages": {
-          "pro": "Alle Seiten jeder Suche und gespeicherte Jobs",
-          "free": "Kostenlos: die ersten {count} Seiten"
+          "pro": "Alle Seiten jeder Suche und {saved} gespeicherte Jobs",
+          "free": "Kostenlos: die ersten {count} Seiten und {saved} gespeicherte Jobs"
         },
         "formats": {
           "pro": "Alle {formats} Formate, {resumes} Lebensläufe und Word-Downloads",
@@ -230,7 +230,7 @@
       "save": "Deinen Lebenslauf speichern und an jedem Computer bearbeiten",
       "fit": "Die {count} offenen Jobs sehen, die am besten dazu passen",
       "tailor": "Deinen Lebenslauf an {count} Jobs im Monat anpassen",
-      "track": "Jede Bewerbung im Blick behalten",
+      "track": "Deine Bewerbungen im Blick behalten",
       "email": "Montags neue passende Jobs per E-Mail bekommen, wenn du willst"
     }
   },
@@ -508,7 +508,7 @@
       },
       "first": {
         "q": "Wie funktioniert der Preis für den ersten Monat?",
-        "a": "Wenn du noch nie für Pro bezahlt hast, kostet dein erster Monat {first}. Danach verlängert sich Pro für {price} im Monat, bis du kündigst. Das gilt einmal pro Konto und nur für den Tarif über 1 Monat."
+        "a": "Wenn du noch nie für Pro bezahlt hast, kostet dein erster Monat {first}. Danach verlängert sich Pro für {price} im Monat, bis du kündigst. Das gilt einmal pro Person und nur für den Tarif über 1 Monat."
       },
       "tax": {
         "q": "Kommen Steuern dazu?",
@@ -950,7 +950,7 @@
       "alert": "Job-Alarm",
       "saved": "Gespeichert",
       "savedN": "Gespeichert {count}",
-      "savePro": "Speichere Jobs, die dir gefallen, und finde sie wieder, mit Pro",
+      "saveFull": "Kostenlos: bis zu {free} gespeicherte Jobs. Entfern welche, um neue zu speichern, oder behalte {pro} mit Pro",
       "sort": "Sortieren",
       "newest": "Neueste",
       "bestPay": "Bestes Gehalt",
@@ -992,11 +992,11 @@
       "moreNone": "Das war's für heute. Jeden Tag kommen neue Jobs dazu.",
       "morePro": "{line} Pro zeigt sie alle.",
       "lockFree": {
-        "title": "Seite 2 bis 10 sind mit Konto kostenlos",
-        "line": "Das Konto kostet nichts und ist in einer Minute angelegt. Du liest damit auch jede ganze Beschreibung.",
+        "title": "Seite 2 bis 120 sind mit Konto kostenlos",
+        "line": "Das Konto kostet nichts und ist in einer Minute angelegt. Du liest damit auch die ganzen Beschreibungen.",
         "button": "Kostenloses Konto erstellen"
       },
-      "lockTitle": "Ab Seite 11 geht es mit Pro weiter",
+      "lockTitle": "Ab Seite 121 geht es mit Pro weiter",
       "lockLine": {
         "one": "Pro zeigt dir alle {count} Stelle dieser Suche, mit Bewerbungslink und deiner Passung.",
         "other": "Pro zeigt dir alle {count} Stellen dieser Suche, mit Bewerbungslinks und deiner Passung zu jeder."
@@ -1112,6 +1112,7 @@
       "postLocked": "Melde dich an und lies die ganze Beschreibung",
       "postFailed": "Die Beschreibung wurde nicht geladen.",
       "noPost": "Die Beschreibung dieses Jobs haben wir nicht. Sie steht in der Originalanzeige.",
+      "noRest": "Der Rest steht in der Originalanzeige.",
       "postLoading": "Beschreibung wird geladen",
       "aboutCompany": "Über {company}",
       "industry": "Branche",
@@ -1288,7 +1289,7 @@
         },
         "free": {
           "q": "Ist Otto Sensei kostenlos?",
-          "a": "Die erste Seite jeder Suche sieht jeder, mit Titel, Unternehmen, Ort, Gehalt und den ersten Zeilen. Ein kostenloses Konto öffnet die ersten 10 Seiten und jede ganze Beschreibung, so lange du willst. Pro öffnet alle Seiten und den Bewerbungslink, passt deinen Lebenslauf an und füllt die Formulare aus."
+          "a": "Die erste Seite jeder Suche sieht jeder, mit Titel, Unternehmen, Ort, Gehalt und den ersten Zeilen. Ein kostenloses Konto öffnet die ersten 120 Seiten und bis zu 20 ganze Beschreibungen am Tag, so lange du willst. Pro öffnet alle Seiten und den Bewerbungslink, passt deinen Lebenslauf an und füllt die Formulare aus."
         },
         "fit": {
           "q": "Wie findet Otto die Jobs, die zu mir passen?",
@@ -1393,39 +1394,20 @@
         "current": "Aktueller Tarif",
         "failed": "Zahlung fehlgeschlagen",
         "ends": "Endet am {day}",
-        "trialLeft": "Testphase · {left}",
-        "trial": "Testphase",
         "active": "Aktiv",
         "setToEnd": "Endet bald"
-      },
-      "endsToday": "endet heute",
-      "daysLeft": {
-        "one": "noch {count} Tag",
-        "other": "noch {count} Tage"
       },
       "per": {
         "week": "/Woche",
         "month": "/Monat",
         "3month": "/3 Monate"
       },
-      "nothingMore": "Nichts mehr zu zahlen",
-      "from": "ab {day}",
       "until": "bis {day}",
       "renews": "verlängert sich am {day}",
       "heldTitle": "Deine letzte Zahlung ist nicht durchgegangen",
       "heldDetail": "Du bist vorerst bei Free. Aktualisier deine Karte, um deinen Tarif zurückzubekommen.",
       "held": "{title}. {detail}",
       "free": "Free hat {fixes} Zeilenkorrekturen und {tailors} angepasste Versionen im Monat.",
-      "tryPro": "Teste {pro}: {trial}",
-      "trialSentence": {
-        "month": "{price} für {days} Tage, danach {plan} pro Monat."
-      },
-      "trialEnding": "Deine Testphase endet am {day} und {name} startet nicht, du zahlst also nichts mehr.",
-      "trialStarts": {
-        "week": "Du hast {trial} für die Testphase bezahlt. Am {day} startet {name} für {price} pro Woche. Wir erinnern dich am Tag davor.",
-        "month": "Du hast {trial} für die Testphase bezahlt. Am {day} startet {name} für {price} pro Monat. Wir erinnern dich am Tag davor.",
-        "3month": "Du hast {trial} für die Testphase bezahlt. Am {day} startet {name} für {price} alle 3 Monate. Wir erinnern dich am Tag davor."
-      },
       "endsOn": "Dein Tarif endet am {day}, dann wechselt dein Konto zu Free. Dir wird nichts mehr berechnet.",
       "setToEnd": "Dein Tarif ist zur Beendigung vorgemerkt, dann wechselt dein Konto zu Free. Dir wird nichts mehr berechnet.",
       "renewsOn": {
@@ -1441,8 +1423,6 @@
       "longer": "Alle 3 Monate zahlen: {price} für 3 Monate.",
       "longerSaves": "Alle 3 Monate zahlen: {price}, {saved} weniger als monatlich.",
       "how": {
-        "trial": "Ein Tarif kann seine Laufzeit nicht mitten im Zeitraum ändern. Kündige deine Testphase und wähl nach ihrem Ende auf der Preisseite 3 Monate.",
-        "trialBefore": "Ein Tarif kann seine Laufzeit nicht mitten im Zeitraum ändern. Kündige deine Testphase vor dem {day} und wähl nach ihrem Ende auf der Preisseite 3 Monate.",
         "paid": "Ein Tarif kann seine Laufzeit nicht mitten im Zeitraum ändern. Kündige und wähl nach dem Ende deines aktuellen Zeitraums auf der Preisseite 3 Monate.",
         "paidBefore": "Ein Tarif kann seine Laufzeit nicht mitten im Zeitraum ändern. Kündige vor dem {day} und wähl nach dem Ende deines aktuellen Zeitraums auf der Preisseite 3 Monate."
       },
@@ -1451,33 +1431,27 @@
       "testMode": "Testmodus",
       "testModeLine": "Kündigen oder Karte aktualisieren bringt dich zurück zu Free.",
       "compare": "Tarife vergleichen",
-      "tryFor": "{plan} für {price} testen",
       "upgradeTo": "Upgrade auf {plan}",
-      "resumeTrial": "Testphase fortsetzen",
       "resumePlan": "Tarif fortsetzen",
-      "change": "Tarif ändern",
-      "cancelTrial": "Testphase kündigen",
       "cancelPlan": "Tarif kündigen"
     },
     "usage": {
       "title": "Nutzung",
       "meters": {
         "tailor": "Angepasste Versionen",
-        "letter": "Anschreiben und Antworten",
+        "letter": "Anschreiben",
+        "answer": "Formularantworten",
         "fix": "Zeilenkorrekturen",
         "import": "KI-Lebenslaufanalysen",
         "draft": "Entwürfe mit Otto"
       },
-      "trialEnds": "Diese Testphase · endet am {day}",
-      "trial": "Diese Testphase",
       "monthResets": "Dieser Monat · zurückgesetzt am {day}",
       "month": "Dieser Monat",
       "allUsed": "Vorerst alles aufgebraucht.",
-      "allUsedTrial": "Alles aufgebraucht. Mehr gibt es nach dem Ende der Testphase am {day}.",
       "allUsedOn": "Alles aufgebraucht. Mehr gibt es am {day}.",
       "used": "{used} von {limit} genutzt",
       "of": "von {limit}",
-      "proOnly": "Anschreiben, KI-Lebenslaufanalysen und mehr Anpassungen gibt es mit {pro}.",
+      "proOnly": "Anschreiben, Formularantworten, KI-Lebenslaufanalysen und mehr Anpassungen gibt es mit {pro}.",
       "hideRest": "Andere Limits ausblenden",
       "showRest": "Alle Limits zeigen",
       "basicReader": "Uploads funktionieren auch nach den KI-Analysen weiter, gelesen vom einfachen Leser."
@@ -1491,7 +1465,7 @@
       },
       "none": "Noch kein Guthaben",
       "usable": "Wird nur genutzt, wenn das Kontingent dieses Monats aufgebraucht ist.",
-      "waits": "Guthaben funktioniert mit {pro}, sobald eine Testphase vorbei ist. Dein Guthaben wartet bis dahin.",
+      "waits": "Guthaben funktioniert mit {pro}. Dein Guthaben wartet, bis dein Tarif aktiv ist.",
       "add": "Guthaben aufladen",
       "buys": "{price} = {list}",
       "or": "{list} oder {last}",
@@ -1511,6 +1485,10 @@
         "letter": {
           "one": "{count} Anschreiben",
           "other": "{count} Anschreiben"
+        },
+        "answer": {
+          "one": "{count} Formularantwort",
+          "other": "{count} Formularantworten"
         },
         "fix": {
           "one": "{count} Zeilenkorrektur",
@@ -1596,7 +1574,7 @@
     },
     "data": {
       "title": "Deine Daten",
-      "intro": "Eine ZIP-Datei mit den Lebensläufen in deinem Konto, deinen Anschreiben, Antworten und Nachrichten und den Jobs, die du verfolgst.",
+      "intro": "Eine ZIP-Datei mit den Lebensläufen in deinem Konto, deinen Anschreiben und gespeicherten Antworten und den Jobs, die du verfolgst.",
       "download": "Meine Daten herunterladen",
       "failed": "Deine Daten konnten nicht heruntergeladen werden"
     },
@@ -1676,16 +1654,9 @@
     "signedInAs": "Angemeldet als",
     "freePlan": "Kostenloser Tarif",
     "plan": "Tarif {plan}",
-    "trialPlan": "{plan}-Testphase",
-    "daysLeft": {
-      "one": "Noch {count} Tag",
-      "other": "Noch {count} Tage"
-    },
-    "endsToday": "Testphase endet heute",
     "settings": "Einstellungen",
     "billing": "Tarif & Zahlung",
     "help": "Hilfe & Feedback",
-    "tryPlan": "{plan} testen",
     "upgrade": "Upgraden",
     "signOut": "Abmelden",
     "signingOut": "Wird abgemeldet…",
@@ -1786,6 +1757,7 @@
       "tooManyMinute": "Zu viele auf einmal. Versuch es in einer Minute noch mal.",
       "tooManyTries": "Zu viele Versuche. Versuch es in {wait} noch mal.",
       "lotAtOnce": "Das ist viel auf einmal. Versuch es in {wait} noch mal.",
+      "busy": "Otto ist gerade sehr ausgelastet. Melde dich an, um weiterzumachen, oder versuche es später noch einmal.",
       "lotPerHour": "Das sind viele {what} in einer Stunde. Versuch es in {wait} noch mal.",
       "lotOfChanges": "Das sind viele Änderungen in einer Stunde. Versuch es in {wait} noch mal.",
       "lotOfLinkChanges": "Das sind viele Link-Änderungen in einer Stunde. Versuch es in {wait} noch mal.",
@@ -1796,9 +1768,14 @@
       "notJson": "Der Inhalt der Anfrage muss JSON sein.",
       "invalid": "Diese Anfrage ist ungültig.",
       "notValid": "Das sah nicht richtig aus.",
-      "notAllowed": "Das kann Otto hier nicht.",
       "signInFirst": "Melde dich zuerst an.",
       "tryMinute": "Versuch es in einer Minute noch mal."
+    },
+    "humanCheck": {
+      "title": "Eine kurze Prüfung",
+      "text": "Bei Otto ist heute sehr viel los. Zeig uns kurz, dass du ein Mensch bist, dann geht es sofort weiter.",
+      "cancel": "Nicht jetzt",
+      "failed": "Die Prüfung hat nicht geklappt. Wenn du einen Werbeblocker nutzt, schalte ihn für diese Seite aus und versuche es noch einmal."
     },
     "signIn": {
       "emails": "Melde dich an, um deine E-Mails zu ändern.",
@@ -1836,11 +1813,9 @@
     "failed": {
       "emailChoiceSave": "Deine E-Mail-Auswahl konnte nicht gespeichert werden. Bitte versuch es noch mal.",
       "emailChoiceLoad": "Deine E-Mail-Auswahl konnte nicht geladen werden. Bitte versuch es noch mal.",
-      "language": "Die Sprache konnte nicht geändert werden. Bitte versuch es noch mal.",
       "promoCode": "Dieser Code konnte nicht geprüft werden. Bitte versuch es noch mal.",
       "check": "Konnte nicht geprüft werden. Bitte versuch es noch mal.",
       "extensionCheck": "Die Erweiterung konnte nicht geprüft werden. Bitte versuch es noch mal.",
-      "clear": "Konnte nicht entfernt werden. Bitte versuch es noch mal.",
       "extensionConnect": "Die Erweiterung konnte nicht verbunden werden. Bitte versuch es noch mal.",
       "deleteApplication": "Diese Bewerbung konnte nicht gelöscht werden. Bitte versuch es noch mal.",
       "deleteResume": "Dieser Lebenslauf konnte nicht gelöscht werden. Bitte versuch es noch mal.",
@@ -1850,20 +1825,15 @@
       "invoice": "Diese Rechnung konnte nicht abgerufen werden. Bitte versuch es noch mal.",
       "jobs": "Die Jobs konnten gerade nicht geladen werden. Bitte versuch es noch mal.",
       "application": "Diese Bewerbung konnte nicht geladen werden. Bitte versuch es noch mal.",
-      "week": "Diese Woche konnte nicht geladen werden. Bitte versuch es noch mal.",
       "account": "Dein Konto konnte nicht geladen werden. Bitte versuch es noch mal.",
       "applications": "Deine Bewerbungen konnten nicht geladen werden. Bitte versuch es noch mal.",
       "credit": "Dein Guthaben konnte nicht geladen werden. Bitte versuch es noch mal.",
       "writings": "Deine Anschreiben konnten nicht geladen werden. Bitte versuch es noch mal.",
       "payments": "Deine Zahlungen konnten nicht geladen werden. Bitte versuch es noch mal.",
-      "reminders": "Deine Erinnerungseinstellungen konnten nicht geladen werden. Bitte versuch es noch mal.",
       "savedJobs": "Deine gespeicherten Jobs konnten nicht geladen werden. Bitte versuch es noch mal.",
       "resumes": "Deine gespeicherten Lebensläufe konnten nicht geladen werden. Bitte versuch es noch mal.",
       "setup": "Deine Einrichtung konnte nicht geladen werden. Bitte versuch es noch mal.",
-      "yourWeek": "Deine Woche konnte nicht geladen werden. Bitte versuch es noch mal.",
       "profile": "Dein Arbeitsprofil konnte nicht geladen werden. Bitte versuch es noch mal.",
-      "style": "Dein Schreibstil konnte nicht geladen werden. Bitte versuch es noch mal.",
-      "savedMessage": "Deine gespeicherte Nachricht konnte nicht gesucht werden. Bitte versuch es noch mal.",
       "change": "Diese Änderung konnte nicht vorgenommen werden. Bitte versuch es noch mal.",
       "link": "Der Link konnte nicht erstellt werden. Bitte versuch es noch mal.",
       "note": "Das konnte nicht vermerkt werden. Sonst ändert sich nichts.",
@@ -1874,16 +1844,11 @@
       "saveApplication": "Diese Bewerbung konnte nicht gespeichert werden. Bitte versuch es noch mal.",
       "saveEdit": "Diese Änderung konnte nicht gespeichert werden. Bitte versuch es noch mal.",
       "saveJob": "Dieser Job konnte nicht gespeichert werden. Bitte versuch es noch mal.",
-      "saveReminders": "Deine Erinnerungseinstellungen konnten nicht gespeichert werden. Bitte versuch es noch mal.",
       "saveResume": "Dein Lebenslauf konnte nicht gespeichert werden. Bitte versuch es noch mal.",
       "saveProfile": "Dein Arbeitsprofil konnte nicht gespeichert werden. Bitte versuch es noch mal.",
-      "saveStyle": "Dein Schreibstil konnte nicht gespeichert werden. Bitte versuch es noch mal.",
       "send": "Konnte nicht gesendet werden. Bitte versuch es noch mal.",
-      "address": "Deine Adresse konnte nicht eingerichtet werden. Bitte versuch es noch mal.",
       "signOut": "Du konntest nicht abgemeldet werden. Bitte versuch es noch mal.",
-      "linkOff": "Der Link konnte nicht ausgeschaltet werden. Bitte versuch es noch mal.",
       "transcribe": "Das konnte nicht in Text umgewandelt werden. Versuch es noch mal oder tipp es ein.",
-      "unsubscribe": "Diese E-Mails konnten nicht abbestellt werden. Bitte versuch es noch mal.",
       "updateApplications": "Diese Bewerbungen konnten nicht aktualisiert werden. Bitte versuch es noch mal.",
       "search": "Die Suche hat nicht funktioniert. Bitte versuch es noch mal.",
       "checkFile": "Beim Prüfen der Datei ist etwas schiefgelaufen. Bitte versuch es noch mal.",
@@ -1901,22 +1866,18 @@
       "suggestions": "Die Vorschläge konnten gerade nicht geladen werden. Bitte versuch es noch mal."
     },
     "ai": {
-      "askRefused": "Darauf kann Otto nicht antworten. Versuch es anders zu fragen.",
       "answer": "Otto kann diese Frage nicht beantworten. Formulier sie anders.",
       "line": "Otto kann bei dieser Zeile nicht helfen. Formulier sie anders.",
       "summary": "Otto kann bei dieser Zusammenfassung nicht helfen. Formulier sie anders.",
       "recording": "Otto kann diese Aufnahme nicht lesen. Versuch es noch mal oder tipp es ein.",
       "post": "Otto kann mit dieser Stellenanzeige nicht arbeiten. Füg nur die Stellenbeschreibung ein.",
       "letter": "Otto kann für diese Stellenanzeige kein Anschreiben schreiben. Füg nur die Stellenbeschreibung ein.",
-      "message": "Otto kann für diese Stellenanzeige keine Nachricht schreiben. Füg nur die Stellenbeschreibung ein.",
-      "projects": "Otto konnte diese Projekte nicht entwerfen. Bitte versuch es noch mal.",
       "unavailable": "Otto konnte das gerade nicht fertigstellen. Versuch es in einer Minute noch mal.",
       "notCounted": "Es zählt nicht zu deinem Kontingent.",
       "readPost": "Otto konnte diese Stellenanzeige nicht lesen. Füg die ganze Anzeige ein (bis zu {max} Zeichen) und versuch es noch mal.",
       "readLine": "Otto konnte diese Zeile nicht lesen. Prüf, dass sie nicht leer ist und höchstens {max} Zeichen hat.",
       "readQuestion": "Otto konnte das nicht lesen. Prüf, dass die Frage 8 bis 500 Zeichen hat und die Anzeige vollständig ist.",
       "readSummary": "Otto konnte das nicht lesen. Schreib zuerst ein, zwei Sätze oder füg eine Stelle zu deinem Lebenslauf hinzu.",
-      "saveStyle": "Otto konnte das nicht speichern. Halte die Grußformel unter {signOff} Zeichen und deine Notizen unter {notes}.",
       "draft": "Otto konnte den Entwurf nicht schreiben. Bitte versuch es noch mal.",
       "nothingHeard": "Otto hat nichts gehört. Versuch es noch mal etwas näher am Mikro.",
       "stillWorking": "Otto arbeitet noch daran. Versuch es in einer Minute noch mal.",
@@ -1933,24 +1894,21 @@
     "pro": {
       "fix": "Mehr Zeilenkorrekturen und Zusammenfassungen gibt es mit Pro.",
       "tailor": "Anpassen ist in Pro enthalten.",
-      "letter": "Anschreiben und Antworten sind in Pro enthalten.",
+      "letter": "Anschreiben sind in Pro enthalten.",
+      "answer": "Formularantworten sind in Pro enthalten.",
       "import": "Das KI-Lesen von Uploads ist in Pro enthalten.",
       "draft": "Mit Otto erstellen ist in Pro enthalten.",
       "resumes": "Kostenlos behält {resumes}.",
       "formats": "Dieses Format ist in Pro enthalten. Kostenlos hat Klassisch und Kompakt.",
       "word": "Word-Downloads sind in Pro enthalten. PDF-Downloads bleiben kostenlos.",
       "tracker": "Kostenlos verfolgt bis zu {count} Bewerbungen.",
-      "jobs": "Filter, gespeicherte Jobs und alle Treffer sind in Pro enthalten.",
-      "eligibility": "Die Prüfung der Arbeitserlaubnis ist in Pro enthalten.",
-      "trial": "{plan} {days} Tage testen.",
-      "trialOffer": "{plan} {days} Tage testen"
+      "jobs": "Filter und alle Treffer sind in Pro enthalten.",
+      "eligibility": "Die Prüfung der Arbeitserlaubnis ist in Pro enthalten."
     },
     "limits": {
-      "askUsed": "Du hast alle deine Fragen an Otto verbraucht.",
       "used": "Du hast die {limit} {feature} für {period} genutzt.",
       "planHas": "{plan} hat {count} {per}.",
       "reset": "Sie werden {when} zurückgesetzt.",
-      "trialStarts": "Dein volles Kontingent beginnt am {day}.",
       "budget": "Du hast das KI-Budget für {period} genutzt.",
       "budgetResets": "Es wird am {day} zurückgesetzt.",
       "budgetRenews": "Es wird zurückgesetzt, wenn sich dein Tarif verlängert.",
@@ -1960,8 +1918,10 @@
       "tracksApplications": "{plan} verfolgt {limit} Bewerbungen.",
       "deleteApplications": "Lösch ein paar alte, um mehr hinzuzufügen.",
       "deleteApplicationsUp": "Lösch ein paar alte, um mehr hinzuzufügen, oder wechsle zu {plan} für {limit}.",
-      "writings": "Du kannst bis zu {max} Anschreiben behalten. Lösch ein paar alte, um mehr zu speichern.",
+      "writings": "Du kannst bis zu {max} Anschreiben behalten. Lösch ein paar alte auf deiner Bewerbungsseite, um mehr zu speichern.",
       "savedJobs": "Du kannst bis zu {max} Jobs speichern. Entfern ein paar, um mehr zu speichern.",
+      "keepsCopies": "Dein Konto speichert {limit} angepasste Versionen.",
+      "deleteCopies": "Lösch ein paar alte, um Platz zu schaffen.",
       "resumes": "Zu viele Lebensläufe."
     },
     "files": {
@@ -1981,7 +1941,9 @@
       "pdfUnreadable": "Wir konnten diese PDF nicht lesen. Exportier sie noch mal aus der App, mit der du sie erstellt hast.",
       "wordUnreadable": "Wir konnten diese Word-Datei nicht lesen. Speicher sie noch mal oder lad stattdessen eine PDF hoch.",
       "uploadLost": "Der Upload ist nicht angekommen. Bitte versuch es noch mal.",
-      "manyToday": "Du hast heute viele Dateien {did}. Versuch es in {wait} noch mal."
+      "usedUp": "Das war's für heute. Versuch es in {wait} noch mal.",
+      "usedUpSignedOut": "Das war's für heute ohne Konto. Melde dich kostenlos an, um weiterzumachen, oder versuch es in {wait} noch mal.",
+      "freeAiUsedUp": "Die kostenlosen Konten haben die KI für heute aufgebraucht. Versuch es in {wait} noch mal oder mach mit Pro weiter."
     },
     "jobs": {
       "linksSignIn": "Melde dich an, um die Bewerbungslinks zu sehen.",
@@ -1993,9 +1955,12 @@
       "notLink": "Das sieht nicht nach einem Link zu einer Stelle aus. Kopier die ganze Adresse aus deinem Browser, beginnend mit https://.",
       "list": "Dieser Link zeigt eine Liste von Stellen. Öffne die Stelle, die du willst, und kopier ihren Link.",
       "slow": "Diese Seite hat zu lange zum Öffnen gebraucht. Versuch es noch mal oder füg stattdessen den Anzeigentext ein.",
-      "readMany": "Du hast in dieser Stunde viele Stellenlinks gelesen. Versuch es in {wait} noch mal oder füg stattdessen den Anzeigentext ein.",
+      "readMany": "Du hast heute viele Stellenlinks gelesen. Versuch es in {wait} noch mal oder füg stattdessen den Anzeigentext ein.",
+      "readManySignedOut": "Das waren alle Stellenlinks für heute. Füg stattdessen den Anzeigentext ein, melde dich kostenlos an oder versuch es in {wait} noch mal.",
       "openedMany": "Du hast in dieser Stunde viele Jobs geöffnet. Versuch es in {wait} noch mal.",
-      "openedToday": "Du hast das heutige Limit für geöffnete Jobs erreicht. Versuch es in {wait} noch mal.",
+      "openedToday": "Du hast das heutige Limit für Jobs erreicht. Versuch es in {wait} noch mal.",
+      "openedTodayFree": "Du hast die {count} ganzen Beschreibungen für heute gelesen. Pro öffnet {more} am Tag. Oder versuch es in {wait} noch mal.",
+      "openedTodayShared": "Neue kostenlose Konten haben die Jobs für heute aufgebraucht. Versuch es in {wait} noch mal oder mach mit Pro weiter.",
       "searches": "Das sind viele Suchen auf einmal. Versuch es in einer Minute noch mal.",
       "filters": "Diese Filter haben nicht funktioniert. Setz sie zurück und versuch es noch mal.",
       "choice": "Diese Auswahl hat nicht funktioniert. Wähl eine aus der Liste.",
@@ -2003,12 +1968,6 @@
       "savedGone": "Dieser gespeicherte Job ist nicht mehr da.",
       "board": "Die Jobbörse dieser Stelle konnte nicht gelesen werden.",
       "typeLess": "Gib höchstens {max} Zeichen ein.",
-      "alertsSignIn": "Melde dich an, um deine Job-Alerts zu sehen.",
-      "alertsFailed": "Deine Job-Alerts konnten nicht geladen werden. Bitte versuch es noch mal.",
-      "alertBad": "Dieser Alert hat nicht funktioniert. Wähle statt deines Standorts eine Stadt und versuch es noch mal.",
-      "alertsFull": "Du kannst bis zu {max} Job-Alerts behalten. Entferne einen, um einen neuen hinzuzufügen.",
-      "alertSaveFailed": "Dieser Job-Alert konnte nicht gespeichert werden. Bitte versuch es noch mal.",
-      "alertRemoveFailed": "Dieser Job-Alert konnte nicht entfernt werden. Bitte versuch es noch mal.",
       "mapFailed": "Die Karte konnte gerade nicht geladen werden. Bitte versuch es noch mal.",
       "companySignIn": "Melde dich an, um dieses Unternehmen zu sehen.",
       "companyName": "Dieser Firmenname hat nicht funktioniert.",
@@ -2018,14 +1977,12 @@
     "billing": {
       "deletionOff": "Das Löschen des Kontos ist gerade nicht möglich. Schreib uns, dann erledigen wir das.",
       "creditOff": "Guthaben ist nicht im Verkauf.",
-      "creditRule": "Guthaben funktioniert mit einem bezahlten Pro-Tarif, sobald ein Test vorbei ist. Zuerst wird das Kontingent deines Tarifs genutzt.",
-      "moveUp": "Ein Tarif kann seine Laufzeit nicht mitten im Zeitraum ändern. Um eine andere Laufzeit zu zahlen, kündige auf deiner Kontoseite und wähl sie, wenn dein aktueller Zeitraum endet.",
+      "creditRule": "Guthaben funktioniert mit einem bezahlten Pro-Tarif. Zuerst wird das Kontingent deines Tarifs genutzt.",
       "paymentsOff": "Zahlungen sind noch nicht verfügbar. Bitte versuch es später noch mal.",
       "pickPlan": "Wähl einen Tarif und wie oft du zahlen möchtest.",
       "amount": "Wähl einen vollen Dollarbetrag von ${min} bis ${max}.",
       "cantCancelNow": "Wir können dein Abo gerade nicht kündigen, deshalb wurde dein Konto nicht gelöscht. Schreib uns, dann erledigen wir das.",
       "cantCancel": "Wir konnten dein Abo nicht kündigen, deshalb wurde dein Konto nicht gelöscht. Versuch es noch mal oder schreib uns.",
-      "lastPayment": "Wir konnten deinen Tarif nicht ändern: Deine letzte Zahlung ist nicht durchgegangen. Aktualisiere deine Karte unter Abrechnung verwalten und versuch es dann noch mal.",
       "noInvoice": "Wir konnten diese Rechnung nicht finden.",
       "invoiceLater": "Wir konnten diese Rechnung gerade nicht abrufen. Bitte versuch es in einer Minute noch mal.",
       "paymentsLater": "Wir konnten deine Zahlungen nicht laden. Bitte versuch es in einer Minute noch mal.",
@@ -2042,21 +1999,19 @@
       "signInLink": "Dieser Anmeldelink ist ungültig.",
       "sendCode": "Wir konnten deinen Code nicht senden. Bitte versuch es in einer Minute noch mal.",
       "waitCode": "Warte bitte eine Minute, bevor du einen neuen Code anforderst.",
+      "codesUsedUp": "Die Anmeldung per E-Mail ist für heute ausgeschöpft. Mach mit Google weiter oder versuche es morgen noch einmal.",
+      "codeCheck": "Bevor wir dir einen Code schicken, brauchen wir eine kurze Prüfung. Versuche es noch einmal oder mach mit Google weiter.",
       "signInOff": "Die Anmeldung ist noch nicht eingerichtet. Bitte versuch es später noch mal.",
       "codeFailed": "Dieser Code hat nicht funktioniert oder ist abgelaufen. Prüf die E-Mail oder fordere einen neuen an.",
-      "manyCodes": "Zu viele Codes angefordert. Versuch es in {wait} noch mal.",
-      "language": "Diese Sprache ist noch nicht verfügbar."
+      "manyCodes": "Zu viele Codes angefordert. Versuch es in {wait} noch mal."
     },
     "records": {
-      "answer": "Diese Antwort ist ungültig.",
       "applicationGone": "Diese Bewerbung ist nicht mehr in deiner Liste.",
       "applicationGoneNow": "Diese Bewerbung ist nicht mehr in deiner Liste.",
-      "cardChanged": "Diese Karte hat sich inzwischen geändert, Rückgängig würde deine Änderung verlieren. Verschieb sie von Hand.",
       "reload": "Diese Änderung konnte nicht gespeichert werden. Lad die Seite neu und versuch es noch mal.",
       "change": "Diese Änderung ist ungültig.",
       "notSaved": "Konnte nicht gespeichert werden.",
       "editTooLong": "Diese Änderung konnte nicht gespeichert werden. Kürz sie und versuch es noch mal.",
-      "interviewDone": "Dieses Interview wartet nicht mehr auf eine Antwort.",
       "gone": "Das ist nicht mehr in deiner Liste.",
       "tooLongKind": "Zu lang zum Behalten ({kind}). Bleib unter {max} Zeichen.",
       "resumes": "Diese Liste von Lebensläufen ist ungültig.",
@@ -2067,37 +2022,21 @@
       "resumeId": "Diese Lebenslauf-ID ist ungültig.",
       "resumeBackup": "Dieser Lebenslauf ist zu lang für die Sicherung. Kürz ihn etwas, dann wird er wieder gespeichert.",
       "resumeGone": "Dieser Lebenslauf ist nicht mehr in deinem Konto.",
-      "setting": "Diese Einstellung ist ungültig.",
       "unsubscribe": "Dieser Abmeldelink ist ungültig.",
       "update": "Diese Neuigkeit ist nicht mehr in deiner Liste.",
-      "weekMark": "Diese Woche konnte nicht markiert werden.",
-      "weekGone": "Diese Woche ist nicht mehr da.",
       "resumeMismatch": "Der Lebenslauf passt nicht zu der Adresse, an die er geschickt wurde.",
       "details": "Einige dieser Angaben sind ungültig. Prüf sie und versuch es noch mal.",
       "nothing": "Nichts zu ändern.",
-      "linkOff": "Dieser Link ist schon ausgeschaltet.",
-      "explicit": "Diese Seite hat Inhalte, die wir nicht veröffentlichen können. Entfern sexuelle oder explizite Inhalte und versuch es noch mal.",
-      "pageChanged": "Deine Seite hat sich beim Speichern geändert. Versuch es noch mal.",
       "feedback": "Schreib ein paar Worte, bis zu 2.000 Zeichen, und sende es noch mal.",
       "feedbackMany": "Das sind viele Nachrichten auf einmal. Versuch es in {wait} noch mal.",
       "recapMany": "Zu viele auf einmal. Versuch es in einer Minute noch mal."
     },
     "email": {
-      "off": "E-Mail-Tracking ist noch nicht verfügbar.",
-      "taken": "Den hat schon jemand.",
-      "takenTry": "Den hat schon jemand. Probier einen anderen.",
-      "checks": "Zu viele Prüfungen. Versuch es gleich noch mal.",
-      "addresses": "Das sind heute viele neue Adressen. Versuch es in {wait} noch mal.",
-      "short": "Nutze mindestens {min} Zeichen.",
-      "long": "Nutze höchstens {max} Zeichen.",
-      "shape": "Nutze Kleinbuchstaben und Ziffern, mit einzelnen Punkten oder Bindestrichen dazwischen.",
-      "reserved": "Der ist für Otto reserviert. Probier einen anderen."
+      "checks": "Zu viele Prüfungen. Versuch es gleich noch mal."
     },
     "words": {
       "thisMonth": "diesen Monat",
-      "thisTrial": "diesen Test",
       "aMonth": "pro Monat",
-      "duringTrial": "während des Tests",
       "renews": "bei der Verlängerung deines Tarifs",
       "onDayRenews": "am {day} bei der Verlängerung deines Tarifs",
       "onDay": "am {day}",
@@ -2106,41 +2045,31 @@
       "resumes": "{count} Lebensläufe",
       "application": "{count} Bewerbung",
       "applications": "{count} Bewerbungen",
-      "uploaded": "hochgeladen",
-      "checked": "geprüft",
       "changes": "Änderungen",
       "linkChanges": "Link-Änderungen",
       "letter": "Anschreiben",
-      "answer": "Antwort",
+      "answer": "Formularantworten",
       "message": "E-Mail",
       "fix": "Zeilenkorrekturen",
       "tailor": "angepasste Versionen",
-      "letters": "Anschreiben und Antworten",
       "import": "KI-Lesungen eines hochgeladenen Lebenslaufs",
       "draft": "Entwürfe mit Otto"
     }
   },
   "app": {
     "usage": {
-      "thisPeriod": {
-        "month": "diesen Monat",
-        "trial": "in diesem Test"
-      },
-      "perPeriod": {
-        "month": "pro Monat",
-        "trial": "während des Tests"
-      },
+      "thisPeriod": "diesen Monat",
       "renews": "bei der Verlängerung deines Tarifs",
       "onDayRenews": "am {day} bei der Verlängerung deines Tarifs",
       "onDay": "am {day}",
-      "trialStarts": "Dein volles Kontingent beginnt am {day}.",
       "reset": "Sie werden {when} zurückgesetzt.",
       "pool": "{count} {feature}"
     },
     "features": {
       "fix": "Zeilenkorrekturen",
       "tailor": "angepasste Versionen",
-      "letter": "Anschreiben und Antworten",
+      "letter": "Anschreiben",
+      "answer": "Formularantworten",
       "import": "KI-Lesungen eines hochgeladenen Lebenslaufs",
       "draft": "Entwürfe mit Otto"
     },
@@ -2155,7 +2084,6 @@
       "comesWith": ", enthalten in "
     },
     "seePro": "Pro ansehen",
-    "tryOffer": "{plan} {days} Tage testen",
     "errors": {
       "fallback": "Etwas ist schiefgelaufen. Bitte versuch es noch mal.",
       "offline": "Der Server ist nicht erreichbar. Prüf deine Verbindung."
@@ -2548,16 +2476,6 @@
         "offer": "Angebot"
       }
     },
-    "plan": {
-      "daysLeft": {
-        "one": "Noch {count} Tag",
-        "other": "Noch {count} Tage"
-      },
-      "endsToday": "Testphase endet heute",
-      "tryFor": "{plan} für {price} testen",
-      "upgradeTo": "Auf {plan} upgraden",
-      "manage": "Verwalten"
-    },
     "errors": {
       "generic": "Bei mir ist etwas schiefgelaufen. Versuchst du es noch mal?",
       "offline": "Du scheinst offline zu sein. Deine Arbeit ist in diesem Browser gespeichert.",
@@ -2788,6 +2706,8 @@
         "one": "{count} Lebenslauf, in diesem Browser gespeichert und in deinem Konto gesichert.",
         "other": "{count} Lebensläufe, in diesem Browser gespeichert und in deinem Konto gesichert."
       },
+      "olderTitle": "Ältere angepasste Versionen",
+      "olderText": "In deinem Konto gespeichert. Öffne eine, und sie ist wieder in diesem Browser.",
       "looksTitle": "In einem anderen Format ansehen",
       "looksText": "Dein eigener Text aus „{title}“ in jedem Format. Wähle eins, um es zu öffnen.",
       "lookNow": "Wird gerade verwendet",
@@ -3299,8 +3219,8 @@
       "company": "Firma",
       "roles": "Stellen, letzte {days} Tage",
       "titles": "Beispielrollen",
-      "careers": "Karriereseite",
-      "careersLink": "Karriereseite von {company}",
+      "careers": "Offene Jobs",
+      "careersLink": "Jobs bei {company} auf Otto,",
       "via": "über {source}",
       "more": {
         "one": "und {count} weitere Firma",
@@ -3324,7 +3244,7 @@
         },
         "link": {
           "title": "Wo du nachsehen kannst",
-          "text": "Ein Link zur eigenen Karriereseite der Firma, mit der Recruiting-Software, die sie nutzt. Keine Stellenbeschreibung wird kopiert."
+          "text": "Ein Link zur Seite der Firma auf Otto mit ihren offenen Jobs, dazu die Recruiting-Software, die sie nutzt. Keine Stellenbeschreibung wird kopiert."
         }
       }
     },
@@ -3388,7 +3308,7 @@
         },
         "account": {
           "question": "Brauche ich ein Konto?",
-          "answer": "Nicht zum Prüfen, Bearbeiten oder Herunterladen. Backups, Ottos {fixes} Zeilenkorrekturen und {tailors} angepasste Versionen pro Monat brauchen ein kostenloses Konto: Melde dich mit Google oder einem 6-stelligen Code per E-Mail an, ohne Passwort. Der Rest von Ottos KI-Hilfe und die volle Liste passender Jobs (Free zeigt deine {matches} besten) gibt es mit {pro}. {trialHeadline}: {trialSentence}"
+          "answer": "Nicht zum Prüfen, Bearbeiten oder Herunterladen. Backups, Ottos {fixes} Zeilenkorrekturen und {tailors} angepasste Versionen pro Monat brauchen ein kostenloses Konto: Melde dich mit Google oder einem 6-stelligen Code per E-Mail an, ohne Passwort. Der Rest von Ottos KI-Hilfe und die volle Liste passender Jobs (Free zeigt deine {matches} besten) gibt es mit {pro}. {pro} kostet {proPrice}"
         },
         "data": {
           "question": "Wo werden meine Daten gespeichert?",
@@ -4322,7 +4242,6 @@
     },
     "actions": {
       "cantOpen": "Die Stelle ließ sich nicht öffnen",
-      "tryLater": "Versuch es gleich noch mal.",
       "closed": "Diese Stelle ist geschlossen",
       "otherMatches": "Deine anderen Treffer stehen unten.",
       "cantSave": "Speichern hat nicht geklappt",
@@ -4474,7 +4393,7 @@
         "browser": "Deine Lebensläufe werden in deinem Browser gespeichert. Wenn du dich anmeldest, speichern wir zusätzlich ein Backup, damit du sie auf anderen Geräten öffnen kannst.",
         "ai": "Jede KI-Funktion sendet nur den Text, den sie braucht, und nur, wenn du sie nutzt. Wir weisen OpenRouter an, nur Anbieter zu nutzen, die damit nicht trainieren.",
         "payments": "Zahlungen laufen über {merchant}. Deine vollständige Kartennummer sehen wir nie.",
-        "deleting": "Wenn du dein Konto löschst, werden deine Kontodaten sofort entfernt. Wenn du eine Testphase hattest oder bezahlt hast, bleibt nur ein Einweg-Fingerabdruck deiner E-Mail, damit jede Person die Pro-Testphase nur einmal bekommt."
+        "deleting": "Wenn du dein Konto löschst, werden deine Kontodaten sofort entfernt. Wenn du schon einmal bezahlt hast, bleibt nur ein Einweg-Fingerabdruck deiner E-Mail, damit jede Person ein Angebot für Neukunden nur einmal bekommt."
       },
       "collect": {
         "title": "Was wir erheben",
@@ -4491,12 +4410,12 @@
           "jobs": "<b>Jobs, die du abgleichst und speicherst.</b> Um offene Jobs für dich zu sortieren, sendet dein Browser die Fähigkeiten, Jobtitel und Berufsjahre, die er aus deinem Lebenslauf liest, nie den Lebenslauf selbst oder deine Kontaktdaten. Wir nutzen sie nur für diese eine Anfrage und speichern sie weder noch senden wir sie an eine KI. Wenn du einen Job speicherst, speichern wir, welchen und wann. Die Jobs selbst stammen von öffentlichen Karriereseiten und Job-Feeds der Unternehmen, jeweils mit Link zur Originalanzeige.",
           "jobsNear": "<b>Jobs in deiner Nähe und die Karte.</b> Wenn du Jobs in der Nähe deines Standorts suchst, fragt dich dein Browser zuerst und schickt uns dann deine Position, auf etwa 1 km gerundet, nur für diese eine Suche. Wir speichern sie nicht: Sie wird weder bei deinem Konto noch in unseren Logs noch in den gespeicherten Listen des Tages abgelegt. Eine Stadt, die du für die Umkreissuche wählst, und deine anderen Filter merkt sich nur dein Browser. Was eine Jobkarte über das Unternehmen sagt (wie viele Jobs es offen hat, wo die meisten sind, ob es gerade einstellt), stammt aus den öffentlichen Stellenanzeigen, nicht von dir.",
           "files": "<b>Dateien, die du hochlädst.</b> Wir lesen sie im Arbeitsspeicher, um den Text herauszuziehen und die Prüfungen durchzuführen. Wir speichern die Dateien nicht.",
-          "usage": "<b>Nutzungszähler.</b> Bei angemeldeten Nutzern, wie viele Zeilenkorrekturen, angepasste Versionen, Anschreiben und Antworten du diesen Monat (oder während deiner Testphase) genutzt hast, plus Extras, die dir eine Einladung eingebracht hat, bevor wir Einladungen entfernt haben, damit die Tarif-Limits funktionieren.",
-          "billing": "<b>Tarif und Abrechnungsstatus.</b> Wenn du ein Abo abschließt oder eine Testphase startest, speichern wir deinen Tarif und die Abo-Details, die {merchant} uns schickt, etwa ob es aktiv ist, wann deine Testphase endet und wann es sich verlängert. Deine vollständige Kartennummer sehen wir nie.",
-          "trial": "<b>Testphasen-Eintrag.</b> Damit jede Person die Pro-Testphase nur einmal bekommt, speichern wir einen Einweg-Fingerabdruck (einen SHA-256-Hash) der E-Mail aller, die eine Testphase gestartet oder bezahlt haben. Er lässt sich nicht in deine E-Mail zurückverwandeln, und wir behalten ihn auch, nachdem du dein Konto gelöscht hast, nur um zu prüfen, ob diese E-Mail schon eine Testphase hatte.",
+          "usage": "<b>Nutzungszähler.</b> Bei angemeldeten Nutzern, wie viele Zeilenkorrekturen, angepasste Versionen, Anschreiben und Formularantworten du diesen Monat genutzt hast, plus Extras, die dir eine Einladung eingebracht hat, bevor wir Einladungen entfernt haben, damit die Tarif-Limits funktionieren.",
+          "billing": "<b>Tarif und Abrechnungsstatus.</b> Wenn du ein Abo abschließt, speichern wir deinen Tarif und die Abo-Details, die {merchant} uns schickt, etwa ob es aktiv ist und wann es sich verlängert. Deine vollständige Kartennummer sehen wir nie.",
+          "paid": "<b>Nachweis, dass du schon bezahlt hast.</b> Damit jede Person ein Angebot für Neukunden nur einmal bekommt, speichern wir einen Einweg-Fingerabdruck (einen SHA-256-Hash) der E-Mail aller, die bezahlt haben. Er lässt sich nicht in deine E-Mail zurückverwandeln, und wir behalten ihn auch, nachdem du dein Konto gelöscht hast, nur um zu prüfen, ob mit dieser E-Mail schon einmal bezahlt wurde.",
           "feedback": "<b>Feedback, das du schickst.</b> Deine Nachricht, ob es ein Problem oder eine Idee ist, und die Seite, von der du sie geschickt hast. Wenn du angemeldet bist, ist sie mit deinem Konto verknüpft.",
           "removed": "<b>Funktionen, die wir entfernt haben.</b> Freigabelinks, Portfolios, das Karrieretagebuch, das Tracking über weitergeleitete Job-E-Mails, Einladungen, der Schreibstil, Kontaktnachrichten, in der App gespeicherte Antworten auf Bewerbungsfragen, Wochenrückblicke, Punkte und die Benachrichtigungen in der Glocke auf dem Dashboard gibt es nicht mehr, und was sie gespeichert haben, haben wir gelöscht.",
-          "abuse": "<b>Zähler gegen Missbrauch.</b> Um Missbrauch zu verhindern, zählen wir Anfragen pro IP-Adresse, Gerät und E-Mail-Adresse in kurzen Zeitfenstern. Diese Zähler werden nach etwa zwei Tagen gelöscht.",
+          "abuse": "<b>Zähler gegen Missbrauch.</b> Um Missbrauch zu verhindern, zählen wir Anfragen pro IP-Adresse, Konto und E-Mail-Adresse in kurzen Zeitfenstern. Diese Zähler werden nach etwa zwei Tagen gelöscht.",
           "logs": "<b>Technische Logs.</b> Unsere Server protokollieren Ereignisse wie Fehler. Logs enthalten nie den Text deines Lebenslaufs, und E-Mail-Adressen darin sind maskiert.",
           "events": "<b>Nutzungsereignisse.</b> Welche Seiten Leute öffnen und welche Schritte sie gehen, etwa einen Lebenslauf hochladen, ein PDF herunterladen oder upgraden, mit einfachen Zahlen wie der Anzahl fehlgeschlagener Prüfungen. Bei einer Seite sind das die Art der Seite, der Name der Website, die dich geschickt hat, Kampagnen-Tags im Link, ob du ein Smartphone, Tablet oder einen Computer nutzt, wie lange du auf der Seite warst und, bei manchen Besuchen, wie schnell die Seite geladen hat. Sie enthalten nie den Text deines Lebenslaufs, Stellenanzeigen, deinen Namen oder deine E-Mail-Adresse. Wenn du angemeldet bist, sind sie mit der zufälligen ID deines Kontos verknüpft. Wenn dein Browser Do Not Track oder Global Privacy Control sendet, senden wir überhaupt keine."
         }
@@ -4533,10 +4452,10 @@
       },
       "payments": {
         "title": "Zahlungen",
-        "checkout": "{disclosure} Der Bezahlvorgang findet auf der Website von {merchant} statt, nicht auf unserer. Dort erhebt {merchant} deine Zahlungsdaten und deine Rechnungsadresse (auch für die Testphase, damit der Tarif nach ihrem Ende starten kann) nach seiner eigenen <link>Datenschutzerklärung</link>.",
+        "checkout": "{disclosure} Der Bezahlvorgang findet auf der Website von {merchant} statt, nicht auf unserer. Dort erhebt {merchant} deine Zahlungsdaten und deine Rechnungsadresse nach seiner eigenen <link>Datenschutzerklärung</link>.",
         "items": {
           "send": "<b>Was wir an {merchant} senden:</b> Wenn du einen Bezahlvorgang startest, deine Konto-E-Mail, unsere zufällige ID für dein Konto und den gewählten Tarif, damit die Zahlung mit deinem Konto verknüpft ist. Wenn du einen Bezahlvorgang startest oder dein Konto löschst, fragen wir diese E-Mail außerdem bei {merchant} ab, damit dir nie ein zweites Abo berechnet wird und jedes gekündigt wird.",
-          "receive": "<b>Was {merchant} uns sendet:</b> Tarif und Status deines Abos, seinen Abrechnungszeitraum, wann es sich verlängert oder deine Testphase endet, eine ausstehende Kündigung und die IDs, die {merchant} für dich, dein Abo und deine Zahlungen verwendet. Seine Benachrichtigungen enthalten außerdem Name, E-Mail und Rechnungsadresse der Bestellung sowie das Kartennetzwerk und die letzten vier Ziffern der Karte. Wir nutzen diese E-Mail nur, um eine Zahlung deinem Konto zuzuordnen, und wir speichern nichts davon. {merchant} sendet uns nie deine vollständige Kartennummer."
+          "receive": "<b>Was {merchant} uns sendet:</b> Tarif und Status deines Abos, seinen Abrechnungszeitraum, wann es sich verlängert, eine ausstehende Kündigung und die IDs, die {merchant} für dich, dein Abo und deine Zahlungen verwendet. Seine Benachrichtigungen enthalten außerdem Name, E-Mail und Rechnungsadresse der Bestellung sowie das Kartennetzwerk und die letzten vier Ziffern der Karte. Wir nutzen diese E-Mail nur, um eine Zahlung deinem Konto zuzuordnen, und wir speichern nichts davon. {merchant} sendet uns nie deine vollständige Kartennummer."
         }
       },
       "cookies": {
@@ -4544,7 +4463,6 @@
         "intro": "Wir nutzen nur, was die App zum Funktionieren braucht:",
         "items": {
           "signIn": "<b>Anmelde-Cookies</b> halten dich angemeldet. Sie erneuern sich, während du die App nutzt, und werden entfernt, wenn du dich abmeldest.",
-          "device": "<b>Ein Geräte-Cookie</b> enthält eine zufällige ID, die kostenlose Uploads und Prüfungen pro Gerät begrenzt. Es ist nicht mit deinem Namen oder deiner E-Mail verknüpft und gilt ein Jahr.",
           "promo": "<b>Ein Rabattcode-Cookie</b> speichert einen Rabattcode {promoDays} Tage lang, nachdem du einen Link mit Code geöffnet hast, damit er beim Bezahlen gilt. Es enthält nur den Code.",
           "language": "<b>Ein Sprach-Cookie</b> merkt sich, welche Sprache du für die App gewählt hast. Es enthält nur diese Wahl und gilt ein Jahr.",
           "signupSource": "<b>Ein Herkunfts-Cookie</b> merkt sich, welche Seite du zuerst geöffnet hast und welche Website oder Kampagne dich geschickt hat (nur der Name der Website, nie die volle Adresse). Es gilt 30 Tage, wird bei der Registrierung einmal mit deinem Konto gespeichert und wird nicht gesetzt, wenn dein Browser Do Not Track oder Global Privacy Control sendet.",
@@ -4560,10 +4478,10 @@
           "openRouter": "<b>OpenRouter</b> und der KI-Modellanbieter, an den es weiterleitet, verarbeiten Lebenslauftext für die oben genannten KI-Funktionen.",
           "merchant": "<b>{merchant}</b> verarbeitet Zahlungen als unser Merchant of Record und Online-Wiederverkäufer.",
           "supabase": "<b>Supabase</b> hostet unsere Datenbank und betreibt die Anmeldung, einschließlich deiner Anmeldesitzungen.",
-          "resend": "<b>Resend</b> stellt unsere Anmeldecodes und Hinweise zu deinem Konto zu, etwa zum Ende einer Testphase.",
+          "resend": "<b>Resend</b> stellt unsere Anmeldecodes und Hinweise zu deinem Konto zu, etwa wenn der Zahlungsanbieter wechselt.",
           "google": "<b>Google</b>, nur wenn du dich mit deinem Google-Konto anmeldest.",
           "vercel": "<b>Vercel</b> hostet die App selbst.",
-          "cloudflare": "<b>Cloudflare</b> betreibt unsere Domains und speichert die öffentlichen Stellenanzeigen, die Otto sammelt. Dort speichern wir auch Namen, Rollen und Profillinks von Gründerinnen und Gründern (siehe „Gründerinnen und Gründer von Unternehmen“), sonst keine personenbezogenen Daten.",
+          "cloudflare": "<b>Cloudflare</b> betreibt unsere Domains und speichert die öffentlichen Stellenanzeigen, die Otto sammelt. Dort speichern wir auch Namen, Rollen und Profillinks von Gründerinnen und Gründern (siehe „Gründerinnen und Gründer von Unternehmen“), sonst keine personenbezogenen Daten. Wenn bei unseren Tools sehr viel los ist, unterscheidet die Prüfung Cloudflare Turnstile Menschen von Bots: Dein Browser lädt sie dann von Cloudflare, das deine IP-Adresse und technische Angaben zu deinem Browser und Gerät erhält.",
           "sentry": "<b>Sentry</b> erhält Fehlerberichte, wenn etwas nicht funktioniert, wobei E-Mails, Telefonnummern und Lebenslauftext vorher entfernt werden.",
           "posthog": "<b>PostHog</b> erhält die oben genannten Nutzungsereignisse, damit wir sehen, welche Schritte helfen und wo Leute hängen bleiben.",
           "openFreeMap": "<b>OpenFreeMap</b> liefert die Kartenkacheln, wenn du die Jobkarte öffnest, und erhält dabei deine IP-Adresse und die Bereiche, die du ansiehst, auch den Bereich um dich herum, wenn du „Zu meinem Standort“ nutzt. Wir schicken ihm sonst nichts."
@@ -4576,7 +4494,7 @@
         "items": {
           "what": "<b>Was wir speichern:</b> deinen Namen, deine Rolle im Unternehmen und einen Link zu deinem öffentlichen beruflichen Profil, falls es eines gibt. Außerdem notieren wir, von welcher Seite die Angaben stammen und wann wir sie gelesen haben. E-Mail-Adresse, Telefonnummer, Foto oder Privatanschrift erheben wir dafür nicht.",
           "where": "<b>Woher die Daten stammen:</b> nur aus öffentlichen Quellen: Wikidata und der eigenen Website des Unternehmens. Eine Website lesen wir nur, wo sie automatisches Lesen erlaubt. Wir erheben nichts bei LinkedIn, sondern speichern nur einen Profillink, den Wikidata oder die Website des Unternehmens bereits angibt.",
-          "who": "<b>Wer sie sieht:</b> angemeldete Mitglieder mit einem bezahlten Plan oder einer Testphase. Alle anderen sehen nur, wie viele Gründerinnen und Gründer wir führen.",
+          "who": "<b>Wer sie sieht:</b> angemeldete Mitglieder mit einem bezahlten Plan. Alle anderen sehen nur, wie viele Gründerinnen und Gründer wir führen.",
           "why": "<b>Warum wir sie verwenden dürfen:</b> Grundlage ist unser berechtigtes Interesse und das von Arbeitssuchenden, zu wissen, wer hinter einem Unternehmen steht, das einstellt. Du kannst jederzeit widersprechen.",
           "long": "<b>Wie lange:</b> Wir prüfen Unternehmen von Zeit zu Zeit erneut und löschen die Angaben zu einem Unternehmen, das seit etwa 60 Tagen keine offenen Stellen mehr bei uns hat."
         },
@@ -4595,7 +4513,6 @@
           "abuse": "Zähler gegen Missbrauch: etwa zwei Tage.",
           "uploads": "Hochgeladene Dateien: werden gar nicht aufbewahrt.",
           "emailChoices": "Deine E-Mail-Einstellungen und der Eintrag, welche Tipps wir geschickt haben: bis du dein Konto löschst.",
-          "trialEnd": "Eine Kopie des Enddatums deiner Testphase: 30 Tage nach dem Ende der Testphase oder bis du Tipps abschaltest.",
           "letters": "Anschreiben, die du behältst: bis du sie oder dein Konto löschst."
         }
       },
@@ -4603,7 +4520,7 @@
         "title": "Deine Wahlmöglichkeiten",
         "items": {
           "resumes": "Lösche jeden Lebenslauf im Studio, wann immer du willst. Sein Backup wird sofort entfernt; die Kopie in diesem Browser wartet 30 Tage unter „Zuletzt gelöscht“, oder bis du dich abmeldest oder den Ordner leerst.",
-          "account": "Lösche dein Konto auf deiner <link>Kontoseite</link>. Dadurch werden deine E-Mail, dein Anmeldeeintrag, deine Lebenslauf-Backups, eingetragene Bewerbungen und ihre Vorbereitung, dein Arbeitsprofil, Anschreiben, gespeicherte Antworten, gespeicherte Jobs, die Verbindung der Otto-Erweiterung, E-Mail-Einstellungen, Feedback und Nutzungseinträge sofort entfernt, und du wirst auf allen Geräten abgemeldet. Das Löschen deines Kontos kündigt deinen bezahlten Tarif oder deine Testphase sofort, und dir wird nichts mehr berechnet. Nur der oben genannte Testphasen-Fingerabdruck bleibt.",
+          "account": "Lösche dein Konto auf deiner <link>Kontoseite</link>. Dadurch werden deine E-Mail, dein Anmeldeeintrag, deine Lebenslauf-Backups, eingetragene Bewerbungen und ihre Vorbereitung, dein Arbeitsprofil, Anschreiben, gespeicherte Antworten, gespeicherte Jobs, die Verbindung der Otto-Erweiterung, E-Mail-Einstellungen, Feedback und Nutzungseinträge sofort entfernt, und du wirst auf allen Geräten abgemeldet. Das Löschen deines Kontos kündigt deinen bezahlten Tarif sofort, und dir wird nichts mehr berechnet. Wenn du schon einmal bezahlt hast, bleibt nur der oben genannte Fingerabdruck deiner E-Mail.",
           "data": "Bitte uns per E-Mail an <link>{email}</link> um eine Kopie deiner Daten oder darum, sie zu berichtigen oder zu löschen. Du kannst dich auch bei deiner örtlichen Datenschutzbehörde beschweren."
         }
       },
@@ -4676,8 +4593,8 @@
         "title": "Tarife und ihre Limits",
         "includes": {
           "title": "Was jeder Tarif enthält",
-          "free": "<b>Free:</b> das einfache Einlesen von Uploads ohne KI, die Recruiter-Ansicht, Bearbeiten von Hand, {fixes} Zeilenkorrekturen (Hilfe bei der Zusammenfassung zählt als eine) und {tailors} angepasste Versionen pro Monat mit Otto, {resumes} plus deine angepassten Versionen, die Formate Classic und Compact, PDF-Downloads, die {matches} passendsten Jobs, dein Abgleich auf Stellenanzeigen mit Otto für Chrome und bis zu {applications} mit Erinnerungen zum Nachfassen.",
-          "paid": "<b>Pro</b> bringt alle passenden Jobs mit Filtern und gespeicherten Jobs, alle Bewerbungslinks und die vollständige Stellenbeschreibung, „Mit Otto ausfüllen“ und „Mit Otto entwerfen“ in Bewerbungsformularen, mehr Zeilenkorrekturen und angepasste Versionen, den Rest von Ottos KI-Hilfe (Anschreiben, Antworten, „Mit Otto erstellen“ und KI-Auswertung von Uploads), die anderen Formate, Word-Downloads und die Prüfung der Arbeitserlaubnis. {pro} und die Testphase speichern bis zu {proResumes} Lebensläufe und verfolgen bis zu {proApplications} Bewerbungen. Angepasste Versionen zählen als Lebensläufe.",
+          "free": "<b>Free:</b> das einfache Einlesen von Uploads ohne KI, die Recruiter-Ansicht, Bearbeiten von Hand, {fixes} Zeilenkorrekturen (Hilfe bei der Zusammenfassung zählt als eine) und {tailors} angepasste Versionen pro Monat mit Otto, {resumes} plus deine angepassten Versionen, die Formate Classic und Compact, PDF-Downloads, die {matches} passendsten Jobs, dein Abgleich auf Stellenanzeigen mit Otto für Chrome, {savedJobs} gespeicherte Jobs auf der Website und ebenso viele mit Otto für Chrome und bis zu {applications} mit Erinnerungen zum Nachfassen.",
+          "paid": "<b>Pro</b> bringt alle passenden Jobs mit Filtern, bis zu {proSavedJobs} gespeicherte Jobs auf der Website und ebenso viele mit Otto für Chrome, alle Bewerbungslinks, „Mit Otto ausfüllen“ und „Mit Otto entwerfen“ in Bewerbungsformularen, mehr Zeilenkorrekturen und angepasste Versionen, den Rest von Ottos KI-Hilfe (Anschreiben, Formularantworten, „Mit Otto erstellen“ und KI-Auswertung von Uploads), die anderen Formate, Word-Downloads und die Prüfung der Arbeitserlaubnis. {pro} speichert bis zu {proResumes} Lebensläufe und verfolgt bis zu {proApplications} Bewerbungen. Angepasste Versionen haben {copies} eigene Plätze.",
           "ends": "<b>Wenn ein bezahlter Tarif endet,</b> wird nichts gelöscht, was du erstellt hast. Du kannst es weiter öffnen, bearbeiten und herunterladen, aber über die Limits von Free hinaus nichts mehr hinzufügen, bis du wieder upgradest."
         },
         "resumes": {
@@ -4695,19 +4612,18 @@
             "free": "<b>Free:</b> Zeilenkorrekturen und angepasste Versionen werden zu Beginn jedes Kalendermonats (UTC) zurückgesetzt.",
             "monthly": "<b>Wochen- und Monatstarife:</b> Die Limits gelten von einer Verlängerung bis zur nächsten und werden zurückgesetzt, wenn sich dein Tarif verlängert.",
             "threeMonth": "<b>3-Monats-Tarife:</b> dieselben Limits pro Monat, zurückgesetzt an dem Tag im Monat, an dem der Tarif begonnen hat. In einem kürzeren Monat werden sie an dessen letztem Tag zurückgesetzt: Ein Tarif, der am 31. begonnen hat, wird in einem Monat mit 30 Tagen am 30. zurückgesetzt.",
-            "trial": "<b>Die Pro-Testphase:</b> eigene, kleinere Limits für die ganze Testphase.",
             "unused": "Nicht genutzte Limits werden nicht übertragen.",
-            "invites": "<b>Übrige Einladungs-Extras</b> aus der Zeit, bevor wir Einladungen entfernt haben, kommen zum aktuellen Monat oder zur Testphase hinzu. Bei Free zählen sie in diesem Kalendermonat, und Extras, die du noch nicht genutzt hast, nimmst du mit, wenn du in diesem Monat eine Testphase startest oder upgradest."
+            "invites": "<b>Übrige Einladungs-Extras</b> aus der Zeit, bevor wir Einladungen entfernt haben, kommen zum aktuellen Monat hinzu. Bei Free zählen sie in diesem Kalendermonat, und Extras, die du noch nicht genutzt hast, nimmst du mit, wenn du in diesem Monat upgradest."
           },
           "next": "Deine Kontoseite zeigt das Datum, an dem deine Limits als Nächstes zurückgesetzt werden."
         },
         "table": {
           "eachMonth": "Pro Monat",
-          "trial": "Pro-Testphase, insgesamt",
           "none": "Keine",
           "features": {
             "tailor": "Angepasste Versionen",
-            "letter": "Anschreiben und Antworten",
+            "letter": "Anschreiben",
+            "answer": "Formularantworten",
             "fix": "Zeilenkorrekturen",
             "import": "KI-Auswertungen hochgeladener Lebensläufe",
             "draft": "Entwürfe mit „Mit Otto erstellen“"
@@ -4715,24 +4631,22 @@
         },
         "atLimit": {
           "title": "Bei Erreichen eines Limits",
-          "pauses": "Diese Funktion pausiert, bis deine Limits zurückgesetzt werden (bei Free zu Beginn des nächsten Monats, bei einem Wochen- oder Monatstarif bei deiner nächsten Verlängerung, bei einem 3-Monats-Tarif am nächsten monatlichen Rücksetzungstag, in der Testphase bis Pro startet) oder, bei Free, bis du zu Pro wechselst. Uploads stoppen nie: Nach den KI-Auswertungen wird deine Datei stattdessen ohne KI eingelesen. Bearbeiten, Recruiter-Prüfungen und PDF-Downloads haben in keinem Tarif ein Limit.",
-          "budget": "Jeder bezahlte Tarif hat außerdem ein KI-Budget für jeden Zeitraum seiner Limits ({proTokens} Tokens bei {pro}, {trialTokens} in der Testphase), das die volle Nutzung der oben genannten Limits abdeckt und nur automatisierte oder missbräuchliche Nutzung stoppt.",
-          "halfMillion": "eine halbe Million"
+          "pauses": "Diese Funktion pausiert, bis deine Limits zurückgesetzt werden (bei Free zu Beginn des nächsten Monats, bei einem Wochen- oder Monatstarif bei deiner nächsten Verlängerung, bei einem 3-Monats-Tarif am nächsten monatlichen Rücksetzungstag) oder, bei Free, bis du zu Pro wechselst. Nach den KI-Auswertungen wird deine Datei stattdessen ohne KI eingelesen. Uploads und Recruiter-Prüfungen haben ein Tageslimit: {freeUploads} Uploads und {freeChecks} Recruiter-Prüfungen am Tag bei Free, {proUploads} und {proChecks} bei Pro. Bearbeiten und PDF-Downloads haben in keinem Tarif ein Limit.",
+          "budget": "Jeder bezahlte Tarif hat außerdem ein KI-Budget für jeden Zeitraum seiner Limits ({proTokens} Tokens bei {pro}), das die volle Nutzung der oben genannten Limits abdeckt und nur automatisierte oder missbräuchliche Nutzung stoppt."
         },
         "voice": {
           "title": "Spracheingabe",
-          "body": "Spracheingabe ist kostenlos und unbegrenzt in Browsern mit eingebauter Spracherkennung (Chrome, Edge und Safari). In anderen Browsern wie Brave und Firefox nutzt sie unseren Sprachdienst: bis zu {freeClips} Clips pro Tag bei Free und {proClips} bei {pro} und in der Testphase, jeweils bis zu 2 Minuten lang."
+          "body": "Spracheingabe ist kostenlos und unbegrenzt in Browsern mit eingebauter Spracherkennung (Chrome, Edge und Safari). In anderen Browsern wie Brave und Firefox nutzt sie unseren Sprachdienst: bis zu {freeClips} Clips pro Tag bei Free und {proClips} bei {pro}, jeweils bis zu 2 Minuten lang."
         }
       },
       "payments": {
         "title": "Zahlungen und Kündigung",
         "prices": "Pro kostet {week} pro Woche, {month} pro Monat oder {threeMonths} alle 3 Monate. Die Preise sind in US-Dollar, zzgl. etwaiger Steuern an deinem Wohnort.",
-        "firstMonth": "Bietet die Preisseite einen ersten Monat für {price} an, gilt dieser Preis nur für deine erste Zahlung, einmal pro Konto. Danach verlängert sich Pro für {month} pro Monat, bis du kündigst.",
-        "trial": "Neue Konten können eine {days}-tägige Pro-Testphase für {price} bekommen, einmal pro Person. Du hinterlegst beim Bezahlen eine Karte, und die {price} (zuzüglich etwaiger Steuern) werden belastet, wenn die Testphase beginnt. Wenn die Testphase endet, startet Pro für {proMonth} pro Monat, außer du kündigst vorher.",
+        "firstMonth": "Bietet die Preisseite einen ersten Monat für {price} an, gilt dieser Preis nur für deine erste Zahlung, einmal pro Person. Danach verlängert sich Pro für {month} pro Monat, bis du kündigst.",
         "merchant": "{disclosure} Für den Kauf gelten außerdem die <link>Käuferbedingungen</link> des Anbieters.",
         "renewal": "Pro verlängert sich am Ende jedes gewählten Zeitraums (1 Woche, 1 Monat oder 3 Monate), bis du kündigst. Kündige jederzeit auf deiner <link>Kontoseite</link>, und du behältst Pro bis zum Ende des bezahlten Zeitraums. Ein Tarif kann seine Laufzeit nicht mitten im Zeitraum ändern: Um eine andere Laufzeit zu zahlen, kündige und wähl sie, wenn dein aktueller Zeitraum endet.",
-        "credit": "Ein bezahlter {pro}-Tarif nach einer etwaigen Testphase kann vorausbezahltes Guthaben aufladen, von {min} bis {maxUsd} auf einmal in ganzen Dollar, zuzüglich etwaiger Steuern. Es bezahlt KI-Hilfe erst, wenn das Monatskontingent für diese Hilfe oder das KI-Budget aufgebraucht ist, zu den Preisen, die zum Zeitpunkt der Nutzung angezeigt werden. Guthaben ist vorausbezahlt und nach der Nutzung nicht erstattungsfähig. Es verfällt nicht, solange dein Konto besteht, kann nur mit einem bezahlten Tarif genutzt werden und wird entfernt, wenn dein Konto gelöscht wird.",
-        "failed": "Wenn eine Zahlung bei der Verlängerung deines Tarifs oder am Ende deiner Testphase fehlschlägt, behältst du den Tarif noch ein paar Tage, während die Zahlung erneut versucht wird. Schlägt sie weiterhin fehl, wechselt dein Konto zu Free, bis du deine Karte auf deiner Kontoseite aktualisierst und die Zahlung durchgeht.",
+        "credit": "Ein bezahlter {pro}-Tarif kann vorausbezahltes Guthaben aufladen, von {min} bis {maxUsd} auf einmal in ganzen Dollar, zuzüglich etwaiger Steuern. Es bezahlt KI-Hilfe erst, wenn das Monatskontingent für diese Hilfe oder das KI-Budget aufgebraucht ist, zu den Preisen, die zum Zeitpunkt der Nutzung angezeigt werden. Guthaben ist vorausbezahlt und nach der Nutzung nicht erstattungsfähig. Es verfällt nicht, solange dein Konto besteht, kann nur mit einem bezahlten Tarif genutzt werden und wird entfernt, wenn dein Konto gelöscht wird.",
+        "failed": "Wenn eine Zahlung bei der Verlängerung deines Tarifs fehlschlägt, behältst du den Tarif noch ein paar Tage, während die Zahlung erneut versucht wird. Schlägt sie weiterhin fehl, wechselt dein Konto zu Free, bis du deine Karte auf deiner Kontoseite aktualisierst und die Zahlung durchgeht.",
         "changes": "Preise und Limits können sich ändern. Wenn sich der Preis oder die Limits deines Tarifs ändern, schicken wir dir eine E-Mail, bevor die Änderung für dich gilt, damit du vorher kündigen kannst, wenn du möchtest.",
         "refunds": "Erstattungsanfragen bearbeitet {merchant} nach seinen <link>Käuferbedingungen</link>. Unsere <link>Erstattungsseite</link> erklärt, wie du sie stellst."
       },
@@ -4762,7 +4676,6 @@
       "intro": "{merchant} ist unser Merchant of Record, und auf deiner Kartenabrechnung erscheint die Belastung unter dessen Namen, beginnend mit <b>{prefix}</b>. So funktionieren Zahlungen, Erstattungen und Kündigungen bei Pro.",
       "summary": {
         "cancel": "Kündige jederzeit auf deiner Kontoseite. Du behältst deinen Tarif bis zum Ende des bezahlten Zeitraums.",
-        "trial": "Die {days}-tägige Pro-Testphase kostet {price}, belastet bei ihrem Start. Kündige vor ihrem Ende, und du zahlst nichts mehr.",
         "ask": "Um eine Erstattung zu beantragen, kontaktiere {merchant} über seine <link>Hilfeseite für Käufer</link> oder <link>schreib uns eine E-Mail</link> von der Adresse, mit der du dich anmeldest."
       },
       "manageBilling": "Abrechnung verwalten",
@@ -4776,8 +4689,7 @@
       },
       "cancel": {
         "title": "Jederzeit kündbar",
-        "anytime": "Kündige auf deiner <link>Kontoseite</link>, wann immer du willst. Du behältst deinen Tarif bis zum Ende des bezahlten Zeitraums, danach wechselt dein Konto zum Tarif Free. Deine Lebensläufe bleiben in jedem Fall deine.",
-        "trial": "Die {days}-tägige Pro-Testphase kostet {price}, belastet bei ihrem Start. Kündige vor Ende der Testphase, und du zahlst nichts mehr; andernfalls wird deine erste Pro-Zahlung bei ihrem Ende eingezogen."
+        "anytime": "Kündige auf deiner <link>Kontoseite</link>, wann immer du willst. Du behältst deinen Tarif bis zum Ende des bezahlten Zeitraums, danach wechselt dein Konto zum Tarif Free. Deine Lebensläufe bleiben in jedem Fall deine."
       },
       "deleting": {
         "title": "Dein Konto löschen",
@@ -4898,6 +4810,7 @@
         "other": "{count} Wörter"
       },
       "all": "Alle Anschreiben",
+      "deleted": "Anschreiben gelöscht",
       "post": "Stellenanzeige",
       "copy": "Kopieren",
       "writtenFrom": "Hier ist es, geschrieben aus „{source}“. Lies es einmal, dann kopiere es oder schick es als E-Mail.",
@@ -5170,7 +5083,6 @@
     },
     "heading": {
       "signIn": "Anmelden",
-      "trial": "Melde dich an, um deine Testphase zu starten",
       "upgrade": "Melde dich für dein Upgrade an",
       "jobs": "Melde dich an, um deine passenden Jobs zu sehen"
     },
@@ -5530,7 +5442,8 @@
     "comesWithPro": {
       "fix": "Mehr Zeilenkorrekturen gibt es mit Pro.",
       "tailor": "Anpassen gibt es mit Pro.",
-      "letter": "Anschreiben und Antworten gibt es mit Pro.",
+      "letter": "Anschreiben gibt es mit Pro.",
+      "answer": "Formularantworten gibt es mit Pro.",
       "import": "Das Lesen von Uploads mit KI gibt es mit Pro.",
       "draft": "Entwürfe mit mir erstellen gibt es mit Pro."
     },
@@ -5538,13 +5451,18 @@
       "resumes": "Free speichert {free}. {pro} speichert {proCount}.",
       "formats": "Dieses Format gibt es mit Pro. Free hat Classic und Compact.",
       "word": "Word-Downloads gibt es mit Pro. Dein PDF-Download bleibt kostenlos.",
-      "tracker": "Free verfolgt bis zu {free}.",
-      "jobs": "Filter, gespeicherte Jobs und alle Treffer gibt es mit Pro.",
+      "tracker": "Free verfolgt bis zu {free}. Lösch alte, um neue hinzuzufügen, oder hol dir {pro} für {proCount}.",
+      "saved": "Free behält {free}. Entfern welche, um neue zu speichern, oder hol dir {pro} für {proCount}.",
+      "jobs": "Filter und alle Treffer gibt es mit Pro.",
       "eligibility": "Prüfen, von wo ein Job einstellen kann, gibt es mit Pro."
     },
     "resumes": {
       "one": "{count} Lebenslauf",
       "other": "{count} Lebensläufe"
+    },
+    "savedJobs": {
+      "one": "{count} gespeicherter Job",
+      "other": "{count} gespeicherte Jobs"
     },
     "applications": {
       "one": "{count} Bewerbung",
@@ -5553,44 +5471,38 @@
     "labels": {
       "fix": "Zeilenkorrekturen",
       "tailor": "angepasste Versionen",
-      "letter": "Anschreiben und Antworten",
+      "letter": "Anschreiben",
+      "answer": "Formularantworten",
       "import": "KI-Lesungen",
       "draft": "Entwürfe"
     },
-    "withTrial": "{line} Teste {plan} {days} Tage lang.",
-    "reached": {
-      "month": "Du hast die {limit} {label} dieses Monats genutzt. {reset}",
-      "trial": "Du hast die {limit} {label} dieser Testphase genutzt. {reset}"
-    },
+    "reached": "Du hast die {limit} {label} dieses Monats genutzt. {reset}",
     "freeUsed": "Du hast die {limit} {label} dieses Monats genutzt. {pro} hat {proLimit} pro Monat.",
     "near": "Oje, {used} von {limit} {label} genutzt. {reset}",
     "full": {
       "resumes": "{plan} speichert {limit} Lebensläufe. Lösch einen, um einen neuen zu speichern{upsell}.",
       "resumesOver": "{plan} speichert {limit} Lebensläufe; du hast {held}. Lösch {over}, um einen neuen zu speichern{upsell}.",
+      "copies": "Dein Konto speichert {limit} angepasste Versionen. Lösch ein paar alte, um Platz zu schaffen.",
       "tracker": "{plan} verfolgt {limit} Bewerbungen. Lösch ein paar alte, um mehr hinzuzufügen{upsell}.",
       "trackerOver": "{plan} verfolgt {limit} Bewerbungen; du hast {held}. Lösch {over}, um eine neue hinzuzufügen{upsell}.",
       "upsell": ", oder wechsle zu {plan} für {limit}"
     },
     "signedOut": "Du wurdest abgemeldet. Melde dich erneut an, um weiterzumachen.",
     "writing": {
-      "none": "Du hast {period} keine Anschreiben oder Antworten mehr übrig. {reset}",
-      "left": "{left} von {limit} Anschreiben und Antworten {period} übrig."
+      "none": "Du hast {period} keine Anschreiben mehr übrig. {reset}",
+      "left": "{left} von {limit} Anschreiben {period} übrig."
     },
     "errors": {
       "generic": "Bei mir ist etwas schiefgelaufen. Versuchst du es noch mal?",
       "aiUnavailable": "Da hänge ich gerade fest. Versuch es in einer Minute noch mal. Die meisten solcher Aussetzer zählen nicht gegen dich.",
       "offline": "Du scheinst offline zu sein. Deine Arbeit ist in diesem Browser gespeichert.",
-      "rateLimited": "Das ist viel auf einmal. Gib mir eine Minute, um aufzuholen.",
       "notFound": "Ich habe überall gesucht, aber diese Seite gibt es hier nicht."
     },
     "upgrade": {
-      "done": "Du hast jetzt {plan}. Deine neuen Limits gelten sofort.",
-      "trial": "Teste meine ganze KI-Hilfe: {plan} {days} Tage lang für {price}. Kündige vor dem Ende, dann zahlst du nichts weiter.",
-      "trialStarted": "Deine Pro-Testphase läuft bis {day}. Legen wir los."
+      "done": "Du hast jetzt {plan}. Deine neuen Limits gelten sofort."
     },
     "budget": {
       "month": "Du hast das KI-Budget dieses Monats aufgebraucht.",
-      "trial": "Du hast das KI-Budget dieser Testphase aufgebraucht.",
       "resetsOn": "Es wird am {day} zurückgesetzt.",
       "resetsWhenRenews": "Es wird bei der Verlängerung deines Tarifs zurückgesetzt."
     },
@@ -5611,32 +5523,22 @@
   "pricing": {
     "prices": {
       "cancelAnytime": "Jederzeit kündbar.",
-      "perInterval": {
-        "week": "pro Woche",
-        "month": "pro Monat",
-        "3month": "alle 3 Monate"
-      },
       "priceLabel": {
         "week": "{price}/Woche",
         "month": "{price}/Monat",
         "3month": "{price}/3 Monate"
       },
-      "trialOffer": "{plan} {days} Tage lang",
-      "trialHeadline": "Teste {offer}",
-      "trialSentence": "{price} für {days} Tage, danach {planPrice} {perInterval}. Du kannst jederzeit vor Ende der Testphase kündigen.",
       "monthly": "{price} pro Monat. Jederzeit kündbar.",
       "weekly": "{price} pro Woche. Jederzeit kündbar.",
       "threeMonths": "{price} alle 3 Monate, etwa {perMonth} pro Monat. {saved} weniger als bei monatlicher Zahlung.",
       "threeMonthsFlat": "{price} alle 3 Monate. Jederzeit kündbar.",
-      "perPeriod": {
-        "month": "pro Monat",
-        "trial": "während der Testphase"
-      }
+      "perPeriod": "pro Monat"
     },
     "features": {
       "fix": "Zeilenkorrekturen",
       "tailor": "angepasste Versionen",
-      "letter": "Anschreiben und Antworten",
+      "letter": "Anschreiben",
+      "answer": "Formularantworten",
       "import": "KI-Auswertungen hochgeladener Lebensläufe",
       "draft": "Entwürfe mit „Mit Otto erstellen“"
     },
@@ -5646,6 +5548,7 @@
       "labels": {
         "tailor": "angepasste Versionen",
         "letter": "Anschreiben",
+        "answer": "Formularantworten",
         "fix": "Zeilenkorrekturen",
         "import": "KI-Auswertungen von Lebensläufen",
         "draft": "Entwürfe mit „Mit Otto erstellen“"
@@ -5653,6 +5556,7 @@
       "each": {
         "tailor": "{price} pro angepasster Version",
         "letter": "{price} pro Anschreiben",
+        "answer": "{price} pro Formularantwort",
         "fix": "{price} pro Zeilenkorrektur",
         "import": "{price} pro KI-Auswertung eines Lebenslaufs",
         "draft": "{price} pro Entwurf mit „Mit Otto erstellen“"
@@ -5681,7 +5585,10 @@
             "one": "Otto verbessert Zeilen und passt deinen Lebenslauf an {count} Job pro Monat an",
             "other": "Otto verbessert Zeilen und passt deinen Lebenslauf an {count} Jobs pro Monat an"
           },
-          "track": "Verfolge jede Bewerbung, mit Erinnerungen zum Nachfassen"
+          "track": {
+            "one": "Verfolge {count} Bewerbung, mit Erinnerungen zum Nachfassen",
+            "other": "Verfolge bis zu {count} Bewerbungen, mit Erinnerungen zum Nachfassen"
+          }
         }
       },
       "pro": {
@@ -5695,8 +5602,8 @@
           "apply": "„Mit Otto ausfüllen“ füllt Bewerbungsformulare aus, und „Mit Otto entwerfen“ schreibt die Antworten",
           "links": "Der Bewerbungslink zu jedem Job",
           "formats": "Alle {formats} Formate, bis zu {resumes} Lebensläufe und Word-Downloads",
-          "jobs": "Alle passenden Jobs aus {open} offenen Stellen, mit Filtern und gespeicherten Jobs",
-          "jobsNoCount": "Offene Jobs passend zu deinem Lebenslauf, mit Filtern und gespeicherten Jobs"
+          "jobs": "Alle passenden Jobs aus {open} offenen Stellen, mit Filtern",
+          "jobsNoCount": "Offene Jobs passend zu deinem Lebenslauf, mit Filtern"
         }
       },
       "resumes": {
@@ -5711,15 +5618,10 @@
       "quota": {
         "free": "{resumes} · {fix} {fixLabel} · {tailor} {tailorLabel} {period} von Otto",
         "paid": "{items} {period}",
-        "item": "{count} {label}",
-        "letters": "Anschreiben und Nachrichten"
+        "item": "{count} {label}"
       }
     },
     "faq": {
-      "trial": {
-        "question": "Wie funktioniert die Pro-Testphase?",
-        "answer": "Neue Konten können Pro {days} Tage lang testen, einmal pro Person. Du hinterlegst beim Bezahlen eine Karte und zahlst {price} (zzgl. etwaiger Steuern), wenn die Testphase beginnt. Wenn sie endet, startet Pro für {priceLabel}. Kündige jederzeit vor dem Ende der Testphase, und du zahlst nichts mehr."
-      },
       "free": {
         "question": "Was bleibt kostenlos?",
         "answer": "Deine {matches} passendsten Jobs, dein Abgleich auf Stellenanzeigen mit Otto für Chrome, Hochladen mit dem einfachen Einlesen ohne KI, die Recruiter-Ansicht, Bearbeiten und Verbessern von Hand, {fix} Zeilenkorrekturen und {tailor} angepasste Versionen pro Monat mit Otto, {resumes}, die Formate Classic und Compact, PDF-Downloads und bis zu {applications} mit Erinnerungen zum Nachfassen. Keine Karte, kein Zeitlimit. Die volle Liste passender Jobs mit Filtern, „Mit Otto ausfüllen“ und „Mit Otto entwerfen“, mehr Zeilenkorrekturen und angepasste Versionen, der Rest von Ottos KI-Hilfe, die anderen Formate, bis zu {proResumes} Lebensläufe, Word-Downloads und die Prüfung der Arbeitserlaubnis gibt es mit Pro. Wenn ein bezahlter Tarif endet, bleibt alles, was du erstellt hast: Du kannst es weiter öffnen, bearbeiten und herunterladen."
@@ -5745,10 +5647,8 @@
         "free": "Free hat {fix} {fixLabel} (Hilfe bei der Zusammenfassung zählt als eine) und {tailor} {tailorLabel} pro Monat, zurückgesetzt zu Beginn jedes Monats, und keine andere KI-Hilfe.",
         "monthly": "Die Limits von Pro werden zurückgesetzt, wenn sich dein Tarif verlängert (beim 3-Monats-Tarif jeden Monat an dem Tag, an dem er begonnen hat): {list}.",
         "monthlyItem": "{label}: {pro} bei Pro",
-        "trial": "Die {days}-tägige Pro-Testphase hat ein eigenes Kontingent für die ganze Testphase: {list}.",
-        "trialItem": "{count} {label}",
-        "kept": "Lebensläufe, angepasste Versionen außer bei Free mitgezählt: {freeResumes} bei Free, {proResumes} bei Pro und in der Testphase. Verfolgte Bewerbungen: {freeApplications} bei Free, {proApplications} bei Pro und in der Testphase.",
-        "uploads": "Uploads funktionieren immer: Bei Free oder nach den KI-Auswertungen werden sie stattdessen ohne KI eingelesen."
+        "kept": "Lebensläufe: {freeResumes} bei Free, {proResumes} bei Pro, dazu jeweils {copies} angepasste Versionen. Verfolgte Bewerbungen: {freeApplications} bei Free, {proApplications} bei Pro. Gespeicherte Jobs: {freeSaved} bei Free, {proSaved} bei Pro, dazu noch einmal so viele mit Otto für Chrome.",
+        "uploads": "Uploads am Tag: {freeUploads} bei Free, {proUploads} bei Pro. Recruiter-Prüfungen am Tag: {freeChecks} bei Free, {proChecks} bei Pro. Bei Free oder nach den KI-Auswertungen werden Uploads ohne KI eingelesen."
       },
       "switch": {
         "question": "Kann ich ändern, wie oft ich zahle?",
@@ -5760,7 +5660,7 @@
       },
       "credit": {
         "question": "Was, wenn mein Kontingent vor der Verlängerung aufgebraucht ist?",
-        "answer": "Bei {pro} kannst du Guthaben von {min} bis {maxUsd} auf einmal aufladen, in ganzen Dollar, zzgl. etwaiger Steuern. {buys}: {prices}. Guthaben wird erst genutzt, wenn das Monatskontingent für die Funktion oder das KI-Budget aufgebraucht ist, zu den Preisen, die zum Zeitpunkt der Nutzung angezeigt werden. Es ist vorausbezahlt und nach der Nutzung nicht erstattungsfähig, verfällt nie, solange dein Konto besteht, funktioniert nur mit einem bezahlten Tarif (nicht mit Free oder in der Testphase) und wird entfernt, wenn du dein Konto löschst. Ein Guthaben kann bis zu {balance} betragen."
+        "answer": "Bei {pro} kannst du Guthaben von {min} bis {maxUsd} auf einmal aufladen, in ganzen Dollar, zzgl. etwaiger Steuern. {buys}: {prices}. Guthaben wird erst genutzt, wenn das Monatskontingent für die Funktion oder das KI-Budget aufgebraucht ist, zu den Preisen, die zum Zeitpunkt der Nutzung angezeigt werden. Es ist vorausbezahlt und nach der Nutzung nicht erstattungsfähig, verfällt nie, solange dein Konto besteht, funktioniert nur mit einem bezahlten Tarif (nicht mit Free) und wird entfernt, wenn du dein Konto löschst. Ein Guthaben kann bis zu {balance} betragen."
       }
     }
   },
@@ -5772,7 +5672,6 @@
       "questions": "Fragen",
       "keepReading": "Weiterlesen",
       "seePlan": "Sieh dir an, was {pro} bietet",
-      "trialFor": "{headline} für {price}.",
       "checkButtons": {
         "match": "Lebenslauf mit Job abgleichen",
         "check": "Lebenslauf prüfen"
@@ -5938,14 +5837,14 @@
     "tracker": {
       "meta": {
         "title": "Bewerbungstracker mit Erinnerungen zum Nachfassen",
-        "description": "Verfolge jede Bewerbung auf einem Board, mit dem Lebenslauf, den du geschickt hast, Erinnerungen zum Nachfassen und Interviewterminen. Sieh, welcher Lebenslauf dir Interviews bringt."
+        "description": "Verfolge deine Bewerbungen auf einem Board, mit dem Lebenslauf, den du geschickt hast, Erinnerungen zum Nachfassen und Interviewterminen. Sieh, welcher Lebenslauf dir Interviews bringt."
       },
       "crumb": "Bewerbungstracker",
       "eyebrow": "Kostenlos mit Konto",
       "title": "Ein Bewerbungstracker,",
       "titleEm": "der dich ans Nachfassen erinnert.",
       "action": "Bewerbungen verfolgen",
-      "planNote": "{free} und {pro} verfolgen jeweils bis zu {freeApplications}.",
+      "planNote": "{free} verfolgt bis zu {freeApplications}, {pro} bis zu {proApplications}.",
       "applications": {
         "one": "{count} Bewerbung",
         "other": "{count} Bewerbungen"
@@ -5955,11 +5854,11 @@
         "text": "Bevor du die nächste Bewerbung einträgst, sieh nach, welche Fähigkeiten aus der Anzeige dein Lebenslauf zeigt und was Bewerbermanagementsysteme aus deiner Datei lesen. Beide Prüfungen sind kostenlos."
       },
       "closing": {
-        "title": "Jede Bewerbung, auf einem Board.",
+        "title": "Deine Bewerbungen, auf einem Board.",
         "note": "Trag deine bisherigen Bewerbungen ein, und Otto sagt dir, wann du nachfassen solltest.",
         "art": "Otto, der Otter, liest eine Bewerbung"
       },
-      "intro": "Alle Bewerbungen auf einem Board, mit Lebenslauf und Erinnerung zum Nachfassen.",
+      "intro": "Deine Bewerbungen auf einem Board, mit Lebenslauf und Erinnerung zum Nachfassen.",
       "featuresTitle": "Was der Tracker für dich festhält",
       "features": {
         "board": {
@@ -6044,8 +5943,6 @@
     "cap": "Höchstens {cap} Rabatt pro Zahlung.",
     "newCustomers": "Für Neukunden.",
     "existingCustomers": "Für Bestandskunden.",
-    "noTrial": "Nicht mit der Testphase für {price}.",
-    "trialOnly": "{plan} nur mit der Testphase für {price}.",
     "ends": "Endet am {date}."
   },
   "resumeChecker": {
@@ -6100,7 +5997,7 @@
       },
       "free": {
         "question": "Ist das wirklich kostenlos?",
-        "answer": "Ja. Kein Konto, keine E-Mail, keine Karte. Damit es für alle kostenlos bleibt, kann ein Gerät bis zu {checks} Dateien am Tag prüfen."
+        "answer": "Ja. Kein Konto, keine E-Mail, keine Karte. Damit es für alle kostenlos bleibt, kannst du bis zu {checks} Dateien am Tag prüfen, mit einem kostenlosen Konto mehr."
       },
       "files": {
         "question": "Welche Dateien kann er lesen?",
@@ -6673,7 +6570,6 @@
       "otto": "Nutze Google oder einen 6-stelligen Code per E-Mail, dann geht's da weiter, wo du warst."
     },
     "upgrade": {
-      "trial": "Melde dich an, um deine Testphase zu starten",
       "upgrade": "Melde dich für dein Upgrade an",
       "otto": "Melde dich zuerst an. Dann bringe ich dich direkt zur Kasse.",
       "description": "Nutze Google oder einen 6-stelligen Code per E-Mail. Kein Passwort."
@@ -6693,9 +6589,10 @@
       "reasons": {
         "fix": "Melde dich an, um mit mir Zeilen zu korrigieren. Mit Free hast du {limit} pro Monat.",
         "tailor": "Melde dich an, um mit mir anzupassen. Mit Free hast du {limit} pro Monat.",
-        "letter": "Melde dich an und teste {plan} {days} Tage lang für Anschreiben und Antworten.",
-        "import": "Melde dich an und teste {plan} {days} Tage lang für KI-Lesungen.",
-        "draft": "Melde dich an und teste {plan} {days} Tage lang, um mit mir Entwürfe zu erstellen."
+        "letter": "Melde dich an, um mit mir Anschreiben zu schreiben. Sie gehören zu Pro.",
+        "answer": "Melde dich an, um mit mir Formularantworten zu schreiben. Sie gehören zu Pro.",
+        "import": "Melde dich an, damit die KI deinen Lebenslauf liest. Das gehört zu Pro.",
+        "draft": "Melde dich an, um mit mir Entwürfe zu erstellen. Sie gehören zu Pro."
       }
     }
   },
@@ -6788,7 +6685,7 @@
       },
       "tracker": {
         "title": "Bewerbungstracker",
-        "text": "Alle Bewerbungen auf einem Board, mit dem Lebenslauf, den du geschickt hast, Erinnerungen zum Nachfassen und Terminen für Vorstellungsgespräche."
+        "text": "Deine Bewerbungen auf einem Board, mit dem Lebenslauf, den du geschickt hast, Erinnerungen zum Nachfassen und Terminen für Vorstellungsgespräche."
       },
       "templates": {
         "title": "Lebenslauf-Vorlagen",
@@ -7018,11 +6915,9 @@
     },
     "usage": {
       "thisMonth": "diesen Monat",
-      "thisTrial": "in diesem Test",
       "whenRenews": "wenn dein Tarif sich verlängert",
       "onDay": "am {day}",
       "onDayRenews": "am {day}, wenn dein Tarif sich verlängert",
-      "fullAllowance": "Dein volles Kontingent beginnt am {day}.",
       "reset": "Sie werden {when} zurückgesetzt."
     },
     "upload": {
@@ -7110,7 +7005,6 @@
       "scratch": "Bei null anfangen",
       "anotherFile": "Andere Datei probieren",
       "basicReader": "Mit dem einfachen Leser gelesen.",
-      "trialForAi": "{plan} {days} Tage testen für das Lesen mit KI",
       "upgradeForAi": "Upgrade für das Lesen mit KI",
       "aiBack": "Das Lesen mit KI ist {when} wieder da.",
       "readByRules": "Deine Abschnitte wurden diesmal mit einfachen Regeln sortiert, nicht mit KI. Prüf, ob jeder Teil an der richtigen Stelle gelandet ist.",
@@ -8564,22 +8458,16 @@
     "otto": {
       "pitch": "Alle passenden Jobs, „Mit Otto ausfüllen“ für Formulare und jeden Monat mehr Hilfe von Otto.",
       "billingOff": "Zahlungen sind noch nicht aktiv, aber du kannst uns trotzdem wegen eines Tarifs schreiben.",
-      "biggest": "Du hast {plan}, den größten Tarif hier. Schreib uns, wenn du mehr brauchst.",
-      "hasMore": "{line} {plan} hat mehr."
+      "biggest": "Du hast {plan}, den größten Tarif hier. Schreib uns, wenn du mehr brauchst."
     },
     "title": {
-      "reached": {
-        "month": "Limit für diesen Monat erreicht",
-        "trial": "Limit für diese Testphase erreicht"
-      },
+      "reached": "Limit für diesen Monat erreicht",
       "onPlan": "Du hast {plan}",
       "updateCard": "Karte aktualisieren",
-      "upgradeTo": "Upgrade auf {plan}",
-      "trial": "Teste {plan} {days} Tage lang"
+      "upgradeTo": "Upgrade auf {plan}"
     },
     "resets": "Es wird {when} zurückgesetzt. Brauchst du vorher mehr? Schreib uns.",
     "resetsCredit": "Es wird {when} zurückgesetzt. Brauchst du vorher mehr? Lade Guthaben auf oder schreib uns.",
-    "inPlace": "Dein Abo ändert sich direkt: Du zahlst nur die Differenz, nie doppelt.",
     "creditFrom": "Oder lade Guthaben ab {min} auf: {buys}.",
     "balance": "Dein Guthaben: {balance}.",
     "replace": "Oder ersetze „{title}“ durch den neuen. Der alte bleibt {days} Tage unter Zuletzt gelöscht, nur in diesem Browser.",
@@ -8596,31 +8484,19 @@
       "alreadyOn": "Du hast schon {plan}.",
       "backOn": "Du hast {plan}. Machen wir da weiter, wo du warst."
     },
-    "trial": {
-      "notice": "{plan} startet jetzt und deine {trialPlan}-Testphase endet. {charge}",
-      "charge": "Du zahlst sofort {price} (plus ggf. Steuern) mit deiner hinterlegten Karte. Die {trial} für die Testphase werden nicht angerechnet.",
-      "paymentIssue": "Deine letzte Zahlung ist nicht durchgegangen, darum hast du vorerst Free. Aktualisiere deine Karte unter Zahlung verwalten, um deinen Tarif zurückzubekommen.",
-      "resumeTrial": "Deine Testphase ist zur Beendigung vorgemerkt. Setz sie unter Zahlung verwalten fort und starte dann {plan}.",
-      "resumePlan": "Dein Tarif ist zur Beendigung vorgemerkt. Setz ihn unter Zahlung verwalten fort, um den Tarif zu wechseln."
+    "notice": {
+      "paymentIssue": "Deine letzte Zahlung ist nicht durchgegangen, darum hast du vorerst Free. Aktualisiere deine Karte unter Zahlung verwalten, um deinen Tarif zurückzubekommen."
     },
     "offer": {
       "howLong": "Wie lange brauchst du es?",
-      "perWeek": "Etwa {price} pro Woche",
+      "perDay": "Etwa {price} am Tag",
       "popular": "Beliebt",
       "intervals": {
         "week": "1 Woche",
         "month": "1 Monat",
         "3month": "3 Monate"
       },
-      "per": {
-        "week": "/Woche",
-        "month": "/Monat",
-        "3month": "/3 Monate"
-      },
       "save": "{amount} gespart",
-      "noCommitment": {
-        "trial": "Keine Bindung. Jederzeit vor Ende der Testphase kündbar."
-      },
       "renews": {
         "week": "Jetzt {price}, dann {price} jede Woche, bis du kündigst. Es können Steuern anfallen.",
         "month": "Jetzt {price}, dann {price} jeden Monat, bis du kündigst. Es können Steuern anfallen.",
@@ -8631,14 +8507,12 @@
         "then": "Danach {price} im Monat",
         "renews": "{first} für den ersten Monat, danach {price} jeden Monat, bis du kündigst. Es können Steuern anfallen."
       },
-      "highlight": {
-        "month": "{count} {label} pro Monat",
-        "trial": "{count} {label} in der Testphase"
-      },
+      "highlight": "{count} {label} pro Monat",
       "labels": {
         "fix": "Zeilenkorrekturen",
         "tailor": "angepasste Versionen",
-        "letter": "Anschreiben und Antworten",
+        "letter": "Anschreiben",
+        "answer": "Formularantworten",
         "import": "KI-Lesungen eines hochgeladenen Lebenslaufs",
         "draft": "Entwürfe mit Otto"
       },
@@ -8646,19 +8520,10 @@
       "proPoints": {
         "tailor": "Otto passt deinen Lebenslauf an jeden Job an und schreibt Anschreiben",
         "apply": "„Mit Otto ausfüllen“ füllt Bewerbungsformulare aus, und „Mit Otto entwerfen“ schreibt die Antworten",
-        "jobs": "Offene Jobs passend zu deinem Lebenslauf, mit Filtern und gespeicherten Jobs",
+        "jobs": "Offene Jobs passend zu deinem Lebenslauf, mit Filtern",
         "links": "Der Bewerbungslink zu jedem Job"
       },
-      "tryPlan": "Teste {plan} {days} Tage lang für {price}",
-      "upgradeTo": "Upgrade auf {plan}",
-      "startNow": "{plan} jetzt starten",
-      "trialThen": "Danach {planPrice} {perInterval}.",
-      "perInterval": {
-        "week": "pro Woche",
-        "month": "pro Monat",
-        "3month": "alle 3 Monate"
-      },
-      "endsTrial": "Beendet heute deine {trialPlan}-Testphase und startet {plan} für {priceLabel}."
+      "upgradeTo": "Upgrade auf {plan}"
     },
     "billing": {
       "testMode": "Testmodus",
@@ -8686,6 +8551,7 @@
       "labels": {
         "tailor": "angepasste Versionen",
         "letter": "Anschreiben",
+        "answer": "Formularantworten",
         "fix": "Zeilenkorrekturen",
         "import": "KI-Lebenslauf-Lesungen",
         "draft": "Entwürfe mit Otto"

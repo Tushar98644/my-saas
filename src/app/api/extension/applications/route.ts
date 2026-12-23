@@ -33,7 +33,9 @@ const UNREADABLE = "Otto couldn't add this application. Add it on your board ins
 export async function POST(req: Request): Promise<Response> {
   // Read first, so the resume it names comes with the account.
   const body = await readJson(req, ExtensionApplicationSchema);
-  const reads = (id: AccountId) => ({ resume: resumePart(id, body.ok ? body.data.resumeId : null) });
+  const reads = (id: AccountId) => ({
+    resume: resumePart(id, body.ok ? body.data.resumeId : null),
+  });
   type Asking = SignedIn<ReturnType<typeof reads>>;
   const add = async ({ user, rows, now }: Asking, headers: Record<string, string>) => {
     const blocked = fillRequired(user, headers) ?? rejectNonJson(req);
@@ -56,12 +58,7 @@ export async function POST(req: Request): Promise<Response> {
       status: "applied",
     });
     if (!input.success || !jobUrl) return fail("bad_request", UNREADABLE, 400, headers);
-    const result = await createApplication(
-      user.id,
-      input.data,
-      now,
-      applicationLimit(user.plan),
-    );
+    const result = await createApplication(user.id, input.data, now, applicationLimit(user.plan));
     if (result.status === "no_user") return fail("unauthorized", SIGNED_OUT, 401, headers);
     if (result.status === "id_taken") return fail("bad_request", UNREADABLE, 409, headers);
     if (result.status === "limit_reached") {

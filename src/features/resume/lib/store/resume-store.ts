@@ -70,6 +70,9 @@ type StudioState = {
   addResume: (resume: Resume, report?: RecruiterReport) => void;
   updateResume: (id: string, updater: (resume: Resume) => Resume, options?: EditOptions) => void;
   removeResume: (id: string) => void;
+  // Drops copies the account keeps, at the versions given, without a word to other tabs or devices that they were
+  // deleted. One in use here (open, with saved versions or undo steps) or changed meanwhile stays.
+  letGo: (copies: readonly Resume[]) => void;
   renameResume: (id: string, title: string) => boolean;
   duplicateResume: (id: string) => string | null;
   setActive: (id: string) => void;
@@ -224,6 +227,30 @@ export const useStudioStore = create<StudioState>()(
         },
 
         removeResume: (id) => set((s) => withoutResumes(s, new Set([id]))),
+
+        // In one go, from reading another tab's last save to writing this one: an edit saved there in between would
+        // go with the copy.
+        letGo: (copies) => {
+          studioStorage.sync();
+          const s = get();
+          const ids = copies
+            .filter(
+              ({ id, updatedAt }) =>
+                s.resumes[id]?.updatedAt === updatedAt &&
+                s.activeId !== id &&
+                !s.versions[id]?.length &&
+                !s.history[id],
+            )
+            .map(({ id }) => id);
+          if (ids.length === 0) return;
+          studioStorage.letGo(ids);
+          set(withoutResumes(s, new Set(ids)));
+          studioStorage.flush();
+          if (studioStorage.saveState() !== "failed") return;
+          // Other tabs never heard, so they stay here too.
+          studioStorage.letGo([]);
+          set(s);
+        },
 
         renameResume: (id, title) => {
           const next = cleanTitle(title);

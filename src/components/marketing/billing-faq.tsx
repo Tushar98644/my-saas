@@ -5,9 +5,11 @@ import {
   applicationLimit,
   FEATURES,
   FREE_JOB_MATCHES,
+  FREE_TOOLS,
+  MAX_TAILORED_COPIES,
   PLANS,
-  PRO_TRIAL,
   resumeLimit,
+  SAVED_JOB_LIMITS,
 } from "@/config/plans";
 import { TOPUP_LIMITS } from "@/config/topup";
 import { fmt } from "@/i18n/format";
@@ -15,12 +17,10 @@ import type { Format } from "@/i18n/intl";
 import type { Localize } from "@/i18n/pages";
 import { rich } from "@/i18n/rich";
 import type { FaqItem } from "./faq-list";
-import { trialOffered } from "@/features/billing/lib/intervals";
 import { MERCHANT } from "./merchant";
-import { creditCopy, priceCopy, usd, type PricingMessages } from "./price-copy";
+import { creditCopy, usd, type PricingMessages } from "./price-copy";
 
 const ORDER = [
-  "trial",
   "free",
   "payments",
   "tax",
@@ -50,23 +50,22 @@ function limitsAnswer(t: PricingMessages, format: Format): string {
         }),
       ).join("; "),
     }),
-    trialOffered() &&
-      fmt(words.trial, {
-        days: count(PRO_TRIAL.days),
-        list: FEATURES.map((feature) =>
-          fmt(words.trialItem, { count: count(PRO_TRIAL.limits[feature]), label: labels[feature] }),
-        ).join(", "),
-      }),
     fmt(words.kept, {
       freeResumes: count(resumeLimit("free")),
       proResumes: count(resumeLimit("pro")),
+      copies: count(MAX_TAILORED_COPIES),
       freeApplications: count(applicationLimit("free")),
       proApplications: count(applicationLimit("pro")),
+      freeSaved: count(SAVED_JOB_LIMITS.free),
+      proSaved: count(SAVED_JOB_LIMITS.pro),
     }),
-    words.uploads,
-  ]
-    .filter(Boolean)
-    .join(" ");
+    fmt(words.uploads, {
+      freeUploads: count(FREE_TOOLS.import.free),
+      proUploads: count(FREE_TOOLS.import.pro),
+      freeChecks: count(FREE_TOOLS.check.free),
+      proChecks: count(FREE_TOOLS.check.pro),
+    }),
+  ].join(" ");
 }
 
 function creditFaq(t: PricingMessages, format: Format): FaqItem {
@@ -92,14 +91,8 @@ export function billingFaq(
   credit = false,
 ): FaqItem[] {
   const faq = t.faq;
-  const prices = priceCopy(t, format);
   const count = format.number;
   const answers: Record<(typeof ORDER)[number], ReactNode> = {
-    trial: fmt(faq.trial.answer, {
-      days: count(PRO_TRIAL.days),
-      price: prices.trialPrice(),
-      priceLabel: prices.planPriceLabel(PRO_TRIAL.plan, PRO_TRIAL.interval),
-    }),
     free: fmt(faq.free.answer, {
       fix: count(PLANS.free.limits.fix),
       tailor: count(PLANS.free.limits.tailor),
@@ -129,8 +122,6 @@ export function billingFaq(
     switch: faq.switch.answer,
     cancelled: faq.cancelled.answer,
   };
-  // The trial question goes while no trial is offered.
-  const order = trialOffered() ? ORDER : ORDER.filter((key) => key !== "trial");
-  const items = order.map((key) => ({ question: faq[key].question, answer: answers[key] }));
+  const items = ORDER.map((key) => ({ question: faq[key].question, answer: answers[key] }));
   return credit ? [...items, creditFaq(t, format)] : items;
 }

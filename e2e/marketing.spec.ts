@@ -199,10 +199,15 @@ const OFFER = /^(Pro from|First month for) \$\d+/;
 const PHONE = { width: 390, height: 844 };
 
 // Console errors, uncaught errors, failed requests and error responses the page runs into.
+// next dev names a script of a dashboard page that it never writes, so the browser asks for it in vain. The built site's
+// own names are checked by scripts/checks/view-code.ts.
+const DEV_ONLY_SCRIPT = /\/_next\/static\/chunks\/src_features_[^/]+\.js$/;
+
 function watchForProblems(page: Page, { navigates = false } = {}): string[] {
   const problems: string[] = [];
   page.on("console", (message) => {
-    if (message.type() === "error") problems.push(`console error: ${message.text()}`);
+    if (message.type() === "error" && !DEV_ONLY_SCRIPT.test(message.location().url))
+      problems.push(`console error: ${message.text()}`);
   });
   page.on("pageerror", (error) => {
     // Leaving a page while it is still blending in is fine.
@@ -222,7 +227,7 @@ function watchForProblems(page: Page, { navigates = false } = {}): string[] {
       `failed request: ${response.request().method()} ${response.url()} (net::ERR_ABORTED)`,
     );
     if (response.ok() && cancelled >= 0) problems.splice(cancelled, 1);
-    if (response.status() >= 400) {
+    if (response.status() >= 400 && !DEV_ONLY_SCRIPT.test(response.url())) {
       problems.push(`HTTP ${response.status()}: ${response.request().method()} ${response.url()}`);
     }
   });

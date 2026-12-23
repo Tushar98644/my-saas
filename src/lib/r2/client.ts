@@ -1,5 +1,5 @@
 import { R2Budget, USAGE_PREFIX } from "./budget";
-import { httpRead, httpRequest } from "./http";
+import { dropLines, httpRead, httpRequest } from "./http";
 import { EMPTY_HASH, sha256Hex, signRequest, uriEncode, type Credentials } from "./sigv4";
 
 // A small S3 client for Cloudflare R2 (docs/job-files.md): get, put, delete and list, signed with SigV4.
@@ -136,10 +136,15 @@ export class R2Client {
     if (meta.cache) headers["cache-control"] = meta.cache;
     if (meta.encoding) headers["content-encoding"] = meta.encoding;
     for (let attempt = 1; ; attempt++) {
-      const reply = await this.send("PUT", this.url(bucket, key), body, headers);
-      if (reply.status === 200) return;
-      // R2 answers 429/5xx under load: a few tries, then give up loudly.
-      if (attempt >= 4 || (reply.status < 500 && reply.status !== 429))
+      // R2 answers 429/5xx under load, and closes a connection left alone while a run works something out (2026-12-22:
+      // that ended the ready answers three days running): a few tries, then give up loudly.
+      const reply = await this.send("PUT", this.url(bucket, key), body, headers).catch((error) => {
+        if (attempt >= 4) throw error;
+        dropLines();
+        return null;
+      });
+      if (reply?.status === 200) return;
+      if (reply && (attempt >= 4 || (reply.status < 500 && reply.status !== 429)))
         throw new R2Error(
           `R2 PUT ${key}: ${reply.status} ${reply.body.toString("utf8", 0, 200)}`,
           reply.status,

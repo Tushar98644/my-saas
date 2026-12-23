@@ -137,7 +137,7 @@ describe("runOptionalEmails", () => {
     expect(message!.html).toContain("utm_campaign=weekly_jobs");
   });
 
-  it("weekly on Free: its matches, then +N more on Pro with the trial link; Pro gets no upsell", async () => {
+  it("weekly on Free: its matches, then +N more on Pro with its price; Pro gets no upsell", async () => {
     const free = await optedIn("free@example.com");
     const pro = await setPlan(await optedIn("pro@example.com"), "pro");
     const sender = fakeSender();
@@ -209,13 +209,6 @@ describe("runOptionalEmails", () => {
     expect(sender.calls).toHaveLength(0);
     await run(Date.UTC(2026, 11, 22, 11), sender);
     expect(allMessages(sender).map((m) => m.subject)).toEqual(["3 new jobs match you this week"]);
-  });
-
-  it("never sends on the day of the trial-ending notice", async () => {
-    await setPlan(await optedIn("trial@example.com"), "trial", MON + 24 * HOUR);
-    const sender = fakeSender();
-    await run(MON, sender);
-    expect(sender.calls).toHaveLength(0);
   });
 
   it("opens the January push on the 4th from 06:00 UTC and keeps it open through the 5th", () => {

@@ -1,5 +1,48 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["iad1"],
-  "buildCommand": "bunx bun@1.4.4 run build && bun scripts/db/migrate.ts --deploy"
+  "buildCommand": "bunx bun@1.4.4 run build && bun scripts/db/migrate.ts --deploy",
+  "routes": [
+    {
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(?:GPTBot|meta-externalagent|ClaudeBot/|CCBot|AhrefsBot|SemrushBot|MJ12bot|DotBot|DataForSeoBot|BLEXBot|Barkrowler|ShapBot|Bytespider|Amazonbot|FacebookBot|cohere-ai|anthropic-ai|Diffbot|Timpibot|ImagesiftBot|omgili|SerpstatBot|AwarioBot|[Ee]xa[Ss]earch[Bb]ot|[Rr]eflection[Bb]ot|[Kk]eenable[Bb]ot|[Ee]leven[Ll]abs).*"
+        }
+      ],
+      "mitigate": { "action": "deny" }
+    },
+    {
+      "src": "/(.*)",
+      "has": [{ "type": "header", "key": "next-action" }],
+      "mitigate": { "action": "deny" }
+    },
+    {
+      "src": "/(?!api/|auth/|_vercel/)(.*)",
+      "methods": ["POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+      "mitigate": { "action": "deny" }
+    },
+    {
+      "src": "/api/(?:board|jobs/cities|jobs/occupations|health)(?:/.*)?",
+      "methods": ["PUT", "PATCH", "DELETE", "OPTIONS"],
+      "mitigate": { "action": "deny" }
+    },
+    {
+      "src": "/(?!api/|auth/)(.*)",
+      "has": [{ "type": "header", "key": "content-type", "value": "multipart/form-data.*" }],
+      "mitigate": { "action": "deny" }
+    },
+    {
+      "src": "/(?!api/(?:import|check|transcribe)$)(.*)",
+      "has": [{ "type": "header", "key": "content-length", "value": "[0-9]{7,}" }],
+      "mitigate": { "action": "deny" }
+    },
+    {
+      "src": "/(?:auth|api/(?:activity|auth|billing/promo|board|company-alerts|cron|feedback|health|job|mcp|notifications))(?:/.*)?",
+      "has": [{ "type": "header", "key": "content-length", "value": "[0-9]{6,}" }],
+      "mitigate": { "action": "deny" }
+    }
+  ]
 }

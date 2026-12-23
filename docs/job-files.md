@@ -84,6 +84,9 @@ writes, `src/features/board/lib/board-file.ts` reads; all private, 5 more writes
 Reads use `node:http(s)` with kept-alive sockets, not `fetch`, so Next never keeps a file in its data cache (ISR
 writes) or turns a static page dynamic. A warm instance keeps the run's meta and scan (the board: only the parts asked for), 600 card shards, all link
 shards and 200 post shards; `latest.json` is asked again after a minute. A scan is opened while it still downloads.
+A ranking reads its pool of up to 300 jobs from the cards alone, then the links of the page it shows and of the next one
+it keeps (`linksOf` in `read/records.ts`), on every plan; the routes empty them for Free. A saved job's link is the copy
+saved with it, and its link file is read only when that copy has none, or for the account export.
 The daily run's Page cache step (`/api/cron/jobs-cache`) makes production read the new run and stamp
 `job_files_state.served_at`, once a run.
 
@@ -127,16 +130,19 @@ nor exported, the site keeps yesterday's files and the next run starts from yest
 cache smaller than some reads (`packs.ts partJobs`) dropped about 10,000 jobs a run without a word.
 `company-pages.yml` refuses to run (use Daily with `full`).
 
-**New label rules and old jobs.** A stored job keeps no post, so a new rule reaches it in one of three ways, none with an
+**New label rules and old jobs.** A stored job keeps no post, so a new rule reaches it in one of two ways, neither with an
 extra request:
 
-1. **At every export:** level and job type are read again from the title (`levelNow`, `flagsNow` in `files/export.ts`).
-2. **`RULES_VERSION`** (`match-index.ts`, kept in `job_counts.rules`): when it differs from the last whole build's, the
-   next daily run builds the whole index once and settles every stored job: field, remote, hybrid, on-site and visa, from
-   its title, place and stored facts. Bump it when those rules change.
-3. **`NORMALIZE_VERSION`** (`read/normalize.ts`): lists that carry the post (all but Workday) are read into labels again
+1. **`RULES_VERSION`** (`match-index.ts`, kept in `job_counts.rules`): when it differs from the last whole build's, the
+   next daily run builds the whole index once and settles every stored job: level, type, field, remote, hybrid, on-site
+   and visa, from its title, place and stored facts. Bump it when those rules change; `level.test.ts` fails when the
+   level or type rules change without it.
+2. **`NORMALIZE_VERSION`** (`read/normalize.ts`): lists that carry the post (all but Workday) are read into labels again
    the next time their board is due. A Workday job keeps its old hash (`olderHash`) and is read again only when the file
    has its post (docs/job-sources.md, "Workday posts from a file").
+
+Level and type (`labelsNow` in `store/labels.ts`) are stored: a save sets a new or changed job's, a whole build every
+job's. Until 2026-12-23 each export read them again from every title. It still does when that day's whole build failed.
 
 The packed `facts` number of a job: flags (bits 0 to 12, the type in 6 to 8, where 6 is "full or part time"), hybrid 13,
 field from 14, level from 19, least years from 22, said on-site 27, visa mark from 28. A board block has `onsite` for the
@@ -147,7 +153,7 @@ Time on the laptop, 2026-12-22, for each job (a million jobs take as many second
 | Step                                         | Microseconds | When                              |
 | -------------------------------------------- | ------------ | --------------------------------- |
 | Workplace, visa and field marks with a build | about 6      | every job a build settles         |
-| Level and type at the export                 | 13           | every run                         |
+| Level and type                               | 25-38        | every job a whole build settles   |
 | Whole index build, all of it                 | 214          | once when `RULES_VERSION` changes |
 | `normalizeJob` with a whole post             | 3,600-4,200  | new and changed jobs, as before   |
 
@@ -165,8 +171,8 @@ A save writes the archive, then the pointer, then deletes archives the pointer n
 restore takes the newest archive whose checksum matches, else the one before (with a warning). A save refuses,
 writing nothing, when both buckets would pass the 5 GB guard. Every save runs `vacuum full` (PGlite has no autovacuum,
 and a plain one never shrinks the files: 1,771 MB on disk held 300 MB of jobs, 2026-12-21). R2 use: about 3 reads and 3 writes a day, and
-2 archives of storage. Supabase then sees only: people's chosen titles (`title-vectors-ci.ts share|waiting|save|prune
---app`) and the `job_files_state` marker (`APP_DATABASE_URL`).
+2 archives of storage. Supabase then sees only: people's chosen titles (`title-vectors-ci.ts waiting|save|prune
+--app`), and from the export the `job_files_state` marker and the common job titles (`APP_DATABASE_URL`).
 
 With `JOB_DB_DIR` set the caps are sized for 2.5 million jobs (`STORE_LIMITS` in `store.ts`: 20,000 a board, 600,000 a
 register, 3M jobs, 1,500 MB job database; `HISTORY_MAX_ROWS` 3M keys); a board over its cap is logged (`jobs.over_cap`); without it they stay at Supabase's (1,000, 550K, 175 MB,
@@ -183,11 +189,16 @@ scripts/jobs/jobs-export.ts --dir /tmp/files`, and `bun scripts/db/job-db.ts sav
 
 ### What stays in Supabase after the drop
 
-| Table                                                                                                     | Why                                                                                |
-| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `titles` (people's chosen titles plus about 3 days of shared job-title codes)                             | `semantic.ts` reads a person's role and résumé titles; a few MB, pruned at 14 days |
-| `job_files_state`                                                                                         | one row: the export marker and `served_at`                                         |
-| `saved_jobs`, `applications`, `match_cache`, `match_events`, `company_alerts`, `user_settings.job_alerts` | people's data: job ids, keys and snapshots, no reference to a job table            |
+| Table                                                                                                     | Why                                                                                   |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `titles` (people's chosen titles, plus the codes of those 3 or more open jobs carry)                      | `semantic.ts` reads a person's role and résumé titles; about 62,000 rows, 13 to 25 MB |
+| `job_files_state`                                                                                         | one row: the export marker and `served_at`                                            |
+| `saved_jobs`, `applications`, `match_cache`, `match_events`, `company_alerts`, `user_settings.job_alerts` | people's data: job ids, keys and snapshots, no reference to a job table               |
+
+The export counts the titles and writes the common ones (`title-vectors.ts` `shareTitles`): 61,940 of 1,159,179 on
+2,003,745 jobs (2026-12-23), 86% having one job. Copying every title had made 663,074 rows and 136 MB of a 175 MB
+database (`20261223120000_common_titles_only.sql` emptied it). Only new titles and stamps 3 days old are written; one no
+longer common goes within 6 days, a chosen one 14 days after it was last chosen.
 
 Content stats (`scripts/jobs/content-stats.ts`) read `JOB_DB_DIR` when it is set (`content-stats.yml` restores a
 read-only copy when `JOB_DB_IN_CI` is 1). For a copy on a laptop:
@@ -273,7 +284,7 @@ on the same day took `wd3` 115 minutes on 2026-12-21), and one missed on its day
 (title, place, date, link) without its post (`STORE_LIMITS.listOnlyRows`, stored with `listedOnlyHash` so a later
 read fetches the post); each shard may read 750 posts a run (`postsPerShard`) and the rest wait, or are read live
 when someone opens the job. One request at a time per shard (`pacer(…, shardPace)`), robots.txt once a run per
-host, and a shard that answers with a Cloudflare challenge or a 429 stops for the run (`isShardStop`), its sites
+host (an employer's own site gets 15 s for it, so one that is down holds no worker for long), and a shard that answers with a Cloudflare challenge or a 429 stops for the run (`isShardStop`), its sites
 left due; a tenant's own 403 fails only that site.
 
 A site of any other system whose newest job is over 45 days old, or that lists none, is read every third day
@@ -400,7 +411,7 @@ Vercel, e.g. `https://data.ottosensei.com/pages`; read at build time, so it take
 ## Old jobs
 
 A job its employer still lists is shown whatever its age, with its real date (owner, 2026-12-22; it was 90 days before).
-Lists put the newest first, and matches rank an old job lower (`freshness` in `match/order.ts`).
+Lists put the newest first, and so do matches that fit equally well.
 
 - A closed job goes at the next read of its board. Feeds that can't say a job closed (Himalayas, Jobicy and others) keep their own limits of 30 to 90 days, and so do the Taiwan and Russia registers.
 - `SHOWN_FOR_MS` (ten years) only keeps out wrong dates: `saveJobs` doesn't add such a job, `tidyJobs` deletes it and the export leaves it out.

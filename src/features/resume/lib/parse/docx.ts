@@ -1,5 +1,6 @@
 import JSZip from "jszip";
 import mammoth from "mammoth";
+import { UPLOAD_LIMITS } from "@/config/plans";
 import { log } from "@/lib/log";
 import {
   countElements,
@@ -20,6 +21,10 @@ const MAX_ENTRIES = 1_000;
 const MAX_PART_BYTES = 2 * 1024 * 1024;
 const MAX_TOTAL_XML_BYTES = 5 * 1024 * 1024;
 const WORDS_PER_PAGE = 450;
+// Far past what a file of the most pages we take can hold: checked before the slow part, which a small file with
+// thousands of short lines could keep busy for half a second.
+const MAX_PARAGRAPHS = 2_500;
+const MAX_LETTERS = 80_000;
 
 const DOCUMENT_PART = "word/document.xml";
 const HEADER_FOOTER_PART = /^word\/(?:header|footer)\d*\.xml$/i;
@@ -31,10 +36,21 @@ const unreadable = () =>
     "We couldn't read that Word file. Try saving it again, or upload a PDF instead.",
   );
 
+const tooManyPages = () =>
+  new ParseError(
+    "too_many_pages",
+    `That file has more than ${UPLOAD_LIMITS.maxPages} pages. Upload just your resume.`,
+  );
+
+const tooLong = (documentXml: string): boolean =>
+  countElements(documentXml, `${wordPrefix(documentXml)}p`) > MAX_PARAGRAPHS ||
+  documentXml.replace(/<[^>]*>\s*/g, "").length > MAX_LETTERS;
+
 export async function extractDocx(data: Uint8Array): Promise<Extraction> {
   const parts = await readXmlParts(data);
   const documentXml = parts.get(DOCUMENT_PART);
   if (documentXml === undefined) throw unreadable();
+  if (tooLong(documentXml)) throw tooManyPages();
 
   const lines = toLines(await readBodyText(parts));
   const text = lines.join("\n");

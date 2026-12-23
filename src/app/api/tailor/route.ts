@@ -17,6 +17,7 @@ const COPY: MeteredCopy = {
 export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {
   return runMetered(req, {
     feature: "tailor",
+    makesCopy: true,
     schema: TailorRequestSchema,
     copy: COPY,
     run: ({ resume, job }, user, { ui }) =>

@@ -12,6 +12,7 @@ import {
   userSettings,
 } from "@/db/schema";
 import { createUser, resetDb } from "@/features/auth/lib/test-helpers";
+import { paidRow } from "@/features/billing/lib/log";
 import { CLEANUP_BATCH, RETENTION, runCleanup } from "./cleanup";
 
 const DAY = 24 * 60 * 60 * 1_000;
@@ -43,7 +44,7 @@ describe("runCleanup", () => {
         at: NOW - RETENTION.billingEventsMs - 1,
       },
       { kind: "event", key: "evt_new", ref: "subscription.active", at: NOW - DAY },
-      { kind: "trial", key: "hash-old", ref: "trial", at: NOW - RETENTION.billingEventsMs - 1 },
+      paidRow("hash-old", NOW - RETENTION.billingEventsMs - 1),
     ]);
     const credit = (
       kind: "topup_checkout" | "topup" | "credit_spend",
@@ -126,7 +127,6 @@ describe("runCleanup", () => {
         billingEvents: 1,
         creditLedger: 2,
         impressions: 1,
-        replacedTrials: 0,
         stalePlans: 0,
         matchCache: 1,
         meteredCalls: 2,
@@ -167,7 +167,6 @@ describe("runCleanup", () => {
       billingEvents: 0,
       creditLedger: 0,
       impressions: 0,
-      replacedTrials: 0,
       stalePlans: 0,
       matchCache: 0,
       meteredCalls: 0,
@@ -187,7 +186,6 @@ describe("runCleanup", () => {
         count("2025-09"),
         count("2025-10"),
         count("2026-11"),
-        count("trial"),
         count("cycle:2025-09-01T00:00:00.000Z"),
         count("cycle:2026-10-15T00:00:00.000Z"),
         count("week:2025-01-07T09:30:00.000Z"),
@@ -214,7 +212,6 @@ describe("runCleanup", () => {
       "2025-10",
       "2026-11",
       "cycle:2026-10-15T00:00:00.000Z",
-      "trial",
     ]);
     expect((await db.select().from(matchEvents)).map((row) => row.id)).toEqual([recentAction.id]);
   });

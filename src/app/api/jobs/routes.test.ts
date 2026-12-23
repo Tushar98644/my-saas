@@ -1,8 +1,9 @@
 import { ne } from "drizzle-orm";
+import JSZip from "jszip";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { FREE_JOB_MATCHES } from "@/config/plans";
+import { FREE_JOB_MATCHES, SAVED_JOB_LIMITS } from "@/config/plans";
 import { getDb } from "@/db/client";
-import { matchEvents, rateLimits, users } from "@/db/schema";
+import { matchEvents, rateLimits, savedJobs, users } from "@/db/schema";
 import type { ApiErrorBody, JobMatchesResponse, SavedJobResponse } from "@/lib/api/types";
 import {
   cookieJar,
@@ -22,10 +23,16 @@ import type { JobMatchesRequestBody } from "@/features/jobs/lib/types";
 import { freezeClock } from "@/lib/timing-testing";
 import { GET as getProfile } from "../profile/route";
 import type { LookingForResponse, WorkProfileResponse } from "@/lib/api/types";
+import { rebuildMatchIndex } from "@/features/jobs/lib/match/match-index";
+import { GET as company } from "./company/route";
 import { POST as event } from "./events/route";
 import { PUT as putLookingFor } from "./looking-for/route";
 import { POST as matches } from "./matches/route";
+import { GET as exportData } from "../account/export/route";
+import { POST as start } from "../start/route";
+import { GET as readJob } from "./[id]/route";
 import { GET as links } from "./links/route";
+import { GET as savedList } from "./saved/route";
 import { DELETE as unsave, PUT as save } from "./saved/[id]/route";
 
 vi.mock(
@@ -40,6 +47,12 @@ vi.mock("next/server", async (importOriginal) => ({
     if (!scheduled.tasks) throw new Error("`after` was called outside a request scope.");
     scheduled.tasks.push(task);
   },
+}));
+
+// It needs Next's server.
+vi.mock("next/cache", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/cache")>()),
+  unstable_cache: (read: unknown) => read,
 }));
 
 const signInAs = async (email?: string) => setPlan(await signInFree(email), "pro");
@@ -134,9 +147,9 @@ describe("the Jobs tab on Free", () => {
     cookieJar.clear();
   });
 
-  it("gets the closest few, unfiltered, and the trial prompt for saving", async () => {
+  it("gets the closest few, unfiltered", async () => {
     const user = await signInFree();
-    const [first] = await seedJobs();
+    await seedJobs();
     const preview = await ranked({ filters: { remote: true }, view: "saved", page: 2 });
     expect(preview).toMatchObject({
       locked: true,
@@ -157,16 +170,7 @@ describe("the Jobs tab on Free", () => {
     expect(preview.requestId).toMatch(/^[0-9a-f-]{36}$/);
     expect(await (await getDb()).select().from(matchEvents)).toHaveLength(3);
 
-    const put = await save(
-      new Request(`http://localhost/api/jobs/saved/${first!.id}`, { method: "PUT" }),
-      context(first!.id),
-    );
-    expect(put.status).toBe(402);
-    expect(((await put.json()) as ApiErrorBody).error).toEqual({
-      code: "upgrade_required",
-      message: "Filters, saved jobs and every match come with Pro. Get Pro from $6.",
-    });
-    await setPlan(user, "trial");
+    await setPlan(user, "pro");
     const full = await ranked({ filters: { remote: true } });
     expect(full.locked).toBeUndefined();
     expect(full.jobs.map((job) => job.title)).toEqual([
@@ -174,6 +178,75 @@ describe("the Jobs tab on Free", () => {
       "Senior Frontend Engineer",
     ]);
     expect(full.jobs.every((job) => job.url.startsWith("https://"))).toBe(true);
+  });
+
+  it("saves jobs up to its number, keeps what it had past it, and never gets a saved job's link", async () => {
+    const user = await signInFree();
+    const db = await getDb();
+    const [one, two] = await seedJobs();
+    const put = (id: string) =>
+      save(new Request("http://localhost/api/jobs/saved/x", { method: "PUT" }), context(id));
+    const LINK = "https://job-boards.greenhouse.io/acme/jobs/";
+    // Saved in a Pro month and closed since: the account keeps a copy of each, link and all.
+    const closed = Array.from({ length: SAVED_JOB_LIMITS.free - 1 }, (_, i) => ({
+      userId: user.id,
+      jobId: crypto.randomUUID(),
+      savedAt: i,
+      job: {
+        source: "greenhouse" as const,
+        company: "Acme",
+        title: `Closed ${i}`,
+        location: "",
+        remote: false,
+        employmentType: null,
+        seniority: "mid" as const,
+        postedAt: 1,
+        url: `${LINK}closed-${i}`,
+        keywords: [],
+      },
+    }));
+    await db.insert(savedJobs).values(closed);
+    expect(await (await put(one!.id)).json()).toMatchObject({ savedCount: SAVED_JOB_LIMITS.free });
+    const refused = await put(two!.id);
+    expect(refused.status).toBe(402);
+    expect(((await refused.json()) as ApiErrorBody).error).toEqual({
+      code: "upgrade_required",
+      message: "You can save up to 10 jobs. Remove some to save more. Get Pro from $6.",
+    });
+    // Saves on Free hand no link over, so they take none of the day's.
+    expect((await db.select().from(rateLimits)).map(({ key }) => key).join()).not.toContain(
+      "daily-links:",
+    );
+
+    const answers = {
+      list: await savedList(),
+      closed: await readJob(new Request("http://localhost/api/jobs/x"), context(closed[0]!.jobId)),
+      start: await start(
+        new Request("http://localhost/api/start", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ at: 0, path: "/dashboard/applications" }),
+        }),
+      ),
+    };
+    for (const [name, answer] of Object.entries(answers)) {
+      expect(answer.status, name).toBe(200);
+      const text = await answer.text();
+      expect(text, name).toMatch(/Backend Engineer|Closed 0/);
+      expect(text, name).not.toContain(LINK);
+    }
+    const zip = await JSZip.loadAsync(
+      await (await exportData(new Request("http://localhost/api/account/export"))).arrayBuffer(),
+    );
+    const exported = (await zip.file("saved-jobs.json")?.async("string")) ?? "";
+    expect(exported).toContain("Closed 0");
+    expect(exported).not.toContain(LINK);
+
+    // Past the number after a paid plan ends, everything stays and can be removed.
+    await db.insert(savedJobs).values({ ...closed[0]!, jobId: crypto.randomUUID() });
+    expect((await put(one!.id)).status).toBe(200);
+    const removed = await unsave(new Request("http://localhost/x"), context(one!.id));
+    expect(await removed.json()).toMatchObject({ savedCount: SAVED_JOB_LIMITS.free });
   });
 
   it("lets Free set what it's looking for, and ranks its few for it", async () => {
@@ -622,6 +695,16 @@ describe("POST /api/jobs/matches", () => {
     // Somebody's own saved jobs take nothing.
     await ranked({ view: "saved" });
     expect(await used()).toBe(22);
+    // Saving one hands its link over.
+    const saving = new Request(`http://localhost/api/jobs/saved/${one!.id}`, { method: "PUT" });
+    expect((await save(saving, context(one!.id))).status).toBe(200);
+    expect(await used()).toBe(23);
+    // A company's panel takes one for each job it lists, not one for each it could.
+    await rebuildMatchIndex(db, Date.now());
+    const panel = await company(new Request("http://localhost/api/jobs/company?name=Acme"));
+    const shown = ((await panel.json()) as { jobs: unknown[] }).jobs.length;
+    expect(shown).toBeGreaterThan(1);
+    expect(await used()).toBe(23 + shown);
     await db.update(rateLimits).set({ count: DAILY_JOBS.links });
     const refused = await ask();
     expect(refused.status).toBe(429);
@@ -638,7 +721,10 @@ describe("POST /api/jobs/matches", () => {
       context(missing),
     );
     expect(signedOut.status).toBe(401);
+    // Who is asking comes before what is wrong with the body.
+    expect((await sendEvent({ kind: "nonsense" })).status).toBe(401);
     await signInAs();
+    expect((await sendEvent({ kind: "nonsense" })).status).toBe(400);
     expect(
       (
         await save(

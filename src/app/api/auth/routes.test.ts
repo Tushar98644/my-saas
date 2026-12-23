@@ -10,7 +10,12 @@ import {
   jsonRequest,
   resetDb,
 } from "@/features/auth/lib/test-helpers";
+import { EMAIL_LIMITS } from "@/config/plans";
+import { getDb } from "@/db/client";
+import { rateLimits } from "@/db/schema";
+import { HUMAN_HEADER } from "@/lib/api/request-id";
 import { resetEnvForTests } from "@/lib/env";
+import { resetBurstLimitsForTests } from "@/lib/limits/burst-limit";
 import { freezeClock } from "@/lib/timing-testing";
 import { POST as logout } from "./logout/route";
 import { POST as requestCode } from "./request-code/route";
@@ -121,6 +126,27 @@ describe("POST /api/auth/request-code", () => {
     const res = await ask("ada@example.com");
     expect(res.status).toBe(status);
     expect(await res.json()).toMatchObject({ ok: false, error: { code } });
+    // No email left, so everybody's day still has all of its own.
+    const counts = await (await getDb()).select().from(rateLimits);
+    expect(counts.find(({ key }) => key === "code:everyone")?.count).toBe(0);
+    // Nor does it cost the visitor one, unless they asked too fast.
+    const own = counts.filter(({ key }) => /^code:(ip|email):.*(?<!:failed)$/.test(key));
+    expect(own.map(({ count }) => count)).toEqual(status > 500 ? [0, 0] : [1, 1]);
+  });
+
+  it("gives a visitor back the emails that failed, but not without end", async () => {
+    freezeClock();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { loginCodesPerNetworkPerDay: most } = EMAIL_LIMITS;
+    const failing = async (n: number) => {
+      fakeAuth.failNext("signInWithOtp", new AuthRetryableFetchError("fetch failed", 0));
+      return (await ask(`user${n}@example.com`)).status;
+    };
+    for (let n = 0; n < most; n++) expect(await failing(n % 2)).toBe(502);
+    expect((await ask("user0@example.com")).status).toBe(200);
+    for (let n = 1; n < most; n++) expect(await failing(n + 10)).toBe(502);
+    expect((await ask("ada@example.com")).status).toBe(429);
+    expect(fakeAuth.sent).toHaveLength(1);
   });
 
   it("keeps the address and IP out of the log when the database fails", async () => {
@@ -140,6 +166,77 @@ describe("POST /api/auth/request-code", () => {
     expect(output).toContain("does not exist");
     expect(output).not.toContain("ada@example.com");
     expect(output).not.toContain("203.0.113.7");
+  });
+
+  it("stops for everybody once the day's emails are used, and sends no more", async () => {
+    freezeClock();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { loginCodesPerDayTogether: most } = EMAIL_LIMITS;
+    for (let i = 0; i < most; i++)
+      expect((await ask(`user${i}@example.com`, `10.0.${i}.1`)).status).toBe(200);
+    const res = await ask("ada@example.com", "10.9.9.9");
+    expect(res.status).toBe(429);
+    expect((await res.json()).error.message).toContain("continue with Google");
+    expect(fakeAuth.sent).toHaveLength(most);
+  });
+
+  describe("with the human check on", () => {
+    const { loginCodesPerDayTogether: most, loginCodesUnchecked: unchecked } = EMAIL_LIMITS;
+    const askWith = (proof: string, n: number) => {
+      const req = jsonRequest(
+        "/api/auth/request-code",
+        { email: `person${n}@example.com` },
+        { ip: `10.1.${n}.1` },
+      );
+      req.headers.set(HUMAN_HEADER, proof);
+      return requestCode(req);
+    };
+
+    beforeEach(async () => {
+      freezeClock();
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.stubEnv("TURNSTILE_SITE_KEY", "site-key");
+      vi.stubEnv("TURNSTILE_SECRET_KEY", "secret-key");
+      resetEnvForTests();
+      vi.stubGlobal("fetch", async (_url: string, { body }: RequestInit) =>
+        Response.json({
+          success: String(body).endsWith("=proof"),
+          hostname: "localhost:3000",
+          action: "code",
+        }),
+      );
+      for (let i = 0; i < unchecked; i++)
+        expect((await ask(`user${i}@example.com`, `10.0.${i}.1`)).status).toBe(200);
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("sends no code past the first ones until a visitor passes it", async () => {
+      for (const res of [await ask("person1@example.com", "10.1.1.1"), await askWith("bad", 1)]) {
+        expect(res.status).toBe(429);
+        expect((await res.json()).error).toMatchObject({
+          code: "human_check",
+          message: expect.stringContaining("continue with Google"),
+          check: { siteKey: "site-key", action: "code" },
+        });
+      }
+      expect(fakeAuth.sent).toHaveLength(unchecked);
+      expect((await askWith("proof", 1)).status).toBe(200);
+      expect(fakeAuth.sent.at(-1)?.email).toBe("person1@example.com");
+    });
+
+    it("still stops everybody at the day's emails, and an email that failed isn't one of them", async () => {
+      fakeAuth.failNext("signInWithOtp", new AuthRetryableFetchError("fetch failed", 0));
+      expect((await askWith("proof", 0)).status).toBe(502);
+      for (let n = 1; n <= most - unchecked; n++)
+        expect((await askWith("proof", n)).status).toBe(200);
+      const res = await askWith("proof", 100);
+      expect(res.status).toBe(429);
+      expect((await res.json()).error).toMatchObject({
+        code: "rate_limited",
+        message: expect.stringContaining("Email sign-in is full for today"),
+      });
+      expect(fakeAuth.sent).toHaveLength(most);
+    });
   });
 
   it("answers 429 with Retry-After once the address is over its hourly limit", async () => {
@@ -235,6 +332,8 @@ describe("POST /api/auth/verify", () => {
     expect((await ask("ada@example.com", "2001:db8:1:2::99")).status).toBe(429);
     expect((await ask("ada@example.com", "2001:db8:1:3::1")).status).toBe(200);
 
+    // The calls of any kind a network may make in a minute start over (lib/limits/flood.ts).
+    resetBurstLimitsForTests();
     for (let i = 1; i <= 30; i++) {
       const guess = await check(`user${i % 3}@example.com`, "000000", `2001:db8:1:2::${i}`);
       expect(guess.status).toBe(400);

@@ -18,7 +18,7 @@
       "browser": "Your resumes are saved in your browser. If you sign in, we also keep a backup so you can open them on other devices.",
       "ai": "Each AI feature sends only the text it needs, when you use it. We tell OpenRouter to use only providers that don't train on it.",
       "payments": "Payments go through {merchant}. We never see your full card number.",
-      "deleting": "Deleting your account removes your account data right away. If you've had a trial or paid, only a one-way fingerprint of your email stays, so each person gets the Pro trial once."
+      "deleting": "Deleting your account removes your account data right away. If you've ever paid, only a one-way fingerprint of your email stays, so a first-time offer goes to each person once."
     },
     "collect": {
       "title": "What we collect",
@@ -35,12 +35,12 @@
         "jobs": "<b>Jobs you match and save.</b> To rank open jobs for you, your browser sends the skills, job titles and years of experience it reads from your resume, never the resume itself or your contact details. We use them for that one request and don't store them or send them to an AI. If you save a job, we store which one and when. The jobs themselves come from companies' public careers pages and job feeds, each linked to its original post.",
         "jobsNear": "<b>Jobs near you and the map.</b> If you search for jobs near your location, your browser asks you first, then sends us your position rounded to about 1 km for that one search. We don't store it: it isn't kept with your account, in our logs or in the day's saved lists. A city you pick to search near, and your other filters, are remembered in your browser only. What a job card says about the company (how many jobs it has open, where most of them are, whether it's hiring now) comes from the public job posts, not from you.",
         "files": "<b>Files you upload.</b> We read them in memory to pull out the text and run the checks. We don't store the files.",
-        "usage": "<b>Usage counts.</b> For signed-in users, how many line fixes, tailored versions, cover letters and answers you've used this month (or during your trial), plus any extra left from an invite before we removed invites, so plan limits work.",
-        "billing": "<b>Plan and billing status.</b> If you subscribe or start a trial, we store your plan and the subscription details {merchant} sends us, such as whether it's active, when your trial ends and when it renews. We never see your full card number.",
-        "trial": "<b>Trial record.</b> So each person gets the Pro trial only once, we keep a one-way fingerprint (a SHA-256 hash) of the email of anyone who has started a trial or paid. It can't be turned back into your email, and we keep it after you delete your account, only to check whether that email has had a trial.",
+        "usage": "<b>Usage counts.</b> For signed-in users, how many line fixes, tailored versions, cover letters and form answers you've used this month, plus any extra left from an invite before we removed invites, so plan limits work.",
+        "billing": "<b>Plan and billing status.</b> If you subscribe, we store your plan and the subscription details {merchant} sends us, such as whether it's active and when it renews. We never see your full card number.",
+        "paid": "<b>Record of having paid.</b> So a first-time offer goes to each person only once, we keep a one-way fingerprint (a SHA-256 hash) of the email of anyone who has paid. It can't be turned back into your email, and we keep it after you delete your account, only to check whether that email has paid before.",
         "feedback": "<b>Feedback you send.</b> Your note, whether it's a problem or an idea, and the page you sent it from. If you're signed in, it's linked to your account.",
         "removed": "<b>Features we removed.</b> Share links, portfolios, the career log, tracking from forwarded job emails, invites, writing style, outreach messages, application answers kept in the app, weekly recaps, points and the notes in the dashboard bell are gone, and we've deleted what they stored.",
-        "abuse": "<b>Abuse-prevention counters.</b> To stop abuse, we count requests per IP address, device and email address in short time windows. These counters are deleted after about two days.",
+        "abuse": "<b>Abuse-prevention counters.</b> To stop abuse, we count requests per IP address, account and email address in short time windows. These counters are deleted after about two days.",
         "logs": "<b>Technical logs.</b> Our servers log events such as errors. Logs never include your resume text, and email addresses in them are masked.",
         "events": "<b>Usage events.</b> Which pages people open and which steps they take, such as uploading a resume, downloading a PDF or upgrading, with simple counts like how many checks failed. For a page, that's the kind of page, the name of the site that sent you, any campaign tags in the link, whether you're on a phone, tablet or computer, how long you stayed on it and, for some visits, how fast the page loaded. They never include your resume text, job posts, name or email address. If you're signed in, they're linked to your account's random id. If your browser sends Do Not Track or Global Privacy Control, we send none at all."
       }
@@ -77,10 +77,10 @@
     },
     "payments": {
       "title": "Payments",
-      "checkout": "{disclosure} Checkout happens on the {merchant} site, not ours. There, {merchant} collects your payment details and billing address (also for the trial, so the plan can start when it ends) under its own <link>privacy policy</link>.",
+      "checkout": "{disclosure} Checkout happens on the {merchant} site, not ours. There, {merchant} collects your payment details and billing address under its own <link>privacy policy</link>.",
       "items": {
         "send": "<b>What we send {merchant}:</b> when you start a checkout, your account email, our random id for your account and the plan you picked, so the payment is linked to your account. When you start a checkout or delete your account, we also look up that email at {merchant}, so you're never charged for a second subscription and every one is cancelled.",
-        "receive": "<b>What {merchant} sends us:</b> your subscription's plan and status, its billing period, when it renews or your trial ends, a pending cancellation, and the ids {merchant} uses for you, your subscription and your payments. Its notices also carry the name, email and billing address on the order and the card's network and last four digits. We use that email only to match a payment to your account, and we don't store any of these. {merchant} never sends us your full card number."
+        "receive": "<b>What {merchant} sends us:</b> your subscription's plan and status, its billing period, when it renews, a pending cancellation, and the ids {merchant} uses for you, your subscription and your payments. Its notices also carry the name, email and billing address on the order and the card's network and last four digits. We use that email only to match a payment to your account, and we don't store any of these. {merchant} never sends us your full card number."
       }
     },
     "cookies": {
@@ -88,7 +88,6 @@
       "intro": "We use only what the app needs to work:",
       "items": {
         "signIn": "<b>Sign-in cookies</b> keep you signed in. They renew while you use the app and are removed when you sign out.",
-        "device": "<b>A device cookie</b> holds a random id that limits free uploads and checks per device. It isn't linked to your name or email, and it lasts a year.",
         "promo": "<b>A launch-code cookie</b> holds a discount code for {promoDays} days after you open a link with one, so the code can go on your checkout. It holds only the code.",
         "language": "<b>A language cookie</b> remembers which language you chose for the app. It holds only that choice and lasts a year.",
         "signupSource": "<b>A sign-up source cookie</b> notes which page you first opened and the site or campaign that sent you (the site name only, never the full address). It lasts 30 days, is saved with your account once if you sign up, and isn't set when your browser sends Do Not Track or Global Privacy Control.",
@@ -104,10 +103,10 @@
         "openRouter": "<b>OpenRouter</b> and the AI model provider it routes to process resume text for the AI features above.",
         "merchant": "<b>{merchant}</b> processes payments as our merchant of record and online reseller.",
         "supabase": "<b>Supabase</b> hosts our database and runs sign-in, including your sign-in sessions.",
-        "resend": "<b>Resend</b> delivers our sign-in codes and notices about your account, such as a trial ending.",
+        "resend": "<b>Resend</b> delivers our sign-in codes and notices about your account, such as a change of payment company.",
         "google": "<b>Google</b>, only if you choose to sign in with your Google account.",
         "vercel": "<b>Vercel</b> hosts the app itself.",
-        "cloudflare": "<b>Cloudflare</b> runs our domain names and stores the public job listings Otto collects. We store the names, roles and profile links of company founders (see “Company founders”) with it, and no other personal data.",
+        "cloudflare": "<b>Cloudflare</b> runs our domain names and stores the public job listings Otto collects. We store the names, roles and profile links of company founders (see “Company founders”) with it, and no other personal data. When our tools are very busy, its Turnstile check tells people from bots: your browser then loads it from Cloudflare, which receives your IP address and technical details about your browser and device.",
         "sentry": "<b>Sentry</b> receives error reports when something breaks, with emails, phone numbers and resume text removed first.",
         "posthog": "<b>PostHog</b> receives the usage events above, so we can see which steps help and where people get stuck.",
         "openFreeMap": "<b>OpenFreeMap</b> serves the map's tiles when you open the Jobs map, so it receives your IP address and which areas you view, including the area around you if you use “Go to my location”. We send it nothing else."
@@ -120,7 +119,7 @@
       "items": {
         "what": "<b>What we keep:</b> your name, your role at the company and a link to your public professional profile, if there is one. We also note which page each came from and when we read it. We don't collect your email address, phone number, photo or home address for this.",
         "where": "<b>Where it comes from:</b> public sources only: Wikidata and the company's own website. We read a website only where it allows automated reading. We don't collect it from LinkedIn; we only keep a profile link that Wikidata or the company's website already gives.",
-        "who": "<b>Who sees it:</b> signed-in members on a paid plan or trial. Everyone else sees only how many founders we list.",
+        "who": "<b>Who sees it:</b> signed-in members on a paid plan. Everyone else sees only how many founders we list.",
         "why": "<b>Why we may use it:</b> our legitimate interests, and those of people looking for work, in knowing who is behind a company that is hiring. You can object at any time.",
         "long": "<b>How long:</b> we check companies again from time to time, and delete the details of a company that has had no open jobs with us for about 60 days."
       },
@@ -139,7 +138,6 @@
         "abuse": "Abuse-prevention counters: about two days.",
         "uploads": "Uploaded files: not kept at all.",
         "emailChoices": "Your email choices and the record of which tips we sent: until you delete your account.",
-        "trialEnd": "A copy of your trial's end date: 30 days after the trial ends, or until you turn tips off.",
         "letters": "Cover letters you keep: until you delete them or your account."
       }
     },
@@ -147,7 +145,7 @@
       "title": "Your choices",
       "items": {
         "resumes": "Delete any resume in the studio whenever you like. Its backup goes right away; the copy in this browser waits in Recently deleted for 30 days, or until you sign out or empty it.",
-        "account": "Delete your account from your <link>account page</link>. This removes your email, sign-in record, resume backups, logged applications and their prep, work profile, cover letters, saved answers, saved jobs, the Otto extension's connection, email choices, feedback and usage records right away, and signs you out on every device. Deleting your account cancels your paid plan or trial right away, and you won't be charged again. Only the trial fingerprint above stays.",
+        "account": "Delete your account from your <link>account page</link>. This removes your email, sign-in record, resume backups, logged applications and their prep, work profile, cover letters, saved answers, saved jobs, the Otto extension's connection, email choices, feedback and usage records right away, and signs you out on every device. Deleting your account cancels your paid plan right away, and you won't be charged again. If you've ever paid, only the email fingerprint above stays.",
         "data": "Ask us for a copy of your data, or to correct or delete it, by emailing <link>{email}</link>. You can also complain to your local data protection authority."
       }
     },
@@ -220,8 +218,8 @@
       "title": "Plans and their limits",
       "includes": {
         "title": "What each plan includes",
-        "free": "<b>Free:</b> the basic reader for uploads, the recruiter view, editing by hand, {fixes} line fixes (summary help counts as one) and {tailors} tailored versions a month with Otto, {resumes} plus your tailored versions, the Classic and Compact formats, PDF downloads, the {matches} closest job matches, your match on job posts with Otto for Chrome, and up to {applications} with follow-up reminders.",
-        "paid": "<b>Pro</b> adds every job match with filters and saved jobs, every apply link, Fill with Otto and Draft with Otto on application forms, more line fixes and tailored versions, the rest of Otto's AI help (letters, answers, Build with Otto and AI reading of uploads), the other formats, Word downloads and the work-rights check. {pro} and the trial keep up to {proResumes} resumes and track up to {proApplications} applications. Tailored versions count as resumes.",
+        "free": "<b>Free:</b> the basic reader for uploads, the recruiter view, editing by hand, {fixes} line fixes (summary help counts as one) and {tailors} tailored versions a month with Otto, {resumes} plus your tailored versions, the Classic and Compact formats, PDF downloads, the {matches} closest job matches, your match on job posts with Otto for Chrome, {savedJobs} saved jobs on the site and as many with Otto for Chrome, and up to {applications} with follow-up reminders.",
+        "paid": "<b>Pro</b> adds every job match with filters, up to {proSavedJobs} saved jobs on the site and as many with Otto for Chrome, every apply link, Fill with Otto and Draft with Otto on application forms, more line fixes and tailored versions, the rest of Otto's AI help (cover letters, form answers, Build with Otto and AI reading of uploads), the other formats, Word downloads and the work-rights check. {pro} keeps up to {proResumes} resumes and tracks up to {proApplications} applications. Tailored versions have {copies} places of their own.",
         "ends": "<b>If a paid plan ends,</b> nothing you made is deleted. You can still open, edit and download it, but you can't add more past Free's limits until you upgrade again."
       },
       "resumes": {
@@ -239,19 +237,18 @@
           "free": "<b>Free:</b> line fixes and tailored versions reset at the start of each calendar month (UTC).",
           "monthly": "<b>Weekly and monthly plans:</b> limits run from one renewal to the next and reset when your plan renews.",
           "threeMonth": "<b>3-month plans:</b> the same limits per month, reset on the day of the month the plan started. In a shorter month they reset on its last day: a plan started on the 31st resets on the 30th in a 30-day month.",
-          "trial": "<b>The Pro trial:</b> its own smaller limits for the whole trial.",
           "unused": "Unused limits don't carry over.",
-          "invites": "<b>Extras left from invites,</b> from before we removed invites, add to the current month or trial. On Free, they count that calendar month, and extras you haven't used move with you when you start a trial or upgrade that month."
+          "invites": "<b>Extras left from invites,</b> from before we removed invites, add to the current month. On Free, they count that calendar month, and extras you haven't used move with you when you upgrade that month."
         },
         "next": "Your account page shows the date your limits next reset."
       },
       "table": {
         "eachMonth": "Each month",
-        "trial": "Pro trial, in total",
         "none": "None",
         "features": {
           "tailor": "Tailored versions",
-          "letter": "Cover letters and answers",
+          "letter": "Cover letters",
+          "answer": "Form answers",
           "fix": "Line fixes",
           "import": "AI reads of an uploaded resume",
           "draft": "Build with Otto drafts"
@@ -259,24 +256,22 @@
       },
       "atLimit": {
         "title": "At a limit",
-        "pauses": "That feature pauses until your limits reset (on Free, at the start of the next month; on a weekly or monthly plan, at your next renewal; on a 3-month plan, on the next monthly reset day; on the trial, until Pro starts), or, on Free, until you move to Pro. Uploads never stop: past the AI reads, the basic reader reads your file instead. Editing, recruiter checks and PDF downloads have no limit on any plan.",
-        "budget": "Each paid plan also has an AI budget for each period its limits cover ({proTokens} tokens on {pro}, {trialTokens} on the trial) that covers full use of the limits above and only stops automated or abusive use.",
-        "halfMillion": "half a million"
+        "pauses": "That feature pauses until your limits reset (on Free, at the start of the next month; on a weekly or monthly plan, at your next renewal; on a 3-month plan, on the next monthly reset day), or, on Free, until you move to Pro. Past the AI reads, the basic reader reads your file instead. Uploads and recruiter checks have a daily limit: {freeUploads} uploads and {freeChecks} recruiter checks a day on Free, {proUploads} and {proChecks} on Pro. Editing and PDF downloads have no limit on any plan.",
+        "budget": "Each paid plan also has an AI budget for each period its limits cover ({proTokens} tokens on {pro}) that covers full use of the limits above and only stops automated or abusive use."
       },
       "voice": {
         "title": "Voice typing",
-        "body": "Voice typing is free and unlimited in browsers with built-in speech (Chrome, Edge and Safari). In other browsers, like Brave and Firefox, it uses our speech service: up to {freeClips} clips a day on Free and {proClips} on {pro} and the trial, each up to 2 minutes."
+        "body": "Voice typing is free and unlimited in browsers with built-in speech (Chrome, Edge and Safari). In other browsers, like Brave and Firefox, it uses our speech service: up to {freeClips} clips a day on Free and {proClips} on {pro}, each up to 2 minutes."
       }
     },
     "payments": {
       "title": "Payments and cancelling",
       "prices": "Pro costs {week} a week, {month} a month or {threeMonths} every 3 months. Prices are in US dollars, plus any taxes where you live.",
-      "firstMonth": "When the pricing page offers a first month at {price}, that price covers your first payment only, once per account. After it, Pro renews at {month} a month until you cancel.",
-      "trial": "New accounts can have a {days}-day Pro trial for {price}, once per person. You add a card at checkout, and the {price} (plus any taxes) is charged when the trial starts. When the trial ends, Pro starts at {proMonth} a month unless you cancel before then.",
+      "firstMonth": "When the pricing page offers a first month at {price}, that price covers your first payment only, once per person. After it, Pro renews at {month} a month until you cancel.",
       "merchant": "{disclosure} Its <link>buyer terms</link> also apply to the purchase.",
       "renewal": "Pro renews at the end of every period you picked (1 week, 1 month or 3 months) until you cancel. Cancel anytime from your <link>account page</link>, and you keep it until the end of the period you paid for. A plan can't change length partway through: to pay for another length, cancel and pick it once your current period ends.",
-      "credit": "A paid {pro} plan past any trial can add prepaid credit, from {min} to {maxUsd} at a time in whole dollars, plus any taxes. It pays for AI help only once a month's allowance for that help, or the AI budget, runs out, at the prices shown at the time it's used. Credit is prepaid and isn't refundable once used. It doesn't expire while your account exists, can be used only while you're on a paid plan, and is removed when your account is deleted.",
-      "failed": "If a payment fails when your plan renews or your trial ends, you keep the plan for a few days while the payment is tried again. If it still fails, your account moves to Free until you update your card from your account page and the payment goes through.",
+      "credit": "A paid {pro} plan can add prepaid credit, from {min} to {maxUsd} at a time in whole dollars, plus any taxes. It pays for AI help only once a month's allowance for that help, or the AI budget, runs out, at the prices shown at the time it's used. Credit is prepaid and isn't refundable once used. It doesn't expire while your account exists, can be used only while you're on a paid plan, and is removed when your account is deleted.",
+      "failed": "If a payment fails when your plan renews, you keep the plan for a few days while the payment is tried again. If it still fails, your account moves to Free until you update your card from your account page and the payment goes through.",
       "changes": "Prices and limits may change. If your plan's price or limits change, we'll email you before the change applies to you, so you can cancel first if you prefer.",
       "refunds": "Refund requests are handled by {merchant} under its <link>buyer terms</link>. Our <link>refund page</link> explains how to ask."
     },
@@ -306,7 +301,6 @@
     "intro": "{merchant} is our merchant of record, and your card statement shows the charge under their name, starting with <b>{prefix}</b>. Here's how payments, refunds and cancelling work on Pro.",
     "summary": {
       "cancel": "Cancel anytime from your account page. You keep your plan until the end of the period you've paid for.",
-      "trial": "The {days}-day Pro trial costs {price}, charged when it starts. Cancel before it ends and you won't pay anything more.",
       "ask": "To ask for a refund, contact {merchant} through its <link>buyer help page</link>, or <link>email us</link> from the address you sign in with."
     },
     "manageBilling": "Manage billing",
@@ -320,8 +314,7 @@
     },
     "cancel": {
       "title": "Cancel anytime",
-      "anytime": "Cancel from your <link>account page</link> whenever you like. You keep your plan until the end of the period you've paid for, then your account moves to the Free plan. Your resumes stay yours either way.",
-      "trial": "The {days}-day Pro trial costs {price}, charged when it starts. Cancel before the trial ends and you won't pay anything more; otherwise your first Pro payment is taken when it ends."
+      "anytime": "Cancel from your <link>account page</link> whenever you like. You keep your plan until the end of the period you've paid for, then your account moves to the Free plan. Your resumes stay yours either way."
     },
     "deleting": {
       "title": "Deleting your account",

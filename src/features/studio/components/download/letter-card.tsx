@@ -61,7 +61,7 @@ export function LetterCard({ resume }: { resume: Resume }) {
           <Download />
           {t.download}
         </Button>
-        <Button variant="ghost" onClick={() => void copyText(letter, "letter")}>
+        <Button variant="ghost" onClick={() => void copyText(letter, "cover letter")}>
           <Copy />
           {t.copy}
         </Button>

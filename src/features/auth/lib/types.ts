@@ -6,7 +6,6 @@ export type SessionUser = {
   plan: PlanId;
   planInterval: BillingInterval | null;
   planRenewsAt: number | null;
-  trialEndsAt?: number | null;
   planPeriodStartsAt?: number | null;
   planPeriodEndsAt?: number | null;
 };

@@ -55,7 +55,6 @@ export const EMAIL_CAMPAIGNS = [
   "follow_up",
   "weekly_jobs",
   "tips",
-  "trial_ending",
   "views",
   "career_checkin",
   "january",

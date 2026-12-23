@@ -1,10 +1,6 @@
-import { cookies } from "next/headers";
 import type { z } from "zod";
-import { isProduction } from "@/lib/env";
 
 const MAX_JSON_BYTES = 512 * 1024;
-const DEVICE_COOKIE = "otto_did";
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Vercel overwrites x-forwarded-for with the real client IP, so its first entry is trustworthy.
 export function clientIp(req: Request): string {
@@ -12,6 +8,9 @@ export function clientIp(req: Request): string {
   if (forwarded) return forwarded.split(",")[0]!.trim() || "unknown";
   return req.headers.get("x-real-ip")?.trim() || "unknown";
 }
+
+// Whose calls count together: the address, or an IPv6 host's whole network. Every limit by address uses this.
+export const clientNetwork = (req: Request): string => ipBucket(clientIp(req));
 
 export type ReadJsonResult<T> = { ok: true; data: T } | { ok: false; message: string };
 
@@ -41,30 +40,6 @@ export async function readJson<S extends z.ZodType>(
     return { ok: false, message: `${where}${first?.message ?? "Invalid request."}` };
   }
   return { ok: true, data: parsed.data };
-}
-
-// For per-device limits. Only in route handlers and server actions, where cookies can be set.
-export async function getDeviceId(): Promise<string> {
-  const { id, keep } = await deviceId();
-  keep();
-  return id;
-}
-
-// The id alone, and `keep` to store a new one: a request refused for its network leaves no cookie.
-export async function deviceId(): Promise<{ id: string; keep: () => void }> {
-  const store = await cookies();
-  const existing = store.get(DEVICE_COOKIE)?.value;
-  if (existing && UUID.test(existing)) return { id: existing, keep: () => {} };
-  const id = crypto.randomUUID();
-  const keep = () =>
-    void store.set(DEVICE_COOKIE, id, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: isProduction(),
-      path: "/",
-      maxAge: 60 * 60 * 24 * 365,
-    });
-  return { id, keep };
 }
 
 export type BodyRead =

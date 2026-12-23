@@ -351,9 +351,3 @@ export function flushTailorSession(): void {
 export function saveTailorResult(last: SavedResult): void {
   saveTailorSession(loadDraft(), last);
 }
-
-// A post handed over from another page wins over a job still queued from Jobs.
-export function setTailorDraft(draft: TailorDraft): void {
-  clearQueuedJob();
-  saveTailorSession(draft, read()?.last ?? null);
-}

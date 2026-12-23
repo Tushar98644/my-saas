@@ -1,6 +1,7 @@
 "use client";
 
 // The job's own description, in the open job's panel: all of it signed in, else its first two lines and the way to sign in.
+import { refusedWith } from "../data/ask";
 import { useQuery } from "@tanstack/react-query";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { LockIcon } from "../ui/icons";
@@ -37,17 +38,19 @@ export function FullPost({
   const { user, loading, pro } = useViewer();
   const { t: words } = useBoardWords();
   const t = words.panel;
-  const { data, isError, refetch } = useQuery(
+  const { data, isError, error, refetch } = useQuery(
     {
       ...postQuery(job.id, user ? { id: user.id, pro } : null),
       enabled: mayRead && !loading && asksPost(job, !!user),
     },
     useAppQueryClient(),
   );
-  const post = data ?? (job.first && { text: job.first[0], cut: job.first[1] });
+  const kept = job.first && { text: job.first[0], cut: job.first[1] };
+  // An employer's page that gave no text leaves the lines that came with the list.
+  const post = data?.text ? data : (kept ?? data);
   const failed = (
     <p className={TEXT}>
-      {t.postFailed}{" "}
+      {refusedWith(error) ?? t.postFailed}{" "}
       <button
         type="button"
         className="cursor-pointer text-pen-600 underline underline-offset-2 max-sm:min-h-11"
@@ -70,6 +73,8 @@ export function FullPost({
             // The list brought these lines; the rest is on its way.
             isError ? (
               failed
+            ) : data ? (
+              <p className={TEXT}>{t.noRest}</p>
             ) : (
               <Lines />
             )

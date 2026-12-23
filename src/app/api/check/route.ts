@@ -5,6 +5,7 @@ import { checkUpload } from "../import/upload";
 import { withApiLocale } from "@/lib/api/localize";
 
 export const runtime = "nodejs";
+export const maxDuration = 30;
 
 export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {
   try {

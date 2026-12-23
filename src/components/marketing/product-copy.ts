@@ -7,7 +7,6 @@ import { isPublished } from "@/i18n/publish";
 import { rich, type RichTags } from "@/i18n/rich";
 import { getLocale } from "@/i18n/server";
 import type { MessageValue } from "@/i18n/types";
-import { trialOffered } from "@/features/billing/lib/intervals";
 import { TEMPLATE_INFO } from "@/features/resume/lib/pdf/templates";
 import { TEMPLATE_IDS } from "@/features/resume/lib/schema";
 import { ATS_GUIDES } from "@/content/ats";
@@ -16,7 +15,7 @@ import { ROLE_EXAMPLES } from "@/content/examples";
 import { fitTitle, RELATED, type RelatedLink, type SeoPage } from "@/content/pages";
 import type { FaqItem } from "./faq-list";
 import type { Note } from "./note-rows";
-import { joinList, type PriceCopy } from "./price-copy";
+import { joinList } from "./price-copy";
 
 export type ProductMessages = Messages["product"];
 export type ProductPage = "builder" | "tracker";
@@ -62,18 +61,6 @@ export function faqItems<K extends string>(
     question: fill(t[key].question, values),
     answer: rich(t[key].answer, tags?.[key], values),
   }));
-}
-
-// A plan sentence, closed with the trial offer while there is one.
-export function withTrial(
-  t: ProductMessages["common"],
-  prices: PriceCopy,
-  sentence: string,
-): string {
-  const close = trialOffered()
-    ? fmt(t.trialFor, { headline: prices.trialHeadline(), price: prices.trialPrice() })
-    : prices.cancelAnytime;
-  return `${sentence} ${close}`;
 }
 
 // A product page's title and description; English matches its entry in src/content/pages.ts.

@@ -6,7 +6,6 @@ import type { Messages } from "@/i18n/messages";
 import type { Localize } from "@/i18n/pages";
 import { rich } from "@/i18n/rich";
 import type { MessageValue } from "@/i18n/types";
-import { trialOffered } from "@/features/billing/lib/intervals";
 import { ROLE_EXAMPLES } from "@/content/examples";
 import { SEO_PATHS } from "@/content/paths";
 import type { FaqItem } from "./faq-list";
@@ -47,9 +46,7 @@ export function homeFaq(
       tailors,
       matches: format.number(FREE_JOB_MATCHES),
       pro: PLANS.pro.name,
-      // With no trial on offer, the answer ends on Pro's monthly price.
-      trialHeadline: trialOffered() ? prices.trialHeadline() : PLANS.pro.name,
-      trialSentence: trialOffered() ? prices.trialSentence() : prices.priceSentence("pro", "month"),
+      proPrice: prices.priceSentence("pro", "month"),
     },
     anyJob: { count: format.number(ROLE_EXAMPLES.length) },
   };

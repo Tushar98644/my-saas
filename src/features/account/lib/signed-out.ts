@@ -1,6 +1,6 @@
 import { FIRST_MONTH } from "@/config/plans";
 import { devAuthActive } from "@/features/auth/lib/dev-mode";
-import { billingOffer, offeredIntervals, trialOffered } from "@/features/billing/lib/intervals";
+import { billingOffer, offeredIntervals } from "@/features/billing/lib/intervals";
 import { billingMode } from "@/features/billing/lib/mode";
 import type { MeResponse } from "@/lib/api/types";
 import { supabaseConfig } from "@/lib/env";
@@ -19,7 +19,6 @@ export function signedOutMe(): Omit<MeResponse, "ok"> {
     billing: {
       mode,
       offer: billingOffer(),
-      trial: trialOffered(),
       ...(firstMonth ? { firstMonth } : {}),
     },
     auth: { mode: devAuthActive() ? "dev" : supabaseConfig() ? "supabase" : "off" },
