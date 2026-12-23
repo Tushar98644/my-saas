@@ -1,12 +1,22 @@
 import { DAY, notNumbers, type Env } from "./config";
 import { kept, normalQuarter } from "./decide";
 import { Unread } from "./http";
-import { behindBypass, guardRules, ownRules, type Firewall } from "./rules";
-import { cloudflare, limitRow, resend, site, supabase, type Row } from "./services";
+import { behindBypass, guardRules, ownRules, sharedRule, type Firewall } from "./rules";
+import {
+  cloudflare,
+  cpuRow,
+  jobFiles,
+  limitRow,
+  readyAnswers,
+  resend,
+  site,
+  supabase,
+  type Row,
+} from "./services";
 import type { Mail } from "./state";
 import type { Counts } from "./vercel";
 import type { Run, Seen } from "./watch";
-import { number } from "./words";
+import { NOT_TOLD, number } from "./words";
 
 const reason = (error: unknown) => (error instanceof Unread ? error.message : "an odd answer");
 const unread = (name: string, error: unknown): Row => ({
@@ -45,6 +55,8 @@ export async function morningMail(env: Env, run: Run, seen: Seen): Promise<Omit<
       return rows;
     }),
     read("R2, our files at Cloudflare", () => cloudflare(env, now, n)),
+    read("Job files the site reads", () => jobFiles(now)),
+    read("Ready answers to common searches", () => readyAnswers(now)),
     read("Emails", async () => resend(state, now, n)),
   ]);
   const settings = notNumbers(env).map((name): Row => ({
@@ -78,6 +90,7 @@ export async function morningMail(env: Env, run: Run, seen: Seen): Promise<Omit<
         ? ["What I did since yesterday:", ...notes]
         : ["I blocked nobody since yesterday."]),
       ...accounts,
+      NOT_TOLD,
       act
         ? "Blocking is on."
         : "I am only watching: I block nobody until you set GUARD_MODE to act (docs/guard.md).",
@@ -108,7 +121,8 @@ function trafficRows({ now, n, state }: Run, day: Counts): Row[] {
   const late = state.late * 5;
   state.late = 0;
   return [
-    limitRow(name, sum(state.days), n.VERCEL_REQUESTS_MONTH, { pace }),
+    limitRow(name, sum(state.days), n.VERCEL_REQUESTS_MONTH, { pace, day: day.passed }),
+    cpuRow(state, n),
     ...(late > 0
       ? [
           {
@@ -137,7 +151,7 @@ function firewallRow({ state }: Run, firewall: Firewall): Row {
   const { on, rules } = firewall;
   const own = ownRules(firewall);
   const missing = (["scraper", "address"] as const).filter(
-    (kind) => guardRules(firewall, kind).length === 0,
+    (kind) => guardRules(firewall, kind).length === 0 && !sharedRule(firewall),
   );
   const working = rules
     .filter((rule) => rule.active && !own.includes(rule))

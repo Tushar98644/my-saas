@@ -1,5 +1,5 @@
 {
-  "example": "Example",
+  "example": "What you get: an example",
   "sample": {
     "try": "Try with a sample",
     "putBack": "Put back my text",
@@ -34,7 +34,7 @@
     "label": "Upload your resume, a PDF or Word file",
     "reading": "Reading {name}…",
     "read": "Read {words} words. Choose another file to swap it.",
-    "drop": "Drop your resume here, or choose a file",
+    "drop": "or drop it here",
     "formats": "PDF or Word (.docx), up to {size}",
     "failed": "Something went wrong reading that file. Try again, or paste the text instead.",
     "pictureOnly": "That file is only a picture, so hiring software sees a blank page. Paste your resume text instead.",

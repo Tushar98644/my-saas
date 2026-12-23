@@ -310,12 +310,10 @@ test.describe("Back", () => {
     await page.locator("[data-job] h3 button").nth(2).click();
     await expect.poll(() => address(page)).toMatch(/^\/\?job=/);
     await barLink(page, "/map").click();
-    // The line that says a page is coming.
-    const line = page.locator("body > div[aria-hidden=true][style*='z-index: 2147483647']");
-    await expect(line).toHaveCount(1);
+    // The page is asked for and hasn't come.
+    await page.waitForTimeout(300);
     await page.goBack();
     await expect.poll(() => address(page)).toBe("/");
-    await expect(line).toHaveCount(0);
     await page.waitForTimeout(SLOW_MS + 500);
     expect(address(page)).toBe("/");
     expect(await sameDocument(page)).toBe(true);

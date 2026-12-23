@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { and, desc, eq, lt, notInArray, or, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { matchCache, matchEvents } from "@/db/schema";
-import { part, selecting, together, type Part } from "@/db/together";
+import { part, selecting, together, type Part, type Parts } from "@/db/together";
 import { log } from "@/lib/log";
 import { DAY_MS } from "@/lib/time";
 
@@ -38,15 +38,19 @@ export type ShownLog = {
   limit: number;
 };
 
+// What a caller wants in the one statement a ranking makes, whichever that is, and where its rows go.
+export type Beside = { parts: Parts; found: (rows: Record<string, unknown[]>) => void };
+
 // A kept page; with `shown`, the same statement logs its jobs as seen, but for those the person has passed.
 export async function readMatchCache<T>(
   db: Db,
   userId: string,
   key: string,
   shown?: ShownLog & { passed: readonly string[] },
+  beside?: Beside,
 ): Promise<T | null> {
   try {
-    const { hit } = await together(db, {
+    const { hit, ...rows } = await together(db, {
       hit: part({ value: matchCache.value }, (row) =>
         selecting
           .select(row)
@@ -55,7 +59,9 @@ export async function readMatchCache<T>(
           .limit(1),
       ),
       ...(shown && { logged: loggedFromHit(userId, shown) }),
+      ...beside?.parts,
     });
+    beside?.found(rows);
     return hit[0] ? (hit[0].value as T) : null;
   } catch (error) {
     log.warn("jobs.cache_read_failed", {}, error);
@@ -91,10 +97,11 @@ export async function writeMatchCache(
   entries: readonly KeptPage[],
   now: number,
   shown?: Part<unknown> | null,
+  beside?: Beside,
 ): Promise<void> {
-  if (entries.length === 0 && !shown) return;
+  if (entries.length === 0 && !shown && !beside) return;
   try {
-    await together(db, {
+    const rows = await together(db, {
       ...(entries.length > 0 && {
         kept: part({ key: matchCache.key }, (row) =>
           db
@@ -109,7 +116,9 @@ export async function writeMatchCache(
         pruned: prunedPart(db, userId, entries, now),
       }),
       ...(shown && { shown }),
-    });
+      ...beside?.parts,
+    } as Parts);
+    beside?.found(rows);
   } catch (error) {
     if (shown) log.error("jobs.impressions_failed", error);
     else log.warn("jobs.cache_write_failed", {}, error);

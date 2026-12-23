@@ -16,3 +16,8 @@ export function servedAsset(file: string): string {
   const cdn = staticFilesUrl(process.env);
   return cdn ? `${cdn}/${LEAN_ASSET_PREFIX}${file}` : `/${LEAN_ASSET_DIR}/${file}`;
 }
+
+// Cloudflare swaps an email link in any page it serves for one of its own (/cdn-cgi/…), which is a dead link once the
+// page is shown at the site's address. Its own marks tell it to leave the link alone.
+export const keepEmails = (html: string) =>
+  html.replace(/<a [^>]*href="?mailto:[\s\S]*?<\/a>/g, "<!--email_off-->$&<!--/email_off-->");

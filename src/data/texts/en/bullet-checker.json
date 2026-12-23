@@ -19,7 +19,7 @@
       "try": "Try example lines",
       "clear": "Clear"
     },
-    "example": "Example",
+    "example": "What you get: an example",
     "empty": "Paste at least one line to check.",
     "failed": {
       "title": "The check didn't load",

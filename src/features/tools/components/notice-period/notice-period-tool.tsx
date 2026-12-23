@@ -10,7 +10,7 @@ import {
   Answer,
   AnswerRow,
   AnswerValue,
-  Workbench,
+  WorkColumn,
   WorkCheck,
   WorkError,
   WorkForm,
@@ -70,10 +70,10 @@ export function NoticePeriodTool({
       : BLANK;
 
   return (
-    <Workbench>
+    <WorkColumn>
       <WorkForm onSubmit={(event) => event.preventDefault()}>
         <div className="flex flex-wrap gap-x-4 gap-y-5">
-          <Field label={t.given} className="w-40 max-sm:w-full">
+          <Field label={t.given} className="w-full sm:w-auto sm:flex-1">
             <Input
               type="date"
               max="9999-12-31"
@@ -81,7 +81,7 @@ export function NoticePeriodTool({
               onChange={(event) => setGiven(event.target.value)}
             />
           </Field>
-          <Field label={t.amount} className="w-27 max-sm:flex-1">
+          <Field label={t.amount} className="flex-1">
             <Input
               type="number"
               inputMode="numeric"
@@ -96,7 +96,7 @@ export function NoticePeriodTool({
               }}
             />
           </Field>
-          <Field label={t.unit} className="w-29 max-sm:flex-1">
+          <Field label={t.unit} className="flex-1">
             <Select value={unit} onChange={(event) => setUnit(event.target.value as NoticeUnit)}>
               {NOTICE_UNITS.map((key) => (
                 <option key={key} value={key}>
@@ -106,7 +106,7 @@ export function NoticePeriodTool({
             </Select>
           </Field>
           {/* Starts under the number it belongs to, past the date. */}
-          <div className="-mt-3 w-full sm:pl-44">
+          <div className="-mt-3 w-full sm:pl-[calc((100%-2rem)/3+1rem)]">
             {wrong ? (
               <WorkError id={limitId}>{t.limit[unit]}</WorkError>
             ) : (
@@ -139,6 +139,6 @@ export function NoticePeriodTool({
         </ul>
         <p className={ANSWER_NOTE}>{t.result.note}</p>
       </Answer>
-    </Workbench>
+    </WorkColumn>
   );
 }

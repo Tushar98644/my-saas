@@ -2,6 +2,7 @@ import type { Db } from "@/db/client";
 import { logoOf } from "@/features/companies/lib/facts/logos";
 import { listingIdOf } from "@/features/jobs/lib/store/codes";
 import { companySlug } from "@/features/jobs/lib/companies/public-pages";
+import { limitPerMinute } from "@/lib/api/limits";
 import { boardJobOf, type BoardJob } from "./board";
 import { PARTS, type BoardPart } from "./board-file";
 import { boardData } from "./data";
@@ -11,6 +12,9 @@ import { preparedFor } from "./search";
 // company's logo. The same public facts the board shows, read from the scan alone (no card, link or post).
 
 export const FACTS_MAX = 40;
+// How often one account may ask for them (GET /api/jobs/facts, POST /api/start).
+export const factsLimit = (userId: string): Response | null =>
+  limitPerMinute(`jobs-facts:user:${userId}`, 30);
 
 // What a row of the board reads when no card says it (board.ts rowFacts).
 const FACTS_PARTS: BoardPart[] = [

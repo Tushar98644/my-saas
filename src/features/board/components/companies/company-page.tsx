@@ -8,7 +8,7 @@ import { WORK_KINDS } from "@/features/board/lib/kinds";
 import type { Seniority } from "@/features/jobs/lib/types";
 import { cn } from "@/lib/utils";
 import { Drawing } from "../ui/drawing";
-import { JobRow } from "../job/job-row";
+import { JOB_ROWS, JobRow } from "../job/job-row";
 import { LockIcon } from "../ui/icons";
 import { JobSheet, LazyJobPanel } from "../job/job-sheet";
 import { BOARD_PATHS, useBoardHref } from "../ui/links";
@@ -377,7 +377,13 @@ function Founders({ company }: { company: CompanyDetail }) {
           ))}
         </ul>
       ) : pro ? (
-        <p className="mt-2.5 text-[13.5px] leading-[1.5] text-neutral-600">{c.founders.loading}</p>
+        // As high as their rows, so nothing below moves when they come.
+        <p
+          className="mt-2.5 text-[13.5px] leading-[1.5] text-neutral-600"
+          style={{ minHeight: count * 57 - 10 }}
+        >
+          {c.founders.loading}
+        </p>
       ) : (
         <>
           <p className="mt-1.5 text-[14px] leading-[1.5] text-pretty text-neutral-600 [&_b]:font-semibold [&_b]:text-neutral-950 [&_b]:tabular-nums">
@@ -439,11 +445,11 @@ function Similar({ company, wide = false }: { company: CompanyDetail; wide?: boo
       )}
     >
       <h2 className={SECTION_TITLE}>{words.similar}</h2>
-      <div className="mt-4 flex flex-col gap-3">
+      <div className="mt-4 flex flex-col gap-3 [&_.b-logo]:size-7 [&_.b-logo]:rounded-lg [&_.b-logo]:text-[13px]">
         {company.similar.map((c) => (
           <a
             key={c.slug}
-            className="b-top-row -mx-1.5 -my-1 flex items-center gap-3 rounded-lg px-1.5 py-1 text-[14.5px] transition-[background-color] duration-150 hover:bg-[#f4f6fb] [&_b]:tabular-nums [&>span:nth-child(2)]:flex-1"
+            className="-mx-1.5 -my-1 flex items-center gap-3 rounded-lg px-1.5 py-1 text-[14.5px] transition-[background-color] duration-150 hover:bg-[#f4f6fb] [&_b]:tabular-nums [&>span:nth-child(2)]:flex-1"
             href={linkTo(`${BOARD_PATHS.company}/${c.slug}`)}
           >
             <Logo company={c.name} src={c.logo} />
@@ -480,6 +486,7 @@ export function Side({
   return (
     <div className={cn("flex flex-col gap-4 max-wide:hidden", inHead && "max-wide:flex")}>
       <About company={company} inHead={inHead} />
+      <Founders company={company} />
       <div className="rounded-2xl bg-white shadow-line [&>section+section]:border-t [&>section+section]:border-rule">
         <Speed company={company} />
         {!few && kinds.length > 1 ? (
@@ -545,7 +552,6 @@ export function Side({
         <Workplaces company={company} picking={picking} />
         <Pay company={company} />
       </div>
-      <Founders company={company} />
       {inHead && few ? null : <Similar company={company} />}
     </div>
   );
@@ -750,7 +756,11 @@ function CompanyPage({ slug }: { slug: string }) {
               data-open={openJob && !narrow ? "" : undefined}
             >
               <div className="grid min-w-0 gap-4">
-                <section id="board-list" aria-label={t.jobs.label} className={LIST_CARD}>
+                <section
+                  id="board-list"
+                  aria-label={t.jobs.label}
+                  className={cn(LIST_CARD, JOB_ROWS)}
+                >
                   <div className="flex min-h-15 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-rule py-3 pr-4 pl-5 text-[14.5px] text-neutral-600 max-sm:min-h-0 max-sm:flex-wrap max-sm:px-(--edge) max-sm:py-2.5 [&_b]:font-semibold [&_b]:text-neutral-950 [&_b]:tabular-nums">
                     <span
                       className="mr-auto text-[14.5px] whitespace-nowrap sm:in-[.b-board:not(.b-co-board)]:text-[13.5px]"

@@ -14,11 +14,10 @@ import {
   ANSWER_LIST,
   ANSWER_NOTE,
   Answer,
-  ExampleTag,
   FieldHint,
   WORK_BOX,
   WORK_LINK,
-  Workbench,
+  WorkColumn,
   WorkActions,
   WorkCheck,
   WorkError,
@@ -148,7 +147,7 @@ export function BulletCheckerTool({
   }
 
   return (
-    <Workbench>
+    <WorkColumn>
       <WorkForm
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
@@ -204,11 +203,11 @@ export function BulletCheckerTool({
         ref={answerRef}
         id="bullet-answer"
         title={t.result.title}
-        tag={rows ? null : <ExampleTag>{t.example}</ExampleTag>}
+        example={rows ? null : t.example}
         live={false}
       >
         {rows ? (
-          <div className="flex flex-col gap-1 text-sm/6 text-pretty">
+          <div className="flex flex-col gap-1 text-[15px]/6 text-pretty">
             <p
               ref={summaryRef}
               tabIndex={-1}
@@ -229,7 +228,7 @@ export function BulletCheckerTool({
             ) : null}
           </div>
         ) : null}
-        <ol role="list" className={cn(ANSWER_LIST, "*:py-4")}>
+        <ol role="list" className={cn(ANSWER_LIST, "in-data-tool:*:py-4")}>
           {(rows ?? example).map((row, index) => (
             <LineResult
               key={index}
@@ -241,14 +240,14 @@ export function BulletCheckerTool({
         </ol>
         {flagged > 0 ? (
           <div className="flex flex-col items-start gap-3 max-sm:items-stretch">
-            <p className="text-sm/6 text-pretty text-ink">
+            <p className="text-[15px]/6 text-pretty text-ink">
               {format.plural(t.cta.body, PLANS.free.limits.fix)}
             </p>
             <FixButton lines={read} href={fixHref} t={t.cta} />
           </div>
         ) : null}
       </Answer>
-    </Workbench>
+    </WorkColumn>
   );
 }
 
@@ -264,7 +263,7 @@ function LineResult({
   return (
     <li className="flex flex-col gap-3">
       <div className="min-w-0">
-        <p className="text-[0.8125rem]/6 text-muted tabular-nums">{number}</p>
+        <p className="text-[14px]/6 text-muted tabular-nums">{number}</p>
         <p className="text-[0.9375rem]/6 break-words text-ink">{line}</p>
       </div>
       {flags.length === 0 ? (

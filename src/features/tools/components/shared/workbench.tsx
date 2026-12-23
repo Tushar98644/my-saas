@@ -6,13 +6,31 @@ import type { Format } from "@/i18n/intl";
 import { cn } from "@/lib/utils";
 
 // The parts every free tool is built from, so all of them share their edges, paddings and the places of their buttons
-// (docs/design.md, Tool pages). A tool is one white sheet in two halves: what goes in on the left, the answer on the
-// right (<Workbench><WorkForm/><Answer/></Workbench>). A tool that takes two long texts puts them side by side in
-// <TwoInputs> and its answer in a sheet of its own under them.
+// (docs/design.md, Tool pages). A tool is one centred column: a white card for what goes in, then one for the answer
+// (<WorkColumn><WorkForm/><Answer/></WorkColumn>). A tool that takes two long texts puts them side by side in
+// <TwoInputs>. <Workbench> is one white sheet in two halves, for a wide answer (job match) and pages that aren't a tool.
 
 const PAD = "p-6 max-sm:p-4";
 // A half stays in view while the longer one beside it is read.
 const STAYS = "lg:sticky lg:top-19";
+
+const CARD = "p-8 max-sm:p-4.5";
+const LABELS = "[&_label]:text-[15px]";
+
+// `live` is for a tool that writes its answer while its form is filled in (a letter): the two cards stand side by side
+// on a computer, so the letter is in view from the start.
+export function WorkColumn({ live = false, ...props }: ComponentProps<"div"> & { live?: boolean }) {
+  return (
+    <div
+      {...props}
+      data-tool=""
+      className={cn(
+        "mx-auto grid gap-5 max-sm:gap-4",
+        live ? "max-w-180 lg:max-w-270 lg:grid-cols-2" : "max-w-180 grid-cols-1",
+      )}
+    />
+  );
+}
 
 // The white sheet. `wide` puts the answer under the form, for one that needs the whole width.
 export function Workbench({ wide = false, ...props }: ComponentProps<"div"> & { wide?: boolean }) {
@@ -27,8 +45,12 @@ export function Workbench({ wide = false, ...props }: ComponentProps<"div"> & { 
 
 export function WorkForm({ children, ...props }: ComponentProps<"form">) {
   return (
-    <form noValidate {...props} className="min-w-0">
-      <div className={cn("flex flex-col items-stretch gap-5", PAD, STAYS)}>{children}</div>
+    <form
+      noValidate
+      {...props}
+      className={cn(k.panel, "flex min-w-0 flex-col gap-6", CARD, LABELS)}
+    >
+      {children}
     </form>
   );
 }
@@ -39,8 +61,8 @@ export function TwoInputs({
   ...props
 }: ComponentProps<"form"> & { actions: ReactNode }) {
   return (
-    <form noValidate {...props} className={cn(k.panel, "flex flex-col gap-6", PAD)}>
-      <div className="grid gap-x-12 gap-y-7 lg:grid-cols-2">{children}</div>
+    <form noValidate {...props} className={cn(k.panel, "flex flex-col gap-6", CARD, LABELS)}>
+      <div className="grid gap-x-8 gap-y-7 lg:grid-cols-2">{children}</div>
       {actions}
     </form>
   );
@@ -85,21 +107,43 @@ export function WorkHalf({
   );
 }
 
-// The answer to the form before it, on a quieter ground: there from the start, with an example (`tag`) or its own rows
-// still empty, so nothing under it moves when it comes. `live` reads each change out: turn it off for long text that
-// changes as you type, and say one short line with role="status" instead.
+// The answer to the form before it, in a card of its own. Until there is one, `example` names what is shown instead:
+// a quiet section on the page itself. `live` reads each change out: turn it off for long text that changes as you
+// type, and say one short line with role="status" instead.
 export function Answer({
+  id,
+  title,
+  actions,
+  example,
   live = true,
-  ref,
+  className,
+  children,
   ...props
-}: HalfProps & { live?: boolean; ref?: Ref<HTMLElement> }) {
+}: Omit<HalfProps, "tag"> &
+  Omit<ComponentProps<"section">, "title" | "id"> & { example?: string | null; live?: boolean }) {
   return (
-    <WorkHalf
-      {...props}
-      ref={ref}
+    <section
+      aria-labelledby={id}
       aria-live={live ? "polite" : undefined}
-      className="scroll-mt-20 rounded-b-[20px] bg-(--surface-2) lg:group-data-halves/work:rounded-l-none lg:group-data-halves/work:rounded-r-[20px]"
-    />
+      {...props}
+      className={cn(
+        "flex min-w-0 scroll-mt-24 flex-col gap-4",
+        example ? "mt-9 max-sm:mt-6" : cn(k.panel, CARD),
+        className,
+      )}
+    >
+      {example ? (
+        <>
+          <h2 id={id} className={k.h2}>
+            {example}
+          </h2>
+          <h3 className="text-[16px]/6 font-semibold text-ink">{title}</h3>
+        </>
+      ) : (
+        <AnswerHead id={id} title={title} actions={actions} />
+      )}
+      {children}
+    </section>
   );
 }
 
@@ -110,7 +154,7 @@ function AnswerHead({ id, title, tag, actions }: Omit<HalfProps, "children">) {
   return (
     <div
       className={cn(
-        "-mt-2.25 flex min-h-9.5 items-center gap-2.5 max-sm:-mt-3 max-sm:min-h-11",
+        "-mt-2.25 flex min-h-9.5 items-center gap-2.5 max-sm:-mt-1 max-sm:min-h-11",
         !actions && "-mb-2.25 max-sm:-mb-3",
       )}
     >
@@ -150,10 +194,12 @@ export function AnswerValue({ className, ...props }: ComponentProps<"p">) {
   );
 }
 
-// Rows between hairlines (each <li> gets its own space), and small print.
+// Rows between hairlines (each <li> gets its own space), and small print: a size larger on a tool's own page
+// (data-tool) than in the small previews on /free-tools.
 export const ANSWER_LIST =
-  "divide-y divide-border border-y border-border text-sm/6 text-ink *:py-2.5";
-export const ANSWER_NOTE = "text-[13px]/5 text-pretty text-muted tabular-nums";
+  "divide-y divide-border border-y border-border text-sm/6 text-ink *:py-2.5 in-data-tool:text-[15px]/6 in-data-tool:*:py-3";
+export const ANSWER_NOTE =
+  "text-[13px]/5 text-pretty text-muted tabular-nums in-data-tool:text-[14px]";
 
 // A part of the answer under its own small heading, with its small print.
 export function AnswerPart({
@@ -167,7 +213,7 @@ export function AnswerPart({
 }) {
   return (
     <section aria-label={title} className="mt-2 flex flex-col gap-2">
-      <h3 className="text-sm font-semibold text-ink">{title}</h3>
+      <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
       {children}
       {note ? <p className={ANSWER_NOTE}>{note}</p> : null}
     </section>
@@ -217,7 +263,7 @@ export function WorkActions({
           </SiteButton>
         ) : null}
         {label ? (
-          <SiteButton variant="ghost" size="lg" {...props}>
+          <SiteButton variant="quiet" size="lg" {...props}>
             {label}
           </SiteButton>
         ) : null}
@@ -272,7 +318,7 @@ export function WorkCheck({
   return (
     <label
       className={cn(
-        "grid grid-cols-[auto_1fr] items-start gap-x-2.5 text-sm",
+        "grid grid-cols-[auto_1fr] items-start gap-x-2.5 text-[15px]",
         !hint && "max-sm:min-h-11 max-sm:content-center",
       )}
     >
@@ -323,7 +369,7 @@ export function StaleWords({ text, again, form }: { text: string; again: string;
 export const WORK_LINK =
   "relative rounded-sm font-medium text-ink underline decoration-border-strong underline-offset-4 transition-colors after:absolute after:-inset-x-1 after:-inset-y-2.5 hover:decoration-ink";
 
-// Brings a new answer into view on a phone, where it sits under the form; beside the form it already is.
+// Brings a new answer into view: it sits under the form.
 export function showAnswer(answer: HTMLElement | null): void {
   if (!answer) return;
   const { top } = answer.getBoundingClientRect();

@@ -8,11 +8,10 @@ import {
   Answer,
   AnswerPart,
   AnswerRow,
-  ExampleTag,
   FieldHint,
   StaleWords,
   WORK_BOX,
-  Workbench,
+  WorkColumn,
   WorkActions,
   WorkForm,
   showAnswer,
@@ -80,7 +79,7 @@ export function AiResumeCheckTool({
   const error = empty && !text.trim() ? t.empty : null;
 
   return (
-    <Workbench>
+    <WorkColumn>
       <WorkForm
         id={formId}
         onSubmit={(event) => {
@@ -139,13 +138,13 @@ export function AiResumeCheckTool({
         ref={answerRef}
         id="ai-answer"
         title={t.result.title}
-        tag={checked ? null : <ExampleTag>{t.example}</ExampleTag>}
+        example={checked ? null : t.example}
       >
         {/* Out of date takes the count's place, so the list under it stays put while someone types. */}
         <p
           ref={summaryRef}
           tabIndex={-1}
-          className="grid text-sm/6 text-pretty outline-hidden *:[grid-area:1/1]"
+          className="grid text-[15px]/6 text-pretty outline-hidden *:[grid-area:1/1]"
         >
           <span className={cn("font-medium text-ink", stale && "invisible")}>
             {count ? format.plural(t.result.summary, count) : t.result.clean}
@@ -197,7 +196,7 @@ export function AiResumeCheckTool({
           </AnswerPart>
         ) : null}
       </Answer>
-    </Workbench>
+    </WorkColumn>
   );
 
   function lineLabel(numbers: readonly number[]) {

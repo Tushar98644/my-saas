@@ -7,6 +7,7 @@ import type { PutMeta } from "@/features/jobs/lib/files/sink";
 import type { R2Object } from "@/lib/r2/client";
 import { contentType } from "@/lib/r2/content-type";
 import { PICTURES_PREFIX } from "@/lib/assets/pictures-version";
+import { DAY_PREFIX } from "@/lean/app/day-pages";
 import { LEAN_ASSET_PREFIX } from "@/lean/paths";
 
 // The app's own scripts, styles, fonts (.next/static) and pictures in the public bucket (docs/static-files.md). They were most of
@@ -17,7 +18,7 @@ export const STATIC_PREFIX = "_next/static/";
 // One list of files per deploy, so files no recent deploy uses can go.
 export const DEPLOYS_PREFIX = "_next/deploys/";
 // Everything the build uploads, besides those lists.
-const PREFIXES = [STATIC_PREFIX, PICTURES_PREFIX, LEAN_ASSET_PREFIX] as const;
+const PREFIXES = [STATIC_PREFIX, PICTURES_PREFIX, LEAN_ASSET_PREFIX, DAY_PREFIX] as const;
 // How far back a deployment can still be rolled back to, or an open tab still load its pages.
 const KEPT_DAYS = 60;
 const KEPT_DEPLOYS = 10;
@@ -60,19 +61,31 @@ export async function builtFiles(dir: string, prefix: string): Promise<BuiltFile
 // What the CDN would pack itself is packed here once, as tightly as it goes: a tenth to a sixth off every page.
 const PACKED = /\.(js|css|svg|json)$/;
 
+// R2 may hand a packed file back unpacked already.
+function unpacked(stored: Buffer | null): Buffer {
+  if (!stored) return Buffer.alloc(0);
+  try {
+    return brotliDecompressSync(stored);
+  } catch {
+    return stored;
+  }
+}
+
 export type StaticUpload = { files: string[]; uploaded: number; bytes: number };
 
 export async function uploadStaticFiles(
   built: readonly BuiltFile[],
   store: StaticStore,
   now = Date.now(),
+  // What else this deploy uses, so the clean-up keeps it: the day's pages, which are written over every day.
+  used: readonly string[] = [],
 ): Promise<StaticUpload> {
   const files = built.map(({ key }) => key).sort();
   if (!files.some((key) => key.startsWith(STATIC_PREFIX) && key.endsWith(".js")))
     throw new Error("No built scripts.");
   // First, so a clean-up running beside this one already knows these files are in use.
   const deploy = `${DEPLOYS_PREFIX}${new Date(now).toISOString()}.json`;
-  await store.put(deploy, Buffer.from(JSON.stringify(files)), {
+  await store.put(deploy, Buffer.from(JSON.stringify([...files, ...used])), {
     type: "application/json",
     cache: "no-store",
   });
@@ -88,8 +101,7 @@ export async function uploadStaticFiles(
         ? had.etag === createHash("md5").update(bytes).digest("hex")
         : had.size === bytes.length;
       // Another version of the packer packs the same file another way.
-      const same =
-        asBefore || (packed && raw.equals(brotliDecompressSync((await store.get(key))!)));
+      const same = asBefore || (packed && raw.equals(unpacked(await store.get(key))));
       // Names carry a hash of what they hold. Writing over one would break the pages already using it.
       if (!same) throw new Error(`${key} is in the bucket with other contents.`);
       return;

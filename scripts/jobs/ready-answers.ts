@@ -5,6 +5,8 @@
 //   bun scripts/jobs/ready-answers.ts --dir <out>  to a folder; JOB_FILES_DIR=.jobs-data reads a local run
 //   bun scripts/jobs/ready-answers.ts --processes 3  the work split between so many processes at most: fewer when their
 //                                             copies of the run would not fit the runner's memory (fitting)
+//   bun scripts/jobs/ready-answers.ts --missing    only when the live run has none yet: for a day whose own job files failed,
+//                                             after one whose answers did
 import { fork, type ChildProcess } from "node:child_process";
 import type { AnswersPart } from "@/features/jobs/lib/files/ready-answers";
 import type { NameCounts } from "@/features/board/lib/suggest";
@@ -14,6 +16,7 @@ process.env.JOBS_FROM_FILES = "1";
 const { exportReadyAnswers } = await import("@/features/jobs/lib/files/ready-answers");
 const { bucketName } = await import("@/features/jobs/lib/files/layout");
 const { jobRun } = await import("@/features/jobs/lib/files/read");
+const { runsInUse } = await import("@/features/jobs/lib/files/prune");
 const { localSink, r2Sink } = await import("@/features/jobs/lib/files/sink");
 const { R2Client, r2ConfigFromEnv } = await import("@/lib/r2/client");
 
@@ -22,12 +25,15 @@ const option = (name: string) => {
   return at > 0 ? process.argv[at + 1] : undefined;
 };
 
-function target() {
-  const dir = option("--dir");
-  if (dir) return localSink(dir);
+function bucket() {
   const config = r2ConfigFromEnv("write");
   if (!config) throw new Error("set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY");
-  return r2Sink(new R2Client(config, { usageBucket: bucketName("private") }));
+  return new R2Client(config, { usageBucket: bucketName("private") });
+}
+
+function target() {
+  const dir = option("--dir");
+  return dir ? localSink(dir) : r2Sink(bucket());
 }
 
 type Done = { answers: number; companies: number; bytes: number };
@@ -121,6 +127,14 @@ async function main() {
     await help(helper, asked, Number(option("--now")));
     process.exit(0);
   }
+  if (process.argv.includes("--missing")) {
+    const used = await runsInUse(bucket());
+    if (!used) throw new Error("latest.json or answers.json can't be read");
+    if (used.answers === used.live.version) {
+      console.log(`ready answers: ${used.answers} has its own already; nothing to make.`);
+      process.exit(0);
+    }
+  }
   const of = await fitting(asked);
   const stats = await together(of, started);
   console.log(
@@ -132,7 +146,9 @@ async function main() {
 }
 
 main().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : String(error);
+  // A connection that failed on every address has no message of its own (2026-12-23), only a code.
+  const { code } = error as { code?: string };
+  const message = (error instanceof Error && error.message) || `${String(error)} ${code ?? ""}`;
   console.error(`::error::ready answers: ${message.slice(0, 300)}`);
   process.exit(1);
 });

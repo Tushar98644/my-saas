@@ -11,7 +11,7 @@ type Store = {
 };
 export type Scheduled = { scheduledTime: number };
 
-// Presets, public like all of this: a variable of the same name set in Cloudflare's dashboard wins (docs/guard.md, step 4).
+// Presets, public like all of this: a variable of the same name set in Cloudflare's dashboard wins (docs/guard.md).
 const NUMBERS = {
   FLOOR_15MIN: 2_000,
   TIMES_NORMAL: 5,
@@ -21,6 +21,7 @@ const NUMBERS = {
   PANIC_HOUR: 20_000,
   STILL_BUSY_HOUR: 500,
   VERCEL_REQUESTS_MONTH: 1_000_000,
+  VERCEL_CPU_HOURS: 4,
   SUPABASE_EGRESS_GB: 5,
   SUPABASE_DB_MB: 500,
   SUPABASE_USERS: 50_000,

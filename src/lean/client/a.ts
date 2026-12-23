@@ -11,7 +11,6 @@ import { analyticsEnabled, setPageRoute, track, trackPageView } from "@/lib/anal
 import { trackingRefused } from "@/lib/analytics/privacy";
 import { captureSignupSource } from "@/lib/analytics/signup-source";
 import { startVitals } from "@/lib/analytics/vitals";
-import { showPageLoader } from "@/lib/page-loader";
 import {
   PROMO_COOKIE,
   PROMO_COOKIE_MAX_AGE_S,
@@ -307,7 +306,6 @@ if (typeof document !== "undefined") {
     ),
   );
   run(menu);
-  run(showPageLoader);
   run(signedInSwap);
   run(() => keepPromo(url));
   run(analytics);

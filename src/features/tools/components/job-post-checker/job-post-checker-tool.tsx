@@ -7,11 +7,10 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Answer,
-  ExampleTag,
   FieldHint,
   StaleNote,
   WORK_BOX,
-  Workbench,
+  WorkColumn,
   WorkActions,
   WorkError,
   WorkForm,
@@ -171,7 +170,7 @@ export function JobPostCheckerTool({
   }
 
   return (
-    <Workbench>
+    <WorkColumn>
       <WorkForm
         id={formId}
         onSubmit={(event) => {
@@ -270,7 +269,7 @@ export function JobPostCheckerTool({
         ref={answerRef}
         id="post-answer"
         title={t.result.title}
-        tag={checked ? null : <ExampleTag>{t.example}</ExampleTag>}
+        example={checked ? null : t.example}
       >
         {checked && checked.body !== body ? (
           <StaleNote text={t.stale.text} again={t.stale.again} form={formId} />
@@ -285,6 +284,6 @@ export function JobPostCheckerTool({
           format={format}
         />
       </Answer>
-    </Workbench>
+    </WorkColumn>
   );
 }

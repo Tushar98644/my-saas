@@ -8,6 +8,8 @@ import { Icon } from "../ui/icons";
 import { BOARD_PATHS, useBoardHref } from "../ui/links";
 import { Logo } from "../ui/logo";
 import { Chips, toggleRemote } from "../search/filter-chips";
+import { lockOf } from "../search/lock";
+import { ListLock } from "../search/page-lock";
 import { Pages } from "../search/pages";
 import { type Picture, Picks } from "../search/picks";
 import { FilterSheet, useNarrow } from "../ui/sheet";
@@ -21,6 +23,8 @@ import {
   NO_FILTERS,
   useCompanies,
 } from "./use-companies";
+import { useViewer } from "../search/use-viewer";
+import { refreshMe } from "@/features/account/components/use-me";
 import { ListWaiting, useSlow } from "../ui/waiting";
 import { useBoardWords } from "../ui/words";
 import { btn, PAGE, BADGE, PageHead, EmptyState } from "../ui/ui";
@@ -103,8 +107,20 @@ export function CompaniesPage({
   const [page, setPage] = useState(1);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const narrow = useNarrow();
-  const { data, failed, refused, loading } = useCompanies(query, page, initial);
-  const waiting = useSlow(loading);
+  // The server said no to this page, whatever the account read earlier says.
+  const [denied, setDenied] = useState(false);
+  const { user, pro, loading: unknown } = useViewer();
+  const { question, holding, locked } = lockOf(
+    { page },
+    { signedIn: user !== null, pro, loading: unknown },
+    denied,
+  );
+  const { data, failed, refused, closed, loading } = useCompanies(query, question.page, initial);
+  if (closed && !denied) setDenied(true);
+  useEffect(() => {
+    if (denied) void refreshMe();
+  }, [denied]);
+  const waiting = useSlow(loading || holding);
   const list = useRef<HTMLElement>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
@@ -116,6 +132,7 @@ export function CompaniesPage({
   const show = (next: CompaniesQuery, to: number) => {
     setQuery(next);
     setPage(to);
+    setDenied(false);
     const url = new URL(window.location.href);
     url.search = companiesParams(next, to);
     window.history.replaceState(window.history.state, "", url);
@@ -127,6 +144,11 @@ export function CompaniesPage({
     if (top < 0) window.scrollBy({ top: top - 88, behavior: "instant" });
   };
   const chips = companyChips(now, words, t);
+  const row = (c: CompanySummary) => (
+    <li key={c.slug}>
+      <Row company={c} href={linkTo(`${BOARD_PATHS.company}/${c.slug}`)} />
+    </li>
+  );
   const total = data?.total ?? 0;
   const facets = data?.facets ?? null;
   // The filters people reach for first, the same ones as in the sidebar.
@@ -248,13 +270,13 @@ export function CompaniesPage({
                   <span>{t.head.pay}</span>
                   <span>{words.workplace("remote")}</span>
                 </div>
-                <ul>
-                  {data.companies.map((c) => (
-                    <li key={c.slug}>
-                      <Row company={c} href={linkTo(`${BOARD_PATHS.company}/${c.slug}`)} />
-                    </li>
-                  ))}
-                </ul>
+                {locked ? (
+                  <ListLock door={locked} proLine={t.lockLine} signedIn={user !== null}>
+                    <ul>{data.companies.slice(0, 8).map(row)}</ul>
+                  </ListLock>
+                ) : (
+                  <ul>{data.companies.map(row)}</ul>
+                )}
               </div>
             ) : null}
             {failed && !data ? <EmptyState alert>{refused ?? t.failed}</EmptyState> : null}
@@ -271,7 +293,7 @@ export function CompaniesPage({
               </div>
             ) : null}
             {data && !waiting && data.pages > 1 ? (
-              <Pages page={data.page} pages={data.pages} onTurn={turn} />
+              <Pages page={page} pages={data.pages} onTurn={turn} />
             ) : null}
           </section>
         </div>

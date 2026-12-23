@@ -12,7 +12,7 @@ import {
 import {
   ANSWER_NOTE,
   Answer,
-  Workbench,
+  WorkColumn,
   WorkError,
   WorkForm,
 } from "@/features/tools/components/shared/workbench";
@@ -70,7 +70,7 @@ export function InterviewEmailTool({
     setText((now) => ({ ...now, [key]: event.target.value }));
 
   return (
-    <Workbench>
+    <WorkColumn live>
       <WorkForm onSubmit={(event) => event.preventDefault()}>
         <div className="flex flex-wrap gap-x-4 gap-y-5">
           <Field label={t.kind} className="w-full">
@@ -126,7 +126,7 @@ export function InterviewEmailTool({
         }
       >
         {/* Two lines tall where the longest of these takes two, so the email under it stays where it is. */}
-        <div className="max-sm:min-h-10 lg:max-xl:min-h-10">
+        <div className="max-sm:min-h-10">
           {copying.failed ? (
             <WorkError>{t.result.cantCopy}</WorkError>
           ) : (
@@ -135,11 +135,10 @@ export function InterviewEmailTool({
             </p>
           )}
         </div>
-        {/* As tall as the longest form beside it, so the page keeps its height for each email and as it is filled in. */}
-        <div className="flex flex-col gap-4 break-words lg:min-h-115 xl:min-h-97">
+        <div className="flex flex-col gap-4 break-words">
           <AnswerLetter subject={email.subject} subjectLabel={t.result.subject} body={email.body} />
         </div>
       </Answer>
-    </Workbench>
+    </WorkColumn>
   );
 }

@@ -14,9 +14,8 @@ import {
 } from "@/features/tools/components/shared/upload-box";
 import {
   Answer,
-  ExampleTag,
   showAnswer,
-  Workbench,
+  WorkColumn,
   WorkForm,
 } from "@/features/tools/components/shared/workbench";
 import { useFormat, useMessages } from "@/i18n/client";
@@ -74,36 +73,31 @@ export function ResumeCheckerTool({ t, example }: { t: CheckerWords; example: Ch
     );
   }
   return (
-    <Workbench>
+    <WorkColumn>
       <WorkForm onSubmit={(event) => event.preventDefault()}>
-        {/* The box gives an error of two lines the room it takes, so nothing under it moves. With no button under it, it
-            ends where the example beside it does. */}
-        <div className="grid min-h-48 sm:min-h-67 lg:min-h-96">
-          <UploadBox
-            ref={uploadRef}
-            state={state}
-            // The report shows a file that was read, not the box.
-            words={{ ...t, read: "" }}
-            formats={fmt(t.formats, {
-              size: formatBytes(UPLOAD_LIMITS.maxBytes),
-              pages: format.number(UPLOAD_LIMITS.maxPages),
-            })}
-            accept={UPLOAD_ACCEPT}
-            maxBytes={UPLOAD_LIMITS.maxBytes}
-            onFile={(file) => void read(file)}
-            onReject={(message) => setState({ status: "failed", message })}
-            format={format}
-            className="h-auto min-h-24 flex-1 sm:h-auto sm:min-h-24"
-          />
-        </div>
+        <UploadBox
+          ref={uploadRef}
+          state={state}
+          // The report shows a file that was read, not the box.
+          words={{ ...t, read: "" }}
+          formats={fmt(t.formats, {
+            size: formatBytes(UPLOAD_LIMITS.maxBytes),
+            pages: format.number(UPLOAD_LIMITS.maxPages),
+          })}
+          accept={UPLOAD_ACCEPT}
+          maxBytes={UPLOAD_LIMITS.maxBytes}
+          onFile={(file) => void read(file)}
+          onReject={(message) => setState({ status: "failed", message })}
+          format={format}
+        />
       </WorkForm>
       <Answer
         id="checks-title"
         title={fmt(t.checks, { count: format.number(example.passed.length + 1) })}
-        tag={<ExampleTag>{t.example}</ExampleTag>}
+        example={t.example}
       >
         <Findings title={words.warn} checks={[example.found]} />
-        <ul className="grid gap-x-4 gap-y-1.5 text-sm/6 wrap-anywhere text-ink sm:grid-cols-2">
+        <ul className="grid gap-x-4 gap-y-1.5 text-[15px]/6 wrap-anywhere text-ink sm:grid-cols-2">
           {example.passed.map((name) => (
             <li key={name} className="flex items-start gap-2">
               <Icon name="check" className="mt-1 flex-none text-accent" />
@@ -112,6 +106,6 @@ export function ResumeCheckerTool({ t, example }: { t: CheckerWords; example: Ch
           ))}
         </ul>
       </Answer>
-    </Workbench>
+    </WorkColumn>
   );
 }

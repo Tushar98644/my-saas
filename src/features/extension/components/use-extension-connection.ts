@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useSessionUserId } from "@/features/account/components/sign-in/session-user";
 import { getQueryClient, useAppQueryClient } from "@/lib/queries/client";
 import { EXTENSION_CONNECTION } from "@/lib/queries/keys";
-import { extensionConnectionQuery } from "@/lib/queries/options";
+import { extensionConnectionQuery, noteExtension } from "@/lib/queries/options";
 
 export type ExtensionStatus = "loading" | "connected" | "missing" | "error";
 
@@ -22,6 +22,7 @@ export function useExtensionStatus(): ExtensionStatus {
 }
 
 export function forgetExtensionStatus(): void {
+  noteExtension(true);
   void getQueryClient().invalidateQueries({ queryKey: EXTENSION_CONNECTION });
 }
 

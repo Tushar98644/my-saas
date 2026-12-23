@@ -28,7 +28,8 @@ import {
 
 const MINUTE = 60_000;
 // The jobs change once a day.
-export const SHARED = { staleTime: 10 * MINUTE, gcTime: 10 * MINUTE } as const;
+const SHARED_MS = 6 * 60 * MINUTE;
+export const SHARED = { staleTime: SHARED_MS, gcTime: SHARED_MS } as const;
 const OWN = { staleTime: 10 * MINUTE } as const;
 
 // The path of one job's or company's own answers.
@@ -78,19 +79,50 @@ export const answerQuery = <T>(name: ReadyName, params: string) =>
   });
 
 // What a title pays, with the words it was asked with: the last answer stays under its own name while the next loads.
+// `full`: every role and country, which only an account gets.
 type Pay = { q: string; where: string; pay: SalariesResponse };
-export const payQuery = (q: string, where: string) =>
+function payParams(q: string, where: string, full: boolean): string {
+  const params = new URLSearchParams({
+    ...(q ? { q: q.toLowerCase() } : {}),
+    ...(where ? { where: where.toLowerCase() } : {}),
+    ...(full ? { full: "1" } : {}),
+  });
+  params.sort();
+  return params.toString();
+}
+export const payQuery = (q: string, where: string, full = false) =>
   queryOptions({
-    queryKey: ["board", "pay", q, where] as const,
+    queryKey: ["board", "pay", q, where, full] as const,
     queryFn: async ({ signal }): Promise<Pay> => {
-      const params = new URLSearchParams({
-        ...(q ? { q: q.toLowerCase() } : {}),
-        ...(where ? { where: where.toLowerCase() } : {}),
-      }).toString();
-      return { q, where, pay: await askBoard<SalariesResponse>("salaries", params, signal) };
+      const asked = payParams(q, where, full);
+      const beside = payBeside?.asked === asked ? payBeside.pay : null;
+      if (full) {
+        payBeside = null;
+        askMeWith(null);
+      }
+      return {
+        q,
+        where,
+        pay:
+          (beside && (await beside)) ||
+          (await askBoard<SalariesResponse>("salaries", asked, signal)),
+      };
     },
     staleTime: Infinity,
   });
+// The page's first question about the account brings the full answer along, as it does the jobs' fit (showsFit below).
+let payBeside: { asked: string; pay: Promise<SalariesResponse | null> } | null = null;
+export function showsPay(q: string, where: string): () => void {
+  const asked = payParams(q, where, true);
+  askMeWith(() => {
+    const answer = apiJson<{ pay: SalariesResponse; me: MeResponse }>(
+      `/api/board/salaries?${asked}&me=1`,
+    );
+    payBeside = { asked, pay: answer.then(({ pay }) => pay).catch(() => null) };
+    return answer.then(({ me }) => me);
+  });
+  return () => askMeWith(null);
+}
 
 // One company's summary; null when there is no such company.
 export const companyQuery = (slug: string) =>

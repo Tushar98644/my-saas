@@ -37,19 +37,21 @@ How every screen looks. The job board, the public pages, the signed-in pages and
 **Motion (2026-12-22).** Quick, quiet, and nothing moves that doesn't have to:
 
 - One easing, `ease-move` (off quickly, a soft landing), and 80 to 260 ms. No bounce, no stagger, no entrance for what is simply there when a page opens.
-- **From page to page:** nothing moves. The next page takes the place of this one in the same document (`src/lean/app/switch.ts`, [light pages](light-pages.md)), so a fade would only hold back what is already there. The top bar is the same on every page, and every page has the same width, 1360px. A page that takes longer than 120 ms shows only the thin line at the top (`lib/page-loader.ts`), over the page still being read; never a cover.
+- **From page to page:** nothing moves. The next page takes the place of this one in the same document (`src/lean/app/switch.ts`, [light pages](light-pages.md)), so a fade would only hold back what is already there. The top bar is the same on every page, and every page has the same width, 1360px. While a page is on its way the one being read stays, with nothing drawn over it: no line at the top, no cover.
 - **A job opens or closes** through `lib/smoothly.ts`, the one view transition on the site: beside the list on a wide screen, sliding over it on a phone; the top bar stands still (`view-transition-name: site-bar`). A row in the list is as tall next to an open job as without one, so the words under the pointer stay put. From one open job to the next, nothing moves.
 - Sheets slide in and out; menus fade in 120 to 160 ms. With reduced motion everything changes at once.
 
-**Tool pages (2026-12-22).** A workbench, not a landing page. One layout for every free tool, drawn by `toolPage()` (`components/marketing/tool-page.tsx`) from the parts in `features/tools/components/shared/workbench.tsx`:
+**Tool pages (2026-12-23).** One calm centred column. One layout for every free tool, drawn by `toolPage()` (`components/marketing/tool-page.tsx`) from the parts in `features/tools/components/shared/workbench.tsx`:
 
-- **Head:** the way back to Tools, the title, one line on what you get (about 75 characters, 100 at most), one quiet line of facts: the price, and where your text goes. That line is the only place for privacy. The drawing is 96px, its ink on the page's right edge.
-- **The tool** is one white sheet in two halves: the form on the left, the answer on the right, there from the start with a real default, its own rows still empty (an en dash for each value), or an example marked "Example". On a phone the answer follows the form. The shorter half stays in view beside the longer one. An answer that needs the whole width goes under the form (`<Workbench wide>`). Job match has two long inputs instead, with its answer in a sheet of its own under them.
-- **Nothing moves** while someone types: an answer keeps its height when an input is missing, an error takes the hint's place under its field, a count has its place from the start.
-- **Widths:** a text box fills its half (about 75 characters); a date or a number is as wide as what goes in it.
-- **Buttons:** the main one, then the example, at the foot of the form. Why a press gave no answer stands right above them. Copy sits in the answer's title row. No icons in them, nothing sticky. A button at work stays black.
+- **Head, centred:** the way back to Tools, the tool's drawing (72px, 56 on a phone), the title (44px, 32 on a phone), one line on what you get (about 75 characters, 100 at most), one quiet line of facts: the price, and where your text goes. That line is the only place for privacy.
+- **The tool** is one white card, 720px wide, with only the input in it (`<WorkColumn><WorkForm/><Answer/></WorkColumn>`): 32px padding, 18 on a phone. The file box is a quiet solid ground with one black button.
+- **The answer** comes in a white card of its own under it. Before there is one, `<Answer example>` shows an example as a quiet section on the page itself, named "What you get: an example". Never a finished result beside an empty form.
+- **Wide (1080px):** a tool that writes while its form is filled in (letters, emails) has its two cards side by side on a computer (`<WorkColumn live>`), so the letter is in view from the start. Job match has its two long inputs side by side, and its answer in two halves (`<Workbench>`).
+- **Nothing moves** while someone types: an error takes the hint's place under its field, a count has its place from the start.
+- **Sizes:** text 15 to 16px, field labels 15px, small print 14px. Fields fill the card; a lone date is as wide as what goes in it.
+- **Buttons:** the main one, black, then the example as a quiet text button, at the foot of the form; full width on a phone. Why a press gave no answer stands right above them. Copy sits in the answer's title row. No icons in them, nothing sticky. A button at work stays black.
 - **Out of date:** an answer whose input changed says so in one plain line above it, with "Check again" (`StaleNote`). No coloured panels.
-- **Below:** the page's own section if it has one, questions in the same two halves, one line with one button, three more tools. 56px between them (40 on a phone), no dividers.
+- **Below**, 720px on every page: the page's own section if it has one, questions in one list, one line with one button, three more tools. 56px between them (40 on a phone), no dividers.
 - **The bar** is the board's on every page: on a phone the name, Add my resume and Menu.
 
 ## 1. Color: the older shared tokens

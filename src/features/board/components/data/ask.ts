@@ -73,6 +73,12 @@ function publicFile<T>(
   return read;
 }
 
+// The files every run has (ready.ts readyFile); one of the others may be missing because nobody asked its question.
+const EVERY_RUN_HAS = /^v\/(.+)\/answers\/(?:board\/|company\/|suggest\.json)/;
+// The run that lacks one of them: its files are gone, so nothing more is asked of it until the pointer is read anew. A
+// broken run costs one 404 then, not one a click.
+let goneRun: string | null = null;
+
 // A public file as JSON; null when there is none, it is late, or the bucket can't be reached.
 async function readFile<T>(
   file: string,
@@ -85,6 +91,7 @@ async function readFile<T>(
   const timer = setTimeout(onAbort, waitMs);
   try {
     const res = await fetch(`${READY_URL}/${file}`, { signal: stop.signal });
+    if (res.status === 404) goneRun = EVERY_RUN_HAS.exec(file)?.[1] ?? goneRun;
     return res.ok ? ((await res.json()) as T) : null;
   } catch {
     if (signal?.aborted) throw new DOMException("Stopped", "AbortError");
@@ -100,6 +107,7 @@ const RUN_KEPT_MS = 5 * 60_000;
 let newest: { at: number; run: Promise<NewestAnswers | null> } | null = null;
 function newestRun(): Promise<NewestAnswers | null> {
   if (newest && Date.now() - newest.at < RUN_KEPT_MS) return newest.run;
+  goneRun = null;
   const run = publicFile<NewestAnswers>(NEWEST_ANSWERS, undefined, READY_WAIT_MS).then((latest) => {
     if (!latest && newest?.run === run) newest = null;
     return latest;
@@ -122,7 +130,7 @@ export async function readyJson<T>(
   const run = await Promise.race([newestRun(), after(waitMs)]);
   if (signal?.aborted) throw new DOMException("Stopped", "AbortError");
   const left = waitMs - (performance.now() - started);
-  if (!run || left <= 0) return null;
+  if (!run || run.version === goneRun || left <= 0) return null;
   const name = typeof file === "string" ? file : file(run.sizes ?? OLD_SIZES);
   return name === null ? null : publicFile<T>(ofRun(run.version, name), signal, left);
 }

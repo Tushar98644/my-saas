@@ -26,7 +26,7 @@ const STATUS_ICON = { shown: CircleCheck, listed: TriangleExclamationPoint, miss
 function Status({ status, label }: { status: MatchStatus; label: string }) {
   const Icon = STATUS_ICON[status];
   return (
-    <span className="inline-flex flex-none items-center gap-1.5 text-[13px]/6 font-medium whitespace-nowrap text-muted">
+    <span className="inline-flex flex-none items-center gap-1.5 text-[14px]/6 font-medium whitespace-nowrap text-muted">
       <Icon className={cn("size-3.5", status === "shown" && "text-accent")} aria-hidden />
       {label}
     </span>
@@ -66,7 +66,7 @@ export function RowItem({ rows, t }: { rows: readonly MatchRow[]; t: MatchCheckM
         <Status status={status} label={t.result.status[status]} />
       </div>
       {where ? (
-        <p className="text-[13px]/5 text-pretty text-muted">
+        <p className="text-[14px]/5 text-pretty text-muted">
           {where.place}: <q>{where.text}</q>
         </p>
       ) : null}

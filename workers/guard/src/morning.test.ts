@@ -49,6 +49,8 @@ describe("the morning email", () => {
     for (const line of [
       "Vercel: requests, 30 days | ",
       "Vercel: firewall | on, 2 rules of yours |  | fine",
+      "Vercel: server work, 30 days | 0.",
+      "Vercel tells no program how many ISR reads",
       "Supabase: data sent, 30 days | 1.5 GB | 5 GB | fine",
       "Supabase: people signed in this month | 1,200 | 50,000 | fine",
       "Database: size | 210 MB | 500 MB | fine",
@@ -60,6 +62,8 @@ describe("the morning email", () => {
       "AI: dollars since yesterday morning | 0 | 2 | fine",
       "Our own daily limits, yesterday | the fullest at 33% | 100% | fine",
       "Job list: last renewed | 21 hours ago | 30 hours | fine",
+      "Job files the site reads | made 20 hours ago | 48 hours | fine",
+      "Ready answers to common searches | made 18 hours ago | 30 hours | fine",
       "I blocked nobody since yesterday.",
       "I am only watching",
     ])
@@ -156,6 +160,61 @@ describe("the morning email", () => {
     );
     expect(text).toContain("0b1c (free, 120 pages)");
     expect(text.indexOf("Database: size")).toBeLessThan(text.indexOf("Vercel: requests"));
+  });
+
+  it("alarms when the ready answers name a run whose files are gone, or are old, or missing", async () => {
+    const row = "Ready answers to common searches | ";
+    const gone = "The files are gone, so every search costs a request to Vercel.";
+    const old = () => Response.json({ version: "2026-12-24/9-1", at: w.now - 31 * HOUR });
+    for (const [file, answer, says] of [
+      ["/answers/suggest.json", () => new Response("", { status: 404 }), gone],
+      ["/answers/company/0.json", () => new Response("", { status: 404 }), gone],
+      ["com/answers.json", () => new Response("", { status: 404 }), gone],
+      ["com/answers.json", old, "made 31 hours ago. The daily run should make new ones every day."],
+    ] as const) {
+      w = world({ sources: [people], mode: "watch" });
+      await w.pass(10 * MINUTE);
+      w.now = NIGHT;
+      w.broken.set(file, answer);
+      await w.pass(10 * MINUTE);
+      expect(last()?.subject).toBe("Otto: 1 thing to look at");
+      expect(last()?.text).toContain(row + says);
+      expect(last()?.text).toContain('"Company pages", "Run workflow". | 30 hours | LOOK AT THIS');
+    }
+  });
+
+  it("alarms a day before Cloudflare deletes the job files the site reads", async () => {
+    for (const [answer, says] of [
+      [
+        () => Response.json({ version: "2026-12-23/7-1", at: w.now - 49 * HOUR }),
+        "made 49 hours ago. Cloudflare deletes them after 72 hours, and then the site shows no jobs.",
+      ],
+      [() => new Response("", { status: 404 }), "The site can't find its jobs."],
+    ] as const) {
+      w = world({ sources: [people], mode: "watch" });
+      await w.pass(10 * MINUTE);
+      w.now = NIGHT;
+      w.broken.set("/latest.json", answer);
+      await w.pass(10 * MINUTE);
+      expect(last()?.subject).toBe("Otto: 1 thing to look at");
+      expect(last()?.text).toContain(`Job files the site reads | ${says}`);
+      expect(last()?.text).toContain('"Daily", "Run workflow". | 48 hours | LOOK AT THIS');
+    }
+  });
+
+  it("doesn't say the files are gone when Cloudflare only didn't answer, and asks in the morning alone", async () => {
+    await w.pass(10 * MINUTE);
+    w.now = NIGHT;
+    let asked = 0;
+    w.broken.set("data.ottosensei.com", () => {
+      asked++;
+      return new Response("", { status: 403 });
+    });
+    await w.pass(HOUR);
+    const text = last()?.text ?? "";
+    for (const name of ["Job files the site reads", "Ready answers to common searches"])
+      expect(text).toContain(`${name} | couldn't check: Our files at Cloudflare answered 403`);
+    expect(asked).toBe(2);
   });
 
   it("says when a rule of the owner's is off, or one of the guard's is missing", async () => {

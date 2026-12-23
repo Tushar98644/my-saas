@@ -284,7 +284,11 @@ function recordOf(
         about: value === undefined ? {} : { [field]: value },
         founders: before.founders.filter(({ name }) => `founder:${name}` === field),
       });
-      if (field === "website") record.domain ??= before.domain;
+      if (field === "website") {
+        record.domain ??= before.domain;
+        // The founders pass has read this website: it needn't again.
+        if (before.sources.founders) sources.founders = before.sources.founders;
+      }
     }
   writeSummary(company.name, record);
   return record;

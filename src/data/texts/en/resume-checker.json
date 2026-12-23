@@ -10,10 +10,10 @@
   "intro": "Upload a PDF or Word file to see the text software reads and what to fix.",
   "privacy": "Your file is read on our server with fixed rules, not AI, then thrown away.",
   "tool": {
-    "example": "Example",
+    "example": "What you get: an example",
     "checks": "{count} checks on your file",
     "label": "Choose your resume file to check",
-    "drop": "Drop your resume here, or click to choose it",
+    "drop": "or drop it here",
     "choose": "Choose your resume file",
     "formats": "PDF or Word (.docx), up to {size} and {pages} pages",
     "reading": "Checking {name}…",

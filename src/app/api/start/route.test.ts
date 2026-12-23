@@ -104,6 +104,12 @@ describe("POST /api/start", () => {
     await ask({ ...said, search: "", day, visitor: { ...visitor, linked: true } });
     expect(events().map(([name]) => name)).toEqual(["dashboard_viewed", "dashboard_viewed"]);
 
+    // Looked at again, not opened: no visit, and no day either.
+    vi.clearAllMocks();
+    const back = await ask({ ...said, search: "", back: true, notes: undefined });
+    expect((await back.json()).visit).toEqual({ day: null, identified: true });
+    expect(events()).toEqual([]);
+
     vi.clearAllMocks();
     await execSql("update user_settings set active_on = active_on - 3");
     await ask({ ...said, search: "" });

@@ -478,6 +478,8 @@ export async function candidatesOf(
   saved: readonly SavedJobRow[],
   { liveLinks = false } = {},
 ): Promise<(CandidateRow & { savedAt: number })[]> {
+  // Nothing saved needs no job file, which a server that just started has yet to fetch.
+  if (saved.length === 0) return [];
   const [rows, links] = await Promise.all([
     poolRows(
       db,

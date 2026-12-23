@@ -26,7 +26,7 @@ const firstOnes = cachedWithLogos("board.first_companies", async (): Promise<Com
   return boardCompanies(await getDb(), parsed.query);
 });
 
-const firstPay = cachedForRun("board.first_salaries", async (): Promise<SalariesResponse> => {
+const firstPay = cachedForRun("board.first_open_salaries", async (): Promise<SalariesResponse> => {
   const parsed = parseSalariesQuery(new URLSearchParams());
   if (!parsed.ok) throw new Error(parsed.message);
   return salariesPage(await getDb(), parsed.query);

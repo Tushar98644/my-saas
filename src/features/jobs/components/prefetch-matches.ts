@@ -6,7 +6,9 @@ import { JOB_MATCHES_STALE_MS, workProfileQuery } from "@/lib/queries/options";
 import type { Resume } from "@/features/resume/lib/schema";
 import { useStudioStore } from "@/features/resume/lib/store/resume-store";
 import { readFilterMemory } from "./use-filter-memory";
-import { openingMatchesRequest, prefetchedMatches } from "./use-job-matches";
+import { rememberAsk } from "./last-ask";
+import { openingMatchesRequest } from "./match-request";
+import { prefetchedMatches } from "./use-job-matches";
 import { matchingResumeId } from "./view";
 
 export async function prefetchMatches(client: QueryClient, userId: string): Promise<void> {
@@ -22,6 +24,7 @@ export async function prefetchMatches(client: QueryClient, userId: string): Prom
     memory,
   );
   if (!body) return;
+  rememberAsk("jobs", body);
   await client.prefetchQuery({
     queryKey: queryKeys.jobMatches(userId, body, work.profile),
     queryFn: () => prefetchedMatches(body),

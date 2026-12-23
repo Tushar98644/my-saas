@@ -84,6 +84,16 @@ it("prints the font faces apart from the page's own styles", () => {
   expect(html).toContain(`<style data-faces="">${face}</style><style>a{color:red}b{top:0}</style>`);
 });
 
+it("links the page's own styles when they are a file on the CDN", () => {
+  const face = '@font-face{font-family:Geist;src:url("/a.woff2")}';
+  const sheet = "https://data.example/_next/lean/l.1.css";
+  const html = String(headTags({ meta, assets: { ...assets, sheet }, style: face }));
+  expect(html).toContain(face);
+  expect(html).toMatch(
+    /<link rel="?stylesheet"? href="?https:\/\/data\.example\/_next\/lean\/l\.1\.css/,
+  );
+});
+
 it("is asked for only where there is a mouse", () => {
   const html = String(headTags({ meta, assets }));
   const [, script] = /<script>(.+?)<\/script>/.exec(html)!;

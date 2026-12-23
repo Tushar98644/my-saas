@@ -60,6 +60,7 @@ export async function renderPayPage({
   jsonLd,
   tool = "salaryCalculator",
   parent,
+  column = false,
   title,
   lead,
   updated,
@@ -75,6 +76,8 @@ export async function renderPayPage({
   tool?: "salaryCalculator" | "inHand";
   // The calculator an amount's own page goes back to; a calculator goes back to Tools.
   parent?: PageLink;
+  // The free tools' one centred column (.oc in site.css), as toolPage() draws the others.
+  column?: boolean;
   title: Child;
   lead: string;
   // When its rules were last checked.
@@ -92,38 +95,39 @@ export async function renderPayPage({
   ]);
   const href = keptLinks(locale, published);
   const { closing } = t;
+  const page = (
+    <Fragment>
+      <ToolHead
+        back={parent ? { href: href(parent[0]), label: parent[1] } : frame.back}
+        art={frame.art}
+        title={title}
+        lead={lead}
+        free={column ? `${t.eyebrow}.` : t.eyebrow}
+        facts={[scripts && t.tool.privacy, updated].filter(Boolean).join(" ")}
+      />
+      <div class="qc">
+        {main(href)}
+        <ToolClosing
+          otto={assets.otto.read}
+          alt={closing.otto}
+          title={closing.title}
+          note={closing.note}
+        >
+          <a class="b g" href={ROUTES.dashboardJobs}>
+            {closing.cta}
+          </a>
+        </ToolClosing>
+        <MoreTools frame={frame} />
+      </div>
+    </Fragment>
+  );
   return Document({
     locale,
     head: headTags({ meta: metadata, assets, scripts, jsonLd }),
     route: locale === "en" ? route : `/[lang]${route}`,
     words,
     languages: locales.map((other) => ({ locale: other, href: localizedPath(other, path) })),
-    children: (
-      <Fragment>
-        <ToolHead
-          back={parent ? { href: href(parent[0]), label: parent[1] } : frame.back}
-          art={frame.art}
-          title={title}
-          lead={lead}
-          free={t.eyebrow}
-          facts={[scripts && t.tool.privacy, updated].filter(Boolean).join(" ")}
-        />
-        <div class="qc">
-          {main(href)}
-          <ToolClosing
-            otto={assets.otto.read}
-            alt={closing.otto}
-            title={closing.title}
-            note={closing.note}
-          >
-            <a class="b g" href={ROUTES.dashboardJobs}>
-              {closing.cta}
-            </a>
-          </ToolClosing>
-          <MoreTools frame={frame} />
-        </div>
-      </Fragment>
-    ),
+    children: column ? <div class="oc">{page}</div> : page,
   });
 }
 

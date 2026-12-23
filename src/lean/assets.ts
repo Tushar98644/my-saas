@@ -1,8 +1,13 @@
 // The hashed files a lean page links to (written by scripts/site-build/lean-build.ts into public/_l/a), as served paths.
+// The fonts' rules in a sheet, printed in every page.
+export const FACES = /@font-face\{[^}]*\}/g;
+
 export type LeanAssets = {
   css: string;
   // The shared deferred script: menu, sign-in swap, language hint, analytics, ?ref= and ?code=.
   js: string;
+  // A light page's own sheet, when it is a file on the CDN (./app/build.ts).
+  sheet?: string;
   // The salary calculator's own script.
   calc: string;
   // Geist (latin) for text and Newsreader (latin, one size) for titles, the two preloaded fonts.

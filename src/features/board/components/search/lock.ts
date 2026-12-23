@@ -15,11 +15,11 @@ export type PageViewer = { signedIn: boolean; pro: boolean; loading: boolean };
 
 // question: what to ask the server for. holding: whether the page is theirs isn't known yet. locked: what would open it.
 // refused: the server said no to it, whatever the account read earlier says (signed out or Pro ended since).
-export function lockOf(
-  query: BoardQuery,
+export function lockOf<Query extends { page: number }>(
+  query: Query,
   viewer: PageViewer,
   refused = false,
-): { question: BoardQuery; holding: boolean; locked: PageDoor | null } {
+): { question: Query; holding: boolean; locked: PageDoor | null } {
   const door = doorOf(query.page);
   const opens = door === "account" ? viewer.signedIn : viewer.pro;
   if (!door || (opens && !refused)) return { question: query, holding: false, locked: null };

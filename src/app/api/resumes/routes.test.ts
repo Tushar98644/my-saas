@@ -1,12 +1,13 @@
 import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { resumes, users, userSettings } from "@/db/schema";
+import { resumes, usage, users, userSettings } from "@/db/schema";
 import type { ApiErrorBody, PutResumeResponse, ResumesResponse } from "@/lib/api/types";
 import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
 import type { SessionUser } from "@/features/auth/lib/types";
 import {
   MAX_RESUMES_PER_USER,
+  FREE_SPARE_COPIES,
   MAX_TAILORED_COPIES,
   RESUME_LIMITS,
   resumeLimit,
@@ -389,6 +390,23 @@ describe("Free's resume limit", () => {
     expect((await save(own({ source: "tailored", title: "One more" }))).status).toBe(200);
   });
 
+  it("refuses Free's copies that Otto never made, past a few, and takes the ones it did", async () => {
+    const user = await signIn("ada@example.com", "free");
+    const copy = () => own({ source: "tailored", title: "PM at Stripe" });
+    for (let i = 0; i < FREE_SPARE_COPIES; i++) expect((await save(copy())).status).toBe(200);
+    expect((await save(copy())).status).toBe(402);
+
+    const db = await getDb();
+    await db
+      .insert(usage)
+      .values({ subject: user.id, feature: "tailor", period: "2026-12", count: 1 });
+    expect((await save(copy())).status).toBe(200);
+    expect((await save(copy())).status).toBe(402);
+
+    await setPlan(user, "pro");
+    expect((await save(copy())).status).toBe(200);
+  });
+
   it(`keeps ${MAX_TAILORED_COPIES} tailored copies on any plan, all of them editable, and says to delete some`, async () => {
     for (const [email, plan] of [
       ["free@example.com", "free"],
@@ -396,6 +414,9 @@ describe("Free's resume limit", () => {
     ] as const) {
       const user = await signIn(email, plan);
       const copies = await insertResumes(user.id, MAX_TAILORED_COPIES, { source: "tailored" });
+      const db = await getDb();
+      const made = { subject: user.id, feature: "tailor", period: "2026-12" };
+      await db.insert(usage).values({ ...made, count: MAX_TAILORED_COPIES });
       const extra = own({ source: "tailored", title: "One more", updatedAt: 99_000 });
       const refused = await save(extra);
       expect(refused.status).toBe(429);

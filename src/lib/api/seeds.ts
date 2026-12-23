@@ -1,4 +1,6 @@
-import type { ApplicationsResponse } from "@/lib/api/types";
+import type { BillingHistoryResponse } from "@/features/billing/lib/history-types";
+import type { JobFactsResponse } from "@/features/board/lib/facts";
+import type { ApplicationsResponse, JobMatchesResponse } from "@/lib/api/types";
 import type { Resume } from "@/features/resume/lib/schema";
 import type { KnownResumes, OlderCopy, ResumeList } from "@/features/resume/lib/sync/api-types";
 
@@ -16,7 +18,21 @@ export type SeedKey =
   | "savedPosts"
   | "resumeVersions"
   | "applicationsNext"
-  | "applicationThread";
+  | "applicationThread"
+  | "laterMatches"
+  | "laterFacts"
+  | "laterHistory";
+
+// The second line of its answer (src/app/[lang]/dashboard/start-later.ts), each part null when the page has to ask.
+// `asked`: the question answered, word for word; `shown`: counted as seen, as only the Jobs page's are.
+export type LaterMatches = { asked: string; shown: boolean; answer: JobMatchesResponse };
+export type LaterFacts = JobFactsResponse & { asked: { ids: string[]; companies: string[] } };
+export type LaterHistory = BillingHistoryResponse;
+export type StartLater = {
+  matches: LaterMatches | null;
+  facts: LaterFacts | null;
+  history: LaterHistory | null;
+};
 
 // Each resolves to the route's own JSON answer, or null when the browser should ask the route itself.
 export type ApiSeeds = Partial<Record<SeedKey, Promise<unknown>>>;
@@ -32,8 +48,9 @@ export type ResumeVersions = {
 export type NextApplications = { cursor: string; page: ApplicationsResponse };
 
 export const SEED_TTL_MS = 15_000;
-// A seed still streaming after this is given up on, and the read goes to the network.
-export const SEED_WAIT_MS = 4_000;
+// A seed still on its way after this is given up on, and the read goes to the network. Longer than POST /api/start takes
+// to be asked twice (dashboard/components/ask-start.ts), so a slow answer never becomes a call for each list.
+export const SEED_WAIT_MS = 14_000;
 
 type Planted = { value: Promise<unknown>; until: number };
 

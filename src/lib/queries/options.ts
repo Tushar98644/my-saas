@@ -44,7 +44,11 @@ export const applicationThreadQuery = (userId: string, id: string) =>
 export const extensionConnectionQuery = (userId: string) =>
   queryOptions({
     queryKey: queryKeys.extensionConnection(userId),
-    queryFn: async ({ signal }) => (await api.extensionConnection(signal)).connection,
+    queryFn: async ({ signal }) => {
+      const { connection } = await api.extensionConnection(signal);
+      noteExtension(connection !== null);
+      return connection;
+    },
     staleTime: MINUTE,
   });
 
@@ -55,12 +59,17 @@ export const savedJobsQuery = (userId: string) =>
     staleTime: 5 * MINUTE,
   });
 
-// Saved from Otto for Chrome in another tab, so a return to this one asks again soon.
+// Only Otto for Chrome saves posts, in another tab: with it a return to this one asks again soon, without it the list
+// is as old as the others may be. Unknown counts as with it.
+let extension = true;
+export const noteExtension = (connected: boolean): void => {
+  extension = connected;
+};
 export const savedPostsQuery = (userId: string) =>
   queryOptions({
     queryKey: queryKeys.savedPosts(userId),
     queryFn: async () => (await api.savedPosts()).posts,
-    staleTime: 30_000,
+    staleTime: () => (extension ? 30_000 : 5 * MINUTE),
   });
 
 export const writingsQuery = (userId: string) =>

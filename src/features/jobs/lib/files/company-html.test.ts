@@ -42,7 +42,12 @@ describe("finished company pages", () => {
   };
   const run = async (
     companies: Map<string, CompanyPageData>,
-    options: { now?: number; limit?: number; shown?: string[] } = {},
+    options: {
+      now?: number;
+      limit?: number;
+      shown?: string[];
+      founders?: Map<string, number>;
+    } = {},
   ) => {
     puts = [];
     return exportCompanyHtml(sink(), {
@@ -85,6 +90,15 @@ describe("finished company pages", () => {
       );
     expect(puts[0]).toBe("pages/assets/s.00000000.css");
     expect(puts.at(-1)).toBe(MANIFEST);
+  });
+
+  it("says how many founders we know, with the way to them, and nothing when we know none", async () => {
+    await run(set(company("acme"), company("globex")), { founders: new Map([["acme", 2]]) });
+    const acme = await page("en/acme");
+    expect(acme).toContain("We know of 2 founders of acme. There may be more.");
+    expect(acme).toMatch(/<a href="?\/company\/acme"?>See these founders<\/a>/);
+    expect(await page("de/acme")).toMatch(/<a href="?\/de\/company\/acme"?>/);
+    expect(await page("en/globex")).not.toContain("founders-title");
   });
 
   it("marks every email link, so Cloudflare leaves it as it is", async () => {

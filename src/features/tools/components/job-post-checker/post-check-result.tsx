@@ -47,14 +47,14 @@ function Years({
       }`}
     >
       {posted ? (
-        <p className="text-sm/6 text-pretty text-ink">
+        <p className="text-[15px]/6 text-pretty text-ink">
           {asked === null ? t.none : format.plural(t.asked, asked)}{" "}
           {years.atLeastAsked === null
             ? null
             : fmt(t.atLeast, { share: percent(format, years.atLeastAsked) })}
         </p>
       ) : null}
-      <ul className="grid grid-cols-[auto_minmax(15%,1fr)_auto] gap-x-3 gap-y-1.5 text-sm/6">
+      <ul className="grid grid-cols-[auto_minmax(15%,1fr)_auto] gap-x-3 gap-y-1.5 text-[15px]/6">
         {BUCKETS.map((bucket) => (
           <li
             key={bucket}
@@ -85,7 +85,7 @@ function Years({
 
 function Skills({ skills, format }: { skills: SkillShare[]; format: Format }) {
   return (
-    <ul className="grid gap-x-8 text-sm/6 text-ink *:border-b *:border-border *:first:border-t sm:grid-cols-2 sm:*:nth-2:border-t">
+    <ul className="grid gap-x-8 text-[15px]/6 text-ink *:border-b *:border-border *:first:border-t sm:grid-cols-2 sm:*:nth-2:border-t">
       {skills.map((skill) => (
         <li key={skill.name} className="flex items-start justify-between gap-4 py-2">
           <span className="min-w-0">{skill.name}</span>
@@ -125,7 +125,7 @@ export function PostCheckResult({
     : [{ title: t.skills.title, skills: check.skills }];
   return (
     <>
-      <p className="flex flex-wrap justify-between gap-x-4 text-sm/6">
+      <p className="flex flex-wrap justify-between gap-x-4 text-[15px]/6">
         <span className="font-semibold text-ink">{kind}</span>
         {check.similar === null ? null : (
           <span className="text-muted tabular-nums">
@@ -134,7 +134,7 @@ export function PostCheckResult({
         )}
       </p>
       {check.similar === null ? (
-        <p className="text-sm/6 text-pretty text-ink">
+        <p className="text-[15px]/6 text-pretty text-ink">
           {fmt(t.notEnough, { min: format.number(POST_CHECK_LIMITS.minSimilar) })}
         </p>
       ) : (
@@ -154,7 +154,7 @@ export function PostCheckResult({
               {groups.map((group) => (
                 <AnswerPart key={group.title} title={group.title}>
                   {posted && missing.length === 0 ? (
-                    <p className="text-sm/6 text-ink">{t.skills.allNamed}</p>
+                    <p className="text-[15px]/6 text-ink">{t.skills.allNamed}</p>
                   ) : null}
                   <Skills skills={group.skills} format={format} />
                 </AnswerPart>
@@ -163,7 +163,7 @@ export function PostCheckResult({
             </>
           ) : (
             <AnswerPart title={t.skills.title}>
-              <p className="text-sm/6 text-ink">{t.skills.none}</p>
+              <p className="text-[15px]/6 text-ink">{t.skills.none}</p>
             </AnswerPart>
           )}
         </>

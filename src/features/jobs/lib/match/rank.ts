@@ -44,7 +44,13 @@ import {
 import { historyFor } from "../store/history";
 import { MAJOR_GROUPS, OCCUPATIONS, occupationOf, readJob } from "../job-titles";
 import { readKnown, type KnownAccount } from "./known";
-import { matchCacheKey, readMatchCache, writeMatchCache, type ShownLog } from "./match-cache";
+import {
+  matchCacheKey,
+  readMatchCache,
+  writeMatchCache,
+  type ShownLog,
+  type Beside,
+} from "./match-cache";
 import {
   indexWeights,
   poolOpenings,
@@ -171,6 +177,8 @@ export type RankRequest = {
   known?: KnownAccount;
   // Logs the jobs shown, in the statement that reads or keeps the page.
   log?: Omit<ShownLog, "variant" | "now">;
+  // Goes with the statement that reads or keeps the page, like the log.
+  beside?: Beside;
   // Writes the answer doesn't wait for (the day's cache); without it they're awaited here.
   defer?: (write: () => Promise<void>) => void;
   // The post languages the list keeps (job-langs.ts); null or left out keeps every language.
@@ -316,7 +324,7 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
   const shownLog = request.log && { ...request.log, variant: MATCH_VARIANT, now };
   if (cacheKey && userId && known?.kept.some(({ key }) => key === cacheKey)) {
     const log = shownLog && { ...shownLog, passed };
-    const hit = await readMatchCache<RankResult>(db, userId, cacheKey, log);
+    const hit = await readMatchCache<RankResult>(db, userId, cacheKey, log, request.beside);
     if (hit) return withSaved(db, known, hit, counts, now);
   }
 
@@ -473,7 +481,7 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
     jobs: shownJobs(answer.jobs.slice(0, shownLog.limit)),
   };
   const logged = shownNow ? impressionsPart(db, shownNow.context, shownNow.jobs) : null;
-  const write = () => writeMatchCache(db, userId, entries, now, logged);
+  const write = () => writeMatchCache(db, userId, entries, now, logged, request.beside);
   if (request.defer) request.defer(write);
   else await write();
   return answer;

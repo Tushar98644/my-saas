@@ -1,7 +1,7 @@
+import { k } from "@/components/site/kit";
 import {
   ANSWER_LIST,
   AnswerPart,
-  ExampleTag,
   Workbench,
   WorkHalf,
 } from "@/features/tools/components/shared/workbench";
@@ -41,25 +41,25 @@ export function MatchExample({
   format: Format;
 }) {
   return (
-    <Workbench>
-      <WorkHalf id="example-score" title={t.score.title} tag={<ExampleTag>{t.example}</ExampleTag>}>
-        <ScoreValue score={example.score} example t={t} format={format} />
-        <AnswerPart title={t.score.fixesTitle}>
-          <ScoreFixes score={example.score} t={t} format={format} />
-        </AnswerPart>
-      </WorkHalf>
-      <WorkHalf
-        id="example-skills"
-        title={t.result.groups.all}
-        // Beside the score the one there is enough; under it this half needs its own.
-        tag={<ExampleTag className="lg:hidden">{t.example}</ExampleTag>}
-      >
-        <ul className={ANSWER_LIST}>
-          {example.rows.map((row) => (
-            <RowItem key={row.id} rows={[row]} t={t} />
-          ))}
-        </ul>
-      </WorkHalf>
-    </Workbench>
+    <section aria-labelledby="example-title" className="mt-8 flex flex-col gap-4 max-sm:mt-6">
+      <h2 id="example-title" className={k.h2}>
+        {t.example}
+      </h2>
+      <Workbench>
+        <WorkHalf id="example-score" title={t.score.title}>
+          <ScoreValue score={example.score} example t={t} format={format} />
+          <AnswerPart title={t.score.fixesTitle}>
+            <ScoreFixes score={example.score} t={t} format={format} />
+          </AnswerPart>
+        </WorkHalf>
+        <WorkHalf id="example-skills" title={t.result.groups.all}>
+          <ul className={ANSWER_LIST}>
+            {example.rows.map((row) => (
+              <RowItem key={row.id} rows={[row]} t={t} />
+            ))}
+          </ul>
+        </WorkHalf>
+      </Workbench>
+    </section>
   );
 }

@@ -15,6 +15,12 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { closeJobDb, jobDbConfigured, openJobDb } from "@/db/job-db";
 import { LEAN_ASSET_MANIFEST, type LeanAssets } from "@/lean/assets";
+import {
+  founderCounts,
+  localStore,
+  r2Store,
+  type FactStore,
+} from "@/features/companies/lib/facts/store";
 import { decodeJson } from "@/features/jobs/lib/companies/company-page-files";
 import {
   cachedShardPages,
@@ -52,11 +58,15 @@ async function shardPages(): Promise<ShardPages[]> {
   return [...shards.values()].map(({ pages }) => pages);
 }
 
-async function target(): Promise<{ sink: FileSink; previous: Uint8Array | null }> {
+async function target(): Promise<{
+  sink: FileSink;
+  previous: Uint8Array | null;
+  facts: FactStore;
+}> {
   const dir = option("--dir");
   if (dir) {
     const previous = await readFile(path.join(dir, "private", MANIFEST)).catch(() => null);
-    return { sink: localSink(dir), previous };
+    return { sink: localSink(dir), previous, facts: localStore(dir) };
   }
   const config = r2ConfigFromEnv("write");
   if (!config) throw new Error("set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY");
@@ -64,6 +74,7 @@ async function target(): Promise<{ sink: FileSink; previous: Uint8Array | null }
   return {
     sink: r2Sink(client),
     previous: await client.get(bucketName("private"), MANIFEST),
+    facts: r2Store(client),
   };
 }
 
@@ -75,7 +86,8 @@ async function main() {
   const assets = JSON.parse(
     await readFile(path.join(process.cwd(), "public", LEAN_ASSET_MANIFEST), "utf8"),
   ) as LeanAssets;
-  const { sink, previous } = await target();
+  const { sink, previous, facts } = await target();
+  const founders = await founderCounts(facts);
   const companies = new Map<string, CompanyPageData>();
   for (const pages of await shardPages())
     for (const page of Object.values(pages)) companies.set(page.slug, page);
@@ -86,10 +98,12 @@ async function main() {
     alerts: process.env.COMPANY_ALERT_BOX?.trim() === "1",
     limit,
     shown: shownPages(),
+    founders,
   });
   console.log(
     `company html: ${stats.written} of ${stats.pages} pages written (${(stats.bytes / 1024 ** 2).toFixed(1)} MB), ` +
       `${stats.waiting} changed ones wait for the next run, ${stats.on} of ${stats.companies} companies have one, ${stats.gone} gone pages, ` +
+      `founders known for ${founders.size} companies, ` +
       `in ${Math.round((Date.now() - started) / 1000)}s; ${egressLine()}.`,
   );
   process.exit(0);

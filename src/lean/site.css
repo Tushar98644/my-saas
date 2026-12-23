@@ -1082,6 +1082,107 @@ ol.ns > li::before {
   }
 }
 
+/* One centred column, as toolPage() draws the free tools (components/marketing/tool-page.tsx), for the salary hub: the
+   drawing over a centred title, then 720px with a white card for what goes in, one for the answer, and the rest. */
+.oc .h {
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding-bottom: 36px;
+  text-align: center;
+}
+.oc .h > div {
+  display: contents;
+}
+.oc :is(.ht, .hi) {
+  order: -1;
+}
+/* In the middle, so not moved out to the page's edge (its own style). */
+.oc .hi {
+  display: block;
+  align-self: center;
+  width: 72px;
+  margin-top: 12px;
+  translate: none !important;
+}
+#main .oc h1 {
+  max-width: 800px;
+  margin-top: 16px;
+  font-size: 44px;
+}
+.oc .h p {
+  max-width: 640px;
+  margin-top: 14px;
+  text-wrap: balance;
+}
+.oc .h .ff {
+  margin-top: 8px;
+}
+.oc .ff b {
+  margin-right: 0;
+}
+.oc .qc > * {
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+}
+.oc :is(.k, .hv, .mt ul) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.oc .k {
+  gap: 20px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.oc .k > * {
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  padding: 32px;
+}
+/* The room under its last help is the card's own padding. */
+.oc .fs {
+  margin-bottom: -14px;
+}
+.oc :is(.fs label, .pl) {
+  font-size: 15px;
+}
+.oc .pl > div {
+  padding-block: 12px;
+}
+.oc .k .nn {
+  margin-top: 16px;
+  font-size: 14px;
+}
+/* One list of questions. */
+.oc .fq + .fq {
+  border-top: 0;
+}
+.oc .mt ul {
+  gap: 10px;
+}
+@media (width <= 640px) {
+  .oc .h {
+    padding-bottom: 24px;
+  }
+  .oc .hi {
+    width: 56px;
+    margin-top: 4px;
+  }
+  #main .oc h1 {
+    margin-top: 12px;
+    font-size: 32px;
+  }
+  .oc .k {
+    gap: 16px;
+  }
+  .oc .k > * {
+    padding: 18px;
+  }
+}
+
 /* A part that may be wider than the page, such as a row that scrolls. */
 .w {
   overflow-x: clip;

@@ -1,27 +1,47 @@
-import { DAY, setting, type Env, type Numbers } from "./config";
+import {
+  companyFile,
+  NEWEST_ANSWERS,
+  ofRun,
+  READY_URL,
+  SUGGEST_FILE,
+} from "../../../src/features/board/lib/ready";
+import { DAY, HOUR, setting, type Env, type Numbers } from "./config";
 import { ask, bearer, count, list, post, record, Unread, word } from "./http";
 import type { State } from "./state";
-import { clock, number } from "./words";
+import { answersGone, answersOld, clock, jobFilesGone, jobFilesOld, number } from "./words";
 
 // "later": the first number comes tomorrow, as it is the difference between two mornings.
 type Level = "fine" | "watch" | "act" | "unknown" | "later";
-export type Row = { name: string; used: string; limit: string; level: Level };
+// `alarm`: too much to wait for the morning.
+export type Row = { name: string; used: string; limit: string; level: Level; alarm?: boolean };
 
 const GB = 1e9;
 const MONTH = 30 * DAY;
 const startOfDay = (now: number) => Math.floor(now / DAY) * DAY;
 const time = (at: number) => new Date(at).toISOString();
 
-// `pace`: a month of days like the last seven.
+// A tenth of a month's limit in 24 hours is a spike: at that pace the month is used up in ten days.
+export const SPIKE = 0.1;
+
+// `pace`: a month of days like the last seven. `day`: the last 24 hours, for a limit of a month.
 export function limitRow(
   name: string,
   used: number,
   limit: number,
-  { unit = "", pace = 0 }: { unit?: string; pace?: number } = {},
+  { unit = "", pace = 0, day }: { unit?: string; pace?: number; day?: number } = {},
 ): Row {
-  const level = used > 0.9 * limit ? "act" : used >= 0.7 * limit || pace > limit ? "watch" : "fine";
+  const spike = day !== undefined && day >= SPIKE * limit;
+  const full = used > 0.9 * limit;
+  const level = full || spike ? "act" : used >= 0.7 * limit || pace > limit ? "watch" : "fine";
   const soon = pace > limit ? `, on the way to ${number(pace)}${unit}` : "";
-  return { name, used: `${number(used)}${unit}${soon}`, limit: `${number(limit)}${unit}`, level };
+  const fast = spike ? `, ${number(day)}${unit} of it in the last 24 hours` : "";
+  return {
+    name,
+    used: `${number(used)}${unit}${soon}${fast}`,
+    limit: `${number(limit)}${unit}`,
+    level,
+    ...(day !== undefined && (full || spike) && { alarm: true }),
+  };
 }
 
 export async function supabase(env: Env, now: number, n: Numbers): Promise<Row[]> {
@@ -37,8 +57,9 @@ export async function supabase(env: Env, now: number, n: Numbers): Promise<Row[]
   const total = (from: Record<string, unknown>) =>
     count(record(from.summary, "Supabase's summary").quantity, "Supabase's number");
 
-  const [sent, people] = await Promise.all([
+  const [sent, lastDay, people] = await Promise.all([
     meter("egress", { variants: "uncached" }),
+    meter("egress", { variants: "uncached", start_at: time(now - DAY) }),
     meter("monthly_active_users"),
   ]);
   const week = list(sent.buckets, "Supabase's days").flatMap((bucket) => {
@@ -52,6 +73,7 @@ export async function supabase(env: Env, now: number, n: Numbers): Promise<Row[]
     limitRow("Supabase: data sent, 30 days", total(sent) / GB, n.SUPABASE_EGRESS_GB, {
       unit: " GB",
       pace: pace / GB,
+      day: total(lastDay) / GB,
     }),
     limitRow("Supabase: people signed in this month", total(people), n.SUPABASE_USERS),
   ];
@@ -71,11 +93,12 @@ const READS = new Set(
 const FREE = /^(Delete|Abort)/;
 
 const OPERATIONS = "{ sum { requests } dimensions { actionType } }";
-const R2_QUERY = `query ($account: string!, $month: Time!, $week: Time!, $yesterday: Time!, $today: Time!, $now: Time!) {
+const R2_QUERY = `query ($account: string!, $month: Time!, $week: Time!, $yesterday: Time!, $dayAgo: Time!, $today: Time!, $now: Time!) {
   viewer { accounts(filter: { accountTag: $account }) {
     month: r2OperationsAdaptiveGroups(limit: 1000, filter: { datetime_geq: $month, datetime_lt: $now }) ${OPERATIONS}
     week: r2OperationsAdaptiveGroups(limit: 1000, filter: { datetime_geq: $week, datetime_lt: $today }) ${OPERATIONS}
     day: r2OperationsAdaptiveGroups(limit: 1000, filter: { datetime_geq: $yesterday, datetime_lt: $today }) ${OPERATIONS}
+    lastDay: r2OperationsAdaptiveGroups(limit: 1000, filter: { datetime_geq: $dayAgo, datetime_lt: $now }) ${OPERATIONS}
     stored: r2StorageAdaptiveGroups(limit: 1000, filter: { datetime_geq: $yesterday, datetime_lt: $now }) { max { payloadSize metadataSize } dimensions { bucketName } }
   } }
 }`;
@@ -87,6 +110,7 @@ export async function cloudflare(env: Env, now: number, n: Numbers): Promise<Row
     month: time(now - MONTH),
     week: time(today - 7 * DAY),
     yesterday: time(today - DAY),
+    dayAgo: time(now - DAY),
     today: time(today),
     now: time(now),
   };
@@ -117,7 +141,12 @@ export async function cloudflare(env: Env, now: number, n: Numbers): Promise<Row
     }
     return total;
   };
-  const [month, week, day] = [operations("month"), operations("week"), operations("day")];
+  const [month, week, day, last] = [
+    operations("month"),
+    operations("week"),
+    operations("day"),
+    operations("lastDay"),
+  ];
   const stored = list(account.stored, "R2's storage").reduce<number>((sum, value) => {
     const max = record(record(value, "an R2 bucket").max, "its size");
     return sum + count(max.payloadSize, "its size") + count(max.metadataSize, "its size");
@@ -126,9 +155,11 @@ export async function cloudflare(env: Env, now: number, n: Numbers): Promise<Row
     limitRow("R2: files written yesterday", day.writes, n.R2_WRITES_DAY),
     limitRow("R2: files written, 30 days", month.writes, n.R2_WRITES_MONTH, {
       pace: (week.writes / 7) * 30,
+      day: last.writes,
     }),
     limitRow("R2: files read, 30 days", month.reads, n.R2_READS_MONTH, {
       pace: (week.reads / 7) * 30,
+      day: last.reads,
     }),
     limitRow("R2: space used", stored / GB, n.R2_GB, { unit: " GB" }),
     ...[...unknown].map((name): Row => ({
@@ -244,6 +275,62 @@ export function siteNumbers(body: unknown, n: Numbers, state: State): Site {
   };
 }
 
+// The files that browsers and the site read at Cloudflare (docs/job-files.md), asked for as a browser does. When the ready
+// answers are gone the site works on, so nobody notices: every search then costs a request to Vercel.
+const LATE_ANSWERS_HOURS = 30;
+// Cloudflare deletes a run's files after 72 hours, whether or not a newer run is there.
+const LATE_JOB_FILES_HOURS = 48;
+
+async function publicFile(file: string, init?: RequestInit): Promise<{ body: unknown } | null> {
+  try {
+    return await ask("Our files at Cloudflare", `${READY_URL}/${file}`, init);
+  } catch (error) {
+    if (error instanceof Unread && error.status === 404) return null;
+    throw error;
+  }
+}
+
+// `gone`: the pointer is missing, or names a run without the files that every run has.
+function fileRow(
+  name: string,
+  hours: number | null,
+  limit: number,
+  says: { gone: string; old: string },
+): Row {
+  const row = { name, limit: `${limit} hours` };
+  if (hours === null) return { ...row, used: says.gone, level: "act" };
+  const age = `made ${number(Math.round(hours))} hours ago`;
+  if (hours > limit) return { ...row, used: `${age}. ${says.old}`, level: "act" };
+  return { ...row, used: age, level: "fine" };
+}
+
+const hoursSince = (at: unknown, now: number) =>
+  Math.max(0, now - count(at, "the time our files were made")) / HOUR;
+
+export async function readyAnswers(now: number): Promise<Row[]> {
+  const newest = await publicFile(NEWEST_ANSWERS);
+  let hours: number | null = null;
+  if (newest) {
+    const { version, at } = record(newest.body, "the ready answers' run");
+    const run = word(version, "the ready answers' run");
+    const files = await Promise.all(
+      [SUGGEST_FILE, companyFile(0)].map((file) =>
+        publicFile(ofRun(run, file), { method: "HEAD" }),
+      ),
+    );
+    if (!files.includes(null)) hours = hoursSince(at, now);
+  }
+  const says = { gone: answersGone, old: answersOld };
+  return [fileRow("Ready answers to common searches", hours, LATE_ANSWERS_HOURS, says)];
+}
+
+export async function jobFiles(now: number): Promise<Row[]> {
+  const latest = await publicFile("latest.json");
+  const hours = latest && hoursSince(record(latest.body, "the job files' run").at, now);
+  const says = { gone: jobFilesGone, old: jobFilesOld };
+  return [fileRow("Job files the site reads", hours, LATE_JOB_FILES_HOURS, says)];
+}
+
 // Resend says it only beside an email it has just taken, so these are the numbers of the last one the guard sent.
 export function resend({ emails }: State, now: number, n: Numbers): Row[] {
   const name = "Emails sent this month";
@@ -259,4 +346,13 @@ export function resend({ emails }: State, now: number, n: Numbers): Row[] {
       ? []
       : [limitRow(`Emails sent in one day, by ${clock(at)}`, day, n.EMAILS_DAY)]),
   ];
+}
+
+// How long our server worked, as the guard has added it up itself: it can miss a few minutes, never count too many.
+export function cpuRow({ cpuHours, cpuDays }: State, n: Numbers): Row {
+  const hours = (list: State["cpuDays"]) => list.reduce((sum, [, ms]) => sum + ms, 0) / 3_600_000;
+  return limitRow("Vercel: server work, 30 days", hours(cpuDays), n.VERCEL_CPU_HOURS, {
+    unit: " hours",
+    day: hours(cpuHours),
+  });
 }

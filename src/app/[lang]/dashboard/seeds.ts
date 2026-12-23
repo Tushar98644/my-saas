@@ -61,7 +61,7 @@ export async function startSeeds(
   user: SessionUser,
   rows: StartRows,
   withLink: boolean,
-): Promise<Record<Exclude<SeedKey, "me">, unknown>> {
+): Promise<Record<Exclude<SeedKey, "me" | `later${string}`>, unknown>> {
   const [settings = null] = rows.settings;
   const [link] = rows.extension;
   const [choice] = rows.emailChoice;

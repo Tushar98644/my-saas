@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 export type FaqItem = { question: string; answer: ReactNode };
 
-function FaqList({ items, className }: { items: readonly FaqItem[]; className?: string }) {
+export function FaqList({ items, className }: { items: readonly FaqItem[]; className?: string }) {
   return (
     <div className={cn(k.rows, className)}>
       {items.map((item) => (
@@ -28,7 +28,7 @@ function FaqList({ items, className }: { items: readonly FaqItem[]; className?: 
   );
 }
 
-// A tool page's questions in the same two halves as the tool above them.
+// The questions of a page as wide as the site, in two halves.
 export function FaqColumns({ items }: { items: readonly FaqItem[] }) {
   const half = Math.ceil(items.length / 2);
   return (

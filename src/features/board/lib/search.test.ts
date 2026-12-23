@@ -5,6 +5,7 @@ import { payCodeOf, type Pay } from "@/features/jobs/lib/facts/pay";
 import { VISA_MARK } from "@/features/jobs/lib/facts/visa";
 import { EMPLOYMENT_TYPES, type EmploymentType, type Seniority } from "@/features/jobs/lib/types";
 import type { ScanData } from "@/features/jobs/lib/files/format";
+import type { Db } from "@/db/client";
 import { DAY_MS } from "@/lib/time";
 import { boardHistory, boardJobOf, foldedRows, groupRepeats } from "./board";
 import { usualPayOf, USUAL_MIN_N } from "./usual-pay";
@@ -12,7 +13,7 @@ import { buildCompanyIndex, companiesPage, companyDetail } from "./companies";
 import type { BoardData } from "./data";
 import { placesOf } from "./places";
 import { parseBoardQuery, parseCompaniesQuery, parsePlacesQuery, type BoardQuery } from "./query";
-import { histogramOf, salaryStats } from "./salaries";
+import { histogramOf, openPart, salariesPage, salaryStats } from "./salaries";
 import { parseSalariesQuery } from "./query";
 import {
   countBoard,
@@ -30,6 +31,12 @@ const logos = vi.hoisted(() => ({ index: {} as Record<string, string> }));
 vi.mock("@/features/companies/lib/facts/logos", async (original) => ({
   ...(await original<typeof import("@/features/companies/lib/facts/logos")>()),
   logoIndex: () => logos.index,
+}));
+
+const board = vi.hoisted(() => ({ data: null as unknown }));
+vi.mock("./data", async (original) => ({
+  ...(await original<typeof import("./data")>()),
+  boardData: async () => board.data,
 }));
 
 const NOW = Date.UTC(2026, 11, 18, 12);
@@ -738,6 +745,8 @@ describe("board pay", () => {
     const rows = [...PAID, ...berlin];
     expect(run("", rows).result.payByLevel.senior?.currency).toBe("USD");
     expect(run("where=germany", rows).result.payByLevel.senior?.currency).toBe("EUR");
+    // Best paid first: dollars lead worldwide too.
+    expect(run("sort=pay", rows).result.rows[0]).toBeLessThan(PAID.length);
     // Hardly any dollars: the currency most jobs name.
     const few = [...berlin, { daysAgo: 1, places: "US", pay: usd(90_000, 110_000) }];
     expect(run("", few).result.payByLevel.senior?.currency).toBe("EUR");
@@ -788,6 +797,29 @@ describe("salaries", () => {
     }
   });
 
+  it("leaves the countries and all but 5 roles out unless every one is asked for", async () => {
+    board.data = dataOf(PAID);
+    const read = async (params: string) => {
+      const parsed = parseSalariesQuery(new URLSearchParams(params));
+      if (!parsed.ok) throw new Error(parsed.message);
+      return salariesPage({} as Db, parsed.query, NOW);
+    };
+    const { byCountry, ...full } = await read("full=1");
+    expect(byCountry).toHaveLength(1);
+    expect(full).not.toHaveProperty("more");
+    expect(await read("")).toEqual({ ...full, byCountry: [], more: { roles: 0, countries: 1 } });
+
+    const roles = Array.from({ length: 15 }, (_, i) => ({ title: `Role ${i}`, n: 9, median: 1 }));
+    const cut = openPart({ roles, byCountry });
+    expect(cut).toEqual({
+      roles: roles.slice(0, 5),
+      byCountry: [],
+      more: { roles: 10, countries: 1 },
+    });
+    // Nothing left out, nothing to say.
+    expect(openPart({ roles: cut.roles, byCountry: [] })).not.toHaveProperty("more");
+  });
+
   it("answers in the currency asked for, and hides medians under 5 jobs", () => {
     const euros = stats("currency=eur");
     expect(euros.currency).toBe("EUR");
@@ -808,6 +840,8 @@ describe("salaries", () => {
   it("reads its query in one canonical form", () => {
     const parsed = parseSalariesQuery(new URLSearchParams("currency=usd&level=senior,mid&q=Data"));
     expect(parsed.ok && parsed.canonical).toBe("currency=USD&level=mid%2Csenior&q=data");
+    const full = parseSalariesQuery(new URLSearchParams("q=data&full=true"));
+    expect(full.ok && full.canonical).toBe("full=1&q=data");
     expect(parseSalariesQuery(new URLSearchParams("currency=xyz")).ok).toBe(false);
   });
 

@@ -1,5 +1,6 @@
-import { CircleCheck, FileUp } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import type { Ref } from "react";
+import { siteButton } from "@/components/site/button";
 import { Dropzone, type DropzoneProps } from "@/components/ui/dropzone";
 import { Spinner } from "@/components/ui/spinner";
 import { fmt } from "@/i18n/format";
@@ -18,9 +19,9 @@ export type UploadWords = {
   label: string;
   reading: string;
   read: string;
-  drop: string;
-  // In place of `drop` where nothing can be dropped.
+  // The button, and the line under it where a file can be dropped.
   choose: string;
+  drop: string;
 };
 
 // A tool's file box, with everything that can happen to the file. `error` says why the tool can't start with what is
@@ -57,9 +58,9 @@ export function UploadBox({
         disabled={reading}
         label={said || [words.label, problem].filter(Boolean).join(". ")}
         className={cn(
-          "gap-2 rounded-xl border py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+          "gap-3 rounded-xl border border-solid bg-(--surface-2) py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
           WORK_BOX,
-          problem ? "border-fail" : "border-(--line-2)",
+          problem ? "border-fail" : "border-border",
           className,
         )}
       >
@@ -78,18 +79,20 @@ export function UploadBox({
           </>
         ) : (
           <>
-            <FileUp className="size-6 text-ink" aria-hidden />
-            <p className="font-medium text-ink">
-              <span className="pointer-coarse:hidden">{words.drop}</span>
-              <span className="hidden pointer-coarse:inline">{words.choose}</span>
-            </p>
+            {/* The whole box is the button; this is where the eye goes. */}
+            <span className={siteButton({ size: "lg" })}>{words.choose}</span>
+            <span className="text-[15px] text-muted pointer-coarse:hidden">{words.drop}</span>
           </>
         )}
       </Dropzone>
       <p role="status" className="sr-only">
         {said}
       </p>
-      {problem ? <WorkError>{problem}</WorkError> : <p className="text-sm text-muted">{formats}</p>}
+      {problem ? (
+        <WorkError>{problem}</WorkError>
+      ) : (
+        <p className="text-center text-sm text-muted">{formats}</p>
+      )}
     </div>
   );
 }

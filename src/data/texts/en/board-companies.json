@@ -31,6 +31,7 @@
   "failed": "The companies didn't load. Reload the page to try again.",
   "noName": "No company by that name matches today.",
   "noFilters": "No company matches all of these filters today.",
+  "lockLine": "Pro opens the full list of companies, with their founders and the apply links of their jobs.",
   "every": "Show every company",
   "show": {
     "one": "Show {count} company",

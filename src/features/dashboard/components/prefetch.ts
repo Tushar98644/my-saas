@@ -12,12 +12,19 @@ import {
   writingsQuery,
 } from "@/lib/queries/options";
 import { applicationsQuery } from "@/features/applications/components/use-applications";
+import { startIsDue } from "./start";
 
 type Prefetch = (client: QueryClient, user: SessionUser) => Promise<unknown>[];
 
 const lists: Prefetch = (client, user) => [
   client.prefetchQuery(applicationsQuery(user.id)),
   ...(hasProTools(user.plan) ? [client.prefetchQuery(savedJobsQuery(user.id))] : []),
+];
+
+const matches: Prefetch = (client, user) => [
+  import("@/features/jobs/components/prefetch-matches").then(({ prefetchMatches }) =>
+    prefetchMatches(client, user.id),
+  ),
 ];
 
 const PAGES: Record<string, Prefetch> = {
@@ -30,9 +37,7 @@ const PAGES: Record<string, Prefetch> = {
   [ROUTES.dashboardJobs]: (client, user) => [
     client.prefetchQuery(workProfileQuery(user.id)),
     client.prefetchQuery(applicationsQuery(user.id)),
-    import("@/features/jobs/components/prefetch-matches").then(({ prefetchMatches }) =>
-      prefetchMatches(client, user.id),
-    ),
+    ...matches(client, user),
   ],
   [ROUTES.dashboardApplications]: (client, user) => [
     client.prefetchQuery(applicationsQuery(user.id)),
@@ -43,7 +48,8 @@ const PAGES: Record<string, Prefetch> = {
 };
 
 export function prefetchPageData(href: string, user: SessionUser | null): void {
-  const prefetch = PAGES[href];
+  // The click will ask for every list at once (start.ts), all but the matches: here each would be a request of its own.
+  const prefetch = !startIsDue() ? PAGES[href] : href === ROUTES.dashboardJobs ? matches : null;
   if (!user || !prefetch) return;
   void Promise.allSettled(prefetch(getQueryClient(), user));
 }

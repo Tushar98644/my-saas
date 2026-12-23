@@ -50,7 +50,7 @@ export function FramedSection({
 }
 
 // The way back to Tools, on its own line above a tool's title.
-function ToolBack({ back }: { back: ToolFrame["back"] }) {
+export function ToolBack({ back }: { back: ToolFrame["back"] }) {
   return (
     <a
       href={back.href}
@@ -196,7 +196,7 @@ export function ToolClosing({
 // Three more tools at the end of a tool's page, and the way to all of them.
 export function MoreTools({ frame, className }: { frame: ToolFrame; className?: string }) {
   return (
-    <section aria-labelledby="more-tools-title" className={className}>
+    <section aria-labelledby="more-tools-title" className={cn("@container", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1">
         <h2 id="more-tools-title" className={k.h2}>
           {frame.title}
@@ -211,10 +211,7 @@ export function MoreTools({ frame, className }: { frame: ToolFrame; className?: 
           {frame.all}
         </a>
       </div>
-      <ul
-        role="list"
-        className="mt-4 grid grid-cols-3 gap-3.5 max-[1001px]:grid-cols-1 max-[1001px]:gap-2.5"
-      >
+      <ul role="list" className="mt-4 grid gap-2.5 @min-[900px]:grid-cols-3 @min-[900px]:gap-3.5">
         {frame.more.map((tool) => (
           <li key={tool.href}>
             <IntentLink

@@ -28,9 +28,9 @@ export default async function ScamCheckPage() {
     stage: <ScamCheckTool t={t.tool} locale={locale} />,
     section: (
       <ToolSection id="scam-check-next-title" title={t.tool.next.title}>
-        <ol className="list-decimal space-y-3 gap-x-12 text-[15px]/[1.6] text-pretty text-ink marker:text-muted lg:columns-2">
+        <ol className="list-decimal space-y-3 text-[16px]/[1.6] text-pretty text-ink marker:text-muted">
           {STEPS.map((step) => (
-            <li key={step} className="ml-5 [break-inside:avoid] pl-1">
+            <li key={step} className="ml-5 pl-1">
               {t.tool.next.steps[step]}
             </li>
           ))}

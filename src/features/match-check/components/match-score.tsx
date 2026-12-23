@@ -94,13 +94,13 @@ export function ScoreParts({ score, t, format = formatFor("en") }: { score: Matc
                   <span className={cn("block font-medium", skipped ? "text-muted" : "text-ink")}>
                     {partLabel(part, t)}
                   </span>
-                  <span className="block text-[13px]/5 text-muted">
+                  <span className="block text-[14px]/5 text-muted">
                     {partNote(part.note, t, format)}
                   </span>
                 </th>
                 <td className="py-2.5 text-right whitespace-nowrap tabular-nums">
                   {skipped ? (
-                    <span className="text-[13px]/5 text-muted">{words.notScored}</span>
+                    <span className="text-[14px]/5 text-muted">{words.notScored}</span>
                   ) : (
                     <span className="text-ink">
                       {format.number(part.got ?? 0)}

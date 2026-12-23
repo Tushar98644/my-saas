@@ -11,7 +11,7 @@ import {
 } from "@/features/tools/components/shared/answer-letter";
 import {
   Answer,
-  Workbench,
+  WorkColumn,
   WorkCheck,
   WorkError,
   WorkForm,
@@ -82,7 +82,7 @@ export function ResignationLetterTool({
   const half = "w-full sm:w-[calc(50%-0.5rem)]";
 
   return (
-    <Workbench>
+    <WorkColumn live>
       <WorkForm onSubmit={(event) => event.preventDefault()}>
         <div className="flex flex-wrap items-end gap-x-4 gap-y-5">
           <Field label={t.name} className={half}>
@@ -162,6 +162,6 @@ export function ResignationLetterTool({
           />
         </div>
       </Answer>
-    </Workbench>
+    </WorkColumn>
   );
 }

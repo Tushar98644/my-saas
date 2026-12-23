@@ -68,6 +68,7 @@ export const PUT = userRoute(
       Date.now(),
       resumeLimit(user.plan),
       baseOf(req),
+      !isPaidPlan(user.plan),
     );
     if (status === "no_user") {
       log.info("resumes.write_after_account_deleted");

@@ -27,6 +27,7 @@ type Sent = { subject: string; text: string; html: string; at: number };
 export const START = Date.UTC(2026, 11, 24, 10, 0);
 const RESERVED = "192.0.2.1";
 const FIVE = 5 * MINUTE;
+const ALARM = "Otto: a limit fills up fast: ";
 
 export const manyAddresses = (howMany: number, network = 10) =>
   Array.from({ length: howMany }, (_, i) => `${network}.${i >> 16}.${(i >> 8) & 255}.${i & 255}`);
@@ -61,18 +62,35 @@ const OWNERS: Rule[] = [
 
 const STOPPED = new Set(["deny", "challenge"]);
 
-export function world({ sources = [] as Source[], mode = "act" } = {}) {
+// The free plan's three rules: the owner's refusal of scrapers stands in for the guard's own rules.
+const REFUSES: Rule = {
+  id: "rule_deny",
+  name: "Scrapers",
+  active: true,
+  description: "By name",
+  conditionGroup: ["BadBot", "WorseBot"].map((value) => ({
+    conditions: [{ type: "user_agent", op: "sub", value }],
+  })),
+  action: { mitigate: { action: "deny" } },
+};
+
+export function world({ sources = [] as Source[], mode = "act", free = false } = {}) {
   const visits = new Map<number, Map<Visit, number>>();
   const kept = new Map<string, string>();
   const mails = new Map<string, Sent>();
+  const subjects = () => [...mails.values()].map(({ subject }) => subject);
   const w = {
     now: START,
     sources,
     rules: [
-      guardRule("rule_s1", "[guard] scraper"),
-      guardRule("rule_s2", "[guard] scraper 2"),
-      guardRule("rule_a1", "[guard] address"),
-      guardRule("rule_a2", "[guard] address 2"),
+      ...(free
+        ? [structuredClone(REFUSES)]
+        : [
+            guardRule("rule_s1", "[guard] scraper"),
+            guardRule("rule_s2", "[guard] scraper 2"),
+            guardRule("rule_a1", "[guard] address"),
+            guardRule("rule_a2", "[guard] address 2"),
+          ]),
       ...structuredClone(OWNERS),
     ],
     checkUntil: 0,
@@ -82,6 +100,10 @@ export function world({ sources = [] as Source[], mode = "act" } = {}) {
     heartbeats: [] as string[],
     // How long Vercel takes to count a visit.
     late: 0,
+    // Milliseconds that the server works in five minutes.
+    cpu: 2_000,
+    // What Supabase sent in the last 24 hours, in bytes.
+    sentToday: 5e7,
     // Whether Cloudflare takes what the guard wants to remember.
     writable: true,
     // Answers instead of the real one, by a part of the address; undefined is the real one after all.
@@ -89,7 +111,9 @@ export function world({ sources = [] as Source[], mode = "act" } = {}) {
     // What Vercel would really have said.
     answer: (asked: string): unknown => metrics(JSON.parse(asked) as Asked),
     mails: () => [...mails.values()],
-    subjects: () => [...mails.values()].map(({ subject }) => subject),
+    subjects: () => subjects().filter((subject) => !subject.startsWith(ALARM)),
+    // The emails that a month's limit fills up too fast, which a flood brings as well.
+    alarms: () => subjects().filter((subject) => subject.startsWith(ALARM)),
     env: {
       GUARD: {
         get: async (key: string) => kept.get(key) ?? null,
@@ -150,8 +174,12 @@ export function world({ sources = [] as Source[], mode = "act" } = {}) {
     );
 
   function holds(rule: Rule, from: Source, address: string, path: string): boolean {
-    const [group] = rule.conditionGroup as { conditions: Condition[] }[];
-    return (group?.conditions ?? []).every(({ type, op, neg = false, value = "" }) => {
+    const groups = rule.conditionGroup as { conditions: Condition[] }[];
+    return groups.some((group) => meets(group.conditions, from, address, path));
+  }
+
+  function meets(conditions: Condition[], from: Source, address: string, path: string): boolean {
+    return conditions.every(({ type, op, neg = false, value = "" }) => {
       const said = {
         user_agent: from.userAgent,
         header: from.userAgent,
@@ -181,6 +209,8 @@ export function world({ sources = [] as Source[], mode = "act" } = {}) {
         return { action: from.human ? "challenge-solved" : "challenge", rule: rule.id };
       if (action === "bypass") return { action, rule: rule.id };
     }
+    // Who passes the check for everybody is let in like that for the hour.
+    if (w.now < w.checkUntil && !from.bot) return { action: "challenge-solved", rule: "" };
     return { action: "", rule: "" };
   }
 
@@ -220,7 +250,7 @@ export function world({ sources = [] as Source[], mode = "act" } = {}) {
 
   type Asked = {
     timeRange: { start: string; end: string };
-    metrics: Record<string, { aggregation: string; filter?: string }>;
+    metrics: Record<string, { metric: string; aggregation: string; filter?: string }>;
     groupBy?: string[];
     filter?: string;
     bucketSeconds?: number;
@@ -230,12 +260,17 @@ export function world({ sources = [] as Source[], mode = "act" } = {}) {
     const { timeRange, groupBy = [], filter = "", bucketSeconds, rowLimit = 1_000 } = asked;
     const [start, end] = [Date.parse(timeRange.start), Date.parse(timeRange.end)];
     if (start < w.now - DAY) return null;
+    // What no free plan answers.
+    if (Object.values(asked.metrics).some(({ aggregation }) => aggregation === "unique"))
+      return null;
+    if (Object.values(asked.metrics).some(({ metric }) => metric.includes("cpu_time")))
+      return start < w.now - 30 * MINUTE
+        ? null
+        : { summary: [{ dimensions: {}, values: { cpu: w.cpu } }] };
     const only = matcher(filter);
-    const aliases = Object.entries(asked.metrics).map(([alias, { aggregation, filter = "" }]) => ({
+    const aliases = Object.entries(asked.metrics).map(([alias, { filter = "" }]) => ({
       alias,
-      distinct: aggregation === "unique",
       counts: matcher(filter),
-      addresses: new Set<string>(),
     }));
     const step = (bucketSeconds ?? 0) * 1_000;
     type Row = { timestamp: string; dimensions: Dimensions; values: Record<string, number> };
@@ -277,11 +312,8 @@ export function world({ sources = [] as Source[], mode = "act" } = {}) {
       groups.set(key, row);
       if (split) wholes.set(key, { from, row });
       const share = split || oneAddress ? count / from.addresses.length : count;
-      for (const { alias, distinct, counts, addresses } of aliases) {
-        if (!counts(names)) continue;
-        if (distinct) for (const address of from.addresses) addresses.add(address);
-        row.values[alias] = distinct ? addresses.size : (row.values[alias] ?? 0) + share;
-      }
+      for (const { alias, counts } of aliases)
+        if (counts(names)) row.values[alias] = (row.values[alias] ?? 0) + share;
     }
     for (const [key, { from, row }] of wholes)
       for (const clientIp of from.addresses.slice(1))
@@ -337,7 +369,7 @@ export function world({ sources = [] as Source[], mode = "act" } = {}) {
       w.heartbeats.push(url);
       return new Response("OK");
     }
-    return others(url, w.now);
+    return others(url, w.now, w.sentToday);
   }
 
   return w;
@@ -379,14 +411,16 @@ function matcherOf(part: string): (names: Dimensions) => boolean {
   };
 }
 
-function others(url: string, now: number): Response {
+function others(url: string, now: number, sentToday: number): Response {
   if (url.includes("api.supabase.com")) {
     const today = Math.floor(now / DAY) * DAY;
     const buckets = Array.from({ length: 30 }, (_, i) => ({
       start_at: new Date(today - (30 - i) * DAY).toISOString(),
       quantity: 5e7,
     }));
-    const quantity = url.includes("/egress?") ? 1.5e9 : 1_200;
+    const start = Date.parse(new URL(url).searchParams.get("start_at") ?? "");
+    const sent = start >= now - DAY ? sentToday : 1.5e9;
+    const quantity = url.includes("/egress?") ? sent : 1_200;
     return Response.json({ data: { attributes: { summary: { quantity }, buckets } } });
   }
   if (url.includes("api.cloudflare.com")) {
@@ -402,10 +436,17 @@ function others(url: string, now: number): Response {
       month: operations(120_000, 900_000),
       week: operations(28_000, 210_000),
       day: operations(4_000 / 2, 30_000),
+      lastDay: operations(2_000, 30_000),
       stored,
     };
     return Response.json({ data: { viewer: { accounts: [account] } }, errors: null });
   }
+  if (url === "https://data.ottosensei.com/latest.json")
+    return Response.json({ version: "2026-12-24/9-1", at: now - 20 * HOUR });
+  if (url === "https://data.ottosensei.com/answers.json")
+    return Response.json({ version: "2026-12-24/9-1", at: now - 18 * HOUR });
+  if (url.startsWith("https://data.ottosensei.com/v/2026-12-24/9-1/answers/"))
+    return new Response();
   if (url.includes("/api/cron/guard"))
     return Response.json({
       ok: true,

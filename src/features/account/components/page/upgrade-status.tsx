@@ -1,5 +1,5 @@
 import { Icon } from "@/components/site/icons";
-import Link from "next/link";
+import { IntentLink } from "@/components/site/intent-link";
 import { SUPPORT_MAILTO } from "@/features/account/components/copy";
 import { useOtto } from "@/components/mascot/use-otto";
 import { ROUTES } from "@/components/site/routes";
@@ -27,10 +27,10 @@ export function UpgradeStatus({
   const otto = useOtto();
   if (planArrived(plan, target)) {
     const onward = (
-      <Link href={next ?? ROUTES.dashboard} className={siteButton()}>
+      <IntentLink href={next ?? ROUTES.dashboard} className={siteButton()}>
         {next ? words.pickUp : words.dashboard}
         <Icon name="arrow" />
-      </Link>
+      </IntentLink>
     );
     return (
       <Alert variant="success" action={onward}>

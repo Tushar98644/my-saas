@@ -188,6 +188,12 @@ describe("the founders pass", () => {
     await run(state);
     expect(state.get("Beta")!.founders).toEqual([]);
   });
+  it("reads a website the first pass found by name, however lately its company was looked at", async () => {
+    const at = Date.UTC(2027, 0, 1);
+    const state = new Map([["acme", record("acme.com", { at, sources: { website: "Q2" } })]]);
+    expect((await run(state)).result).toEqual({ read: 1, found: 1, left: 0 });
+    expect((await run(state)).asked).toEqual([]);
+  });
   it("leaves out who asked to be", async () => {
     const state = new Map([
       ["acme", record("acme.com")],

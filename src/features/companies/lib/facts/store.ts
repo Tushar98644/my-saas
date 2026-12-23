@@ -100,6 +100,25 @@ export function keptFounders(
   return founders.filter((founder) => !out.has(compact(founder.name)));
 }
 
+// slug -> how many founders we know, for the finished company pages: a number may be public, the names never.
+export async function founderCounts(store: FactStore): Promise<Map<string, number>> {
+  const [list, ...shards] = await Promise.all([
+    store.get("private", REMOVALS_KEY),
+    ...Array.from({ length: FACT_SHARDS }, (_, shard) =>
+      store.get("private", factKeys.founders(shard)),
+    ),
+  ]);
+  const removals = parseRemovals(list);
+  return new Map(
+    shards
+      .flatMap((bytes) =>
+        bytes ? Object.entries(readJsonFile<Record<string, Founder[]>>(bytes)) : [],
+      )
+      .map(([slug, people]) => [slug, keptFounders(removals, slug, people).length] as const)
+      .filter(([, count]) => count > 0),
+  );
+}
+
 export async function readState(store: FactStore): Promise<Map<string, FactsRecord>> {
   const shards = await Promise.all(
     Array.from({ length: FACT_SHARDS }, (_, shard) => store.get("private", factKeys.state(shard))),

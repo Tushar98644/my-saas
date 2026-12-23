@@ -132,6 +132,9 @@ describe("ready answers", () => {
     expect(questions.board).not.toContain("role=data");
     expect(questions.board).not.toContain("q=acme");
     expect(questions.salaries).toContain("q=software+engineer");
+    // Every role and country is for an account.
+    expect(questions.salaries.join()).not.toContain("full");
+    expect(maybeReady("salaries", "full=1")).toBe(false);
   });
 
   it("read a job list page's filters from its address", () => {
@@ -172,15 +175,14 @@ describe("ready answers", () => {
     expect(maybeReady("board", "q=nurse&where=toronto%2C+canada&workplace=remote")).toBe(true);
     expect(maybeReady("board", "country=CA&level=senior&q=nurse")).toBe(false);
     expect(maybeReady("board", "page=2")).toBe(false);
-    expect(maybeReady("companies", "page=3")).toBe(true);
-    expect(maybeReady("companies", "page=4")).toBe(false);
+    expect(maybeReady("companies", "page=2")).toBe(false);
     expect(maybeReady("companies", "q=acme&sort=new")).toBe(false);
   });
 
   it("stop counting after a day and a half, and 'last 24 hours' soon after the next run is due", () => {
     const hours = (n: number) => n * 60 * 60 * 1_000;
-    expect(stillFresh(0, "role=sales", hours(35))).toBe(true);
-    expect(stillFresh(0, "role=sales", hours(37))).toBe(false);
+    expect(stillFresh(0, "role=sales", hours(71))).toBe(true);
+    expect(stillFresh(0, "role=sales", hours(73))).toBe(false);
     expect(stillFresh(0, "posted=24h", hours(25))).toBe(true);
     expect(stillFresh(0, "posted=24h", hours(27))).toBe(false);
   });

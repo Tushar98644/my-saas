@@ -2,7 +2,14 @@
 
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { Activity, startTransition, useEffect, useState, type ReactNode } from "react";
+import {
+  Activity,
+  startTransition,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { useMe } from "@/features/account/components/use-me";
 import type { ExampleLinks } from "@/features/dashboard/components/library/start-more";
 import { ROUTES } from "@/components/site/routes";
@@ -18,6 +25,7 @@ import {
   viewsMounted,
   type KeptView,
 } from "./open-view";
+import { startApp } from "./start";
 
 // `search` is null while the page is out of sight.
 type ViewProps = { search: string | null; examples: ExampleLinks };
@@ -63,7 +71,11 @@ const TITLES = {
 
 export function Views({ examples, children }: { examples: ExampleLinks; children: ReactNode }) {
   const { meta } = useMessages("dashboard");
-  const { path, search } = useAddress(usePathname());
+  const pathname = usePathname();
+  const { path, search } = useAddress(pathname);
+  // Layout effects all run before the first passive effect, where every page's reads start. On `path` too: a page shown
+  // from the browser is on screen before Next's own pathname follows, and its old lists would each ask for themselves.
+  useLayoutEffect(() => startApp(path), [pathname, path]);
   const { user } = useMe();
   const [first] = useState(path);
   const [opened, setOpened] = useState<readonly KeptView[]>(() => (isKeptView(path) ? [path] : []));

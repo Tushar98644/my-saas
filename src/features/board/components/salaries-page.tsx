@@ -1,19 +1,23 @@
 "use client";
 
 import { refusedWith } from "./data/ask";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
 import type { Seniority } from "@/features/jobs/lib/types";
+import { refreshMe } from "@/features/account/components/use-me";
+import { isApiError } from "@/lib/api/client";
 import { useAppQueryClient } from "@/lib/queries/client";
-import { payQuery } from "./data/queries";
+import { payQuery, showsPay } from "./data/queries";
 import { Drawing } from "./ui/drawing";
 import { BOARD_PATHS, useBoardHref } from "./ui/links";
+import { LockLine } from "./search/lock-line";
 import { SuggestBox } from "./search/search-bar";
 import { SiteNav } from "./ui/site-nav";
 import type { SalariesResponse } from "./data/types";
 import { useBoard } from "./search/use-board";
+import { useViewer } from "./search/use-viewer";
 import { ListWaiting, useSlow } from "./ui/waiting";
 import { type BoardWords, useBoardWords } from "./ui/words";
 import { btn, CARD, PAGE, CardHead, PayBars, PageHead, EmptyState } from "./ui/ui";
@@ -44,16 +48,24 @@ function searchName({ found }: BoardWords["t"]["jobs"], title: string, place: st
   return place ? fmt(found.place, { place }) : found.all;
 }
 
-function useSalaries(q: string, where: string, initial: SalariesResponse | null) {
+// `full`: with every role and country, which the server gives only to an account. `initial` is what anyone sees, and
+// stays up when the full answer doesn't come.
+function useSalaries(q: string, where: string, initial: SalariesResponse | null, full = false) {
+  const open = initial && !q && !where ? { q, where, pay: initial } : undefined;
   const { data, isError, error, refetch } = useQuery(
     {
-      ...payQuery(q, where),
-      initialData: initial && !q && !where ? { q, where, pay: initial } : undefined,
-      placeholderData: keepPreviousData,
+      ...payQuery(q, where, full),
+      initialData: full ? undefined : open,
+      placeholderData: (before) => before ?? open,
     },
     useAppQueryClient(),
   );
-  return { data: data ?? null, failed: isError, refused: refusedWith(error), refetch };
+  // Signed out since: the page shows a visitor's answer once it knows.
+  const ended = isApiError(error) && error.status === 401;
+  useEffect(() => {
+    if (ended) void refreshMe();
+  }, [ended]);
+  return { data: data ?? open ?? null, failed: isError, refused: refusedWith(error), refetch };
 }
 
 // Too few posts for a median: the ranges those posts state, as they are, and the way to the jobs themselves.
@@ -129,6 +141,7 @@ function PayTable({
   tool,
   head,
   rows,
+  lock,
   children,
 }: {
   columns: string;
@@ -137,6 +150,8 @@ function PayTable({
   tool: ReactNode;
   head: string[];
   rows: PayRow[];
+  // What a free account adds to these rows.
+  lock?: ReactNode;
   children?: ReactNode;
 }) {
   const { n } = useBoardWords();
@@ -147,17 +162,19 @@ function PayTable({
         <h2 className="font-title text-[28px] font-normal tracking-[-0.01em]">{title}</h2>
         {tool}
       </div>
-      <div
-        className={`${ROW} ${columns} min-h-9 border-t-rule text-[12.5px] text-soft max-[721px]:hidden [&_b]:font-semibold`}
-        aria-hidden
-      >
-        {head.map((name) => (
-          <span className={CELL} key={name}>
-            {name}
-          </span>
-        ))}
-        <span className={CELL} />
-      </div>
+      {lock && rows.length === 0 ? null : (
+        <div
+          className={`${ROW} ${columns} min-h-9 border-t-rule text-[12.5px] text-soft max-[721px]:hidden [&_b]:font-semibold`}
+          aria-hidden
+        >
+          {head.map((name) => (
+            <span className={CELL} key={name}>
+              {name}
+            </span>
+          ))}
+          <span className={CELL} />
+        </div>
+      )}
       <ul>
         {rows.map((row) => (
           <li key={row.name}>
@@ -188,6 +205,7 @@ function PayTable({
           </li>
         ))}
       </ul>
+      {lock}
       {children}
     </section>
   );
@@ -205,7 +223,16 @@ export function SalariesPage({
   const t = useMessages("boardSalaries");
   const [draft, setDraft] = useState({ q: "", where: "" });
   const [query, setQuery] = useState({ q: "", where: "" });
-  const { data: answer, failed, refused, refetch } = useSalaries(query.q, query.where, initial);
+  const { user, loading: unknown } = useViewer();
+  const member = user !== null;
+  // Before any effect asks who is looking (use-me.ts), so the first question is one for both.
+  useLayoutEffect(() => showsPay(query.q, query.where), [query.q, query.where]);
+  const {
+    data: answer,
+    failed,
+    refused,
+    refetch,
+  } = useSalaries(query.q, query.where, initial, member);
   const waiting =
     !failed && (!answer || answer.q !== query.q.trim() || answer.where !== query.where.trim());
   const slow = useSlow(waiting);
@@ -253,6 +280,14 @@ export function SalariesPage({
     r.title.toLowerCase().includes(roleFilter.trim().toLowerCase()),
   );
   const roleTop = Math.max(1, ...(data?.roles ?? []).map((r) => r.median));
+  // How many roles and countries the answer leaves out: a visitor reads what opens them.
+  const more = data?.more;
+  const every = {
+    roles: (data?.roles.length ?? 0) + (more?.roles ?? 0),
+    countries: more?.countries,
+  };
+  const both = more && more.roles > 0 && more.countries > 1 ? fmt(t.lock.both, every) : null;
+  const lock = (line: string) => <LockLine line={line} shown={!unknown && !member} />;
   const median =
     asked.q && asked.where
       ? t.median.titlePlace
@@ -396,34 +431,37 @@ export function SalariesPage({
             <PayTable
               columns="grid-cols-[minmax(0,1.6fr)_120px_minmax(0,1fr)_90px]"
               title={t.byRole}
+              lock={more?.roles ? lock(both ?? fmt(t.lock.roles, every)) : null}
               tool={
-                <label className="flex h-11 w-70 items-center gap-2.5 rounded-full px-4.5 text-soft shadow-[inset_0_0_0_1px_var(--color-neutral-200)] transition-[box-shadow] duration-150 max-[721px]:w-full">
-                  <svg width="16" height="16" viewBox="0 0 19 19" aria-hidden>
-                    <circle
-                      cx="8"
-                      cy="8"
-                      r="6"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.9"
+                more && !member ? null : (
+                  <label className="flex h-11 w-70 items-center gap-2.5 rounded-full px-4.5 text-soft shadow-[inset_0_0_0_1px_var(--color-neutral-200)] transition-[box-shadow] duration-150 max-[721px]:w-full">
+                    <svg width="16" height="16" viewBox="0 0 19 19" aria-hidden>
+                      <circle
+                        cx="8"
+                        cy="8"
+                        r="6"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                      />
+                      <path
+                        d="M12.5 12.5L17 17"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <input
+                      className="w-full text-[15px] text-neutral-950 outline-none placeholder:text-[#6b6b6b]"
+                      name="role"
+                      autoComplete="off"
+                      value={roleFilter}
+                      onChange={(e) => setRoleFilter(e.target.value)}
+                      placeholder={t.filterRoles}
+                      aria-label={t.filterRoles}
                     />
-                    <path
-                      d="M12.5 12.5L17 17"
-                      stroke="currentColor"
-                      strokeWidth="1.9"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <input
-                    className="w-full text-[15px] text-neutral-950 outline-none placeholder:text-[#6b6b6b]"
-                    name="role"
-                    autoComplete="off"
-                    value={roleFilter}
-                    onChange={(e) => setRoleFilter(e.target.value)}
-                    placeholder={t.filterRoles}
-                    aria-label={t.filterRoles}
-                  />
-                </label>
+                  </label>
+                )
               }
               head={[t.role, t.posts, t.medianYear]}
               rows={roles.map((r) => ({
@@ -456,10 +494,13 @@ export function SalariesPage({
             <PayTable
               columns="grid-cols-[minmax(0,1.4fr)_120px_minmax(0,1fr)_minmax(0,0.8fr)_90px]"
               title={t.byCountry}
+              lock={more?.countries ? lock(both ?? t.lock.countries) : null}
               tool={
-                <small className="text-[13px] text-soft">
-                  {fmt(t.byCountryNote, { currency })}
-                </small>
+                more ? null : (
+                  <small className="text-[13px] text-soft">
+                    {fmt(t.byCountryNote, { currency })}
+                  </small>
+                )
               }
               head={[t.country, t.posts, t.localMedian, fmt(t.inCurrency, { currency })]}
               rows={data.byCountry.map((c) => ({

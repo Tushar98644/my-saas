@@ -64,6 +64,8 @@ describe("pruning old job file runs", () => {
         "answers.json": JSON.stringify({ version: "2026-12-21/2-1" }),
       }),
     );
+    // What tells the daily run that the live run still needs its answers (ready-answers.ts --missing).
+    expect([used!.live.version, used!.answers]).toEqual(["2026-12-22/3-1", "2026-12-21/2-1"]);
     expect(["2026-12-20/1-1", "2026-12-21/2-1", "2026-12-22/3-1"].map(used!.uses)).toEqual([
       false,
       true,

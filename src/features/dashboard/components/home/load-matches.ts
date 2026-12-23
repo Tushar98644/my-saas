@@ -5,10 +5,9 @@ import type { JobMatchesResponse } from "@/lib/api/types";
 import { queryKeys } from "@/lib/queries/keys";
 import { JOB_MATCHES_STALE_MS, workProfileQuery } from "@/lib/queries/options";
 import type { Resume } from "@/features/resume/lib/schema";
-import {
-  openingMatchesRequest,
-  prefetchedMatches,
-} from "@/features/jobs/components/use-job-matches";
+import { rememberAsk } from "@/features/jobs/components/last-ask";
+import { openingMatchesRequest } from "@/features/jobs/components/match-request";
+import { prefetchedMatches } from "@/features/jobs/components/use-job-matches";
 import { defaultResumeId } from "@/features/jobs/components/view";
 
 // The same request and cache entry as the Jobs tab's opening list, so opening Jobs after this is instant.
@@ -27,6 +26,7 @@ export async function loadHomeMatches(
     Date.now(),
   );
   if (!body) return null;
+  rememberAsk("dashboard", body);
   return client.fetchQuery({
     queryKey: queryKeys.jobMatches(userId, body, work.profile),
     queryFn: () => prefetchedMatches(body),

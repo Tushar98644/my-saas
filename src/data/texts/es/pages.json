@@ -570,6 +570,11 @@
     "country": "País",
     "localMedian": "Mediana local",
     "inCurrency": "En {currency}",
+    "lock": {
+      "both": "Con una cuenta gratis ves los {roles} puestos y los {countries} países.",
+      "roles": "Con una cuenta gratis ves los {roles} puestos.",
+      "countries": "Con una cuenta gratis ves el sueldo por país."
+    },
     "how": {
       "title": "Cómo lo calculamos",
       "text": "Cada número de aquí sale de ofertas abiertas que dicen cuánto pagan, leídas de páginas de empleo de empresas y bolsas de trabajo públicas. Tomamos el punto medio de cada rango publicado y convertimos a sueldo anual lo que se paga por hora, día o mes. Dejamos fuera los ingresos por objetivos y los valores muy extremos, y también cualquier mediana con menos de {least} ofertas.",
@@ -676,6 +681,7 @@
     "failed": "Las empresas no se cargaron. Recarga la página para intentar de nuevo.",
     "noName": "Hoy no hay ninguna empresa con ese nombre.",
     "noFilters": "Hoy ninguna empresa cumple con todos estos filtros.",
+    "lockLine": "Pro abre la lista completa de empresas, con sus fundadores y los enlaces para postularte a sus empleos.",
     "every": "Mostrar todas las empresas",
     "show": {
       "one": "Mostrar {count} empresa",
@@ -1708,7 +1714,7 @@
         }
       },
       "sampleText": "Impulsé una migración robusta y de vanguardia a la nube, garantizando una entrega fluida\nFomenté una cultura innovadora y holística — aprovechando sinergias clave\nRecorté un 30 % el coste mensual de la nube moviendo procesos batch a instancias spot",
-      "example": "Ejemplo",
+      "example": "Lo que recibes: un ejemplo",
       "stale": {
         "text": "Cambiaste el texto.",
         "again": "Revisar de nuevo"
@@ -2292,7 +2298,7 @@
         "try": "Probar un ejemplo",
         "clear": "Borrar"
       },
-      "example": "Ejemplo",
+      "example": "Lo que recibes: un ejemplo",
       "empty": "Pega al menos una línea para revisarla.",
       "failed": {
         "title": "La revisión no se cargó",
@@ -3860,7 +3866,7 @@
         "invalid": "Revisa el título y la oferta, y vuelve a intentarlo.",
         "failed": "No se pudo comparar tu oferta ahora. Vuelve a intentarlo en un minuto."
       },
-      "example": "Ejemplo",
+      "example": "Lo que recibes: un ejemplo",
       "stale": {
         "text": "Cambiaste el formulario desde esta revisión.",
         "again": "Comparar de nuevo"
@@ -5091,7 +5097,7 @@
     "signingIn": "Iniciando tu sesión"
   },
   "matchCheck": {
-    "example": "Ejemplo",
+    "example": "Lo que recibes: un ejemplo",
     "sample": {
       "try": "Probar con un ejemplo",
       "putBack": "Volver a mi texto",
@@ -5126,7 +5132,7 @@
       "label": "Sube tu currículum, un archivo PDF o Word",
       "reading": "Leyendo {name}…",
       "read": "Se leyeron {words} palabras. Elige otro archivo para cambiarlo.",
-      "drop": "Suelta aquí tu currículum o elige un archivo",
+      "drop": "o suéltalo aquí",
       "formats": "PDF o Word (.docx), hasta {size}",
       "failed": "Algo salió mal al leer ese archivo. Vuelve a intentarlo o pega el texto.",
       "pictureOnly": "Ese archivo es solo una imagen, así que el software de selección ve una página en blanco. Pega el texto de tu currículum.",
@@ -5957,10 +5963,10 @@
     "intro": "Sube un PDF o Word y mira qué texto lee el software y qué conviene corregir.",
     "privacy": "Tu archivo se lee en nuestro servidor con reglas fijas, sin IA, y luego se borra.",
     "tool": {
-      "example": "Ejemplo",
+      "example": "Lo que recibes: un ejemplo",
       "checks": "{count} revisiones de tu archivo",
       "label": "Elige el archivo de tu currículum para revisarlo",
-      "drop": "Suelta aquí tu currículum o haz clic para elegirlo",
+      "drop": "o suéltalo aquí",
       "choose": "Elige el archivo de tu currículum",
       "formats": "PDF o Word (.docx), hasta {size} y {pages} páginas",
       "reading": "Revisando {name}…",
@@ -6488,7 +6494,7 @@
         }
       },
       "sampleText": "¡Enhorabuena! Tras revisar tu perfil, has sido seleccionado como administrativo de entrada de datos en remoto, sin entrevista. Gana hasta 45 € por hora. Contacta con nuestra responsable de RR. HH. por Telegram o en rrhh.seleccion.team@gmail.com y empieza hoy. Te enviaremos un cheque para comprar el equipo.",
-      "example": "Ejemplo",
+      "example": "Lo que recibes: un ejemplo",
       "stale": {
         "text": "Cambiaste el texto.",
         "again": "Revisar de nuevo"

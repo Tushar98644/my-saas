@@ -51,7 +51,7 @@ import type { BoardData } from "./data";
 import { cityLabel } from "./display";
 import { kindOf } from "./kind-of";
 import { kindCode, WORK_KINDS, type WorkKind } from "./kinds";
-import { byPay, currencyCounts, middleOf, oddPay, PAY_MIN_N, yearlyMid } from "./pay";
+import { byPay, currencyCounts, mainCurrency, middleOf, oddPay, PAY_MIN_N, yearlyMid } from "./pay";
 import {
   BOARD_MAX_PAGE,
   BOARD_PAGE_SIZE,
@@ -950,6 +950,7 @@ export function listBoard(prep: Prepared, filters: BoardFilters): BoardListing {
   const paidRows: number[] = [];
   const unpaid = logosFirst(LIST_MAX, hasLogo);
   const byPaySort = query.sort === "pay";
+  const world = where === null && !query.country?.length && !query.region?.length && !query.company;
   // Newest first (logosFirst); with a role query, within each tier (tierOf).
   const tiers = [0, 1, 2].map(() => logosFirst(LIST_MAX, hasLogo));
   // One row per repeat group: its newest matching posting leads, the others fold into it.
@@ -1010,7 +1011,7 @@ export function listBoard(prep: Prepared, filters: BoardFilters): BoardListing {
   // Jobs that post pay first (pay.ts byPay), then the rest newest first.
   const list = (
     byPaySort
-      ? byPay(scan, paidRows, prep.payOdd, LIST_MAX).concat(unpaid.rows())
+      ? byPay(scan, paidRows, prep.payOdd, LIST_MAX, world).concat(unpaid.rows())
       : tiers.flatMap((tier) => tier.rows())
   ).slice(0, LIST_MAX);
   const folded = new Map<number, number[]>();
@@ -1071,11 +1072,7 @@ export function listBoard(prep: Prepared, filters: BoardFilters): BoardListing {
       })),
       role: roleFacet(counts.role),
     },
-    payByLevel: payByLevelOf(
-      prep,
-      paidRows,
-      where === null && !query.country?.length && !query.region?.length && !query.company,
-    ),
+    payByLevel: payByLevelOf(prep, paidRows, world),
     folded,
     ...(every ? { every } : {}),
   };
@@ -1099,18 +1096,11 @@ export function roleFacet(counts: ArrayLike<number>): Partial<Record<WorkKind, n
   return out;
 }
 
-// A list of the whole world is in dollars when a fair share of its pay is: one country's register can hold more paid jobs
-// than any other place, and its currency means nothing to the rest.
-const USD_SHARE = 0.1;
-
 function payByLevelOf(prep: Prepared, paidRows: readonly number[], world: boolean): PayByLevel {
   const { scan } = prep.data;
   const counted = paidRows.filter((row) => prep.payOdd[row] !== 1);
-  const counts = currencyCounts(scan, counted);
-  const [most] = counts;
-  if (!most) return {};
-  const dollars = world && counts.find(([code]) => currencyOfCode(code << 3) === "USD");
-  const main = dollars && dollars[1] >= most[1] * USD_SHARE ? dollars : most;
+  const main = mainCurrency(currencyCounts(scan, counted), world);
+  if (!main) return {};
   const currency = currencyOfCode(main[0] << 3)!;
   const perLevel: number[][] = Array.from({ length: 8 }, () => []);
   for (const row of counted)

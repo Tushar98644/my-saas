@@ -5,7 +5,7 @@ import type { Db } from "@/db/client";
 import type { LeanAssets } from "@/lean/assets";
 import { renderJobList, renderJobListHub } from "@/lean/pages/job-list";
 import { LEAN_ASSET_DIR, LIVE_SCRIPT } from "@/lean/paths";
-import { cdnKeyOf, filesOnCdn } from "@/lean/served";
+import { cdnKeyOf, filesOnCdn, keepEmails } from "@/lean/served";
 import { sheetInside } from "@/lean/sheet";
 import { boardPage, type BoardResponse } from "@/features/board/lib/board";
 import { keepEveryRow } from "@/features/board/lib/board-file";
@@ -25,7 +25,7 @@ import {
 import { urlsetXml } from "@/lib/seo/job-sitemaps";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { contentType } from "@/lib/r2/content-type";
-import { ASSET_PREFIX, keepEmails, movedPage } from "./company-html";
+import { ASSET_PREFIX, movedPage } from "./company-html";
 import { IMMUTABLE } from "./layout";
 import type { FileSink } from "./sink";
 

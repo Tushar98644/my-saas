@@ -12,6 +12,18 @@ import { CLEAR_FILTERS, filterChips, listOf, toggled, type ListKey } from "./fil
 
 export const LEVELS: Seniority[] = ["intern", "junior", "mid", "senior", "lead", "director"];
 
+// The looks of the groups and their choices, written once on the sidebar around them (SideFrame): there are some 35 choices.
+const CHOICES = cn(
+  // A group and its title, which opens and closes it.
+  "[&_.b-grp]:min-w-0 [&_legend]:float-left [&_legend]:mb-1 [&_legend]:w-full [&_legend]:p-0 [&_legend]:text-[13px] [&_legend]:text-soft [&_legend+*]:clear-both [&_legend_button]:flex [&_legend_button]:min-h-9 [&_legend_button]:w-full [&_legend_button]:cursor-pointer [&_legend_button]:items-center [&_legend_button]:gap-2 [&_legend_button]:text-left [&_legend_button]:text-[14px] [&_legend_button]:font-semibold [&_legend_button]:text-neutral-950 [&_legend_button]:focus-visible:rounded-md [&_legend_button]:focus-visible:outline-2 [&_legend_button]:focus-visible:outline-offset-2 [&_legend_button]:focus-visible:outline-pen-500 max-sm:[&_legend_button]:min-h-11 max-sm:[&_legend_button]:text-[15px] [&_legend_svg]:text-soft [&_legend_svg]:transition-[transform] [&_legend_svg]:duration-150 [&_[aria-expanded=false]_svg]:[transform:rotate(-90deg)]",
+  // A choice.
+  "[&_.b-opt]:relative [&_.b-opt]:isolate [&_.b-opt]:-mx-2 [&_.b-opt]:flex [&_.b-opt]:min-h-8.5 [&_.b-opt]:w-[calc(100%_+_16px)] [&_.b-opt]:cursor-pointer [&_.b-opt]:items-center [&_.b-opt]:gap-2.5 [&_.b-opt]:rounded-lg [&_.b-opt]:px-2 [&_.b-opt]:text-left [&_.b-opt]:text-[14px] [&_.b-opt]:text-neutral-600 [&_.b-opt]:hover:bg-[#eaecf5] [&_.b-opt]:focus-visible:outline-2 [&_.b-opt]:focus-visible:-outline-offset-2 [&_.b-opt]:focus-visible:outline-pen-500 [&_.b-opt]:aria-checked:font-medium [&_.b-opt]:aria-checked:text-neutral-950 max-sm:[&_.b-opt]:min-h-11",
+  // Its box, or its circle where only one can be on.
+  "[&_.b-opt>:first-child]:size-4 [&_.b-opt>:first-child]:flex-none [&_.b-opt>:first-child]:rounded-[5px] [&_.b-opt>:first-child]:border-[1.5px] [&_.b-opt>:first-child]:border-[#cfcfcf] [&_[role=checkbox]>:first-child]:transition-[background-color,border-color,box-shadow] [&_[role=checkbox]>:first-child]:duration-150 [&_[role=radio]>:first-child]:rounded-full [&_[aria-checked=true]>:first-child]:border-pen-600 [&_[aria-checked=true]>:first-child]:bg-pen-600 [&_[role=checkbox][aria-checked=true]>:first-child]:bg-tick [&_[role=checkbox][aria-checked=true]>:first-child]:bg-[length:14px] [&_[role=checkbox][aria-checked=true]>:first-child]:bg-center [&_[role=checkbox][aria-checked=true]>:first-child]:bg-no-repeat [&_[role=radio][aria-checked=true]>:first-child]:shadow-[inset_0_0_0_3px_#fff]",
+  // Its count.
+  "[&_.b-opt>:last-child]:min-w-9 [&_.b-opt>:last-child]:text-right [&_.b-opt>:last-child]:text-[13px] [&_.b-opt>:last-child]:text-[#616161] [&_.b-opt>:last-child]:tabular-nums",
+);
+
 export function Option({
   on,
   label,
@@ -36,21 +48,12 @@ export function Option({
       id={id}
       role={radio ? "radio" : "checkbox"}
       aria-checked={on}
-      className="b-opt relative isolate flex min-h-10 w-full cursor-pointer items-center gap-2.75 rounded-[9px] px-2.5 text-left text-[14.5px] text-neutral-950 hover:bg-[#eaecf5] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pen-500 in-[.b-grp]:-mx-2 in-[.b-grp]:my-0 in-[.b-grp]:min-h-8.5 in-[.b-grp]:w-[calc(100%_+_16px)] in-[.b-grp]:gap-2.5 in-[.b-grp]:rounded-lg in-[.b-grp]:px-2 in-[.b-grp]:py-0 in-[.b-grp]:text-[14px] in-[.b-grp]:text-neutral-600 in-[.b-side-sheet]:-mx-2 in-[.b-side-sheet]:my-0 in-[.b-side-sheet]:min-h-8.5 in-[.b-side-sheet]:w-[calc(100%_+_16px)] in-[.b-side-sheet]:gap-2.5 in-[.b-side-sheet]:rounded-lg in-[.b-side-sheet]:px-2 in-[.b-side-sheet]:py-0 in-[.b-side-sheet]:text-[14px] in-[.b-grp]:aria-checked:font-medium in-[.b-grp]:aria-checked:text-neutral-950 max-sm:min-h-11 max-sm:[.b-grp_&]:min-h-11 max-sm:[.b-side-sheet_&]:min-h-11 [@media(hover:none)]:hover:bg-transparent"
+      className="b-opt"
       onClick={onClick}
     >
-      <span
-        className={
-          radio
-            ? 'size-4 flex-none rounded-full border-[1.5px] border-[#cfcfcf] in-[.b-opt[aria-checked="true"]]:border-pen-600 in-[.b-opt[aria-checked="true"]]:bg-pen-600 in-[.b-opt[aria-checked="true"]]:shadow-[inset_0_0_0_3px_#fff]'
-            : 'size-4 flex-none rounded-[5px] border-[1.5px] border-[#cfcfcf] transition-[background-color,border-color,box-shadow] duration-150 in-[.b-opt[aria-checked="true"]]:border-pen-600 in-[.b-opt[aria-checked="true"]]:bg-pen-600 in-[.b-opt[aria-checked="true"]]:bg-tick in-[.b-opt[aria-checked="true"]]:bg-[length:14px] in-[.b-opt[aria-checked="true"]]:bg-center in-[.b-opt[aria-checked="true"]]:bg-no-repeat in-[.b-opt[aria-checked="true"]]:shadow-none'
-        }
-        aria-hidden
-      />
+      <span aria-hidden />
       <span className="flex-1">{label}</span>
-      <span className="min-w-9 text-right text-[13px] text-[#616161] tabular-nums">
-        {count === undefined ? "" : n(count)}
-      </span>
+      <span>{count === undefined ? "" : n(count)}</span>
     </button>
   );
 }
@@ -69,29 +72,16 @@ export function Group({
 }) {
   const [open, setOpen] = useState(start || on > 0);
   return (
-    <fieldset className="b-grp min-w-0 in-[.b-side2]:border-0 in-[.b-side2]:px-0 in-[.b-side2]:pt-2 in-[.b-side2]:pb-2.5 in-[.b-side2]:shadow-[inset_0_1px_0_var(--color-rule)] max-sm:in-[.b-side-sheet]:first-of-type:border-t-0 [&_legend]:mb-1 [&_legend]:p-0 [&_legend]:text-[13px] [&_legend]:text-soft max-sm:[.b-side-sheet_&]:border-t max-sm:[.b-side-sheet_&]:border-rule max-sm:[.b-side-sheet_&]:px-0 max-sm:[.b-side-sheet_&]:pt-1 max-sm:[.b-side-sheet_&]:pb-2">
-      <legend className="float-left w-full [&+*]:clear-both">
-        <button
-          className="flex min-h-9 w-full cursor-pointer items-center gap-2 text-left text-[14px] font-semibold text-neutral-950 focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pen-500 max-sm:min-h-11 max-sm:text-[15px]"
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          <span className="first:flex-1">{title}</span>
+    <fieldset className="b-grp">
+      <legend>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span className="flex-1">{title}</span>
           {on ? (
-            <span className="grid h-4.5 min-w-4.5 place-items-center rounded-[9px] bg-pen-600 px-1.25 text-[11px] font-semibold text-white first:flex-1">
+            <span className="grid h-4.5 min-w-4.5 place-items-center rounded-[9px] bg-pen-600 px-1.25 text-[11px] font-semibold text-white">
               {on}
             </span>
           ) : null}
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 14 14"
-            aria-hidden
-            className={
-              'text-soft transition-[transform] duration-150 in-[button[aria-expanded="false"]]:[transform:rotate(-90deg)]'
-            }
-          >
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
             <path
               d="M3.5 5.25 7 8.75l3.5-3.5"
               fill="none"
@@ -162,9 +152,13 @@ export function SideFrame({
       id={children ? id : undefined}
       className={
         inSheet
-          ? "b-side-sheet flex flex-col gap-5.5 max-sm:gap-0"
+          ? cn(
+              CHOICES,
+              "b-side-sheet flex flex-col gap-5.5 max-sm:gap-0 max-sm:[&_.b-grp]:border-t max-sm:[&_.b-grp]:border-rule max-sm:[&_.b-grp]:pt-1 max-sm:[&_.b-grp]:pb-2",
+            )
           : cn(
-              "b-side2 sticky top-[calc(var(--navH)_+_12px)] flex flex-col gap-0 pt-0 max-wide:hidden",
+              CHOICES,
+              "b-side2 sticky top-[calc(var(--navH)_+_12px)] flex flex-col gap-0 pt-0 max-wide:hidden [&_.b-grp]:pt-2 [&_.b-grp]:pb-2.5 [&_.b-grp]:shadow-[inset_0_1px_0_var(--color-rule)]",
               className,
             )
       }

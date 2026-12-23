@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { UpgradePromptHost } from "@/features/account/components/upgrade/upgrade-prompt";
 import { useMe } from "@/features/account/components/use-me";
@@ -18,7 +18,6 @@ import { DashboardNav } from "./dashboard-nav";
 import { FileDropOverlay } from "./file-drop-overlay";
 import type { ExampleLinks } from "./library/start-more";
 import { preloadAllPageCode } from "./page-code";
-import { startApp } from "./start";
 import { Views } from "./views";
 
 // Draws nothing and only saves first-login guesses, so it can wait for an idle moment.
@@ -37,9 +36,6 @@ export function AppShell({
 }) {
   const { shell } = useMessages("dashboard");
   const router = useRouter();
-  const pathname = usePathname();
-  // Layout effects all run before the first passive effect, where every page's reads start.
-  useLayoutEffect(() => startApp(pathname), [pathname]);
   const { me, user, loading } = useMe();
   const userId = user?.id ?? null;
   useLayoutEffect(() => {

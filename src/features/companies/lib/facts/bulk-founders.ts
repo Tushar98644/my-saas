@@ -29,7 +29,9 @@ export async function foundersPass(options: {
   // A site read by this pass is noted under "founders", so the next run goes on with the others.
   const due = options.companies.filter(({ slug }) => {
     const record = state.get(slug);
-    return record?.domain && record.at < READER && !record.sources.founders;
+    // Or a website the first pass found by name, which no refresh has read.
+    const unread = record && (record.at < READER || rank(record.sources.website ?? "") > 0);
+    return unread && record.domain && !record.sources.founders;
   });
   let [next, read, found] = [0, 0, 0];
   const readOne = async ({ slug, name }: { slug: string; name: string }) => {

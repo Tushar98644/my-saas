@@ -36,3 +36,8 @@ export const queryKeys = {
 
 // The board's last fit, kept in the tab (board/components/data/queries.ts).
 export const FIT_KEY = "otto.fit.1";
+// The same for the job facts on My jobs (features/jobs/components/use-job-facts.ts).
+export const FACTS_KEY = "otto.facts.1";
+// The opening Jobs list last shown (matches-memory.ts), and what the pages with matches last asked (last-ask.ts).
+export const MATCHES_KEY = "otto-job-matches-v1";
+export const ASKS_KEY = "otto.asks.1";

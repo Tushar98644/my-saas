@@ -9,7 +9,7 @@ import type { LeanAssets } from "@/lean/assets";
 import { companyRoute, renderCompany } from "@/lean/pages/company";
 import { renderNotFound } from "@/lean/pages/not-found";
 import { LEAN_ASSET_DIR, LIVE_SCRIPT } from "@/lean/paths";
-import { cdnKeyOf, filesOnCdn } from "@/lean/served";
+import { cdnKeyOf, filesOnCdn, keepEmails } from "@/lean/served";
 import { sheetInside } from "@/lean/sheet";
 import { decodeJson, encodeJson } from "@/features/jobs/lib/companies/company-page-files";
 import type { CompanyPageData } from "@/features/jobs/lib/companies/company-pages";
@@ -57,11 +57,6 @@ export type CompanyHtmlStats = {
   bytes: number;
 };
 
-// Cloudflare swaps an email link in any page it serves for one of its own (/cdn-cgi/…), which is a dead link once the
-// page is shown at the site's address. Its own marks tell it to leave the link alone.
-export const keepEmails = (html: string) =>
-  html.replace(/<a [^>]*href="?mailto:[\s\S]*?<\/a>/g, "<!--email_off-->$&<!--/email_off-->");
-
 const DAY = 24 * 60 * 60 * 1_000;
 // A page's "Updated" day (company.tsx Updated, its only <time>) is the day its row was built, so it moves every day:
 // a page counts as changed only when the rest of it does, and keeps the day it last really changed. With the day in
@@ -104,6 +99,7 @@ export async function exportCompanyHtml(
     now = Date.now(),
     limit = PAGES_A_DAY,
     shown = [],
+    founders = new Map(),
   }: {
     companies: ReadonlyMap<string, CompanyPageData>;
     assets: LeanAssets;
@@ -116,6 +112,8 @@ export async function exportCompanyHtml(
     limit?: number;
     // Pages that must be there even when their company has no open jobs (shownPages).
     shown?: readonly string[];
+    // How many founders of each company we know (store.ts founderCounts), by slug.
+    founders?: ReadonlyMap<string, number>;
   },
 ): Promise<CompanyHtmlStats> {
   const assets = { ...built, js: LIVE_SCRIPT };
@@ -170,7 +168,10 @@ export async function exportCompanyHtml(
     if (!keptIn(locale, companyPath(slug)))
       return movedPage(locale, company.name, companyPath(slug));
     const related = company.related?.filter((other) => wanted.has(other.slug));
-    const html = await renderCompany(locale, { ...company, related }, assets, { alerts });
+    const html = await renderCompany(locale, { ...company, related }, assets, {
+      alerts,
+      founders: founders.get(slug),
+    });
     return keepEmails(inside(html));
   };
 

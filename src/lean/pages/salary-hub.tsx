@@ -110,6 +110,7 @@ export async function renderSalaryHub(locale: Locale, assets: LeanAssets): Promi
     assets,
     scripts: [assets.calc],
     jsonLd: [freeToolJsonLd(app, appUrl(), locale)],
+    column: true,
     title: (
       <Fragment>
         {t.title} <em class="display-em">{t.titleEm}</em>

@@ -10,13 +10,15 @@ production can load them from the public R2 bucket's CDN (`data.ottosensei.com`)
     address. The company and job list pages are printed on GitHub, so they still use the site's own.
   - `public/board`, `/brand` and `/formats` to `_next/pictures/<version>/`. Always write a picture's address with
     `picture()` (`src/lib/assets/pictures.ts`). The version comes from what the pictures hold, so a changed one is a new address.
+- **Few scripts:** `turbopackChunking` in `next.config.ts` joins a page's scripts into a few larger files, CDN or not.
 - **Small drawings:** a page that lists many loads one picture of them all (`<ToolDrawing>`). After adding or redrawing
   one, run `node scripts/assets/drawings/tool-sets.mjs`.
 - **Flags:** a browser draws an SVG symbol from no other site, so `flags.svg` is read from the CDN once and put into the page (`src/features/board/components/ui/flag.tsx`).
 - **Stays on the site:** the home screen icon and the PDF fonts.
-- **Pages kept in the browser:** with the CDN on, public pages may be shown again for 30 minutes without a request (`src/lean/app/route.ts`). After the first deploy with it, check one with `curl -I`: Vercel may answer with a header of its own.
+- **Pages kept in the browser:** with the CDN on, public pages may be shown again for 6 hours without a request (`src/lean/app/kept.ts`). After the first deploy with it, check one with `curl -I`: Vercel may answer with a header of its own.
 - **Safe to deploy:** the upload runs before Vercel puts the deployment live. If a file can't be uploaded, or the CDN
   doesn't serve it the way a page needs, the build fails and the old deployment stays.
+- **Checked:** the build also fails when a finished page still loads a file from the site itself (light-pages.md, "Limits").
 - **Packed here, once:** scripts, styles and drawings go up Brotli'd at the tightest level, a tenth to a sixth smaller than Vercel's own packing.
 - **Never overwritten:** names carry a hash of what they hold. Only new files are written, kept by browsers for a year.
 - **Old tabs keep working:** files stay until no deploy of the last 60 days, nor any of the last 10, used them.

@@ -1,4 +1,5 @@
 import { useMessages } from "@/i18n/client";
+import type { ReactNode } from "react";
 import type { PageDoor } from "@/features/board/lib/page-door";
 import type { BoardJob } from "../data/types";
 import { JobRow } from "../job/job-row";
@@ -29,25 +30,45 @@ export function PageLock({
   own?: boolean;
 }) {
   const { t, count } = useBoardWords();
+  return (
+    <ListLock door={door} proLine={count(t.jobs.lockLine, total)} signedIn={signedIn}>
+      {jobs.slice(0, 8).map((job) => (
+        <JobRow
+          key={job.id}
+          job={job}
+          fit={null}
+          selected={false}
+          seen={false}
+          compact={compact}
+          own={own}
+          onOpen={noop}
+        />
+      ))}
+    </ListLock>
+  );
+}
+
+// The same for any list: its first page's rows, and what Pro opens of it.
+export function ListLock({
+  door,
+  proLine,
+  signedIn,
+  children,
+}: {
+  door: PageDoor;
+  proLine: string;
+  signedIn: boolean;
+  children: ReactNode;
+}) {
+  const { t } = useBoardWords();
   const nav = useMessages("boardFrame").nav;
   const signIn = useSignInLink();
   const free = door === "account";
-  const line = free ? t.jobs.lockFree.line : count(t.jobs.lockLine, total);
+  const line = free ? t.jobs.lockFree.line : proLine;
   return (
     <div className="relative min-h-90">
       <div aria-hidden inert className="pointer-events-none blur-[5px] select-none">
-        {jobs.slice(0, 8).map((job) => (
-          <JobRow
-            key={job.id}
-            job={job}
-            fit={null}
-            selected={false}
-            seen={false}
-            compact={compact}
-            own={own}
-            onOpen={noop}
-          />
-        ))}
+        {children}
       </div>
       <div className="absolute inset-x-3 top-8 mx-auto max-w-110 rounded-2xl border border-rule bg-white px-6 pt-5 pb-6 text-center">
         <span className="mx-auto mb-2.5 grid size-9 place-items-center rounded-full bg-[#f7f8fc]">

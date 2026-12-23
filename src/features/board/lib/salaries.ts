@@ -15,13 +15,14 @@ import { REGIONS } from "@/features/jobs/lib/files/regions";
 import { qRowsFor } from "./postings";
 import { plainRole } from "./display";
 import { boardData } from "./data";
-import { currencyCounts, median, PAY_MIN_N, quantile, sortedYearly } from "./pay";
+import { currencyCounts, mainCurrency, median, PAY_MIN_N, quantile, sortedYearly } from "./pay";
 import type { SalariesQuery } from "./query";
 import { preparedFor, whereTest, type Prepared, type RowTest, oldestShown } from "./search";
 
 // GET /api/board/salaries: what the board's open jobs pay, from the ranges their posts state (jobs/lib/facts/pay.ts). One
 // currency per answer (the one most matching jobs use, or the one asked for), never converted; every figure a yearly
-// midpoint. Only counts and medians leave here: no job, link, post or source.
+// midpoint. Only counts and medians leave here: no job, link, post or source. Anyone gets OPEN_ROLES roles and no
+// countries, an account (`full=1`, refused without one) all of them.
 
 export type SalaryStats = { n: number; median: number; p25: number; p75: number };
 
@@ -54,10 +55,13 @@ export type SalariesResponse = {
   excluded: number;
   // Ten even buckets of yearly midpoints; the first and last take whatever lies beyond them.
   histogram: { from: number; to: number; count: number }[];
+  // Only in the answer for anyone, when it leaves some out: how many more roles and countries an account sees.
+  more?: { roles: number; countries: number };
 };
 
 const TOP_COUNTRIES = 12;
 const TOP_ROLES = 15;
+const OPEN_ROLES = 5;
 const BUCKETS = 10;
 const TOP_CURRENCIES = 8;
 
@@ -139,7 +143,7 @@ export function salaryStats(
     .map(([currency, n]) => ({ currency: currencyOfCode(currency << 3)!, n }));
   const wanted = query.currency
     ? PAY_CURRENCIES.indexOf(query.currency as (typeof PAY_CURRENCIES)[number]) + 1
-    : (counts[0]?.[0] ?? 0);
+    : (mainCurrency(counts, where === null && query.region.length === 0)?.[0] ?? 0);
   const currency = wanted > 0 ? currencyOfCode(wanted << 3) : null;
   const rows = paid.filter((row) => currencyPart(scan.payCode[row]!) === wanted);
   const all = sortedYearly(scan, rows);
@@ -228,14 +232,14 @@ function countryPay(
     });
 }
 
-// The median and currency salaryStats gives for a search whose counted paid rows are these (search.ts countBoard);
+// The median and currency salaryStats gives for a worldwide search whose counted paid rows are these (search.ts countBoard);
 // null under PAY_MIN_N jobs.
 export function typicalPay(
   prep: Prepared,
   paid: readonly number[],
 ): { median: number; currency: string; n: number } | null {
   const { scan } = prep.data;
-  const main = currencyCounts(scan, paid)[0]?.[0];
+  const main = mainCurrency(currencyCounts(scan, paid), true)?.[0];
   const currency = main ? currencyOfCode(main << 3) : null;
   if (!currency) return null;
   const rows = paid.filter((row) => currencyPart(scan.payCode[row]!) === main);
@@ -243,6 +247,15 @@ export function typicalPay(
   return { median: median(sortedYearly(scan, rows)), currency, n: rows.length };
 }
 
+export function openPart<T extends Pick<SalariesResponse, "roles" | "byCountry">>(
+  answer: T,
+): T & Pick<SalariesResponse, "more"> {
+  const roles = answer.roles.slice(0, OPEN_ROLES);
+  const more = { roles: answer.roles.length - roles.length, countries: answer.byCountry.length };
+  return more.roles || more.countries ? { ...answer, roles, byCountry: [], more } : answer;
+}
+
+// The open part unless the query says `full`: the printed page, the ready answers and the CDN's copies never do.
 export async function salariesPage(
   db: Db,
   query: SalariesQuery,
@@ -251,8 +264,9 @@ export async function salariesPage(
   const data = await boardData(db);
   const prep = preparedFor(data, now);
   const qRows = await qRowsFor(data, query.q);
+  const stats = salaryStats(prep, { query, qRows, where: whereTest(prep, query.where) });
   return {
     updatedAt: new Date(data.updatedAt).toISOString(),
-    ...salaryStats(prep, { query, qRows, where: whereTest(prep, query.where) }),
+    ...(query.full ? stats : openPart(stats)),
   };
 }

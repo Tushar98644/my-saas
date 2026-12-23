@@ -72,29 +72,16 @@ export function Rail({
       {hiring && data?.topCompanies?.length ? (
         <div className={CARD}>
           <CardHead small title={t.hiring} />
-          <ol className="b-hire-list -mx-2 mt-3.5 [&_li+li]:border-t [&_li+li]:border-rule">
+          <ol className="-mx-2 mt-3.5 [&_.b-logo]:size-9 [&_.b-logo]:rounded-[10px] [&_.b-logo_img]:size-6.5 [&_a]:flex [&_a]:items-center [&_a]:gap-3 [&_a]:rounded-[10px] [&_a]:px-2 [&_a]:py-2.5 [&_a]:text-[14.5px] [&_a]:transition-[background-color] [&_a]:duration-150 [&_a]:hover:bg-pen-50 [&_a:hover_svg]:[transform:translateX(2px)] [&_a:hover_svg]:text-neutral-950 [&_a>span+span]:flex [&_a>span+span]:min-w-0 [&_a>span+span]:flex-1 [&_a>span+span]:flex-col [&_a>span+span]:gap-px [&_li+li]:border-t [&_li+li]:border-rule [&_small]:text-[12.5px] [&_small]:text-soft [&_small]:tabular-nums [&_span_span]:truncate [&_span_span]:text-[14.5px] [&_span_span]:font-medium [&_span_span]:text-neutral-950 [&_svg]:flex-none [&_svg]:text-[var(--slate-3,#b4bac6)] [&_svg]:transition-[color,transform] [&_svg]:duration-150">
             {data.topCompanies.slice(0, 5).map((c) => (
               <li key={c.name}>
-                <a
-                  className="b-hire-row flex grid-cols-[28px_1fr_auto] items-center gap-3 rounded-[10px] px-2 py-2.5 text-[14.5px] transition-[background-color] duration-150 hover:bg-pen-50 [&_b]:font-semibold [&_b]:tabular-nums"
-                  href={c.slug ? companyHref(c.slug) : undefined}
-                >
+                <a href={c.slug ? companyHref(c.slug) : undefined}>
                   <Logo company={c.name} src={c.logo} />
-                  <span className="flex min-w-0 flex-1 flex-col gap-px">
-                    <span className="truncate text-[14.5px] font-medium text-neutral-950">
-                      {c.name}
-                    </span>
-                    <small className="text-[12.5px] text-soft tabular-nums">
-                      {words.count(t.open, c.count)}
-                    </small>
+                  <span>
+                    <span>{c.name}</span>
+                    <small>{words.count(t.open, c.count)}</small>
                   </span>
-                  <svg
-                    className="flex-none text-[var(--slate-3,#b4bac6)] transition-[color,transform] duration-150 in-[.b-hire-row:hover]:[transform:translateX(2px)] in-[.b-hire-row:hover]:text-neutral-950"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    aria-hidden
-                  >
+                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
                     <path
                       d="M6 3.5 10.5 8 6 12.5"
                       fill="none"

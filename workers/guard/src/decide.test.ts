@@ -1,3 +1,4 @@
+import { leastAddresses } from "./vercel";
 import { describe, expect, it } from "vitest";
 import { notNumbers, numbers, type Env } from "./config";
 import {
@@ -112,6 +113,7 @@ describe("nextForProgram", () => {
     on: true,
     since: NOW,
     until: NOW + 24 * 60 * MINUTE,
+    shared: false,
     ...more,
   });
 
@@ -217,4 +219,11 @@ describe("the guard's rules", () => {
     expect(freeRule({ on: true, rules }, "scraper", NOW + 60 * MINUTE)?.id).toBe("2");
     expect(blocks({ on: true, rules }).map((block) => block.rule.id)).toEqual(["1", "2"]);
   });
+});
+
+it("leastAddresses never counts too many", () => {
+  expect(leastAddresses([5, 3, 2], 0)).toBe(3);
+  // 90 more visits, at most 2 from each address.
+  expect(leastAddresses([5, 3, 2], 100)).toBe(48);
+  expect(leastAddresses([], 0)).toBe(0);
 });

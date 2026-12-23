@@ -25,7 +25,7 @@ enabled = true
 # Set in Cloudflare's dashboard (Workers → otto-guard → Settings → Variables and Secrets), never here: this file is public.
 #
 # Secrets (npx wrangler secret put NAME):
-#   VERCEL_TOKEN           reads the traffic, changes the [guard] rules, switches the check for everybody on
+#   VERCEL_TOKEN           reads the traffic, changes the firewall rule that refuses, switches the check for everybody on
 #   VERCEL_TEAM_ID         team_…
 #   VERCEL_PROJECT_ID      prj_…
 #   SUPABASE_TOKEN         Organization settings: Read only, Usage analytics: Read only
@@ -36,7 +36,7 @@ enabled = true
 #   RESEND_API_KEY         a key that can only send
 #   EMAIL_FROM             Otto <otto@…>
 #   ALERT_TO               the owner's address
-#   HEARTBEAT_URL          called after each finished run, so that silence raises an alarm somewhere else; with /fail when
+#   HEARTBEAT_URL          (may be left out) called after each finished run, so that silence raises an alarm somewhere else; with /fail when
 #                          the guard works but its emails don't go out
 #
 # Settings:

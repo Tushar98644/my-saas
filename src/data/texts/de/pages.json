@@ -570,6 +570,11 @@
     "country": "Land",
     "localMedian": "Median vor Ort",
     "inCurrency": "In {currency}",
+    "lock": {
+      "both": "Mit einem kostenlosen Konto siehst du alle {roles} Berufe und {countries} Länder.",
+      "roles": "Mit einem kostenlosen Konto siehst du alle {roles} Berufe.",
+      "countries": "Mit einem kostenlosen Konto siehst du das Gehalt nach Land."
+    },
     "how": {
       "title": "Wie wir zählen",
       "text": "Jede Zahl hier stammt aus offenen Stellen, die ihr Gehalt nennen, übernommen von Karriereseiten und öffentlichen Jobbörsen. Wir nehmen die Mitte jeder Spanne und rechnen Stunden-, Tages- und Monatslöhne auf ein Jahr um. Zielgehälter und starke Ausreißer lassen wir weg, ebenso jeden Median aus weniger als {least} Stellen.",
@@ -676,6 +681,7 @@
     "failed": "Die Unternehmen wurden nicht geladen. Lad die Seite neu, um es noch einmal zu versuchen.",
     "noName": "Heute gibt es hier kein Unternehmen mit diesem Namen.",
     "noFilters": "Heute erfüllt kein Unternehmen all diese Filter.",
+    "lockLine": "Mit Pro siehst du die ganze Liste der Unternehmen, mit ihren Gründern und den Bewerbungslinks ihrer Jobs.",
     "every": "Alle Unternehmen zeigen",
     "show": {
       "one": "{count} Unternehmen zeigen",
@@ -1708,7 +1714,7 @@
         }
       },
       "sampleText": "Nahtlose Migration in die Cloud maßgeblich vorangetrieben, wodurch die Qualität stieg\nGanzheitliche, zukunftsweisende Strategie entwickelt — mit echtem Mehrwert\nMonatliche Cloudkosten um 30 % gesenkt, indem Batch-Jobs auf Spot-Instanzen liefen",
-      "example": "Beispiel",
+      "example": "Das bekommst du: ein Beispiel",
       "stale": {
         "text": "Du hast den Text geändert.",
         "again": "Neu prüfen"
@@ -2292,7 +2298,7 @@
         "try": "Beispiel testen",
         "clear": "Leeren"
       },
-      "example": "Beispiel",
+      "example": "Das bekommst du: ein Beispiel",
       "empty": "Füge mindestens eine Zeile zum Prüfen ein.",
       "failed": {
         "title": "Die Prüfung wurde nicht geladen",
@@ -3860,7 +3866,7 @@
         "invalid": "Prüf den Titel und die Anzeige und versuch es dann noch einmal.",
         "failed": "Deine Anzeige konnte gerade nicht verglichen werden. Versuch es in einer Minute noch einmal."
       },
-      "example": "Beispiel",
+      "example": "Das bekommst du: ein Beispiel",
       "stale": {
         "text": "Du hast das Formular seit dieser Prüfung geändert.",
         "again": "Noch einmal vergleichen"
@@ -5091,7 +5097,7 @@
     "signingIn": "Du wirst angemeldet"
   },
   "matchCheck": {
-    "example": "Beispiel",
+    "example": "Das bekommst du: ein Beispiel",
     "sample": {
       "try": "Mit Beispiel testen",
       "putBack": "Meinen Text zurückholen",
@@ -5126,7 +5132,7 @@
       "label": "Lade deinen Lebenslauf hoch, als PDF- oder Word-Datei",
       "reading": "{name} wird gelesen…",
       "read": "{words} Wörter gelesen. Wähle eine andere Datei, um sie zu ersetzen.",
-      "drop": "Zieh deinen Lebenslauf hierher oder wähle eine Datei",
+      "drop": "oder hierher ziehen",
       "formats": "PDF oder Word (.docx), bis {size}",
       "failed": "Beim Lesen dieser Datei ist etwas schiefgelaufen. Versuch es noch einmal oder füge stattdessen den Text ein.",
       "pictureOnly": "Diese Datei ist nur ein Bild, also sehen Bewerbermanagementsysteme eine leere Seite. Füge stattdessen den Text deines Lebenslaufs ein.",
@@ -5957,10 +5963,10 @@
     "intro": "Lade deine Datei hoch und sieh, was Software liest und was du ändern solltest.",
     "privacy": "Unser Server liest deine Datei mit festen Regeln, ohne KI, und verwirft sie dann.",
     "tool": {
-      "example": "Beispiel",
+      "example": "Das bekommst du: ein Beispiel",
       "checks": "{count} Prüfungen an deiner Datei",
       "label": "Wähle deine Lebenslauf-Datei zum Prüfen",
-      "drop": "Zieh deinen Lebenslauf hierher oder klick, um ihn auszuwählen",
+      "drop": "oder hierher ziehen",
       "choose": "Wähle deine Lebenslauf-Datei",
       "formats": "PDF oder Word (.docx), bis {size} und {pages} Seiten",
       "reading": "{name} wird geprüft …",
@@ -6488,7 +6494,7 @@
         }
       },
       "sampleText": "Glückwunsch! Nach Prüfung deines Profils bist du als Datenerfasser im Homeoffice sofort eingestellt, ohne Vorstellungsgespräch. Verdiene bis zu 45 € pro Stunde. Kontaktiere unsere Personalabteilung auf Telegram oder unter hr.team.jobs@gmail.com, um heute zu starten. Wir schicken dir einen Scheck, damit du die Ausrüstung kaufen kannst.",
-      "example": "Beispiel",
+      "example": "Das bekommst du: ein Beispiel",
       "stale": {
         "text": "Du hast den Text geändert.",
         "again": "Neu prüfen"

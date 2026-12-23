@@ -11,7 +11,7 @@ import { seedResume, signIn, subscribe } from "./helpers";
 // What each request costs the database is counted in src/app/api/statements.test.ts.
 const SIGNED_OUT = 1;
 const SIGNED_IN = 2;
-const APP = 3;
+const APP = 2;
 
 const PUBLIC_PAGES = [
   "/",

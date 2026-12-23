@@ -1,7 +1,9 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+import { DAY_PAGES, dayFolder, DEPLOY_FILES } from "./src/lean/app/day-pages";
+import { keptHeaders, PRINTED_LIST, type PrintedPage } from "./src/lean/app/kept";
 import { LEAN_ASSET_MANIFEST } from "./src/lean/assets";
 import {
   KIND_SUBJECTS,
@@ -157,6 +159,12 @@ const UNKNOWN_REWRITES = [
   },
 ];
 
+// The light pages that need no data, printed as files by the same script (docs/light-pages.md); none in `next dev`, where
+// src/app/[lang]/[page]/route.ts prints them.
+const PRINTED_PAGES: PrintedPage[] = existsSync(PRINTED_LIST)
+  ? (JSON.parse(readFileSync(PRINTED_LIST, "utf8")) as PrintedPage[])
+  : [];
+
 // Lean pages (docs/page-weight/architecture.md): prebuilt HTML in public/_l/p, written by scripts/site-build/lean-build.ts
 // before the build. The rewrites keep their addresses; src/proxy.ts never runs for them (a ?code= is kept by
 // their own script), so /en/… moves to the unprefixed address here. The salary hub is salary.html beside its
@@ -240,10 +248,21 @@ function leanAssetNames(): string {
 
 const STATIC_FILES_URL = staticFilesUrl(process.env);
 
+// The board's own pages and the long lists for search engines, finished files in the public bucket (docs/light-pages.md
+// "The day's pages"): the CDN passes them through from there, so no saved page is read and no function runs.
+const DAY_FOLDER = dayFolder(process.env);
+const DAY_REWRITES = DAY_FOLDER
+  ? [...DAY_PAGES, ...DEPLOY_FILES].map(({ address, file }) => ({
+      source: address,
+      destination: `${STATIC_FILES_URL}/${DAY_FOLDER}${file}`,
+    }))
+  : [];
+
 const nextConfig: NextConfig = {
   distDir,
   env: {
     LEAN_ASSETS: leanAssetNames(),
+    DAY_FOLDER: DAY_FOLDER ?? "",
     PICTURES_URL: picturesUrl(process.env, path.join(process.cwd(), "public")),
   },
   ...(distDir ? { typescript: { tsconfigPath: "tsconfig.e2e.json" } } : {}),
@@ -285,6 +304,15 @@ const nextConfig: NextConfig = {
   experimental: {
     staleTimes: { dynamic: 30, static: 3600 },
     globalNotFound: true,
+    // Each script is a request Vercel counts, so a page's come in a few larger files, not in up to 40 small ones: the studio's
+    // first visit went from 28 requests to 14, as many bytes (December 2026). Sizes are
+    // of code before it is packed, about five times what a browser gets.
+    turbopackChunking: {
+      maxChunkCountPerGroup: 1,
+      minChunkSize: 3_000_000,
+      maxMergeChunkSize: 20_000_000,
+      requestCost: 20_000_000,
+    },
   },
   async headers() {
     // Kept a week without asking again, so a changed file in these folders needs a new name (formats: a new ?v=).
@@ -315,6 +343,12 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=86400" },
         ],
       },
+      ...PRINTED_PAGES.flatMap(({ address }) =>
+        Object.entries(keptHeaders(address, process.env)).map(([key, value]) => ({
+          source: address,
+          headers: [{ key, value }],
+        })),
+      ),
       // The files behind the lean pages' addresses, if asked for by their own path (headers match the requested
       // path, before rewrites, so the real addresses don't get this).
       {
@@ -400,8 +434,10 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
+        ...DAY_REWRITES,
         ...MARKDOWN_REWRITES,
         ...LEAN_REWRITES,
+        ...PRINTED_PAGES.map(({ address, file }) => ({ source: address, destination: file })),
         ...BOARD_REWRITES,
         ...APP_REWRITES,
         ...LEAN_LIST_REWRITES,

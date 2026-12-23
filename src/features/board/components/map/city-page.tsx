@@ -18,7 +18,7 @@ import { useFit } from "../search/use-fit";
 import { ListWaiting } from "../ui/waiting";
 import { useViewer } from "../search/use-viewer";
 import { PageLock } from "../search/page-lock";
-import { JobRow } from "../job/job-row";
+import { JOB_ROWS, JobRow } from "../job/job-row";
 import { Logo } from "../ui/logo";
 import { Rail } from "../search/rail";
 import { SiteNav } from "../ui/site-nav";
@@ -320,7 +320,7 @@ function CityPage({
           )}
         >
           <aside
-            className="sticky top-21 max-h-[calc(100dvh_-_104px)] overflow-y-auto rounded-2xl bg-white px-2.5 pt-4.5 pb-2.5 shadow-line max-[1280px]:in-[.b-city-board.b-open]:hidden max-wide:-mx-5 max-wide:my-0 max-wide:flex max-wide:max-h-none max-wide:[scrollbar-width:none] max-wide:gap-2 max-wide:overflow-x-auto max-wide:rounded-none max-wide:bg-transparent max-wide:px-5 max-wide:py-0.5 max-wide:shadow-none max-[1081px]:static max-sm:-mx-4 max-sm:my-0 max-sm:px-4 max-sm:py-0.5 [&_h2]:px-2.5 [&_h2]:pt-0 [&_h2]:pb-2.5 max-wide:[&_h2]:hidden [&[hidden]]:hidden"
+            className="sticky top-21 max-h-[calc(100dvh_-_104px)] overflow-y-auto rounded-2xl bg-white px-2.5 pt-4.5 pb-2.5 shadow-line max-[1280px]:in-[.b-city-board.b-open]:hidden max-wide:-mx-5 max-wide:my-0 max-wide:flex max-wide:max-h-none max-wide:[scrollbar-width:none] max-wide:gap-2 max-wide:overflow-x-auto max-wide:rounded-none max-wide:bg-transparent max-wide:px-5 max-wide:py-0.5 max-wide:shadow-none max-[1081px]:static max-sm:-mx-4 max-sm:my-0 max-sm:px-4 max-sm:py-0.5 [&_.b-logo]:size-6.5 [&_.b-logo]:rounded-[7px] [&_.b-logo_img]:size-4.75 [&_h2]:px-2.5 [&_h2]:pt-0 [&_h2]:pb-2.5 max-wide:[&_h2]:hidden [&[hidden]]:hidden"
             aria-label={fmt(t.hiringIn, { city: name })}
             hidden={!!data && hiring.length === 0}
           >
@@ -359,7 +359,11 @@ function CityPage({
           </aside>
 
           <div className="grid min-w-0 gap-4">
-            <section id="board-list" aria-label={board.jobs.label} className={LIST_CARD}>
+            <section
+              id="board-list"
+              aria-label={board.jobs.label}
+              className={cn(LIST_CARD, JOB_ROWS)}
+            >
               <div className="flex min-h-15 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-rule py-3 pr-4 pl-5 text-[14.5px] text-neutral-600 max-sm:min-h-0 max-sm:flex-wrap max-sm:px-(--edge) max-sm:py-2.5 [&_b]:font-semibold [&_b]:text-neutral-950 [&_b]:tabular-nums">
                 <span
                   className="mr-auto text-[14.5px] whitespace-nowrap sm:in-[.b-board:not(.b-co-board)]:text-[13.5px]"

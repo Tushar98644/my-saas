@@ -125,6 +125,9 @@ export type ProTool = "resumes" | "formats" | "word" | "tracker" | "saved" | "jo
 export const RESUME_LIMITS: Record<PlanId, number> = { free: 1, pro: 25 };
 // Tailored copies, on every plan: room for a whole month of Pro's (owner, 2026-12-23).
 export const MAX_TAILORED_COPIES = 150;
+// Copies a free account may add in 31 days beyond the ones Otto made for it (two months of Free's can fall in them):
+// what a browser calls a tailored copy must not be a way past Free's one resume.
+export const FREE_SPARE_COPIES = 4;
 // Versions kept of one resume; a visitor has Free's number (owner, 2026-12-23).
 export const SAVED_VERSIONS: Record<PlanId, number> = { free: 5, pro: 20 };
 // Applications tracked, and jobs saved: so many on our site, and as many again with Otto for Chrome (owner, 2026-12-23).

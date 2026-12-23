@@ -3,6 +3,8 @@ import type { AccountLimit } from "@/features/auth/lib/session";
 import { afterResponse } from "@/lib/api/after-response";
 import { fail, NO_STORE } from "@/lib/api/respond";
 import {
+  limitPart,
+  limitResult,
   rateLimitsAtOnce,
   retryAfterHeader,
   waitLong,
@@ -10,6 +12,7 @@ import {
 } from "@/lib/limits/rate-limit";
 import { log } from "@/lib/log";
 import { DAY_MS } from "@/lib/time";
+import type { Beside } from "./match-cache";
 
 // How much of the job list one account may take in a day, so that no account, paid or not, can carry the list off
 // (2026-12-22: before this a Pro account could ask for 3,000 apply links a minute, all of them in seven hours). Counted
@@ -55,6 +58,26 @@ export const countLinks = (userId: string, links: number): Promise<void> =>
           );
         },
       ]);
+
+// The same limit for matches that come with another answer (POST /api/start): counted in the one statement their ranking
+// makes, so it costs no trip of its own. They go out only once `allowed` says so.
+export function linksBeside(
+  userId: string,
+  cost: number,
+  now: number,
+): { beside: Beside; allowed: () => boolean } {
+  const limit = { max: DAILY_JOBS.links, windowMs: DAY_MS, cost };
+  let count: number | null = null;
+  return {
+    beside: {
+      parts: { links: limitPart({ ...limit, key: `daily-links:user:${userId}` }, now) },
+      found: ({ links }) => {
+        count = (links as { count: number }[] | undefined)?.[0]?.count ?? null;
+      },
+    },
+    allowed: () => count !== null && limitResult(limit, count, now).allowed,
+  };
+}
 
 export function tooManyJobs({ retryAfterMs }: RateLimitResult, shared: boolean): Response {
   // A person rarely gets here: worth a look in the logs.

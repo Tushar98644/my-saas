@@ -125,7 +125,7 @@ export function accountRoute<P extends Parts = NoParts, Args extends unknown[] =
 // saving a resume as they type included. In this server's memory: a row written per call would cost more than the call.
 const ACCOUNT_CALLS = { minute: 90, day: 2_000 } as const;
 
-function limitAccount(id: string): Response | null {
+export function limitAccount(id: string): Response | null {
   const hit = [
     burstLimit(`account:${id}`, ACCOUNT_CALLS.minute, MINUTE_MS),
     burstLimit(`account:day:${id}`, ACCOUNT_CALLS.day, DAY_MS),

@@ -308,6 +308,42 @@ describe("GET /api/board", () => {
     expect(missing.status).toBe(404);
   });
 
+  it("opens the companies list's later pages by the same rule", async () => {
+    const get = (page: number) =>
+      getCompanies(new Request(`http://localhost/api/board/companies?page=${page}`));
+    for (const page of [2, 121]) expect((await get(page)).status).toBe(401);
+    const user = await signInAs("lin@example.com");
+    const second = await get(2);
+    expect(second.status).toBe(200);
+    expect(second.headers.get("cache-control")).toBe("private, max-age=300");
+    expect((await get(121)).status).toBe(403);
+    await setPlan(user, "pro");
+    expect((await get(121)).status).toBe(200);
+  });
+
+  it("gives every role and country on the Salaries page to an account only", async () => {
+    const get = (params: string) =>
+      getSalaries(new Request(`http://localhost/api/board/salaries${params}`));
+    // The test before signed in.
+    cookieJar.clear();
+    expect((await get("?full=1&me=1")).status).toBe(401);
+    const refused = await get("?full=1");
+    expect(refused.status).toBe(401);
+    expect(refused.headers.get("cache-control")).toContain("no-store");
+    await signInAs("mae@example.com");
+    const full = await get("?full=1");
+    expect(full.status).toBe(200);
+    expect(full.headers.get("cache-control")).toBe("private, max-age=300");
+    // With who is looking beside it, for a page that knows neither yet.
+    const both = await get("?full=1&me=1");
+    expect(both.headers.get("cache-control")).toContain("no-store");
+    const { pay, me } = (await both.json()) as { pay: object; me: { user: { email: string } } };
+    expect(pay).toEqual({ ...((await full.json()) as object), ok: undefined });
+    expect(me.user.email).toBe("mae@example.com");
+    // The plain answer is the shared one, whoever asks.
+    expect((await get("")).headers.get("cache-control")).toContain("s-maxage");
+  });
+
   it("lists companies and opens one, cacheable, with its jobs on the board", async () => {
     const res = await getCompanies(new Request("http://localhost/api/board/companies"));
     expect(res.status).toBe(200);

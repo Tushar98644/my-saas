@@ -4,6 +4,7 @@ import { REQUEST_ID_HEADER, RESUME_HEADER, type MeteredRun } from "@/lib/api/req
 import {
   listFromVersions,
   takeSeed,
+  type LaterMatches,
   type NextApplications,
   type ResumeVersions,
   type SeedKey,
@@ -154,13 +155,21 @@ export const api = {
       keepalive,
     }),
   summary: (body: SummaryRequestBody) => paidOnce<SummaryResponse>("/api/summary", body),
-  jobMatches: (body: JobMatchesRequestBody, { prefetch = false }: { prefetch?: boolean } = {}) =>
-    request<JobMatchesResponse>("/api/jobs/matches", {
-      ...postJson(body),
-      ...(prefetch
-        ? { headers: { "content-type": "application/json", [JOBS_PREFETCH_HEADER]: "1" } }
-        : {}),
-    }),
+  jobMatches: (body: JobMatchesRequestBody, { prefetch = false }: { prefetch?: boolean } = {}) => {
+    const ask = () =>
+      request<JobMatchesResponse>("/api/jobs/matches", {
+        ...postJson(body),
+        ...(prefetch
+          ? { headers: { "content-type": "application/json", [JOBS_PREFETCH_HEADER]: "1" } }
+          : {}),
+      });
+    if (body.view !== "matches" || body.page !== 1) return ask();
+    // The same question only, and logged as seen only where it is seen.
+    return seeded("laterMatches", ask, (later) => {
+      const { asked, shown, answer } = later as LaterMatches;
+      return shown === !prefetch && asked === JSON.stringify(body) ? answer : null;
+    });
+  },
   jobMap: (body: Omit<JobMatchesRequestBody, "view" | "page">, signal?: AbortSignal) =>
     request<JobMapResponse>("/api/jobs/map", { ...postJson(body), signal }),
   companyJobs: (name: string, signal?: AbortSignal) =>
@@ -292,7 +301,9 @@ export const api = {
   topup: (body: TopupRequestBody) => request<UrlResponse>("/api/billing/topup", postJson(body)),
   credit: () => request<CreditActivityResponse>("/api/billing/credit", { cache: "no-store" }),
   billingHistory: () =>
-    request<BillingHistoryResponse>("/api/billing/history", { cache: "no-store" }),
+    seeded("laterHistory", () =>
+      request<BillingHistoryResponse>("/api/billing/history", { cache: "no-store" }),
+    ),
   deleteAccount: () => request<EmptyOk>("/api/account", { method: "DELETE" }),
   workProfile: () =>
     seeded("workProfile", () =>

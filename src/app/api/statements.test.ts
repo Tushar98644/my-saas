@@ -11,7 +11,9 @@ import { GET as me } from "./me/route";
 import { POST as start } from "./start/route";
 
 // What each question a page asks costs the database. A page may cost 3 statements at most (docs/architecture.md), and
-// e2e/requests.spec.ts counts how many of these questions it asks.
+// e2e/requests.spec.ts counts how many of these questions it asks. The matches and job facts that come with POST
+// /api/start are counted from the job files, as in production, in src/app/api/jobs/from-files.test.ts: one more
+// statement for the matches, none for the facts.
 
 vi.mock(
   "next/headers",
@@ -55,6 +57,13 @@ beforeEach(async () => {
 describe("one statement for each question a page asks", () => {
   it.each<[string, () => Promise<Response>]>([
     ["POST /api/start", () => start(post("/api/start", { path: "/dashboard" }))],
+    [
+      "POST /api/start on Jobs, whose matches are still fresh in the browser",
+      () =>
+        start(
+          post("/api/start", { path: "/dashboard/jobs", later: { jobs: false, facts: false } }),
+        ),
+    ],
     [
       "POST /api/start on an application's page, with the application",
       () => start(post("/api/start", { path: `/dashboard/applications/${application}` })),

@@ -16,10 +16,10 @@ export function AnswerLetter({
 }) {
   return (
     <>
-      <p className="border-y border-border py-2.5 text-sm/6 text-muted">
+      <p className="border-y border-border py-3 text-[15px]/6 text-muted">
         {subjectLabel}: <span className="font-medium text-ink">{subject}</span>
       </p>
-      <p className="text-[15px]/[1.65] break-words whitespace-pre-line text-ink">{body}</p>
+      <p className="text-[16px]/[1.65] break-words whitespace-pre-line text-ink">{body}</p>
     </>
   );
 }

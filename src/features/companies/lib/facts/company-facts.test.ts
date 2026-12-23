@@ -13,7 +13,15 @@ import { BOARD_RATIO, iconUrls, jobPageLogo, logoPicture } from "./logo";
 import { founderRole, personName, profileUrl, sameName } from "./names";
 import { dueCompanies, refreshCompanies, type Company } from "./refresh";
 import { aboutPages, foundersOn, isCompanySite, siteFacts } from "./site";
-import { keptFounders, localStore, parseRemovals, readState } from "./store";
+import {
+  founderCounts,
+  keptFounders,
+  localStore,
+  parseRemovals,
+  publishFacts,
+  readState,
+  REMOVALS_KEY,
+} from "./store";
 import type { FactsRecord } from "./types";
 import {
   commonsPicture,
@@ -434,6 +442,35 @@ describe("removals", () => {
   });
 });
 
+describe("how many founders we know", () => {
+  it("counts them from the private files, without who asked to be left out", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "company-facts-"));
+    try {
+      const store = localStore(dir);
+      const known = (...names: string[]): FactsRecord => ({
+        at: 1,
+        about: {},
+        founders: names.map((name) => ({ name, role: "Founder" })),
+        sources: {},
+      });
+      expect(await founderCounts(store)).toEqual(new Map());
+      await publishFacts(
+        store,
+        new Map([
+          ["acme", known("Ada Lovelace", "Grace Hopper")],
+          ["beta", known("Ada Lovelace")],
+          ["gamma", known()],
+        ]),
+      );
+      const list = { companies: [], people: [{ name: "Ada Lovelace" }] };
+      await store.put("private", REMOVALS_KEY, Buffer.from(JSON.stringify(list)));
+      expect(await founderCounts(store)).toEqual(new Map([["acme", 1]]));
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("the refresh", () => {
   let dir = "";
   beforeEach(async () => {
@@ -640,6 +677,14 @@ describe("the refresh", () => {
     });
     expect([state.get("acme")?.at, state.get("beta")]).toEqual([NOW, undefined]);
   });
+  it("keeps the founders pass's note beside a website found by name that it can't prove", async () => {
+    const about = { website: "https://beta.com" };
+    const before = { at: 1, domain: "beta.com", about, founders: [] };
+    const sources = { website: "People Data Labs 2025-07-28", founders: "https://beta.com/" };
+    const state = await run({ state: new Map([["beta", { ...before, sources }]]) });
+    expect(state.get("beta")).toMatchObject({ domain: "beta.com", sources });
+  });
+
   it("can look only at companies without a logo", async () => {
     const at = NOW - 5;
     const kept = { at, about: {}, founders: [], sources: {} };

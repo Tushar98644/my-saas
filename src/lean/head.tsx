@@ -7,7 +7,7 @@ import type { Locale } from "@/i18n/config";
 import { loadMessages } from "@/i18n/messages";
 import { picture } from "@/lib/assets/pictures";
 import { appUrl } from "@/lib/env";
-import type { LeanAssets } from "./assets";
+import { FACES, type LeanAssets } from "./assets";
 import { Fragment, raw, type Html } from "./jsx-runtime";
 import { IN_PAGE_PREFETCH_SCRIPT, PREFETCH_SCRIPT } from "./prefetch";
 
@@ -34,8 +34,6 @@ function titleOf(meta: Metadata): string {
 
 // In the order Next prints them.
 const DETECTION_KEYS = ["telephone", "date", "address", "email", "url"] as const;
-
-const FACES = /@font-face\{[^}]*\}/g;
 
 function themeColor(viewport: Viewport): string | undefined {
   const [first] = listOf(viewport.themeColor);
@@ -145,7 +143,11 @@ export function headTags({
         // The faces apart: every page has the same, and ./app/switch.ts leaves them be, so no word is drawn twice.
         <Fragment>
           <style data-faces="">{raw((style.match(FACES) ?? []).join(""))}</style>
-          <style>{raw(style.replace(FACES, ""))}</style>
+          {assets.sheet ? (
+            <link rel="stylesheet" href={assets.sheet} crossorigin data-sheet="" />
+          ) : (
+            <style>{raw(style.replace(FACES, ""))}</style>
+          )}
         </Fragment>
       ) : (
         <link rel="stylesheet" href={assets.css} />

@@ -506,8 +506,13 @@ jobs:
             echo "::notice::CRON_SECRET or OTTO_APP_URL not set yet; skipping."
             exit 0
           fi
-          curl -sS --fail --max-time 30 -X POST -H "Authorization: Bearer $CRON_SECRET" \
-            "${OTTO_APP_URL%/}/api/cron/jobs-cache"
+          call() {
+            curl -sS --fail-with-body --max-time 90 -X POST -H "Authorization: Bearer $CRON_SECRET" \
+              "${OTTO_APP_URL%/}/api/cron/jobs-cache$1"
+          }
+          call ""
+          # Home and the board's other pages, printed again with the new jobs. A second try finds the jobs already read.
+          call "?only=pages" || call "?only=pages"
 
       # Each route works within its own 45 s budget and its windows allow one run a day at any hour.
       - name: Cleanup
@@ -542,13 +547,15 @@ jobs:
       #                  "Ready answers"), from the job files, after the lists: by two processes while both fit the
       #                  runner's 16 GB (to 1.6 million jobs), then by one, as when two fail. Off until READY_ANSWERS is
       #                  1. answers.json is written last, so until then, or on a failure, the last run's answers stay.
+      #                  When today's job files failed, the live run's are made if it has none yet (--missing).
       - name: Ready answers and IndexNow
         id: answers
         if: ${{ !cancelled() }}
         continue-on-error: true
         timeout-minutes: 27
         env:
-          ANSWERS: ${{ vars.READY_ANSWERS == '1' && steps.files.outputs.job_files == 'success' && '1' || '' }}
+          ANSWERS: ${{ vars.READY_ANSWERS }}
+          MISSING: ${{ steps.files.outputs.job_files != 'success' && '--missing' || '' }}
           DATABASE_URL: ""
           NEXT_PUBLIC_APP_URL: ${{ vars.OTTO_APP_URL }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -561,9 +568,9 @@ jobs:
           set +e
           source .github/scripts/part.sh
           part indexnow 10 'bun scripts/jobs/indexnow.ts --state .indexnow/state.json' &
-          if [ "$ANSWERS" = "1" ]; then
-            part ready_answers 25 'bun scripts/jobs/ready-answers.ts --processes 2 ||
-              bun scripts/jobs/ready-answers.ts --processes 1'
+          if [ "$ANSWERS" = "1" ] && [ -n "$R2_ACCESS_KEY_ID" ]; then
+            part ready_answers 25 'bun scripts/jobs/ready-answers.ts --processes 2 $MISSING ||
+              bun scripts/jobs/ready-answers.ts --processes 1 $MISSING'
           fi
           wait
           exit 0

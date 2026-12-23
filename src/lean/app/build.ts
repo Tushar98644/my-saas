@@ -5,9 +5,12 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { brotliCompressSync } from "node:zlib";
-import { LEAN_ASSET_DIR } from "../paths";
+import { LEAN_ASSET_DIR, LEAN_PAGE_DIR } from "../paths";
+import { staticFilesUrl } from "@/lib/assets/static-files-url";
+import { FACES } from "../assets";
 import { servedAsset } from "../served";
 import { clientParts } from "./graph";
+import { PRINTED_LIST, type PrintedPage } from "./kept";
 
 const ROOT = process.cwd();
 const SRC = path.join(ROOT, "src");
@@ -335,6 +338,7 @@ export async function buildLight(
 
   const fonts = await fontAddresses();
   const sheetOf = await sheets(fonts);
+  const onCdn = !dev && staticFilesUrl(process.env) !== undefined;
   const sizes: { name: string; js: number; css: number }[] = [];
   for (const { id, name, view, layouts, parts, server } of pages) {
     const entry = named(files.keys(), id);
@@ -351,6 +355,7 @@ export async function buildLight(
     const css = (await sheetOf(used)).toString();
     const assets = {
       js: servedAsset(entry),
+      sheet: onCdn ? await hashed("l", "css", css.replace(FACES, "")) : undefined,
       font: fonts.get("geist-latin"),
       title: fonts.get("newsreader-latin"),
     };
@@ -369,7 +374,7 @@ export async function buildLight(
         ...modules,
         `export default { view, layouts: [${layouts.map((_, i) => `l${i}`).join(", ")}],`,
         `accents: ${quoted([fonts.get("newsreader-latin-more")])},`,
-        `assets: ${quoted(assets)}, style: ${quoted(css)}, chunks: ${quoted(first.filter((file) => file !== entry).map(servedAsset))},`,
+        `assets: ${quoted(assets)}, style: ${quoted(onCdn ? (css.match(FACES) ?? []).join("") : css)}, chunks: ${quoted(first.filter((file) => file !== entry).map(servedAsset))},`,
         `asks: ${asks && !dev},`,
         `modules: { ${parts.map(([file], i) => `${quoted(relative(file))}: c${i}`).join(", ")} } };`,
       ].join("\n"),
@@ -387,7 +392,8 @@ export async function buildLight(
   );
   // The site's half: prints any of them.
   await writeFile(
-    path.join(OUT, "server.ts"),
+    // Not server.ts: Bun would still look for that one when printPlain asks for server.js.
+    path.join(OUT, "all.ts"),
     [
       `import { printPage } from "@/lean/app/server";`,
       `const pages = { ${pages.map(({ name, id }) => `${quoted(name)}: () => import("./${id}.server")`).join(", ")} };`,
@@ -396,10 +402,10 @@ export async function buildLight(
     ].join("\n"),
   );
   await bundle({
-    entrypoints: [path.join(OUT, "server.ts")],
+    entrypoints: [path.join(OUT, "all.ts")],
     outdir: OUT,
     target: "node",
-    naming: { entry: "[name].js", chunk: "s.[hash].js" },
+    naming: { entry: "server.js", chunk: "s.[hash].js" },
     define,
     plugins: [swap(PRINTED)],
   });
@@ -412,5 +418,32 @@ export async function buildLight(
       return writeFile(file, text.replace(/^\s*["']use client["'];?$/gm, ""));
     }),
   );
+  if (!dev) await printPlain(plain);
   return sizes;
+}
+
+// The plain pages, the same until the next deploy, as files: Vercel hands a file out from all its places for free, while
+// each place's first read of a page it saved itself counts by size (ISR reads).
+async function printPlain(plain: Record<string, string>): Promise<void> {
+  const [{ print }, { publishedLocales }, { ENABLED_LOCALES, localeSegment, DEFAULT_LOCALE }] =
+    await Promise.all([
+      import(path.join(OUT, "server.js")) as Promise<typeof import("@generated/light/server.js")>,
+      import("@/i18n/publish"),
+      import("@/i18n/config"),
+    ]);
+  const printed: PrintedPage[] = [];
+  for (const [page, name] of Object.entries(plain)) {
+    const published = await publishedLocales(`/${page}`);
+    for (const locale of published.length ? published : ENABLED_LOCALES) {
+      const lang = localeSegment(locale);
+      const address = locale === DEFAULT_LOCALE ? `/${page}` : `/${lang}/${page}`;
+      const html = await print(name, { params: { lang }, path: address, host: {} });
+      if (html === null) throw new Error(`light pages: ${address} can't be printed`);
+      const file = `/${LEAN_PAGE_DIR}/${lang}/${page}.html`;
+      await mkdir(path.join(ROOT, "public", path.dirname(file)), { recursive: true });
+      await writeFile(path.join(ROOT, "public", file), html);
+      printed.push({ address, file });
+    }
+  }
+  await writeFile(path.join(ROOT, PRINTED_LIST), JSON.stringify(printed));
 }

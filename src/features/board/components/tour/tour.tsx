@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Otto } from "@/components/mascot/otto";
 import { Lazy, lazyComponent } from "@/components/ui/lazy";
 import { markTourSeen, welcomesNow } from "./tour-seen";
@@ -8,10 +8,18 @@ import type { TourBoard } from "./tour-script";
 import { btn } from "../ui/ui";
 import { useMessages } from "@/i18n/client";
 
+// Someone typing, or with a sheet open, is not interrupted: the welcome waits for another visit.
+const busy = () =>
+  !!document.querySelector("dialog[open]") ||
+  !!document.activeElement?.matches("input, textarea, select");
+
 // The tour itself comes when someone starts it: most visits never do.
 const director = lazyComponent(() => import("./otto-director").then((m) => m.OttoDirector));
 
 const START = "otto-board-tour:start";
+const ASKED_MS = 900;
+// The page is seen first, then the welcome.
+const WELCOME_MS = 1_200;
 export const startTour = () => void window.dispatchEvent(new Event(START));
 
 // Otto's welcome on a first visit, and the tour of the real board behind it.
@@ -45,7 +53,11 @@ export function Tour({ board }: { board: TourBoard }) {
     const { search } = window.location;
     const asked = new URLSearchParams(search).get("tour") === "1";
     if (!asked && !welcomesNow(search)) return;
-    const timer = window.setTimeout(asked ? start : () => setWelcome(true), asked ? 900 : 0);
+    // Asked again when the time comes: by then they may have searched, opened a job or started the tour.
+    const greet = () => {
+      if (welcomesNow(window.location.search) && !busy()) setWelcome(true);
+    };
+    const timer = window.setTimeout(asked ? start : greet, asked ? ASKED_MS : WELCOME_MS);
     return () => window.clearTimeout(timer);
   }, [ready, start]);
 
@@ -74,13 +86,20 @@ export function Tour({ board }: { board: TourBoard }) {
 
 function Welcome({ onStart, onSkip }: { onStart: () => void; onSkip: () => void }) {
   const t = useMessages("boardHome").tour;
+  const ref = useRef<HTMLDialogElement>(null);
+  // Focus goes in, stays inside, and comes back when it closes.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    el?.showModal();
+    return () => el?.close();
+  }, []);
   return (
-    <div
-      className="fixed inset-0 z-80 grid animate-[board-fade_0.4s_ease-out_backwards] place-items-center bg-[rgb(247_247_251/0.82)] max-sm:items-end max-sm:justify-items-center max-sm:pb-[max(16px,env(safe-area-inset-bottom))]"
+    <dialog
+      ref={ref}
+      className="fixed inset-0 grid h-dvh max-h-none w-full max-w-none animate-[board-fade_0.4s_ease-out_backwards] place-items-center bg-[rgb(247_247_251/0.82)] text-neutral-950 backdrop:bg-transparent max-sm:items-end max-sm:justify-items-center max-sm:pb-[max(16px,env(safe-area-inset-bottom))]"
       data-otto-dock
-      role="dialog"
-      aria-modal="true"
       aria-labelledby="otto-welcome"
+      onCancel={onSkip}
     >
       <div className="w-[min(440px,calc(100vw_-_32px))] animate-[board-rise_0.6s_cubic-bezier(0.2,0.8,0.2,1)_0.1s_backwards] rounded-[24px] bg-white px-7 pt-7 pb-6 text-center shadow-pop [&_h2]:mx-0 [&_h2]:mt-1.5 [&_h2]:mb-2.5 [&_h2]:font-title [&_h2]:text-[40px] [&_h2]:leading-none [&_h2]:font-normal [&_p]:mx-auto [&_p]:mt-0 [&_p]:mb-5.5 [&_p]:max-w-[30ch] [&_p]:text-[15.5px] [&_p]:text-neutral-600">
         <div className="flex justify-center">
@@ -93,7 +112,6 @@ function Welcome({ onStart, onSkip }: { onStart: () => void; onSkip: () => void 
             type="button"
             className={btn("ink", "lg", "h-11.5 w-full px-3.5 text-[14px]")}
             onClick={onStart}
-            autoFocus
           >
             {t.start}
           </button>
@@ -106,6 +124,6 @@ function Welcome({ onStart, onSkip }: { onStart: () => void; onSkip: () => void 
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

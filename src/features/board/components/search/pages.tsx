@@ -17,9 +17,6 @@ function pageNumbers(page: number, pages: number): (number | "before" | "after")
   return out;
 }
 
-const BUTTON =
-  "inline-flex h-9.5 min-w-9.5 cursor-pointer items-center justify-center gap-1.25 rounded-full text-[14px] font-medium whitespace-nowrap text-neutral-950 tabular-nums transition-[background-color] duration-150 hover:bg-page disabled:cursor-default disabled:bg-transparent disabled:opacity-35 max-sm:h-11 max-sm:min-w-10.5 [&[aria-current]]:cursor-default [&[aria-current]]:bg-paint-iris-soft [&[aria-current]]:text-paint-iris-ink [&[aria-current]]:shadow-[inset_0_0_0_1.5px_var(--color-paint-iris)]";
-
 // The pages of a list by number, with the ones beside them: the same on every list.
 export function Pages({
   page,
@@ -36,12 +33,11 @@ export function Pages({
   const { t, n } = useBoardWords();
   return (
     <nav
-      className="flex items-center justify-center gap-2.5 border-t border-rule px-5 py-3.5 text-[14px] text-neutral-600 max-sm:gap-0.5 max-sm:px-1 max-sm:py-3"
+      className="flex items-center justify-center gap-2.5 border-t border-rule px-5 py-3.5 text-[14px] text-neutral-600 max-sm:gap-0.5 max-sm:px-1 max-sm:py-3 [&_button]:inline-flex [&_button]:h-9.5 [&_button]:min-w-9.5 [&_button]:cursor-pointer [&_button]:items-center [&_button]:justify-center [&_button]:gap-1.25 [&_button]:rounded-full [&_button]:text-[14px] [&_button]:font-medium [&_button]:whitespace-nowrap [&_button]:text-neutral-950 [&_button]:tabular-nums [&_button]:transition-[background-color] [&_button]:duration-150 [&_button]:hover:bg-page [&_button]:disabled:cursor-default [&_button]:disabled:bg-transparent [&_button]:disabled:opacity-35 max-sm:[&_button]:h-11 max-sm:[&_button]:min-w-10.5 [&_button[aria-current]]:cursor-default [&_button[aria-current]]:bg-paint-iris-soft [&_button[aria-current]]:text-paint-iris-ink [&_button[aria-current]]:shadow-[inset_0_0_0_1.5px_var(--color-paint-iris)] [&_li_button]:px-2.25 max-sm:[&_li_button]:px-1.75 [&>button]:px-3.5"
       aria-label={t.jobs.pages}
     >
       <button
         type="button"
-        className={cn(BUTTON, "px-3.5")}
         disabled={page <= 1}
         aria-label={t.jobs.previous}
         onClick={() => onTurn(page - 1)}
@@ -59,7 +55,6 @@ export function Pages({
               )}
             >
               <button
-                className={cn(BUTTON, "px-2.25 max-sm:px-1.75")}
                 type="button"
                 aria-current={each === page ? "page" : undefined}
                 aria-label={fmt(t.jobs.page, { page: n(each), pages: n(pages) })}
@@ -77,7 +72,6 @@ export function Pages({
       </ol>
       <button
         type="button"
-        className={cn(BUTTON, "px-3.5")}
         disabled={page >= pages}
         aria-label={t.jobs.next}
         onPointerEnter={() => page < pages && onNear?.(page + 1)}

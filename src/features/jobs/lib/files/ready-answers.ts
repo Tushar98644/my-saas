@@ -29,7 +29,6 @@ import {
   maybeReady,
   NEWEST_ANSWERS,
   ofRun,
-  READY_COMPANY_PAGES,
   readyFile,
   readyKey,
   READY_SIZES,
@@ -50,7 +49,6 @@ import { listOf } from "@/features/jobs/lib/lists/lists";
 import { KIND_SUBJECTS, REMOTE_PREFIX, ROLE_SUBJECTS } from "@/features/jobs/lib/lists/subjects";
 import { brotliAside, jsonFile } from "./format";
 import { LISTS_MANIFEST } from "./job-lists";
-import { POINTER_CACHE } from "./layout";
 import { jobRun, privateObject } from "./read";
 import type { FileSink } from "./sink";
 
@@ -62,6 +60,9 @@ import type { FileSink } from "./sink";
 // A run's answers never change, but a second writing of the same run may follow a fix to them.
 // no-transform: the CDN else packs them again its own way, a fifth larger.
 const CACHE = "public, max-age=3600, s-maxage=86400, no-transform";
+// Every visitor asks which run is the newest: as long as a browser goes by the answer (RUN_KEPT_MS in ask.ts), so that each
+// of Cloudflare's places reads the bucket 288 times a day at most.
+const NEWEST_CACHE = "public, max-age=300";
 const ROLES = 250;
 const PLACES = 200;
 const TOP_COUNTRIES = 12;
@@ -160,7 +161,6 @@ export function commonQuestions(
     ],
     companies: [
       "",
-      ...Array.from({ length: READY_COMPANY_PAGES - 1 }, (_, at) => `page=${at + 2}`),
       "sort=name",
       "sort=new",
       "sort=pay",
@@ -319,7 +319,7 @@ export async function exportReadyAnswers(
     const newest: NewestAnswers = { version, at: now, sizes: READY_SIZES };
     await sink.put("public", NEWEST_ANSWERS, Buffer.from(JSON.stringify(newest)), {
       type: "application/json",
-      cache: POINTER_CACHE,
+      cache: NEWEST_CACHE,
     });
   }
   return stats;

@@ -36,14 +36,14 @@ export const companyJobs = (slug: string) => `company=${slug}`;
 // What a city's page and its panel on the map open with.
 export const cityJobs = (where: string) =>
   new URLSearchParams({ companies: "1", where: where.toLowerCase() }).toString();
-// From page 2 a search needs an account (page-door.ts), so a public file never holds one. The list of companies is open to its end.
+// From page 2 a search needs an account (page-door.ts), so a public file never holds one.
 const READY_PAGES = 1;
-export const READY_COMPANY_PAGES = 3;
 
 const HOUR = 60 * 60 * 1_000;
-// A day's run, with room for a late one; past it the API answers. "Last 24 hours" goes stale sooner, but the API reads the
-// same run, so before the next one it has nothing newer to say.
-const KEPT_MS = 36 * HOUR;
+// A day's run, with room for two that failed: the API reads the same run, so before the next one it has nothing newer to
+// say, and every question sent to it is a request to Vercel. Never longer than the bucket keeps a run (3 days,
+// docs/job-files.md). "Last 24 hours" goes stale sooner.
+const KEPT_MS = 72 * HOUR;
 const DAY_VIEW_KEPT_MS = 26 * HOUR;
 
 // cyrb53 (public domain): 53 bits, the same in every browser and on GitHub.
@@ -93,8 +93,10 @@ export function maybeReady(name: ReadyName, params: string): boolean {
   // A company's jobs as its page opens; any filter or later page of them is asked of the API.
   if (name === "board" && asked.has("company")) return asked.size === 1;
   if (asked.has("company") || asked.has("job") || asked.has("currency")) return false;
+  // Every role and country of the Salaries page: for an account (salaries.ts).
+  if (asked.has("full")) return false;
   const page = Number(asked.get("page") ?? "1");
-  if (!(page <= (name === "companies" ? READY_COMPANY_PAGES : READY_PAGES))) return false;
+  if (!(page <= READY_PAGES)) return false;
   asked.delete("page");
   // Two values of one filter; a place's own comma ("berlin, germany") is part of its name.
   for (const [of, value] of asked)

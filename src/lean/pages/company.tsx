@@ -2,8 +2,8 @@
 // One company page (/companies/<slug>, and each language that publishes it) as plain HTML: the words, numbers and
 // links of the App Router page it replaced, printed from the company's row by the ISR route handler in
 // src/app/[lang]/(marketing)/companies/[slug]/route.ts (docs/page-weight/architecture.md, "D" pages). The output
-// depends only on the row and the language: the same row prints the same bytes, so an unchanged company never
-// rewrites its cache entry.
+// depends only on the row, the language and how many founders we know: the same row prints the same bytes, so an
+// unchanged company never rewrites its cache entry.
 import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
 import { isEnabledLocale, localeFromSegment, type Locale } from "@/i18n/config";
@@ -22,7 +22,13 @@ import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
 import { BOARD_SOURCES, type JobSourceId } from "@/features/jobs/lib/types";
 import { isAtsId } from "@/content/ats";
 import { breadcrumbJsonLd, companyJsonLd } from "@/content/json-ld";
-import { SEO_PATHS, atsPath, companyLetterPath, companyPath } from "@/content/paths";
+import {
+  SEO_PATHS,
+  atsPath,
+  companyLetterPath,
+  companyPath,
+  companyViewPath,
+} from "@/content/paths";
 import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Html } from "../jsx-runtime";
@@ -314,11 +320,13 @@ export async function renderCompany(
   locale: Locale,
   company: CompanyPageData,
   assets: LeanAssets,
-  { alerts = companyAlertsOn() }: { alerts?: boolean } = {},
+  // founders: how many we know, never who. The page is the same for everyone and their names are Pro's.
+  { alerts = companyAlertsOn(), founders = 0 }: { alerts?: boolean; founders?: number } = {},
 ): Promise<string> {
   const path = companyPath(company.slug);
-  const [t, product, words, locales, published] = await Promise.all([
+  const [t, { founders: people }, product, words, locales, published] = await Promise.all([
     loadMessages(locale, "jobPages"),
+    loadMessages(locale, "boardCompany"),
     loadMessages(locale, "product"),
     shellWords(locale),
     publishedLocales(path),
@@ -459,6 +467,17 @@ export async function renderCompany(
           </div>
         ))}
       </dl>
+      {founders > 0 ? (
+        <section aria-labelledby="founders-title">
+          <h2 id="founders-title">{people.title}</h2>
+          <p>
+            {format.plural(people.know, founders, { company: name })} {people.pro}{" "}
+            <a href={localizedPath(locale, companyViewPath(company.slug))}>
+              {format.plural(people.see, founders)}
+            </a>
+          </p>
+        </section>
+      ) : null}
       <section aria-labelledby="apply-title" class="ap">
         <h2 id="apply-title">{fmt(t.company.applyTitle, { company: name })}</h2>
         <p>{applyLines(company, t, percentOf).join(" ")}</p>
@@ -550,6 +569,8 @@ export async function companyPageFor(
   slug: string,
   read: CompanyReader,
   assets: LeanAssets,
+  // How many founders of a company we know.
+  foundersOf: (slug: string) => Promise<number>,
 ): Promise<LeanPageResult> {
   const found = localeFromSegment(segment);
   const locale = isEnabledLocale(found) ? found : null;
@@ -561,11 +582,11 @@ export async function companyPageFor(
   });
   if (!locale) return missing("en");
   if (!(await isPublished(locale, path)) || !isSlug(slug)) return missing(locale);
-  const company = await read(slug);
+  const [company, founders] = await Promise.all([read(slug), foundersOf(slug)]);
   if (!company) return missing(locale);
   return {
     status: 200,
-    html: await renderCompany(locale, company, assets),
+    html: await renderCompany(locale, company, assets, { founders }),
     noindex: !indexable(company.jobs),
   };
 }

@@ -26,8 +26,9 @@ type View = {
 export type LightPage = {
   view: View;
   layouts: { default: Layout }[];
-  assets: Pick<LeanAssets, "js" | "font" | "title">;
-  // Its sheet, printed in the page: a file would be one more request, and the first paint would wait for it.
+  assets: Pick<LeanAssets, "js" | "font" | "title" | "sheet">;
+  // Its sheet, printed in the page: a file of the site's own would be one more request. With the files on the CDN only
+  // the fonts' rules are (assets.sheet has the rest): every read of a saved page costs its size (docs/light-pages.md).
   style: string;
   // The files with the letters English pages do without (./fonts.css).
   accents: readonly string[];

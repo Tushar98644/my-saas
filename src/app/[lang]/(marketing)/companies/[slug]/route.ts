@@ -1,5 +1,6 @@
 import { builtAssets } from "@/lean/assets";
 import { companyPageFor } from "@/lean/pages/company";
+import { companyDetails } from "@/features/companies/lib/facts/read";
 import { companyPage } from "@/features/jobs/lib/companies/company-page-read";
 import { refusePageFlood } from "@/lib/limits/flood";
 
@@ -22,7 +23,13 @@ export async function GET(
   const flood = await refusePageFlood(request);
   if (flood) return flood;
   const { lang, slug } = await params;
-  const page = await companyPageFor(lang, slug, companyPage, builtAssets());
+  const page = await companyPageFor(
+    lang,
+    slug,
+    companyPage,
+    builtAssets(),
+    async (company) => (await companyDetails(company)).founders.length,
+  );
   const headers: Record<string, string> = {
     "Content-Type": "text/html; charset=utf-8",
     "Cache-Control": page.status === 200 ? PAGE_CACHE : NOT_FOUND_CACHE,

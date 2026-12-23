@@ -1,12 +1,24 @@
 import { DAY, HOUR, MINUTE, setting, type Env } from "./config";
-import { PEOPLES, SYSTEMS, total, type Kind, type Pages, type Program } from "./decide";
+import {
+  PEOPLES,
+  SYSTEMS,
+  total,
+  type Kind,
+  type Pages,
+  type Program,
+  type Target,
+} from "./decide";
 import { ask, bearer, count, list, post, record, Unread, word } from "./http";
-import { EXEMPT, stepOf, type Firewall, type Rule, type RuleChange } from "./rules";
+import { EXEMPT, groupEnds, stepOf, type Firewall, type Rule, type RuleChange } from "./rules";
 
 const API = "https://api.vercel.com";
 // One row for each request, whatever the firewall did with it. Its names are public in Vercel's own command line tool
-// (cli-core/src/util/firewall/dimensions.ts), and a team on any plan may ask for its last 24 hours.
+// (cli-core/src/util/firewall/dimensions.ts), and a team on any plan may ask for its last 24 hours. Checked on the free
+// plan on 2026-12-23: counts, filters and groups by one or two names are answered. Distinct counts, ISR reads and data
+// sent are not (402).
 const METRIC = "vercel.firewall_action.count";
+// What our server worked, which every plan may ask for the last half hour.
+const CPU = "vercel.function_invocation.function_cpu_time_ms";
 
 // Stopped at the firewall, which costs nothing. Everything else reached the site: no action, allow, bypass, log, and
 // challenge-solved. One pattern each, as Vercel takes only a few levels in one filter.
@@ -20,6 +32,10 @@ const VISITS = `${PASSED} AND ${VISITORS}`;
 const says = (systems: string) => `clientUserAgent =~ "${systems}"`;
 
 const quoted = (value: string) => `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+export const madeBy = (target: Target): string =>
+  target.kind === "address"
+    ? `(clientIp:${quoted(target.ip)})`
+    : `(clientJa4Digest:${quoted(target.ja4)}) AND (${target.system ? says(target.system) : `NOT ${says(PEOPLES)}`})`;
 const iso = (time: number) => new Date(Math.floor(time / 1_000) * 1_000).toISOString();
 
 type Window = { start: number; end: number };
@@ -39,34 +55,40 @@ export const lastHour = (now: number): Window => ({ start: now - HOUR, end: now 
 
 const FIVE = 5 * MINUTE;
 
-// What to count: a filter for each number asked, "" for every request. `unique`: distinct addresses instead of requests.
-type Metrics = Record<string, string | { unique: string }>;
+// What to count: a filter for each number asked, "" for every request.
+type Metrics = Record<string, string>;
 type Query = { groupBy?: string[]; filter?: string; rowLimit?: number; bucketSeconds?: number };
+
+// At least this many addresses made the visits, from the visits of the 500 busiest: every other one made no more than the
+// last of these. (Vercel counts addresses by itself only on a paid plan.) `all`: every visit, when there are more.
+export function leastAddresses(busiest: number[], all: number): number {
+  const rest = all - busiest.reduce((sum, visits) => sum + visits, 0);
+  return busiest.length + Math.max(0, Math.floor(rest / Math.max(1, busiest.at(-1) ?? 1)));
+}
 
 export type Vercel = ReturnType<typeof vercel>;
 
 // `waiting`: Vercel asked for a pause in the traffic questions; the firewall is still read and changed.
 export function vercel(env: Env, waiting: boolean) {
+  let wait = waiting;
   const token = setting(env, "VERCEL_TOKEN");
   const teamId = setting(env, "VERCEL_TEAM_ID");
   const projectId = setting(env, "VERCEL_PROJECT_ID");
   const project = new URLSearchParams({ projectId, teamId });
 
   async function query({ start, end }: Window, metrics: Metrics, more: Query = {}) {
-    if (waiting) throw new Unread("Vercel asked us to wait with our questions");
+    if (wait) throw new Unread("Vercel asked us to wait with our questions");
     const url = `${API}/v1/observability/metrics?${new URLSearchParams({ teamId })}`;
     const asked = {
       scope: { ownerId: teamId, projectIds: [projectId] },
       timeRange: { start: iso(start), end: iso(end) },
       metrics: Object.fromEntries(
-        Object.entries(metrics).map(([alias, what]) => {
-          const filter = typeof what === "string" ? what : what.unique;
-          const how =
-            typeof what === "string"
-              ? { aggregation: "count" }
-              : { aggregation: "unique", dimensions: ["clientIp"] };
-          return [alias, { metric: METRIC, ...how, ...(filter && { filter }) }];
-        }),
+        Object.entries(metrics).map(([alias, filter]) => [
+          alias,
+          alias === "cpu"
+            ? { metric: CPU, aggregation: "sum" }
+            : { metric: METRIC, aggregation: "count", ...(filter && { filter }) },
+        ]),
       ),
       ...more,
       ...(more.rowLimit && { orderBy: [{ metric: "count", direction: "desc" }] }),
@@ -74,6 +96,10 @@ export function vercel(env: Env, waiting: boolean) {
     const { body } = await ask("Vercel's traffic count", url, {
       ...post(token, asked),
       timeoutMs: 30_000,
+    }).catch((error: unknown) => {
+      // The rest of this run waits as well.
+      if (error instanceof Unread && error.waitMs > 0) wait = true;
+      throw error;
     });
     const answer = record(body, "Vercel's traffic count");
     const { excludedIntervals = [], sources = [] } = record(answer.meta ?? {}, "Vercel's notes");
@@ -248,15 +274,16 @@ export function vercel(env: Env, waiting: boolean) {
       const visits = program
         ? `${VISITS} AND (clientJa4Digest:${quoted(program.ja4)}) AND ${says(program.system)}`
         : VISITS;
-      const whole = await rows(window, {
-        count: pages,
-        visits,
-        addresses: { unique: visits },
-      });
+      const whole = await rows(window, { count: pages, visits });
       const most = await rows(
         window,
         { count: "" },
         { groupBy: ["requestPath"], filter: pages, rowLimit: 20 },
+      );
+      const from = await rows(
+        window,
+        { count: "" },
+        { groupBy: ["clientIp"], filter: visits, rowLimit: 500 },
       );
       const [row] = whole.found;
       if (!row || row.value("count") === 0 || most.found.length === 0)
@@ -266,11 +293,29 @@ export function vercel(env: Env, waiting: boolean) {
         top: most.found.reduce((sum, { value }) => sum + value("count"), 0),
         first: most.found[0]?.named("requestPath") ?? "",
         visits: row.value("visits"),
-        addresses: row.value("addresses"),
+        addresses: leastAddresses(
+          from.found.map(({ value }) => value("count")),
+          from.cut ? row.value("visits") : 0,
+        ),
       };
     },
 
-    // Changes one of the guard's own rules and reads the firewall again, to be sure that it holds.
+    // How often this one got the "are you human" check in the last 24 hours: from Vercel's bot check, or from the check for
+    // everybody.
+    async checks(target: Target, now: number): Promise<number> {
+      const asked = { count: 'wafAction =~ "^(challenge|challenge-failed|challenge-solved)$"' };
+      const { found } = await rows(lastDay(now), asked, { filter: madeBy(target) });
+      return found[0]?.value("count") ?? 0;
+    },
+
+    // Milliseconds that our server worked in the five minutes before the newest ones, which Vercel has counted by now.
+    async cpu(now: number): Promise<number> {
+      const end = Math.floor(now / FIVE) * FIVE - FIVE;
+      const { found } = await rows({ start: end - FIVE, end }, { cpu: "" });
+      return found[0]?.value("cpu") ?? 0;
+    },
+
+    // Changes one rule and reads the firewall again, to be sure that it holds.
     async setRule(rule: Rule, change: RuleChange): Promise<Firewall> {
       const value = { name: rule.name, ...change };
       const { headers, body } = post(token, { action: "rules.update", id: rule.id, value });
@@ -281,7 +326,8 @@ export function vercel(env: Env, waiting: boolean) {
       if (
         now?.active !== change.active ||
         now.description !== change.description ||
-        stepOf(now) !== stepOf(change)
+        stepOf(now) !== stepOf(change) ||
+        groupEnds(now) !== groupEnds(change)
       )
         throw new Unread(`Vercel's firewall did not take the change of ${rule.name}`);
       return after;

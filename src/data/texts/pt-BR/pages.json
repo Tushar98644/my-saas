@@ -570,6 +570,11 @@
     "country": "País",
     "localMedian": "Mediana local",
     "inCurrency": "Em {currency}",
+    "lock": {
+      "both": "Com uma conta grátis, você vê todos os {roles} cargos e {countries} países.",
+      "roles": "Com uma conta grátis, você vê todos os {roles} cargos.",
+      "countries": "Com uma conta grátis, você vê o salário por país."
+    },
     "how": {
       "title": "Como calculamos",
       "text": "Cada número aqui vem de vagas abertas que dizem quanto pagam, lidas de páginas de carreiras de empresas e de sites públicos de vagas. Pegamos o meio de cada faixa publicada e convertemos em salário anual o que é pago por hora, dia ou mês. Ganhos na meta e valores muito fora da curva ficam de fora, assim como qualquer mediana com menos de {least} vagas.",
@@ -676,6 +681,7 @@
     "failed": "As empresas não carregaram. Recarregue a página para tentar de novo.",
     "noName": "Nenhuma empresa com esse nome hoje.",
     "noFilters": "Nenhuma empresa atende a todos estes filtros hoje.",
+    "lockLine": "O Pro abre a lista completa de empresas, com os fundadores e os links para se candidatar às vagas.",
     "every": "Mostrar todas as empresas",
     "show": {
       "one": "Mostrar {count} empresa",
@@ -1708,7 +1714,7 @@
         }
       },
       "sampleText": "Impulsionei uma migração robusta e de ponta para a nuvem, garantindo uma entrega fluida\nAlavanquei sinergias para fomentar uma cultura inovadora — com resultados\nReduzi em 30% o custo mensal de nuvem movendo jobs batch para instâncias spot",
-      "example": "Exemplo",
+      "example": "O que você recebe: um exemplo",
       "stale": {
         "text": "Você mudou o texto.",
         "again": "Verificar de novo"
@@ -2292,7 +2298,7 @@
         "try": "Testar um exemplo",
         "clear": "Limpar"
       },
-      "example": "Exemplo",
+      "example": "O que você recebe: um exemplo",
       "empty": "Cole pelo menos uma linha para verificar.",
       "failed": {
         "title": "A verificação não carregou",
@@ -3860,7 +3866,7 @@
         "invalid": "Confira o título e a vaga e tente de novo.",
         "failed": "Não deu para comparar sua vaga agora. Tente de novo em um minuto."
       },
-      "example": "Exemplo",
+      "example": "O que você recebe: um exemplo",
       "stale": {
         "text": "Você mudou o formulário depois desta verificação.",
         "again": "Comparar de novo"
@@ -5091,7 +5097,7 @@
     "signingIn": "Fazendo seu login"
   },
   "matchCheck": {
-    "example": "Exemplo",
+    "example": "O que você recebe: um exemplo",
     "sample": {
       "try": "Testar com um exemplo",
       "putBack": "Restaurar meu texto",
@@ -5126,7 +5132,7 @@
       "label": "Envie seu currículo, um arquivo PDF ou Word",
       "reading": "Lendo {name}…",
       "read": "{words} palavras lidas. Escolha outro arquivo para trocar.",
-      "drop": "Solte seu currículo aqui ou escolha um arquivo",
+      "drop": "ou solte aqui",
       "formats": "PDF ou Word (.docx), até {size}",
       "failed": "Algo deu errado ao ler esse arquivo. Tente de novo ou cole o texto.",
       "pictureOnly": "Esse arquivo é só uma imagem, então o software de recrutamento vê uma página em branco. Cole o texto do seu currículo.",
@@ -5957,10 +5963,10 @@
     "intro": "Envie um PDF ou Word e veja o texto que o software lê e o que corrigir.",
     "privacy": "Seu arquivo é lido no nosso servidor com regras fixas, sem IA, e depois descartado.",
     "tool": {
-      "example": "Exemplo",
+      "example": "O que você recebe: um exemplo",
       "checks": "{count} verificações no seu arquivo",
       "label": "Escolha o arquivo do seu currículo para verificar",
-      "drop": "Solte seu currículo aqui ou clique para escolher",
+      "drop": "ou solte aqui",
       "choose": "Escolha o arquivo do seu currículo",
       "formats": "PDF ou Word (.docx), até {size} e {pages} páginas",
       "reading": "Verificando {name}…",
@@ -6488,7 +6494,7 @@
         }
       },
       "sampleText": "Parabéns! Depois de analisar seu perfil, você foi contratado como digitador em home office, sem entrevista. Ganhe até R$ 45 por hora. Fale com a nossa gerente de RH no Telegram ou em rh.selecao.team@gmail.com e comece hoje. Vamos mandar um cheque para você comprar o equipamento.",
-      "example": "Exemplo",
+      "example": "O que você recebe: um exemplo",
       "stale": {
         "text": "Você mudou o texto.",
         "again": "Verificar de novo"

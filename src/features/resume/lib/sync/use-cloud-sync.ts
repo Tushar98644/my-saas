@@ -5,7 +5,9 @@ import { forgetKept } from "@/lib/queries/kept";
 import { refreshMe, signedInUserId, useMe } from "@/features/account/components/use-me";
 import { noteFirstResume } from "@/features/onboarding/components/setup/first-matches";
 import { errorMessage } from "@/features/account/components/errors";
+import { ROUTES } from "@/components/site/routes";
 import { toast } from "@/components/ui/toast";
+import { unprefixedPath } from "@/i18n/pages";
 import { resetUser } from "@/lib/analytics/client";
 import { api } from "@/lib/api/client";
 import { browserStorage, removeItem } from "@/lib/browser-storage";
@@ -31,8 +33,13 @@ import { setOlderCopies } from "./older-copies";
 import { createSyncSession } from "./sync-session";
 
 const REREAD_AFTER_MS = 5 * 60_000;
-// Coming back to a tab re-reads the account first, so an old tab can't overwrite newer edits.
+// Coming back to a tab re-reads the account first, so an old tab can't overwrite newer edits: soon where resumes are
+// edited, and on the app's pages, which only list them, along with everything else (dashboard/components/start.ts).
 const REREAD_ON_RETURN_MS = 30_000;
+const rereadOnReturn = () =>
+  unprefixedPath(window.location.pathname).startsWith(ROUTES.dashboard)
+    ? REREAD_AFTER_MS
+    : REREAD_ON_RETURN_MS;
 const RESTART_GAP_MS = 5 * 60_000;
 
 let early: { known: KnownResumes; listed: Promise<ResumeList> } | null = null;
@@ -236,7 +243,7 @@ export function useCloudSync(signedInAs?: string): void {
     const onPageHide = () => session.current()?.leave();
     const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") session.current()?.leave();
-      else void session.current()?.refresh(REREAD_ON_RETURN_MS);
+      else void session.current()?.refresh(rereadOnReturn());
     };
     window.addEventListener("online", onOnline);
     window.addEventListener("pagehide", onPageHide);

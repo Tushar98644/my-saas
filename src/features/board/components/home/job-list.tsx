@@ -8,7 +8,7 @@ import { fmt } from "@/i18n/fmt";
 import { cn } from "@/lib/utils";
 import { CLEAR_FILTERS } from "../search/filter-chips";
 import { BellIcon, BookmarkIcon, LockIcon } from "../ui/icons";
-import { JobRow } from "../job/job-row";
+import { JOB_ROWS, JobRow } from "../job/job-row";
 import { OttoNote } from "./otto-note";
 import { PageLock } from "../search/page-lock";
 import { Pages } from "../search/pages";
@@ -343,7 +343,7 @@ export function JobList({ home, list }: { home: Home; list: RefObject<HTMLDivEle
     waiting || (!data && state.loading) || (best.on && best.loading && !best.data);
 
   return (
-    <section id="board-list" aria-label={t.label} className={LIST_CARD}>
+    <section id="board-list" aria-label={t.label} className={cn(LIST_CARD, JOB_ROWS)}>
       <Toolbar home={home} />
       {best.on && !saved.jobs ? (
         <p className={NOTE}>

@@ -350,6 +350,8 @@ export type SalariesQuery = {
   level: Seniority[];
   // One currency's jobs ("" for the one most matching jobs use).
   currency: string;
+  // Every role and country, for an account.
+  full: boolean;
 };
 
 const SalariesSchema = z.object({
@@ -363,12 +365,13 @@ const SalariesSchema = z.object({
     .pipe(z.enum(PAY_CURRENCIES))
     .optional()
     .transform((value) => value ?? ""),
+  full: flag.default(false),
 });
 
 export function parseSalariesQuery(params: URLSearchParams): Parsed<SalariesQuery> {
   return parseWith(
     params,
-    ["q", "where", "region", "level", "currency"],
+    ["q", "where", "region", "level", "currency", "full"],
     SalariesSchema as unknown as z.ZodType<SalariesQuery>,
     canonicalSalariesQuery,
   );
@@ -381,5 +384,6 @@ export function canonicalSalariesQuery(query: SalariesQuery): string {
   if (query.region.length) out.push(["region", [...query.region].sort().join(",")]);
   if (query.level.length) out.push(["level", [...query.level].sort().join(",")]);
   if (query.currency) out.push(["currency", query.currency]);
+  if (query.full) out.push(["full", "1"]);
   return sortedParams(out);
 }

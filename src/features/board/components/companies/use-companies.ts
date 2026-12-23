@@ -1,5 +1,6 @@
 "use client";
 
+import { isApiError } from "@/lib/api/client";
 import { refusedWith } from "../data/ask";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useAppQueryClient } from "@/lib/queries/client";
@@ -102,6 +103,8 @@ export function useCompanies(
     data: list ? { ...list, facets: list.facets ?? first.data?.facets } : null,
     failed: answer.isError && !list,
     refused: refusedWith(answer.error),
+    // The server wants an account, or Pro, for this page.
+    closed: page > 1 && isApiError(answer.error) && [401, 403].includes(answer.error.status),
     loading:
       params !== null &&
       (params !== asked || (!answer.isError && (!list || answer.isPlaceholderData))),

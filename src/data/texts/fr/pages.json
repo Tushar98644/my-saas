@@ -570,6 +570,11 @@
     "country": "Pays",
     "localMedian": "Médiane locale",
     "inCurrency": "En {currency}",
+    "lock": {
+      "both": "Avec un compte gratuit, tu vois les {roles} postes et les {countries} pays.",
+      "roles": "Avec un compte gratuit, tu vois les {roles} postes.",
+      "countries": "Avec un compte gratuit, tu vois le salaire par pays."
+    },
     "how": {
       "title": "Comment nous comptons",
       "text": "Chaque chiffre ici vient d'offres ouvertes qui indiquent leur salaire, tirées des pages carrières des entreprises et de sites d'emploi publics. Nous prenons le milieu de chaque fourchette publiée et ramenons à l'année les salaires horaires, journaliers et mensuels. Les rémunérations à objectifs atteints et les valeurs extrêmes sont exclues, tout comme les médianes fondées sur moins de {least} offres.",
@@ -676,6 +681,7 @@
     "failed": "Les entreprises n'ont pas pu être chargées. Recharge la page pour réessayer.",
     "noName": "Aucune entreprise de ce nom aujourd'hui.",
     "noFilters": "Aucune entreprise ne correspond à tous ces filtres aujourd'hui.",
+    "lockLine": "Pro ouvre la liste complète des entreprises, avec leurs fondateurs et les liens pour postuler à leurs offres.",
     "every": "Voir toutes les entreprises",
     "show": {
       "one": "Voir {count} entreprise",
@@ -1708,7 +1714,7 @@
         }
       },
       "sampleText": "Pilotage d'une migration robuste et innovante vers le cloud, garantissant une livraison fluide\nStratégie holistique au cœur de la transformation — un véritable levier de croissance\nCoûts cloud mensuels réduits de 30 % en passant les traitements batch sur des instances spot",
-      "example": "Exemple",
+      "example": "Ce que tu obtiens : un exemple",
       "stale": {
         "text": "Tu as modifié le texte.",
         "again": "Relancer le test"
@@ -2292,7 +2298,7 @@
         "try": "Essayer un exemple",
         "clear": "Effacer"
       },
-      "example": "Exemple",
+      "example": "Ce que tu obtiens : un exemple",
       "empty": "Colle au moins une ligne à vérifier.",
       "failed": {
         "title": "La vérification ne s'est pas chargée",
@@ -3860,7 +3866,7 @@
         "invalid": "Vérifie l'intitulé et l'offre, puis réessaie.",
         "failed": "Impossible de comparer ton offre pour l'instant. Réessaie dans une minute."
       },
-      "example": "Exemple",
+      "example": "Ce que tu obtiens : un exemple",
       "stale": {
         "text": "Tu as modifié le formulaire depuis ce test.",
         "again": "Comparer à nouveau"
@@ -5091,7 +5097,7 @@
     "signingIn": "Connexion en cours"
   },
   "matchCheck": {
-    "example": "Exemple",
+    "example": "Ce que tu obtiens : un exemple",
     "sample": {
       "try": "Essayer avec un exemple",
       "putBack": "Remettre mon texte",
@@ -5126,7 +5132,7 @@
       "label": "Importe ton CV, en PDF ou en Word",
       "reading": "Lecture de {name}…",
       "read": "{words} mots lus. Choisis un autre fichier pour le remplacer.",
-      "drop": "Dépose ton CV ici, ou choisis un fichier",
+      "drop": "ou dépose-le ici",
       "formats": "PDF ou Word (.docx), jusqu'à {size}",
       "failed": "Un problème est survenu à la lecture de ce fichier. Réessaie, ou colle plutôt le texte.",
       "pictureOnly": "Ce fichier n'est qu'une image, donc le logiciel de recrutement voit une page blanche. Colle plutôt le texte de ton CV.",
@@ -5957,10 +5963,10 @@
     "intro": "Envoie ton fichier et vois ce que le logiciel lit et ce qu'il faut corriger.",
     "privacy": "Ton fichier est lu sur notre serveur avec des règles fixes, sans IA, puis supprimé.",
     "tool": {
-      "example": "Exemple",
+      "example": "Ce que tu obtiens : un exemple",
       "checks": "{count} vérifications sur ton fichier",
       "label": "Choisis le fichier de ton CV à vérifier",
-      "drop": "Dépose ton CV ici ou clique pour le choisir",
+      "drop": "ou dépose-le ici",
       "choose": "Choisis le fichier de ton CV",
       "formats": "PDF ou Word (.docx), jusqu'à {size} et {pages} pages",
       "reading": "Vérification de {name}…",
@@ -6488,7 +6494,7 @@
         }
       },
       "sampleText": "Félicitations ! Après étude de ton profil, tu es embauché comme agent de saisie en télétravail, sans entretien. Gagnez jusqu'à 45 € de l'heure. Contacte notre responsable RH sur Telegram ou à rh.recrutement.team@gmail.com pour commencer aujourd'hui. Nous vous enverrons un chèque pour acheter le matériel.",
-      "example": "Exemple",
+      "example": "Ce que tu obtiens : un exemple",
       "stale": {
         "text": "Tu as modifié le texte.",
         "again": "Relancer le test"

@@ -5,20 +5,20 @@ import { PROMO_PARAM } from "@/features/billing/lib/promo-code";
 import { inPagePath, LISTED_LINKS, NEVER_AHEAD } from "@/lean/paths";
 import { arrived, keep, keptHere } from "@/lib/arrival";
 import { readJsonItem, writeJsonItem } from "@/lib/browser-storage";
-import { beginPageLoad, leavingLink } from "@/lib/page-loader";
+import { leavingLink } from "@/lib/leaving-link";
 import { adopt, tableOf, unmount } from "./client";
 
 type Page = {
   doc: Document;
   script: string;
   // Its sheets, in this document and switched off until the page is shown.
-  sheets: HTMLStyleElement[];
+  sheets: Sheet[];
 };
 type Kept = { page: Promise<Page>; at: number; stop: AbortController };
 type Kind = "push" | "replace" | "back";
 
-// As long as a browser may keep the page itself (./route.ts).
-const KEPT_MS = 30 * 60_000;
+// The jobs change once a day. As long as a browser may keep the page itself (./route.ts).
+const KEPT_MS = 6 * 60 * 60_000;
 const KEPT_PAGES = 12;
 // For an answer to begin, and then for the rest of it: a slow connection is no reason to ask twice.
 const WAIT_MS = { answer: 8_000, rest: 20_000 };
@@ -42,15 +42,17 @@ const kept = new Map<string, Kept>();
 const keyOf = (path: string) => path.replace(/(\/company\/)[^/]+$/, "$1*");
 
 // The sheets of the page on screen, and the ones of every page in memory.
-let current: HTMLStyleElement[] = [];
-const inMemory = new Set<HTMLStyleElement>();
+type Sheet = HTMLStyleElement | HTMLLinkElement;
+const SHEETS = "style:not([data-faces]), link[data-sheet]";
+let current: Sheet[] = [];
+const inMemory = new Set<Sheet>();
 
 class OtherRelease extends Error {}
 // Set once even a fresh page is another release's: this document is the old one, so every click is a normal load.
 let outdated = false;
 const renewed = new Set<string>();
 
-function read(html: string): Page {
+async function read(html: string, signal: AbortSignal): Promise<Page> {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const script = doc.querySelector('script[type="module"][src]')?.getAttribute("src");
   const shared = [...doc.querySelectorAll('link[rel="modulepreload"]')].map((link) =>
@@ -59,10 +61,19 @@ function read(html: string): Page {
   if (!script || !doc.getElementById("page-data")) throw new Error("not a light page");
   // Another release's page brings a shared script of its own: two can't run in one document.
   if (!shared.includes(new URL(import.meta.url).href)) throw new OtherRelease();
-  const sheets = [...doc.head.querySelectorAll("style:not([data-faces])")].map((sheet) => {
+  const texts = await Promise.all(
+    [...doc.head.querySelectorAll<Sheet>(SHEETS)].map(async (sheet) => {
+      const href = sheet.getAttribute("href");
+      if (!href) return sheet.textContent ?? "";
+      const answer = await fetch(href, { signal, priority: "high" });
+      if (!answer.ok) throw new Error("no such sheet");
+      return answer.text();
+    }),
+  );
+  const sheets = texts.map((text) => {
     const mine = document.createElement("style");
     mine.media = "not all";
-    mine.textContent = sheet.textContent;
+    mine.textContent = text;
     inMemory.add(mine);
     return mine;
   });
@@ -79,7 +90,7 @@ async function ask(path: string, cache: RequestCache, stop: AbortController): Pr
     if (!answer.ok || new URL(answer.url).pathname !== path) throw new Error("no such page here");
     window.clearTimeout(timer);
     timer = window.setTimeout(() => stop.abort(), WAIT_MS.rest);
-    return read(await answer.text());
+    return await read(await answer.text(), stop.signal);
   } finally {
     window.clearTimeout(timer);
   }
@@ -298,7 +309,7 @@ function keepBar(was: HTMLElement | null): () => void {
   return () => was.replaceWith(printed);
 }
 
-function dress(sheets: HTMLStyleElement[]): void {
+function dress(sheets: Sheet[]): void {
   for (const sheet of sheets) sheet.media = "all";
   for (const sheet of current)
     if (!inMemory.has(sheet)) sheet.remove();
@@ -385,26 +396,23 @@ function load(url: URL, kind: Kind): void {
 }
 
 // The page a click is waiting for, while this one is still on screen.
-let waiting: { endLine: () => void; stop: AbortController } | null = null;
+let waiting: { stop: AbortController } | null = null;
 
 // Back before it came, or a click on a link the browser follows: the page asked for is no longer wanted.
 function stay(): void {
   if (!waiting) return;
   asked++;
-  waiting.endLine();
   waiting.stop.abort();
   waiting = null;
 }
 
 async function go(url: URL, kind: Kind): Promise<void> {
   const mine = ++asked;
-  waiting?.endLine();
   const { page: coming, stop } = warm(url.pathname);
-  waiting = { endLine: beginPageLoad(), stop };
+  waiting = { stop };
   try {
     const page = await coming;
     if (mine !== asked) return;
-    waiting?.endLine();
     waiting = null;
     askScript(page);
     await show(page, url, kind);
@@ -426,7 +434,7 @@ function inPage(href: string): URL | null {
 
 export function startSwitching(): void {
   if (!inPage(location.href) || !document.getElementById("page-data")) return;
-  current = [...document.head.querySelectorAll<HTMLStyleElement>("style:not([data-faces])")];
+  current = [...document.head.querySelectorAll<Sheet>(SHEETS)];
   const id = idOf(history.state);
   shown = { id: id ?? newVisit(), path: location.pathname };
   if (!id) history.replaceState({ ...(history.state as object), page: shown.id }, "");

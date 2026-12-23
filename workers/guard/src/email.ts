@@ -1,15 +1,17 @@
 import { setting, type Env } from "./config";
 import { ask, post, Unread } from "./http";
 import type { Mail, Quota } from "./state";
-import { FIREWALL_URL } from "./words";
+import { PAGES } from "./words";
 
 const escaped = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-// Pages name themselves, so all text is escaped and only our own link becomes one.
-const LINK = escaped(FIREWALL_URL);
+// Pages name themselves, so all text is escaped and only our own links become some.
 const linked = (line: string) =>
-  escaped(line).replace(LINK, `<a href="${LINK}">Vercel's Firewall page</a>`);
+  PAGES.reduce(
+    (text, [url, name]) => text.replace(escaped(url), `<a href="${escaped(url)}">${name}</a>`),
+    escaped(line),
+  );
 
 const CELL = "padding:6px 12px 6px 0;border-bottom:1px solid #ddd;text-align:left";
 

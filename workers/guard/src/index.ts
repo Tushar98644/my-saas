@@ -33,7 +33,7 @@ export async function run(env: Env, scheduledTime: number): Promise<void> {
 
   let seen: Seen = { firewall: null, day: null, problems: [] };
   try {
-    seen = await watch(look, vercel(env, state.waitUntil > now), morning);
+    seen = await watch(look, vercel(env, state.waitUntil > now), morning, env);
   } catch (error) {
     seen.problems.push(error);
   }

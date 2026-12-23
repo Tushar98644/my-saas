@@ -3,11 +3,10 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { readJsonItem, removeItem, writeJsonItem } from "@/lib/browser-storage";
 import type { JobMatchesResponse } from "@/features/jobs/lib/types";
-import { FIT_KEY, JOB_MATCHES } from "./keys";
+import { FACTS_KEY, FIT_KEY, JOB_MATCHES, MATCHES_KEY as KEY } from "./keys";
 import { JOB_MATCHES_STALE_MS } from "./options";
 
 // The opening Jobs list last shown in this browser, so a reload while it's still fresh shows it at once.
-const KEY = "otto-job-matches-v1";
 
 type Remembered = {
   userId: string;
@@ -59,4 +58,5 @@ export function recallMatches(client: QueryClient, userId: string, now = Date.no
 export function forgetMatches(): void {
   removeItem(KEY);
   removeItem(FIT_KEY, "session");
+  removeItem(FACTS_KEY, "session");
 }

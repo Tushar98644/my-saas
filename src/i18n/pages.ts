@@ -47,6 +47,7 @@ const PAGE_NAMESPACES = {
     "boardFrame",
     "board",
     "boardCompanies",
+    "boardCompany",
     "product",
     "seo",
     "jobPages",

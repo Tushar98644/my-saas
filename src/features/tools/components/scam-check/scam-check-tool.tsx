@@ -6,11 +6,10 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   ANSWER_LIST,
   Answer,
-  ExampleTag,
   FieldHint,
   StaleWords,
   WORK_BOX,
-  Workbench,
+  WorkColumn,
   WorkActions,
   WorkForm,
   showAnswer,
@@ -61,7 +60,7 @@ export function ScamCheckTool({ t, locale }: { t: Messages["scamCheck"]["tool"];
   const error = empty && !text.trim() ? t.empty : null;
 
   return (
-    <Workbench>
+    <WorkColumn>
       <WorkForm
         id={formId}
         onSubmit={(event) => {
@@ -115,7 +114,7 @@ export function ScamCheckTool({ t, locale }: { t: Messages["scamCheck"]["tool"];
         ref={answerRef}
         id="scam-answer"
         title={t.result.title}
-        tag={checked ? null : <ExampleTag>{t.example}</ExampleTag>}
+        example={checked ? null : t.example}
       >
         {checked ? (
           // Out of date takes the count's place, so the list under it stays put while someone types.
@@ -123,7 +122,7 @@ export function ScamCheckTool({ t, locale }: { t: Messages["scamCheck"]["tool"];
             ref={summaryRef}
             tabIndex={-1}
             className={cn(
-              "text-sm/6 text-pretty outline-hidden",
+              "text-[15px]/6 text-pretty outline-hidden",
               stale ? "text-muted" : "font-medium text-ink",
             )}
           >
@@ -142,7 +141,7 @@ export function ScamCheckTool({ t, locale }: { t: Messages["scamCheck"]["tool"];
               <li key={hit.flag} className="flex flex-col gap-0.5">
                 <h3 className="font-semibold text-fail-ink">{t.flags[hit.flag].title}</h3>
                 <p className="text-pretty">{t.flags[hit.flag].why}</p>
-                <p className="text-[13px]/5 text-pretty wrap-anywhere text-muted">
+                <p className="text-[14px]/5 text-pretty wrap-anywhere text-muted">
                   {fmt(t.result.found, {
                     found: format.list(hit.found.map((words) => fmt(t.result.quote, { words }))),
                   })}
@@ -152,6 +151,6 @@ export function ScamCheckTool({ t, locale }: { t: Messages["scamCheck"]["tool"];
           </ul>
         ) : null}
       </Answer>
-    </Workbench>
+    </WorkColumn>
   );
 }

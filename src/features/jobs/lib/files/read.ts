@@ -41,7 +41,8 @@ import {
 export type FilePart = { from: number; length: number };
 export type FileSource = {
   // With a part, only those bytes of the file.
-  pub(key: string, part?: FilePart): Promise<Buffer | null>;
+  // fresh: past the CDN's copy.
+  pub(key: string, part?: FilePart, fresh?: boolean): Promise<Buffer | null>;
   // A whole Brotli file, opened as it arrives; without it, read whole and then opened.
   opened?(key: string, closed: boolean): Promise<Buffer | null>;
   // With a part, those bytes or the whole file. Null when this server has no read key.
@@ -89,12 +90,12 @@ export function sourceFromEnv(): FileSource {
       if (reply.status !== 200) throw new Error(`Job file ${key}: ${reply.status}`);
       return reply.body;
     },
-    async pub(key, part) {
+    async pub(key, part, fresh = key === LATEST && onGitHub()) {
       const range = part ? `bytes=${part.from}-${part.from + part.length - 1}` : "";
       // The CDN may hold yesterday's pointer for a minute, and the workflow's next step reads it within seconds of the
       // export: on 2026-12-20 the day's ready answers went into the run before's folder.
-      const fresh = key === LATEST && onGitHub() ? `?at=${Date.now()}` : "";
-      const reply = await httpRead(`${base}/${key}${fresh}`, range ? { headers: { range } } : {});
+      const past = fresh ? `?at=${Date.now()}` : "";
+      const reply = await httpRead(`${base}/${key}${past}`, range ? { headers: { range } } : {});
       if (reply.status === 404) return null;
       // A CDN may answer a range with the whole file.
       if (reply.status === 200) return part ? partOf(reply.body, part) : reply.body;
@@ -224,6 +225,14 @@ function readLatest(now: number): Promise<Latest> {
   });
   asking = asked;
   return asked;
+}
+
+// The newest run by the bucket itself, not by this server's or the CDN's copy of the pointer, a minute old each: for pages
+// that are printed right after a run and stay up until the next.
+export async function askForNewest(): Promise<void> {
+  const bytes = await src().pub(LATEST, undefined, true);
+  if (!bytes) throw new Error("No latest.json: the job files were never exported");
+  pointer = { at: Date.now(), latest: JSON.parse(bytes.toString("utf8")) as Latest };
 }
 
 // Which run is the newest, from the pointer alone.

@@ -1,18 +1,25 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { eq } from "drizzle-orm";
 import JSZip from "jszip";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as exportData } from "@/app/api/account/export/route";
+import { GET as billingHistory } from "@/app/api/billing/history/route";
 import { POST as start } from "@/app/api/start/route";
+import { FREE_JOB_MATCHES } from "@/config/plans";
 import { getDb } from "@/db/client";
-import { matchCache, resumes, savedJobs, users } from "@/db/schema";
+import { matchCache, rateLimits, resumes, savedJobs, users } from "@/db/schema";
+import { countStatements } from "@/db/testing";
 import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
 import type { SessionUser } from "@/features/auth/lib/types";
 import { exportJobFiles } from "@/features/jobs/lib/files/export";
 import { linkShard } from "@/features/jobs/lib/files/layout";
 import { resetJobFiles, sourceFromEnv, type FileSource } from "@/features/jobs/lib/files/read";
 import { localSink } from "@/features/jobs/lib/files/sink";
+import { emptyWorkProfile } from "@/features/eligibility/lib/profile";
+import { openingMatchesRequest } from "@/features/jobs/components/match-request";
+import { DAILY_JOBS } from "@/features/jobs/lib/match/daily-jobs";
 import { rebuildMatchIndex } from "@/features/jobs/lib/match/match-index";
 import type { RawJob } from "@/features/jobs/lib/read/parsers";
 import { listingRows } from "@/features/jobs/lib/read/records";
@@ -21,10 +28,12 @@ import { storedJobs } from "@/features/jobs/lib/test-fixtures";
 import {
   DEFAULT_FILTERS,
   JOB_PAGE_SIZE,
+  NO_CHOICE,
   type JobMatchesRequestBody,
 } from "@/features/jobs/lib/types";
 import { rankNewMatches } from "@/features/notifications/lib/weekly-jobs";
 import { createSampleResume } from "@/features/resume/lib/sample";
+import type { StartLater } from "@/lib/api/seeds";
 import type { JobMatchesResponse } from "@/lib/api/types";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
 import { POST as guest } from "./guest/route";
@@ -313,6 +322,185 @@ describe("jobs from the job files", () => {
       const zip = await JSZip.loadAsync(await res.arrayBuffer());
       const text = await zip.file("saved-jobs.json")!.async("string");
       expect(text).not.toMatch(/https?:/);
+    });
+  });
+
+  // POST /api/start brings the opened page's matches and facts on its second line (dashboard/start-later.ts).
+  describe("with the app's first answer", () => {
+    const BODY = { profile: PROFILE, filters: DEFAULT_FILTERS, page: 1, view: "matches" };
+    beforeEach(async () => void (await (await getDb()).delete(rateLimits)));
+    const open = async (path: string, later: object | undefined, more: object = {}) => {
+      const [text, statements] = await countStatements(async () =>
+        (await start(post("start", { path, later, ...more }))).text(),
+      );
+      const [first, second] = text.split("\n").map((line) => JSON.parse(line) as unknown);
+      return { first, second: second as StartLater | undefined, statements };
+    };
+    const linksCounted = async (userId: string) =>
+      (
+        await (
+          await getDb()
+        )
+          .select({ count: rateLimits.count })
+          .from(rateLimits)
+          .where(eq(rateLimits.key, `daily-links:user:${userId}`))
+      )[0]?.count ?? 0;
+
+    it("gives Pro what the route gives, in two statements, against the same numbers", async () => {
+      const { id } = await signIn("pro", "later1@example.com");
+      for (const counted of [1, 2]) {
+        const { second, statements } = await open("/dashboard/jobs", { jobs: BODY, facts: true });
+        expect(statements).toBe(2);
+        const { asked, shown, answer } = second!.matches!;
+        expect({ asked, shown }).toEqual({ asked: JSON.stringify(BODY), shown: true });
+        expect(answer.jobs).toHaveLength(JOB_PAGE_SIZE);
+        linked(answer.jobs);
+        expect(second!.facts!.asked.ids).toEqual(answer.jobs.map((job) => job.id));
+        expect(Object.keys(second!.facts!.jobs)).toHaveLength(JOB_PAGE_SIZE);
+        expect(await linksCounted(id)).toBe(counted * JOB_PAGE_SIZE);
+      }
+      const own = (await open("/dashboard", { jobs: BODY })).second!.matches!.answer;
+      const routes = await ranked(BODY as Partial<JobMatchesRequestBody>);
+      expect(own).toEqual({ ...routes, requestId: expect.any(String) });
+      expect(await linksCounted(id)).toBe(4 * JOB_PAGE_SIZE);
+    });
+
+    it("sends no match past the day's number, and the route then says so", async () => {
+      const { id } = await signIn("pro", "later2@example.com");
+      const full = async () =>
+        void (await (await getDb()).update(rateLimits).set({ count: DAILY_JOBS.links }));
+      await open("/dashboard/jobs", { jobs: BODY });
+      await full();
+      // The page kept from before, and one ranked anew.
+      for (const jobs of [BODY, { ...BODY, profile: { ...PROFILE, years: 9 } }])
+        expect((await open("/dashboard/jobs", { jobs, facts: true })).second).toEqual({
+          matches: null,
+          facts: null,
+          history: null,
+        });
+      expect(await linksCounted(id)).toBeGreaterThan(DAILY_JOBS.links);
+      expect((await matches(post("jobs/matches", BODY))).status).toBe(429);
+    });
+
+    it("gives Free its few and no link, as the route does, and counts it as the route does", async () => {
+      const { id } = await signIn("free", "later3@example.com");
+      const { second, statements } = await open("/dashboard/jobs", { jobs: BODY, facts: true });
+      expect(statements).toBe(2);
+      const { answer } = second!.matches!;
+      expect(answer.locked).toBe(true);
+      expect(answer.jobs).toHaveLength(FREE_JOB_MATCHES);
+      const routes = await ranked(BODY as Partial<JobMatchesRequestBody>);
+      expect(answer).toEqual({ ...routes, requestId: expect.any(String) });
+      expect(JSON.stringify(second)).not.toContain(LINK);
+      expect(await linksCounted(id)).toBe(0);
+      // 30 a minute from both together.
+      for (let asked = 2; asked < 30; asked++)
+        expect((await matches(post("jobs/matches", BODY))).status).toBe(200);
+      expect((await open("/dashboard/jobs", { jobs: BODY })).second!.matches).toBeNull();
+      expect((await matches(post("jobs/matches", BODY))).status).toBe(429);
+    });
+
+    it("asks for a new browser what its page is about to ask", async () => {
+      const user = await signIn("pro", "later4@example.com");
+      const resume = createSampleResume();
+      await (await getDb()).insert(resumes).values({
+        id: resume.id,
+        userId: user.id,
+        data: resume,
+        createdAt: 1,
+        updatedAt: resume.updatedAt,
+      });
+      const { second, statements } = await open("/dashboard", { jobs: true });
+      // The statement that opens the app, its titles' vectors, and the page kept and counted.
+      expect(statements).toBeLessThanOrEqual(3);
+      const asked = openingMatchesRequest(
+        resume,
+        { profile: emptyWorkProfile(), lookingFor: NO_CHOICE },
+        Date.now(),
+        undefined,
+        "",
+      );
+      expect(second!.matches).toMatchObject({ asked: JSON.stringify(asked), shown: false });
+      expect(second!.matches!.answer.total).toBe((await ranked(asked!)).total);
+      // The same where the browser holds the resume already, so the lists come without its words.
+      const held = await open(
+        "/dashboard/jobs",
+        { jobs: true },
+        { synced: [[resume.id, resume.updatedAt]] },
+      );
+      expect(held.statements).toBeLessThanOrEqual(3);
+      expect(held.second!.matches).toMatchObject({ asked: JSON.stringify(asked), shown: true });
+    });
+
+    it("brings the Plan tab its payments, against the route's own number", async () => {
+      for (const [plan, email] of [
+        ["free", "later7@example.com"],
+        ["pro", "later8@example.com"],
+      ] as const) {
+        const { id } = await signIn(plan, email);
+        const { second } = await open("/dashboard/account", { jobs: true, facts: true });
+        expect(second).toMatchObject({ matches: null, facts: null });
+        const route = await billingHistory();
+        expect(await route.json()).toEqual(second!.history);
+        const key = eq(rateLimits.key, `history:user:${id}`);
+        const db = await getDb();
+        const [counted] = await db.select().from(rateLimits).where(key);
+        expect(counted!.count).toBe(2);
+        await db.update(rateLimits).set({ count: 60 }).where(key);
+        const refused = await open("/dashboard/account", {});
+        expect(refused.first).toMatchObject({ ok: true, me: { user: { id } } });
+        expect(refused.second!.history).toBeNull();
+      }
+      expect((await open("/dashboard/account", {}, { search: "?tab=profile" })).second).toBe(
+        undefined,
+      );
+    });
+
+    it("costs My jobs no statement of its own, and other pages no second line", async () => {
+      const user = await signIn("pro", "later5@example.com");
+      const [job] = [...linkOf.keys()];
+      await (await getDb()).insert(savedJobs).values({
+        userId: user.id,
+        jobId: job!,
+        savedAt: 1,
+        job: { title: "Backend Engineer", company: "Company 1", url: `${LINK}1` } as never,
+      });
+      const { second, statements } = await open("/dashboard/applications", { facts: true });
+      expect(statements).toBe(1);
+      expect(second!.facts).toMatchObject({ asked: { ids: [job], companies: ["Company 1"] } });
+      expect(Object.keys(second!.facts!.jobs)).toEqual([job]);
+      for (const path of ["/dashboard/resumes", "/studio"])
+        expect((await open(path, { jobs: BODY, facts: true })).second).toBeUndefined();
+      expect((await open("/dashboard/jobs", undefined)).second).toBeUndefined();
+      expect((await open("/dashboard/jobs", { jobs: false, facts: true })).second).toBeUndefined();
+    });
+
+    it("never waits for slow job files: the lists go at once, the rest is left to the page", async () => {
+      const { id } = await signIn("pro", "later6@example.com");
+      const files = sourceFromEnv();
+      resetJobFiles({
+        ...files,
+        pub: async (...asked) => {
+          await new Promise((resolve) => setTimeout(resolve, 2_500));
+          return files.pub(...asked);
+        },
+      });
+      const began = Date.now();
+      const res = await start(
+        post("start", { path: "/dashboard/jobs", later: { jobs: BODY, facts: true } }),
+      );
+      const read = res.body!.getReader();
+      const words = new TextDecoder();
+      expect(words.decode((await read.read()).value)).toMatch(/^\{"ok":true,"me":.*\n$/);
+      expect(Date.now() - began).toBeLessThan(1_000);
+      expect(JSON.parse(words.decode((await read.read()).value))).toEqual({
+        matches: null,
+        facts: null,
+        history: null,
+      });
+      expect(Date.now() - began).toBeLessThan(2_200);
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      expect(await linksCounted(id)).toBe(0);
     });
   });
 });

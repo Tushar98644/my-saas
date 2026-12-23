@@ -397,7 +397,7 @@ export function JobPanel({
         className="sticky top-[calc(var(--navH)_+_8px)] flex max-h-[calc(100dvh_-_var(--navH)_-_24px)] flex-col overflow-hidden rounded-2xl bg-white shadow-lift in-[.b-job-sheet]:static in-[.b-job-sheet]:max-h-none in-[.b-job-sheet]:min-h-0 in-[.b-job-sheet]:flex-1 in-[.b-job-sheet]:rounded-none in-[.b-job-sheet]:shadow-none"
         aria-label={job.title}
       >
-        <div className="b-p-head flex items-start gap-3.5 pt-5 pr-5 pb-3 pl-5.5 max-sm:in-[.b-job-sheet]:px-4 max-sm:in-[.b-job-sheet]:pt-4 max-sm:in-[.b-job-sheet]:pb-2.5 [&_h2]:m-0 [&_h2]:font-title [&_h2]:text-[30px] [&_h2]:leading-[1.08] [&_h2]:font-normal [&_h2]:text-balance max-sm:in-[.b-job-sheet]:[&_h2]:text-[26px] [&_p]:mt-1.25 [&_p]:text-[13.5px] [&_p]:text-neutral-600">
+        <div className="flex items-start gap-3.5 pt-5 pr-5 pb-3 pl-5.5 max-sm:in-[.b-job-sheet]:px-4 max-sm:in-[.b-job-sheet]:pt-4 max-sm:in-[.b-job-sheet]:pb-2.5 max-sm:in-[.b-job-sheet]:[&_.b-logo]:hidden [&_h2]:m-0 [&_h2]:font-title [&_h2]:text-[30px] [&_h2]:leading-[1.08] [&_h2]:font-normal [&_h2]:text-balance max-sm:in-[.b-job-sheet]:[&_h2]:text-[26px] [&_p]:mt-1.25 [&_p]:text-[13.5px] [&_p]:text-neutral-600">
           <Logo company={job.company} src={job.logo} />
           <div className="min-w-0 flex-1">
             <p className="mb-1 flex flex-wrap gap-x-3 gap-y-0 text-[13.5px] text-neutral-600">

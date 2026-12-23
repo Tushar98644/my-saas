@@ -38,7 +38,7 @@ it("marks every page old after a job run, and only the board's pages for new log
     "board.first_jobs": ["jobs", "logos"],
     "board.first_companies": ["jobs", "logos"],
     "board.first_places": ["jobs", "logos"],
-    "board.first_salaries": ["jobs"],
+    "board.first_open_salaries": ["jobs"],
     "startup-slice": ["jobs"],
     "hiring-report": ["jobs"],
   });

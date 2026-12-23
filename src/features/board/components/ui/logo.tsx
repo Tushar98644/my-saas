@@ -32,6 +32,7 @@ const DEV_LOGOS: Record<string, string> = {
   "sarvam ai": "sarvam",
 };
 
+// A list or a box of small ones sets their size once, on itself: [&_.b-logo]:size-7 (and [&_.b-logo_img]: for the picture).
 export function Logo({
   company,
   src,
@@ -49,13 +50,12 @@ export function Logo({
     return (
       <span
         className={cn(
-          "grid size-12 flex-none place-items-center overflow-hidden rounded-xl bg-white shadow-line in-[.b-hire-row]:row-[1/3] in-[.b-hire-row]:size-7 in-[.b-hire-row]:rounded-lg in-[.b-top-row]:size-7 in-[.b-top-row]:rounded-lg max-sm:in-[.b-job-sheet_.b-p-head]:hidden [.b-co-all.b-co-all_&]:size-7 [.b-co-all.b-co-all_&]:rounded-lg [.b-co-all.b-co-all_&]:text-[13px] [.b-co-pick_&]:size-6.5 [.b-co-pick_&]:flex-none [.b-co-pick_&]:rounded-[7px] [.b-hire-list.b-hire-list_&]:row-[auto] [.b-hire-list.b-hire-list_&]:size-9 [.b-hire-list.b-hire-list_&]:rounded-[10px] [.b-row.b-row_&]:mt-px [.b-row.b-row_&]:size-10 [.b-row.b-row_&]:rounded-[10px] max-sm:[.b-row.b-row_&]:size-9",
-          picture === src && "[&_img]:size-full [&_img]:object-cover",
+          "b-logo grid size-12 flex-none place-items-center overflow-hidden rounded-xl bg-white shadow-line",
           className,
         )}
       >
         <LateImage
-          className="size-9 object-contain in-[.b-hire-row]:size-5.25 in-[.b-top-row]:size-5.25 [.b-co-pick_&]:size-4.75 [.b-hire-list.b-hire-list_&]:size-6.5 [.b-row.b-row_&]:size-7"
+          className={picture === src ? "size-full object-cover" : "size-3/4 object-contain"}
           src={picture}
           alt=""
           width={34}
@@ -69,7 +69,7 @@ export function Logo({
     <span
       aria-hidden
       className={cn(
-        "grid size-12 flex-none place-items-center overflow-hidden rounded-xl bg-[#f3f4f8] text-[17px] font-medium text-[#565b6b] shadow-none in-[.b-hire-row]:row-[1/3] in-[.b-hire-row]:size-7 in-[.b-hire-row]:rounded-lg in-[.b-row.b-sel]:bg-white in-[.b-top-row]:size-7 in-[.b-top-row]:rounded-lg in-[.b-top-row]:text-[13px] max-sm:in-[.b-job-sheet_.b-p-head]:hidden [&_img]:size-9 [&_img]:object-contain in-[.b-hire-row]:[&_img]:size-5.25 in-[.b-top-row]:[&_img]:size-5.25 [.b-co-all.b-co-all_&]:size-7 [.b-co-all.b-co-all_&]:rounded-lg [.b-co-all.b-co-all_&]:text-[13px] [.b-co-pick_&]:size-6.5 [.b-co-pick_&]:flex-none [.b-co-pick_&]:rounded-[7px] [.b-co-pick_&]:[&_img]:size-4.75 [.b-hire-list.b-hire-list_&]:row-[auto] [.b-hire-list.b-hire-list_&]:size-9 [.b-hire-list.b-hire-list_&]:rounded-[10px] [.b-hire-list.b-hire-list_&]:[&_img]:size-6.5 [.b-row.b-row_&]:mt-px [.b-row.b-row_&]:size-10 [.b-row.b-row_&]:rounded-[10px] [.b-row.b-row_&]:text-[15px] max-sm:[.b-row.b-row_&]:size-9 [.b-row.b-row_&]:[&_img]:size-7",
+        "b-logo grid size-12 flex-none place-items-center overflow-hidden rounded-xl bg-[#f3f4f8] text-[17px] font-medium text-[#565b6b] shadow-none",
         className,
       )}
     >

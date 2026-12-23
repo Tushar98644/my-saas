@@ -6,8 +6,7 @@ import { markMatchesSeen } from "@/features/onboarding/components/setup/matches-
 import { useNow } from "@/features/studio/components/use-now";
 import { api } from "@/lib/api/client";
 import type { JobMatchesRequestBody, JobMatchesResponse } from "@/lib/api/types";
-import { deviceTimeZone } from "@/features/eligibility/lib/options";
-import { isProfileStarted, type WorkProfile } from "@/features/eligibility/lib/profile";
+import type { WorkProfile } from "@/features/eligibility/lib/profile";
 import { lookingForOf } from "@/features/jobs/lib/match/looking-for";
 import { matchProfileOf } from "@/features/jobs/lib/match/profile";
 import type { JobFilters, LookingForChoice } from "@/features/jobs/lib/types";
@@ -17,7 +16,8 @@ import { rememberShownMatches } from "@/lib/queries/matches-memory";
 import { JOB_MATCHES_STALE_MS } from "@/lib/queries/options";
 import type { Resume } from "@/features/resume/lib/schema";
 import { DAY_MS } from "@/lib/time";
-import { memoryFilters, NO_MEMORY, type FilterMemory, type Point } from "./filter-memory";
+import { rememberAsk } from "./last-ask";
+import { matchesBody } from "./match-request";
 
 // Only the resume's skills, titles and years are sent (matchProfileOf).
 
@@ -85,40 +85,6 @@ function noteShown(data: JobMatchesResponse): void {
     .catch(() => undefined);
 }
 
-function matchesBody(
-  request: Omit<JobMatchesRequestBody, "deviceTimeZone" | "view">,
-): JobMatchesRequestBody {
-  return { ...request, view: "matches", deviceTimeZone: deviceTimeZone() };
-}
-
-export function pageFilters(
-  memory: FilterMemory,
-  work: WorkProfile | null,
-  point: Point | null = null,
-): JobFilters {
-  return memoryFilters(memory, {
-    remote: work?.remoteOnly === true,
-    profileReady: work !== null && isProfileStarted(work),
-    point,
-  });
-}
-
-export function openingMatchesRequest(
-  resume: Resume | null,
-  work: { profile: WorkProfile; lookingFor: LookingForChoice },
-  now: number,
-  memory: FilterMemory = NO_MEMORY,
-): JobMatchesRequestBody | null {
-  if (!resume) return null;
-  const profile = matchProfileOf(resume, Math.floor(now / DAY_MS) * DAY_MS);
-  return matchesBody({
-    profile,
-    filters: pageFilters(memory, work.profile),
-    page: 1,
-    lookingFor: lookingForOf(profile, work.profile, work.lookingFor),
-  });
-}
-
 export function useJobMatches({
   userId,
   resume,
@@ -158,7 +124,13 @@ export function useJobMatches({
     // eslint-disable-next-line @tanstack/query/exhaustive-deps -- queryKey is built from body above
     {
       queryKey: queryKey ?? IDLE_KEY,
-      queryFn: body && queryKey ? () => api.jobMatches(body) : skipToken,
+      queryFn:
+        body && queryKey
+          ? () => {
+              rememberAsk("jobs", body);
+              return api.jobMatches(body);
+            }
+          : skipToken,
       staleTime: JOB_MATCHES_STALE_MS,
       placeholderData: keepPreviousData,
     },

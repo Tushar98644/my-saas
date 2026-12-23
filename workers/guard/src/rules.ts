@@ -1,19 +1,23 @@
 import { DAY } from "./config";
-import { isPeoples, PEOPLES, type Target } from "./decide";
+import { isPeoples, PEOPLES, sameTarget, type Target } from "./decide";
 
 // The guard's own two kinds of rule, made once by the owner and switched off (docs/guard.md). The firewall is the only
 // record of what is blocked: the target is in a rule's conditions, the step in its action, the end in its description.
 // "[guard] scraper 2" is one more of the same kind, for a second one on the same day.
+// Vercel's free plan has three rules, all of them the owner's. There the guard adds one group of conditions to the
+// owner's rule that refuses, and takes it out again (sharedRule). It never changes the owner's own groups.
 const NAMES: Record<Target["kind"], string> = {
   scraper: "[guard] scraper",
   address: "[guard] address",
 };
-const BLOCK_MS = DAY;
+export const BLOCK_MS = DAY;
 const UNTIL = /^until (\d{4}-\d\d-\d\dT\d\d:\d\dZ): /;
 
 // Callers that can't answer a check: AI apps, our daily run, the payment service, the extension, the links in our emails.
 export const EXEMPT =
   "^/api/(mcp|cron/|billing/webhook|extension/|notifications/unsubscribe|company-alerts/(confirm|unsubscribe))";
+
+const NOT_EXEMPT = { type: "path", op: "re", neg: true, value: EXEMPT };
 
 // The human check always comes first; a refusal only follows when the same one passes it and goes on.
 export type Step = "check" | "refuse";
@@ -38,6 +42,8 @@ export type Block = {
   on: boolean;
   since: number;
   until: number;
+  // Whether it is a group in the owner's rule, not a rule of the guard's own.
+  shared: boolean;
 };
 
 const actionOf = ({ action }: Pick<Rule, "action">) =>
@@ -48,10 +54,29 @@ export function stepOf(rule: Pick<Rule, "action">): Step | null {
   return actionOf(rule) === ACTIONS.refuse ? "refuse" : null;
 }
 
-function targetOf(conditionGroup: unknown): Target | null {
-  type Condition = { type?: unknown; op?: unknown; value?: unknown };
-  const groups = conditionGroup as { conditions?: Condition[] }[] | null;
-  const conditions = groups?.[0]?.conditions ?? [];
+type Condition = { type?: unknown; op?: unknown; neg?: unknown; value?: unknown };
+type Group = { conditions?: Condition[] };
+const groupsOf = ({ conditionGroup }: Pick<Rule, "conditionGroup">): Group[] =>
+  Array.isArray(conditionGroup) ? (conditionGroup as Group[]) : [];
+
+// "Not this path", which nobody asks for: always true. It marks a group as the guard's and says when it ends.
+const MARK = /^\/guard-until-(\d{4}-\d\d-\d\dT\d\d:\d\dZ)$/;
+const minuteOf = (time: number) => `${new Date(time).toISOString().slice(0, 16)}Z`;
+export const markOf = (until: number) => `/guard-until-${minuteOf(until)}`;
+
+function endOf({ conditions = [] }: Group): number | null {
+  for (const { type, neg, value } of conditions) {
+    const until = type === "path" && neg === true ? MARK.exec(String(value))?.[1] : undefined;
+    if (until) return Date.parse(until);
+  }
+  return null;
+}
+
+// What must be the same after a change: how many groups a rule has, and when the guard's own ones end.
+export const groupEnds = (rule: Pick<Rule, "conditionGroup">): string =>
+  groupsOf(rule).map(endOf).join();
+
+function targetOf({ conditions = [] }: Group): Target | null {
   const value = (type: string, op: string) =>
     conditions.find((condition) => condition.type === type && condition.op === op)?.value;
   const ip = value("ip_address", "eq");
@@ -90,27 +115,78 @@ export const ownRules = (firewall: Firewall): Rule[] => [
   ...guardRules(firewall, "address"),
 ];
 
+// The owner's rule that refuses, where the guard has no rules of its own.
+export const sharedRule = (firewall: Firewall): Rule | null =>
+  ownRules(firewall).length > 0
+    ? null
+    : (firewall.rules.find((rule) => rule.active && stepOf(rule) === "refuse") ?? null);
+
 // The guard's rules behind one of the owner's that lets visits through: those visits never reach them.
 export function behindBypass(firewall: Firewall): string[] {
   const { rules } = firewall;
   const bypass = rules.findIndex((rule) => rule.active && actionOf(rule) === "bypass");
+  const shared = sharedRule(firewall);
   return bypass < 0
     ? []
-    : ownRules(firewall)
+    : [...ownRules(firewall), ...(shared ? [shared] : [])]
         .filter((rule) => rules.indexOf(rule) > bypass)
         .map(({ name }) => name);
 }
 
 // A rule without an end time is one the guard has not used yet, or one somebody else switched on: it is left alone.
 export function blocks(firewall: Firewall): Block[] {
-  return ownRules(firewall).flatMap((rule) => {
-    const until = Date.parse(UNTIL.exec(rule.description)?.[1] ?? "");
-    const step = stepOf(rule);
-    if (Number.isNaN(until) || !step) return [];
-    const target = targetOf(rule.conditionGroup);
-    return [{ rule, target, step, on: rule.active, since: until - BLOCK_MS, until }];
+  const own = ownRules(firewall);
+  const block = (rule: Rule, group: Group, step: Step, until: number, shared: boolean): Block => ({
+    rule,
+    target: targetOf(group),
+    step,
+    on: rule.active,
+    since: until - BLOCK_MS,
+    until,
+    shared,
   });
+  return [
+    ...own.flatMap((rule) => {
+      const until = Date.parse(UNTIL.exec(rule.description)?.[1] ?? "");
+      const step = stepOf(rule);
+      if (Number.isNaN(until) || !step) return [];
+      return [block(rule, groupsOf(rule)[0] ?? {}, step, until, false)];
+    }),
+    ...firewall.rules
+      .filter((rule) => !own.includes(rule))
+      .flatMap((rule) =>
+        groupsOf(rule).flatMap((group) => {
+          const until = endOf(group);
+          return until === null ? [] : [block(rule, group, "refuse", until, true)];
+        }),
+      ),
+  ];
 }
+
+// Vercel takes 25 groups in one rule.
+const MOST_GROUPS = 25;
+
+// The owner's rule with one group more. The same target's older group goes. Null when the rule is full.
+export function withGroup(
+  rule: Rule,
+  target: Target,
+  until: number,
+  bots: string[],
+): RuleChange | null {
+  const others = groupsOf(rule).filter(
+    (group) => endOf(group) === null || !sameTarget(targetOf(group), target),
+  );
+  if (others.length >= MOST_GROUPS) return null;
+  const mark = { type: "path", op: "eq", neg: true, value: markOf(until) };
+  const group = { conditions: [...conditionsFor(target, bots), NOT_EXEMPT, mark] };
+  return changed(rule, { conditionGroup: [...others, group] });
+}
+
+// Without the guard's groups that are over. The owner's own have no end.
+export const withoutEnded = (rule: Rule, now: number): RuleChange =>
+  changed(rule, {
+    conditionGroup: groupsOf(rule).filter((group) => (endOf(group) ?? Infinity) > now),
+  });
 
 export function freeRule(firewall: Firewall, kind: Target["kind"], now: number): Rule | null {
   const taken = blocks(firewall).filter(({ until }) => until > now);
@@ -127,12 +203,10 @@ export function blockRule(
   reason: string,
   bots: string[],
 ): RuleChange {
-  const until = new Date(now + BLOCK_MS).toISOString().slice(0, 16);
-  const path = { type: "path", op: "re", neg: true, value: EXEMPT };
   return {
     active: true,
-    description: `until ${until}Z: ${reason}`.slice(0, 256),
-    conditionGroup: [{ conditions: [...conditionsFor(target, bots), path] }],
+    description: `until ${minuteOf(now + BLOCK_MS)}: ${reason}`.slice(0, 256),
+    conditionGroup: [{ conditions: [...conditionsFor(target, bots), NOT_EXEMPT] }],
     action: { mitigate: { action: ACTIONS[step] } },
   };
 }

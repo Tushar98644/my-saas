@@ -63,6 +63,19 @@ export function currencyCounts(scan: ScanData, rows: readonly number[]): [number
     .sort((a, b) => b[1] - a[1]);
 }
 
+// The currency an answer is in: the one most of its jobs name (currencyCounts). A list of the whole world is in dollars
+// when a fair share of its pay is, since one country's register can hold more paid jobs than any other place, and its
+// currency means nothing to the rest.
+const USD_SHARE = 0.1;
+export function mainCurrency(
+  counts: readonly [number, number][],
+  world: boolean,
+): [number, number] | undefined {
+  const [most] = counts;
+  const dollars = world && counts.find(([code]) => currencyOfCode(code << 3) === "USD");
+  return dollars && dollars[1] >= most![1] * USD_SHARE ? dollars : most;
+}
+
 // The q-th quantile (0..1) of ascending values, linearly between neighbours.
 export function quantile(sorted: ArrayLike<number>, q: number): number {
   if (sorted.length === 0) return NaN;
@@ -149,8 +162,16 @@ export function byPay(
   rows: readonly number[],
   odd: Uint8Array | null = null,
   most = rows.length,
+  world = false,
 ): number[] {
-  const rank = new Map(currencyCounts(scan, rows).map(([currency], i) => [currency, i]));
+  const counts = currencyCounts(scan, rows);
+  const main = mainCurrency(counts, world);
+  const rank = new Map(
+    [...(main ? [main] : []), ...counts.filter((one) => one !== main)].map(([code], i) => [
+      code,
+      i,
+    ]),
+  );
   const groups: number[][] = [];
   for (const row of rows) {
     const group = (odd?.[row] ?? 0) * rank.size + rank.get(currencyPart(scan.payCode[row]!))!;

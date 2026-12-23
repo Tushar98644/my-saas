@@ -321,7 +321,7 @@ export function JobMatchTool({
 
   return (
     <MessagesContext value={provided}>
-      <div className="flex flex-col gap-6 max-sm:gap-4">
+      <div data-tool="" className="mx-auto flex max-w-270 flex-col gap-6 max-sm:gap-4">
         <TwoInputs
           id={formId}
           onSubmit={(event) => void check(event)}

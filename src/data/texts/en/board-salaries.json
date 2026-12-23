@@ -36,6 +36,11 @@
   "country": "Country",
   "localMedian": "Local median",
   "inCurrency": "In {currency}",
+  "lock": {
+    "both": "See all {roles} roles and {countries} countries with a free account.",
+    "roles": "See all {roles} roles with a free account.",
+    "countries": "See pay by country with a free account."
+  },
   "how": {
     "title": "How we count",
     "text": "Every number here comes from open job posts that state their pay, read from company career pages and public job boards. We take the middle of each posted range and turn hourly, daily and monthly pay into a year. On-target earnings and far outliers are left out, and so is any median built on fewer than {least} posts.",

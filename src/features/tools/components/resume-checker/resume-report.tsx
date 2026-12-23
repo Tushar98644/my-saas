@@ -12,8 +12,8 @@ import {
   ANSWER_NOTE,
   AnswerPart,
   WorkError,
-  Workbench,
-  WorkHalf,
+  Answer,
+  WorkColumn,
 } from "@/features/tools/components/shared/workbench";
 import { useFormat, useMessages, useProvidedMessages } from "@/i18n/client";
 import type { Messages } from "@/i18n/messages";
@@ -68,7 +68,7 @@ export function Findings({
   );
 }
 
-// A file's report: what the checks found on the left, the text software reads from it on the right.
+// A file's report: what the checks found, then the text software reads from it.
 export function ResumeReport({
   file,
   report,
@@ -106,8 +106,9 @@ export function ResumeReport({
   ].filter((line) => line !== null);
 
   return (
-    <Workbench>
-      <WorkHalf
+    <WorkColumn>
+      <Answer
+        live={false}
         ref={ref}
         id="report-title"
         tabIndex={-1}
@@ -127,7 +128,7 @@ export function ResumeReport({
       >
         <p
           id={countsId}
-          className="flex flex-wrap gap-x-5 gap-y-1 text-sm/6 font-medium text-ink tabular-nums"
+          className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]/6 font-medium text-ink tabular-nums"
         >
           {counts.map((line) => (
             <span key={line}>{line}</span>
@@ -136,7 +137,7 @@ export function ResumeReport({
         <Findings title={words.fail} checks={failed} problem />
         <Findings title={words.warn} checks={warned} />
         {checks.some(isUnread) ? (
-          <p className="text-sm/6 text-pretty text-muted">{t.report.unread}</p>
+          <p className="text-[15px]/6 text-pretty text-muted">{t.report.unread}</p>
         ) : null}
         {passed.length ? (
           <details className="group" open={found.length === 0}>
@@ -152,7 +153,7 @@ export function ResumeReport({
                 <li key={check.id} className="grid grid-cols-[auto_1fr] gap-x-2.5">
                   <Icon name="check" className="mt-1 text-accent" />
                   <span className="font-medium">{check.title}</span>
-                  <span className="col-start-2 text-[13px]/5 text-pretty text-muted">
+                  <span className="col-start-2 text-[14px]/5 text-pretty text-muted">
                     {check.detail}
                   </span>
                 </li>
@@ -162,9 +163,9 @@ export function ResumeReport({
         ) : null}
         {/* A scan has no text to edit. */}
         {report.readText.trim() ? <OpenInBuilder file={file} t={t.builder} /> : null}
-      </WorkHalf>
+      </Answer>
       <ReadText report={report} />
-    </Workbench>
+    </WorkColumn>
   );
 }
 
@@ -173,7 +174,7 @@ function ReadText({ report }: { report: RecruiterReport }) {
   const format = useFormat();
   const text = report.readText.replace(/\r\n?/g, "\n").trimEnd();
   return (
-    <WorkHalf id="read-title" title={t.title}>
+    <Answer live={false} id="read-title" title={t.title}>
       <p className={cn(ANSWER_NOTE, "flex flex-wrap gap-x-4")}>
         <span>{KINDS[report.kind]}</span>
         <span>{countText(format, counts.pages, report.pageCount)}</span>
@@ -184,7 +185,7 @@ function ReadText({ report }: { report: RecruiterReport }) {
           role="region"
           aria-label={t.region}
           tabIndex={0}
-          className="max-h-128 overflow-auto border-y border-border py-3 font-mono text-[12.5px]/5 text-ink focus-visible:outline-2 focus-visible:outline-accent max-sm:max-h-96"
+          className="max-h-128 overflow-auto border-y border-border py-3 font-mono text-[13.5px]/5.5 text-ink focus-visible:outline-2 focus-visible:outline-accent max-sm:max-h-96"
         >
           <ol>
             {text.split("\n").map((line, i) => (
@@ -200,12 +201,12 @@ function ReadText({ report }: { report: RecruiterReport }) {
           </ol>
         </div>
       ) : (
-        <p className="border-y border-border py-10 text-center text-sm/6 text-balance text-muted">
+        <p className="border-y border-border py-10 text-center text-[15px]/6 text-balance text-muted">
           {t.blank}
         </p>
       )}
       {text ? <p className={ANSWER_NOTE}>{t.footer}</p> : null}
-    </WorkHalf>
+    </Answer>
   );
 }
 
@@ -240,7 +241,7 @@ function OpenInBuilder({ file, t }: { file: File; t: CheckerWords["builder"] }) 
 
   return (
     <div className="flex flex-col items-start gap-3">
-      <p className="text-sm/6 text-pretty text-muted">{t.body}</p>
+      <p className="text-[15px]/6 text-pretty text-muted">{t.body}</p>
       {failed ? <WorkError>{t.failed}</WorkError> : null}
       <SiteButton
         variant="ghost"

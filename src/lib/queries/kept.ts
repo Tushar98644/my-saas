@@ -3,7 +3,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { sessionHint, sessionHintOf } from "@/features/account/components/sign-in/session-hint";
 import { readJsonItem, removeItem, writeItem } from "@/lib/browser-storage";
-import { APPLICATIONS, SAVED_JOBS, SAVED_POSTS, WORK_PROFILE, WRITINGS } from "./keys";
+import { APPLICATIONS, ASKS_KEY, SAVED_JOBS, SAVED_POSTS, WORK_PROFILE, WRITINGS } from "./keys";
 
 // The app's small lists as this browser last showed them, so a page load draws them at once while POST /api/start
 // brings what changed. Written when the page is left, so edits made here are in it.
@@ -46,4 +46,5 @@ export function recallLists(client: QueryClient, now = Date.now()): void {
 
 export function forgetKept(): void {
   removeItem(KEY);
+  removeItem(ASKS_KEY);
 }

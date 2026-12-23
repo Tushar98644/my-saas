@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { brotliDecompressSync } from "node:zlib";
+import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   builtFiles,
@@ -105,6 +105,23 @@ describe("uploading a build's static files", () => {
     ).toBe(1);
     expect(puts).toEqual([`${DEPLOYS_PREFIX}2026-12-22T12:00:00.000Z.json`, "_next/static/c.js"]);
     expect(held.has("_next/static/b.js")).toBe(true);
+  });
+
+  it("knows a file packed by another version, whether storage hands it back packed or not", async () => {
+    await build({ "a.js": "one" });
+    const files = await builtFiles(dir, STATIC_PREFIX);
+    for (const bytes of [
+      brotliCompressSync("one", { params: { [constants.BROTLI_PARAM_QUALITY]: 1 } }),
+      Buffer.from("one"),
+    ]) {
+      held.set("_next/static/a.js", { bytes });
+      const other: StaticStore = {
+        ...store,
+        list: async (prefix) =>
+          (await store.list(prefix)).map((item) => ({ ...item, etag: "another" })),
+      };
+      expect((await uploadStaticFiles(files, other, NOW)).uploaded).toBe(0);
+    }
   });
 
   it("never writes over a file that holds something else", async () => {

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { errorMessage } from "@/features/account/components/errors";
@@ -9,6 +8,7 @@ import { useMe } from "@/features/account/components/use-me";
 import { Otto } from "@/components/mascot/otto";
 import { SiteButton, siteButton } from "@/components/site/button";
 import { Icon } from "@/components/site/icons";
+import { IntentLink } from "@/components/site/intent-link";
 import { k } from "@/components/site/kit";
 import { ROUTES } from "@/components/site/routes";
 import { Alert } from "@/components/ui/alert";
@@ -206,10 +206,10 @@ function ConnectedCard({
         </p>
       ) : null}
       <div className="flex flex-wrap justify-center gap-3">
-        <Link href={ROUTES.dashboardJobs} className={siteButton()}>
+        <IntentLink href={ROUTES.dashboardJobs} className={siteButton()}>
           {words.matches}
           <Icon name="arrow" />
-        </Link>
+        </IntentLink>
         <SiteButton variant="quiet" onClick={() => window.close()}>
           {words.close}
         </SiteButton>

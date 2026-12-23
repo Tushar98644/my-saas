@@ -1,11 +1,12 @@
 import { and, eq, lt, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { MAX_RESUMES_PER_USER, MAX_TAILORED_COPIES } from "@/config/plans";
+import { FREE_SPARE_COPIES, MAX_RESUMES_PER_USER, MAX_TAILORED_COPIES } from "@/config/plans";
 import { getDb } from "@/db/client";
-import { resumes, userSettings } from "@/db/schema";
+import { resumes, usage, userSettings } from "@/db/schema";
 import { insertFrom, part, resultRows, selecting, together } from "@/db/together";
 import { fail, NO_STORE } from "@/lib/api/respond";
 import { log } from "@/lib/log";
+import { DAY_MS } from "@/lib/time";
 import { type Resume } from "@/features/resume/lib/schema";
 import { ResumeSchema } from "@/features/resume/lib/validation";
 import {
@@ -163,6 +164,7 @@ export async function saveBackup(
   now: number,
   planLimit: number,
   base?: number,
+  free = false,
 ): Promise<{ status: SaveStatus; bytes: number; created: boolean; firstOwn: boolean }> {
   const data = JSON.stringify(resume, storableText);
   const bytes = Buffer.byteLength(data, "utf8");
@@ -177,6 +179,13 @@ export async function saveBackup(
     tailored: sql`tailored >= ${MAX_TAILORED_COPIES}`,
     own: sql`total - samples - tailored >= ${planLimit}`,
   }[slot];
+  // Free's new copies are checked against the rewrites Otto did for the account (FREE_SPARE_COPIES).
+  const unmade =
+    free && slot === "tailored"
+      ? sql`(select count(*) from ${resumes} where ${resumes.userId} = ${userId} and ${resumes.data}->>'source' = 'tailored'
+          and ${resumes.createdAt} > ${now - 31 * DAY_MS}) >= ${FREE_SPARE_COPIES} + (select coalesce(sum(${usage.count}), 0)
+          from ${usage} where ${usage.subject} = ${userId} and ${usage.feature} = 'tailor')`
+      : sql`false`;
   const storedSlot = sql`case when stored_kind in ('sample', 'tailored') then stored_kind else 'own' end`;
 
   const { replaced, checked, written } = await together(await getDb(), {
@@ -205,6 +214,7 @@ export async function saveBackup(
           when stored is null and total >= ${MAX_RESUMES_PER_USER} then 'limit_reached'
           -- A copy changing kind counts as new.
           when (stored is null or ${storedSlot} <> ${slot}) and ${full} then ${slot === "tailored" ? "copies_full" : "plan_limit"}
+          when (stored is null or ${storedSlot} <> ${slot}) and ${unmade} then 'plan_limit'
         end, stored is null, total - samples - tailored
         from (select ${userId}::uuid as account where not exists (select from "replaced")) unreplaced,
           public.resume_room(unreplaced.account, ${id}::text, ${source}::text)`,

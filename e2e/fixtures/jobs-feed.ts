@@ -133,6 +133,12 @@ export async function fakeJobFeed(page: Page, ids: readonly string[] = []): Prom
   const byId = new Map(FEED_JOBS.map((job) => [job.id, job]));
   const saved = new Map<string, number>();
 
+  // The app's first answer brings the server's own matches along; without them the page asks for them below.
+  await page.route("**/api/start", (route) => {
+    const asked = route.request().postDataJSON() as Record<string, unknown>;
+    return route.continue({ postData: JSON.stringify({ ...asked, later: null }) });
+  });
+
   await page.route("**/api/jobs/matches", async (route) => {
     const response = await route.fetch();
     if (!response.ok()) return route.fulfill({ response });

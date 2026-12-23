@@ -92,7 +92,7 @@
       "invalid": "Check the title and the post, then try again.",
       "failed": "Couldn't compare your post just now. Try again in a minute."
     },
-    "example": "Example",
+    "example": "What you get: an example",
     "stale": {
       "text": "You've changed the form since this check.",
       "again": "Compare again"

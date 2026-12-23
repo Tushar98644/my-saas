@@ -50,7 +50,7 @@ export function JobCompany({ job }: { job: BoardJob }) {
         ))}
       </dl>
       <a
-        className="b-co-all flex min-h-11 items-center gap-2.5 text-[14.5px] font-medium text-pen-600 hover:underline hover:underline-offset-3"
+        className="flex min-h-11 items-center gap-2.5 text-[14.5px] font-medium text-pen-600 hover:underline hover:underline-offset-3 [&_.b-logo]:size-7 [&_.b-logo]:rounded-lg [&_.b-logo]:text-[13px]"
         href={linkTo(`${BOARD_PATHS.company}/${slug}`)}
       >
         <Logo company={job.company} src={job.logo} />

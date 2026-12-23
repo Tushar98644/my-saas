@@ -112,7 +112,7 @@ function LinkPanel({ reader, linkRef, error, onShowText, t }: LinkPanelProps) {
       ) : null}
       {posting && read?.ok ? (
         <div className="flex flex-col rounded-xl border border-border bg-(--surface-2) px-4 py-3">
-          <p className="text-[13px]/5 text-muted">{t.from}</p>
+          <p className="text-[14px]/5 text-muted">{t.from}</p>
           <p className="mt-0.5 text-[15px]/6 font-semibold break-words text-ink">
             {posting.title || t.untitled}
           </p>

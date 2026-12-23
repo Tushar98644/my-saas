@@ -336,7 +336,8 @@ credited on the terms page).
     95%; most of the others were another address of the same company. Of 60 new websites per source looked at by hand, 1 was
     another company's.
 - **Founders pass** (`bulk-founders.ts`, before the refresh, at most half the run): reads the websites an older reader
-  read once more for their founders, startups first. It has nothing to do once all were read.
+  read once more for their founders, startups first, and those the first pass found by name. It has nothing to do once
+  all were read.
 - **Domain**: from a company's own posts or its page on its hiring system, only when it reads like the company's name
   and (unless it is exactly the name) its home page gives the name too. No domain, no details.
   Also the website the company gave its hiring system (Ashby, Greenhouse) or the careers site that system sends people
@@ -359,7 +360,11 @@ credited on the terms page).
 - **Manners**: `CompanyFactsBot/1.0`, robots.txt for every host and redirect (unreadable means no), one request a second
   a host, 10 s and 2 MB a page, public addresses only (`fetch.ts`).
 - **Gate**: `/api/board/companies/<slug>` (cached for all) has the facts and only how many founders;
-  `/api/board/companies/<slug>/founders` (`no-store`) has the people for Pro and the number for anyone else.
+  `/api/board/companies/<slug>/founders` (`no-store`) has the people for Pro and the number for anyone else. The
+  finished pages (`/companies/<slug>`) are the same for everyone: the number and a link to the board's view, never a
+  name (`founderCounts` in `store.ts`, read by `company-html.ts`). A company whose founders we don't know shows nothing.
+- **Not used**: Y Combinator's company pages name founders, but its terms forbid robots and data mining (read
+  2026-12-23).
 
 A removal: put `{"companies":["slug"],"people":[{"name":"Full Name","slug":"company-slug"}]}` in
 `company-facts/removals.json` in the private bucket (no `slug`: that name everywhere). The site obeys it within about a
@@ -448,7 +453,9 @@ and `scripts/jobs/ready-answers.ts` (the writer: the daily workflow's `ready_ans
 
 - In the run's own folder, `v/<run>/answers/`. The browser reads `answers.json` first (once, then every five minutes),
   which names the newest run whose answers are all written. Between a run's job files and its answers, or when the
-  answers step fails, it keeps the run before's, so those minutes never fall on the server.
+  answers step fails, it keeps the run before's, so those minutes never fall on the server. The next daily run makes the
+  missing ones even when its own job files fail (`--missing`). When the named run's files are gone, the browser asks for one
+  of them, then the API until it reads `answers.json` anew.
 - `<board|salaries>/<n>.json` (512 and 64 files, about ten answers each) and `<companies|places>/<hash>.json`: the same
   answer the API gives, under the question itself. Every single filter, the pairs people pick most, the most common job
   titles and places, and every job list page's own filters (role, remote, place), so its links open without a search.
@@ -459,7 +466,7 @@ and `scripts/jobs/ready-answers.ts` (the writer: the daily workflow's `ready_ans
   before or after a change (`OLD_SIZES`: a company's jobs had files of their own).
 - The files are Brotli'd (`content-encoding: br`): about a sixth of the space.
 - `suggest.json`: the names with the most jobs for the search boxes, with their counts, matched in the browser.
-- The browser asks the API when a file is missing, over 36 hours old (26 for "last 24 hours") or slower than 1.5
+- The browser asks the API when a file is missing, over 72 hours old (26 for "last 24 hours") or slower than 1.5
   seconds (4 for a company's page), so switching the writer off only makes the site slower.
 - The writer keeps the cards' titles and places in memory, reads each card file once, and can share the work between
   processes (`--processes`, at most two in Daily, fewer when their memory would not fit); the first writes `answers.json` when the others are done.

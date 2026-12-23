@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DAY, HOUR, MINUTE } from "./config";
 import { run } from "./index";
-import { EXEMPT } from "./rules";
+import { blocks, EXEMPT } from "./rules";
 import { manyAddresses, START, world, type Source, type World } from "./testing";
 
 const CHROME = "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";
@@ -187,13 +187,15 @@ describe("the attack of December", () => {
     expect(w.changes).toHaveLength(changes);
   });
 
-  it("is found in the morning when it goes slowly, and refused only a day after the check", async () => {
+  it("is found within a day when it goes slowly, and refused only a day after the check", async () => {
     // 1,650 more in each 15 minutes: under the watch's 2,000.
     begin([...crowd(), scraper(START, { perMinute: () => 110 })]).settled();
-    await w.pass(2.9 * DAY);
+    await w.pass(1.6 * DAY);
     expect(steps().slice(0, 2)).toEqual(["[guard] scraper: challenge", "[guard] scraper: deny"]);
     const [check, refusal] = w.changes;
-    expect(new Date(check?.at ?? 0).toISOString()).toBe("2026-12-25T02:33:00.000Z");
+    // As soon as its 24 hours are a tenth of what a month includes.
+    expect((check?.at ?? 0) - START).toBeLessThan(13 * HOUR);
+    expect(w.alarms()[0]).toBe("Otto: a limit fills up fast: Vercel: requests");
     expect((refusal?.at ?? 0) - (check?.at ?? 0)).toBe(DAY);
   });
 });
@@ -680,5 +682,121 @@ describe("what it may change", () => {
     expect(steps()).toEqual(["[guard] scraper: off"]);
     expect(JSON.stringify(w.rules[0]?.conditionGroup)).toContain("geo_as_number");
     expect(w.subjects()).toContain("Otto: blocking is on, and it works");
+  });
+});
+
+describe("on the free plan, with the owner's three rules", () => {
+  const free = (sources: Source[], mode = "act") => {
+    w = world({ sources, mode, free: true });
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => w.fetch(url, init));
+    return w;
+  };
+  const held = () => blocks({ on: true, rules: w.rules });
+  const owners = () =>
+    w.rules.map(({ name, active, description, action, conditionGroup }) => ({
+      name,
+      active,
+      description,
+      action,
+      groups: JSON.stringify(
+        (conditionGroup as object[]).filter((group) => !JSON.stringify(group).includes("/guard-")),
+      ),
+    }));
+
+  it("refuses the scraper of December alone, after an hour's check for everybody has reached it", async () => {
+    const from = START + 2 * HOUR;
+    const people = crowd();
+    free([...people, scraper(from)]).settled();
+    const before = owners();
+    await w.pass(5 * HOUR);
+    expect(w.everybody).toHaveLength(1);
+    expect(held()).toMatchObject([
+      { target: { kind: "scraper", system: "", ja4: scraper(0).ja4 }, step: "refuse" },
+    ]);
+    const [refusal] = w.changes;
+    expect((refusal?.at ?? 0) - (w.everybody[0] ?? 0)).toBeGreaterThanOrEqual(15 * MINUTE);
+    expect((refusal?.at ?? 0) - from).toBeLessThanOrEqual(45 * MINUTE);
+    for (const person of people) expect(w.reached(person)).toBe(w.sent(person));
+    expect(owners()).toEqual(before);
+    expect(w.subjects()).toEqual([
+      'Otto: every visitor gets an "are you human" check for 1 hour',
+      "Otto: a scraper program is now refused for 24 hours",
+    ]);
+    const text = w.mails().at(-1)?.text ?? "";
+    expect(text).toContain(`Its fingerprint: ${scraper(0).ja4}`);
+    expect(text).toMatch(/Delete only the group with the path "\/guard-until-2026-12-25T/);
+  });
+
+  it("ends a block after a day, and keeps it a day longer while it still knocks", async () => {
+    const from = START + HOUR;
+    const day = (time: number) => (time >= from && time < from + 1.5 * DAY ? 38_000 / 60 : 0);
+    free([...crowd(), scraper(0, { perMinute: day })]).settled();
+    const before = owners();
+    await w.pass(1.2 * DAY);
+    expect(held()).toHaveLength(1);
+    await w.pass(1.2 * DAY);
+    expect(held()).toEqual([]);
+    expect(owners()).toEqual(before);
+    expect(w.state().refused).toEqual([]);
+  });
+
+  it("doesn't put back what the owner has taken out", async () => {
+    free([...crowd(), scraper(START + HOUR)]).settled();
+    await w.pass(3 * HOUR);
+    expect(held()).toHaveLength(1);
+    const changes = w.changes.length;
+    for (const rule of w.rules)
+      rule.conditionGroup = (rule.conditionGroup as object[]).filter(
+        (group) => !JSON.stringify(group).includes("/guard-"),
+      );
+    await w.pass(3 * HOUR);
+    expect(held()).toEqual([]);
+    expect(w.changes).toHaveLength(changes);
+  });
+
+  it("never refuses people's browsers, or an address that had no check", async () => {
+    const phones = person(0, { addresses: ["203.0.113.9"], perMinute: () => 12 });
+    const program = scraper(START, { addresses: ["203.0.113.8"], perMinute: () => 12 });
+    free([...crowd(), phones, program]).settled();
+    await w.pass(1.5 * DAY);
+    expect(w.changes).toEqual([]);
+    expect(w.everybody).toEqual([]);
+    expect(w.subjects()).toContain("Otto: one address asks us very often");
+  });
+
+  it("refuses an address that had Vercel's check and goes on, by its address alone", async () => {
+    const program = scraper(START, { addresses: ["203.0.113.8"], perMinute: () => 12 });
+    free([...crowd(), program]).settled();
+    w.rules.push({
+      id: "rule_bot_check",
+      name: "Vercel's own bot check",
+      active: true,
+      description: "",
+      conditionGroup: [{ conditions: [{ type: "user_agent", op: "sub", value: "X11" }] }],
+      action: { mitigate: { action: "challenge" } },
+    });
+    await w.pass(1.2 * DAY);
+    expect(held()).toMatchObject([{ target: { kind: "address", ip: "203.0.113.8" } }]);
+    expect(w.subjects()).toContain("Otto: one address is now refused for 24 hours");
+  });
+
+  it("is tried out once in the owner's rule, and leaves nothing behind", async () => {
+    free(crowd());
+    const before = structuredClone(w.rules);
+    await w.pass(2 * HOUR);
+    expect(w.changes).toHaveLength(2);
+    expect(w.rules).toEqual(before);
+    expect(w.subjects()).toContain("Otto: blocking is on, and it works");
+  });
+
+  it("tells at once when the server's work or Supabase's data fill up a month in days", async () => {
+    free(crowd(), "watch").settled();
+    w.cpu = 60_000;
+    w.sentToday = 1e9;
+    await w.pass(3 * HOUR);
+    expect(w.alarms()).toEqual([
+      "Otto: a limit fills up fast: Supabase: data sent, 30 days",
+      "Otto: a limit fills up fast: Vercel: server work, 30 days",
+    ]);
   });
 });
