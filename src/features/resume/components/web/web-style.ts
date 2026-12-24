@@ -28,7 +28,6 @@ export function points(value: number): string {
   return `calc(${value} * var(--pt))`;
 }
 
-// `mini` is the picture on a resume card: one pixel a point, and a rule as thin as the PDF's.
 export function webStyle(
   style: PdfStyle | undefined,
   omit: readonly string[] = [],
@@ -54,7 +53,6 @@ export function webStyle(
         css[key] = 0;
         return;
       }
-      // A 0.5pt hairline would round away on some screens.
       css[key] = mini ? value : `max(1px, ${points(value)})`;
       css[key === "borderTopWidth" ? "borderTopStyle" : "borderBottomStyle"] = "solid";
       return;

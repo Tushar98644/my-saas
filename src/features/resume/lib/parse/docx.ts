@@ -21,8 +21,7 @@ const MAX_ENTRIES = 1_000;
 const MAX_PART_BYTES = 2 * 1024 * 1024;
 const MAX_TOTAL_XML_BYTES = 5 * 1024 * 1024;
 const WORDS_PER_PAGE = 450;
-// Far past what a file of the most pages we take can hold: checked before the slow part, which a small file with
-// thousands of short lines could keep busy for half a second.
+// A small file with thousands of short lines could keep the slow part busy for half a second.
 const MAX_PARAGRAPHS = 2_500;
 const MAX_LETTERS = 80_000;
 

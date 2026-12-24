@@ -4,8 +4,7 @@ import { useLayoutEffect } from "react";
 import { trackingRefused } from "@/lib/analytics/privacy";
 import { captureSignupSource } from "@/lib/analytics/signup-source";
 
-// Where a visitor first came from, kept for the signup (src/lib/analytics/signup-source.ts). A layout effect,
-// so it reads the address before ReferralTracker and Analytics take ?ref= and the email tags off it.
+// A layout effect, so it reads the address before ReferralTracker and Analytics clean it.
 export function SignupSourceTracker() {
   useLayoutEffect(() => {
     try {

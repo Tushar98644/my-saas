@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 
 const SRC = fileURLToPath(new URL("..", import.meta.url));
 
-// Imports kept at runtime: not `import type`, all-type braces or import().
 const STATEMENT =
   /^(?:import|export)\s+(type\s+)?([^"';]*?)\s*from\s*["']([^"']+)["']|^import\s+["']([^"']+)["']/gm;
 
@@ -38,7 +37,6 @@ function resolve(spec: string, importer: string): string {
   return path.relative(SRC, found);
 }
 
-// The import chain to every module the entry loads up front, packages included.
 function chains(entry: string): Map<string, string[]> {
   const reached = new Map([[entry, [entry]]]);
   const queue = [entry];

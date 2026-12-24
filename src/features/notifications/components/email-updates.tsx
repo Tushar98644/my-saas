@@ -15,21 +15,19 @@ type Answer = "yes" | "not_now";
 
 const SETTINGS = accountSectionHref("reminders");
 
-// Asked once: email works, not opted in, never closed, and either the account is a few days old or its first matches are on screen (never on day 0 before any match).
+// Never on day 0 before any match is shown.
 export function emailCardShows(data: EmailUpdatesData | undefined, matchesShown: boolean): boolean {
   return Boolean(
     data?.emailAvailable && !data.optedIn && data.promptOpen && (!data.newAccount || matchesShown),
   );
 }
 
-// Once up it stays until answered, even while its data refetches.
 function useAskedOnce(shows: boolean): boolean {
   const [asked, setAsked] = useState(false);
   if (shows && !asked) setAsked(true);
   return asked || shows;
 }
 
-// The dashboard's one-tap card: Yes turns the optional emails on, Not now closes the card for good.
 export function EmailUpdatesCard({ matchesShown }: { matchesShown: boolean }) {
   const words = useMessages("dashboard").home.emailUpdates;
   const { user } = useMe();
@@ -40,7 +38,6 @@ export function EmailUpdatesCard({ matchesShown }: { matchesShown: boolean }) {
   const [answered, setAnswered] = useState<Answer | null>(null);
   const doneRef = useRef<HTMLParagraphElement>(null);
 
-  // The pressed key goes away, so focus moves to the line that replaces it.
   useEffect(() => {
     if (answered) doneRef.current?.focus();
   }, [answered]);
@@ -108,7 +105,6 @@ export function EmailUpdatesCard({ matchesShown }: { matchesShown: boolean }) {
   );
 }
 
-// The account's switch, in the Reminders group: on, off, and back on.
 export function EmailUpdatesSwitch() {
   const words = useMessages("account").emailUpdates;
   const failed = useMessages("account").saveFailed;
@@ -147,7 +143,7 @@ export function EmailUpdatesSwitch() {
         aria-describedby={hintId}
         checked={data.optedIn}
         onChange={(event) => void toggle(event.target.checked)}
-        className="mt-1 size-4 shrink-0 accent-ink"
+        className="mt-1 size-4 field-tick shrink-0"
       />
     </div>
   );

@@ -45,7 +45,6 @@ export type WorkdayListing = {
   title: string;
   locationsText: string;
   postedOn: string;
-  // The employer's own word where it has one: "Hybrid", "Onsite", "Office or Home".
   remoteType?: string | null;
 };
 
@@ -113,7 +112,6 @@ export function parseWorkdayList(json: unknown): WorkdayPage {
   };
 }
 
-// A facet value whose whole name is one country, such as "United Kingdom".
 function countryOf(name: string): string | null {
   const found = findPlaces(name);
   const only = found.length === 1 ? found[0] : undefined;
@@ -122,7 +120,6 @@ function countryOf(name: string): string | null {
   return only.place.code;
 }
 
-// A site's value led or ended by its country: "US, Oregon, Hillsboro", "Bangalore, India".
 function siteCountry(name: string): string | null {
   const parts = name.split(/\s*(?:,|\s-\s)\s*/).filter(Boolean);
   if (parts.length < 2) return null;
@@ -148,8 +145,6 @@ function bestFacet(
   return best;
 }
 
-// The country facet where a site has one, else its list of sites when each names its country.
-// Every value is kept: "Remote - United States" reads as the US, and one naming no country ("Remote") has no code.
 export function countryFacet(facets: readonly WorkdayFacet[]): CountryFacet | null {
   const facet = bestFacet(facets, countryOf) ?? bestFacet(facets, siteCountry);
   if (!facet) return null;
@@ -163,15 +158,13 @@ export function countryFacet(facets: readonly WorkdayFacet[]): CountryFacet | nu
   };
 }
 
-// A search answers this many jobs at most, however many match: a site of 38,000 says 2,000 and stops there.
+// A search stops at this many jobs and gives it as its total, however many match.
 export const WORKDAY_SEARCH_MOST = 2_000;
 
 const ONE_VALUE = /^(?:timeType|jobFamily(?:Group)?|locationCountry|Location_Country)$/;
 
 export type SearchParts = { parameter: string; groups: string[][] };
 
-// How to ask a search over that limit in parts: by the facet that covers it with the fewest repeats, its values in
-// groups under the limit. A value over the limit stands alone and is split again by another facet.
 export function splitSearch(
   facets: readonly WorkdayFacet[],
   asked: Readonly<Record<string, string[]>>,
@@ -186,8 +179,7 @@ export function splitSearch(
     }))
     .filter(({ sum }) => sum >= most);
   if (sized.length === 0) return null;
-  // These give a job one value, so their sum is how many jobs there are; a facet well under it leaves jobs out, and one
-  // over it (a job in three cities) repeats them.
+  // These give a job one value; others leave jobs out, or repeat a job in three cities.
   const once = sized.filter(({ facet }) => ONE_VALUE.test(facet.parameter));
   const all = Math.max(...(once.length > 0 ? once : sized).map(({ sum }) => sum));
   const whole = sized.filter(({ sum }) => sum >= all * 0.95);
@@ -208,7 +200,6 @@ export function splitSearch(
   return { parameter: best!.facet.parameter, groups };
 }
 
-// Where Otto's readers are asked to look first (owner decision 2026-11-22).
 const TARGET_COUNTRIES = new Set(["US", "GB", "AU"]);
 
 export function isTargetCountry(code: string): boolean {
@@ -236,8 +227,7 @@ export function workdayExternalId(board: WorkdayBoard, externalPath: string): st
 
 const COUNT_ONLY = /^\d+\s+\w+$/;
 
-// Where a listing is. A job in several places says only how many ("3 Locations"); its address still names the main one:
-// /job/USA---New-Jersey---Rahway/Scientist_R1. Workday writes each space and sign there as a hyphen.
+// A job in several places says only "3 Locations"; its address still names the main one.
 export function listingPlace(listing: WorkdayListing): string {
   const said = listing.locationsText;
   if (!COUNT_ONLY.test(said)) return said;
@@ -347,7 +337,6 @@ export function parseWorkdayJob(
   };
 }
 
-// The same job with its post from a file (workday-posts.ts), which keeps no HTML.
 export function filedWorkdayJob(
   post: FiledPost,
   board: WorkdayBoard,

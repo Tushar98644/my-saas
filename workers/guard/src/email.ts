@@ -29,7 +29,7 @@ export function html({ lines, table = [] }: Pick<Mail, "lines" | "table">): stri
 const number = (value: string | null) =>
   value !== null && /^\d+$/.test(value) ? Number(value) : null;
 
-// Hands an email to Resend. Null when it has this key already (409): that email is on its way.
+// 409: Resend has this key already, so that email is on its way.
 export async function send(env: Env, mail: Mail): Promise<Quota | null> {
   const { key, subject, lines, table = [] } = mail;
   const init = post(setting(env, "RESEND_API_KEY"), {

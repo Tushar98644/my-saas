@@ -20,7 +20,6 @@ export function resumeProblem(
   t: MatchCheckMessages,
 ): string | null {
   const problems = t.resume.problems;
-  // A file still being read isn't a problem: the check waits for it.
   if (mode === "upload") {
     return upload.status === "read" || upload.status === "reading" ? null : problems.noFile;
   }
@@ -46,7 +45,6 @@ export function postProblem(
   return null;
 }
 
-// Longer text with spaces in the link box is the post itself, pasted into the wrong box.
 export function isPostText(text: string): boolean {
   const value = text.trim();
   return /\s/.test(value) && value.length >= MIN_POST_CHARS;
@@ -63,7 +61,6 @@ export function jobLinkParam(value: string | null): string | null {
   return (value && normalizeJobUrl(value)) || null;
 }
 
-// A post read from a link keeps its posting, so Tailor shows the job and its hiring system.
 export function jobDraft(text: string, read: Extract<LinkRead, { ok: true }> | null): TailorDraft {
   if (!read || read.text !== text) return { title: "", company: "", text, paste: true };
   const { posting, link } = read;

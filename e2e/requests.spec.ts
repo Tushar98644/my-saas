@@ -5,14 +5,11 @@ import { E2E_BASE_URL } from "./env";
 import { expect, stubMap, test } from "./fixtures";
 import { seedResume, signIn, subscribe } from "./helpers";
 
-// What opening a page may ask of Vercel (docs/architecture.md, "What a page may cost"): 2 requests signed out, 3 signed
-// in, the page itself included. A page left sends one more, its note for the analytics; a browser run by a script sends
-// none, so these limits are one lower, but for the app's pages, whose note waits in the browser for the next one.
-// What each request costs the database is counted in src/app/api/statements.test.ts.
+// A browser run by a script sends no analytics note, so these are one below the real limits.
 const SIGNED_OUT = 1;
 const SIGNED_IN = 2;
 const APP = 2;
-// Its jobs come from the API: in a public file, all companies' together were the whole list (docs/job-files.md).
+// Its jobs come from the API: public files must never add up to the whole list.
 const COMPANY = "/company/harbour-clinic";
 
 const PUBLIC_PAGES = [
@@ -36,8 +33,7 @@ const APP_PAGES = [
 ];
 
 const FILES = new Set(["script", "stylesheet", "font", "image", "media", "manifest", "websocket"]);
-// Scripts, fonts and pictures come from the CDN, and so do the board's common answers (READY_URL), which next dev asks
-// its own API for.
+// Files and the board's common answers come from the CDN; next dev asks its own API for them.
 function costs(request: Request): string | null {
   const url = new URL(request.url());
   if (url.origin !== E2E_BASE_URL || FILES.has(request.resourceType())) return null;
@@ -63,7 +59,6 @@ async function opened(context: BrowserContext, path: string): Promise<string[]> 
   return asked;
 }
 
-// Every page as a new browser opens it, then all of them again in the browser that has been there.
 async function check(page: Page, paths: readonly string[], limit: number): Promise<void> {
   for (const visit of ["first", "later"])
     for (const path of paths) {
@@ -81,7 +76,6 @@ async function check(page: Page, paths: readonly string[], limit: number): Promi
 }
 
 test.describe("what a page asks of Vercel", () => {
-  // Every page twice, and next dev compiles each on its first visit.
   test.setTimeout(300_000);
 
   test("signed out: the page and nothing else", async ({ page }) => {

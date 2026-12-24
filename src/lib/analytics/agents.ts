@@ -1,4 +1,3 @@
-// Crawlers, link previews, test browsers and scripts: not people.
 const AUTOMATED_AGENT = new RegExp(
   [
     // Cubot is a phone brand, not a crawler.

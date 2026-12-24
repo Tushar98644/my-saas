@@ -19,7 +19,6 @@ const LOCAL_IMPORTS: Record<LocalImportKind, { accept: string; maxBytes: number 
   jsonresume: { accept: LOCAL_IMPORT_ACCEPT.jsonresume, maxBytes: JSON_RESUME_MAX_BYTES },
 };
 
-// The studio words empty and too-big files itself; a parser's own message stays English.
 export type LocalImportProblem =
   { kind: "empty" } | { kind: "tooBig"; size: string } | { kind: "parser" };
 

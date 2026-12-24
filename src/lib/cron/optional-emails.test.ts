@@ -20,7 +20,6 @@ import {
 
 const HOUR = 60 * 60 * 1_000;
 const DAY = 24 * HOUR;
-// Monday 2026-12-21, 07:00 UTC: the weekly email's window is open.
 const MON = Date.UTC(2026, 11, 21, 7);
 const WED = Date.UTC(2026, 11, 16, 10);
 const JAN4 = Date.UTC(2027, 0, 4, 7);

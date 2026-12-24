@@ -326,7 +326,6 @@ describe("saving", () => {
         ),
       );
     expect((await send(1)).status).toBe(201);
-    // As many as an account back on Free may still hold, far past its number.
     const db = await getDb();
     await db.insert(savedPosts).values(
       Array.from({ length: SAVED_JOB_LIMITS.free }, (_, i) => ({
@@ -348,7 +347,6 @@ describe("saving", () => {
     expect((await send(1)).status).toBe(200);
     const kept = (await (await listPosts()).json()) as SavedPostsResponse;
     expect(kept.posts).toHaveLength(SAVED_JOB_LIMITS.free + 1);
-    // Its own page's address stays with it, on Free too.
     expect(kept.posts.every(({ url }) => url.startsWith("https://"))).toBe(true);
     await setPlan(user, "pro");
     expect((await send(2)).status).toBe(201);
@@ -369,7 +367,6 @@ describe("saving", () => {
     const kept = (n: number) => ({
       userId: user.id,
       jobId: crypto.randomUUID(),
-      // Otto may hold the same post at the board's other address.
       job: { url: `https://boards.greenhouse.io/acme/jobs/${n}?gh_src=x` } as never,
     });
     const [saved, logged] = [kept(1), kept(2)];

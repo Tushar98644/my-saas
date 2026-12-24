@@ -27,13 +27,11 @@ import {
 } from "./open-view";
 import { startApp } from "./start";
 
-// `search` is null while the page is out of sight.
 type ViewProps = { search: string | null; examples: ExampleLinks };
 
 type ViewModule = { default: (props: ViewProps) => ReactNode };
 
-// The page asked for is in the printed HTML; the others are drawn from code the browser already has. import() is written
-// inside dynamic(): only there does Next.js see it and name the page's code in the HTML (scripts/checks/view-code.ts).
+// import() stays inside dynamic(): only there does Next.js name the page's code in the HTML.
 const Printed = {
   [ROUTES.dashboard]: dynamic(() => import("./views/home-view")),
   [ROUTES.dashboardApplications]: dynamic(() => import("./views/applications-view")),
@@ -73,20 +71,17 @@ export function Views({ examples, children }: { examples: ExampleLinks; children
   const { meta } = useMessages("dashboard");
   const pathname = usePathname();
   const { path, search } = useAddress(pathname);
-  // Layout effects all run before the first passive effect, where every page's reads start. On `path` too: a page shown
-  // from the browser is on screen before Next's own pathname follows, and its old lists would each ask for themselves.
+  // Layout effects all run before the first passive effect, where every page's reads start.
   useLayoutEffect(() => startApp(path), [pathname, path]);
   const { user } = useMe();
   const [first] = useState(path);
   const [opened, setOpened] = useState<readonly KeptView[]>(() => (isKeptView(path) ? [path] : []));
   const id = hubIdOf(path);
   const kept = isKeptView(path);
-  // Drawn in the render that asks for it, so the click's own frame has it.
   if (kept && !opened.includes(path)) setOpened([...opened, path]);
 
   useEffect(viewsMounted, []);
 
-  // The other pages are drawn out of sight once this one has settled, in small steps that give way to the person.
   const settled = useSettled();
   const ready = settled && user !== null;
   useEffect(() => {

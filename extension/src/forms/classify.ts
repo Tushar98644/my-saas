@@ -33,21 +33,15 @@ export type Target =
   | { kind: "resume" }
   | { kind: "work"; field: WorkField }
   | { kind: "school"; field: SchoolField }
-  // One of the person's links, by its place in a list of websites (Workday's Websites).
   | { kind: "link" }
   | { kind: "answer"; field: AnswerField }
   | { kind: "rights"; need: "authorized" | "sponsorship" }
-  // "Are you located in the US?": yes or no from the country the person lives in.
   | { kind: "located" }
   // Self-identification and consent: Otto never touches them.
   | { kind: "protected"; why: "self-id" | "consent" }
-  // The resume's own summary, where a form asks for one.
   | { kind: "summary" }
-  // A question to write in words: Draft with Otto.
   | { kind: "free" }
-  // A short question with no field of its own: asked once in the panel, then remembered.
   | { kind: "custom" }
-  // Left alone: a cover letter file, a second upload, a control with no question.
   | { kind: "skip" };
 
 const SELF_ID =
@@ -56,7 +50,6 @@ const SELF_ID_SECTION =
   /demographic|eeo|self-?identif|selfidentif|voluntary|disclosure|diversity|equal-?opportunity/;
 const CONSENT =
   /\b(?:consent|i agree|agree to|acknowledg\w*|privacy (?:policy|notice)|terms (?:and|&) conditions|gdpr|certify|attest|i understand|i confirm|confirm (?:that|receipt)|by checking|by submitting|notetaker|data (?:processing|retention)|opt[- ]?in|subscribe|marketing|text messages?|sms)\b/i;
-// "Are you located in the US?" is a yes or no question, not a place to type a city into.
 const YES_NO_QUESTION = /^(?:are|do|does|did|will|would|have|has|is|can|could|should|were|was)\b/i;
 const FREE_TEXT =
   /^(?:why|what|how|describe|tell|explain|share|please (?:describe|tell|explain|share|provide|elaborate)|in (?:a|one|two|\d+)\b|give us|walk us)\b|\?\s*$/i;
@@ -161,7 +154,6 @@ const ANSWER_RULES: Rule[] = [
     /\bhow did you (?:hear|learn|find|come across)\b|\bwhere did you (?:hear|find|learn|see)\b|\bhow you (?:heard|found)\b|\bhear about (?:us|this)\b|\breferral source\b|^source$|\bformfield-source\b|sourceprompt/i,
     { kind: "answer", field: "heardFrom" },
   ],
-  // German, French, Spanish, Dutch, Portuguese and Italian forms (Personio, Recruitee, Teamtailor) ask the same things.
   [
     word("kündigungsfrist|préavis|preaviso|opzegtermijn|aviso prévio|preavviso"),
     { kind: "answer", field: "noticePeriod" },
@@ -184,7 +176,6 @@ const ANSWER_RULES: Rule[] = [
   ],
 ];
 
-// A whole word in any language: \b only knows ASCII letters, so "verfügbar" needs its own edges.
 function word(words: string): RegExp {
   return new RegExp(`(?<!\\p{L})(?:${words})(?!\\p{L})`, "iu");
 }
@@ -298,7 +289,6 @@ export function classify(question: Question): Target {
   }
   if (NOT_A_QUESTION.test(label) || NOT_A_QUESTION.test(hints)) return { kind: "skip" };
   if (ATTENDED.test(label)) return { kind: "school", field: "school" };
-  // A box to paste the resume as text: the file goes in instead.
   if (kind === "textarea" && /^(?:resume|cv|curriculum vitae)\b/i.test(label))
     return { kind: "skip" };
   if ((kind === "text" || kind === "textarea") && SUMMARY.test(label)) return { kind: "summary" };
@@ -311,20 +301,17 @@ export function classify(question: Question): Target {
   if (!questionLike) {
     for (const [pattern, target] of CONTACT_RULES) {
       if (!pattern.test(label) && !pattern.test(hints)) continue;
-      // "LinkedIn" in a question about LinkedIn ("Have you used LinkedIn Learning?") isn't a link field.
       if (
         target.kind === "contact" &&
         /linkedin|github|twitter|portfolio|website/.test(target.field)
       ) {
         if (label.length > 80 && !LINK_HINT.test(label)) continue;
-        // "Share 2–3 of your open-source contributions" asks for words, not the profile link.
         if (label.length > 40 && DESCRIBE.test(label) && !/\b(?:url|profile)\b/i.test(label))
           continue;
       }
       return target;
     }
   }
-  // A one-line box asks for words only when it says so; a textarea always does.
   const asksForWords =
     kind === "text" && label.length > 24 && (DESCRIBE.test(label) || /^why\b/i.test(label));
   if (FACTS.test(label)) return label ? { kind: "custom" } : { kind: "skip" };

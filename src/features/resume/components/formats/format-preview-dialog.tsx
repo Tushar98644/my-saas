@@ -25,16 +25,13 @@ export type FormatPreviewDialogProps = {
   info: TemplateInfo | null;
   pro?: boolean;
   onClose: () => void;
-  // The formats in page order and how to show another, for the arrows, ←/→ and swipes.
   order?: readonly TemplateId[];
   onShow?: (id: TemplateId) => void;
   actionLabel: string;
   ready: boolean;
   opening?: boolean;
   onUse: (info: TemplateInfo) => void;
-  // Someone's own resume, drawn in the format when they pick "Your resume".
   resume?: Resume | null;
-  // Pages without a provider pass these; the image's takes {name}.
   closeLabel?: string;
   imageAlt?: string;
   description?: string;
@@ -88,7 +85,6 @@ export function FormatPreviewDialog({
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
       return;
-    // Not while typing, or while another dialog sits on top of this one.
     const host = event.target instanceof Element ? event.target.closest("dialog") : null;
     if (typingIn(event.target) || (host && host !== stage.current?.closest("dialog"))) return;
     event.preventDefault();

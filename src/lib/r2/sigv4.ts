@@ -1,19 +1,14 @@
 import { createHash, createHmac } from "node:crypto";
 
-// AWS Signature Version 4 for S3-style requests (Cloudflare R2 takes it with region "auto"), by hand so the app
-// needs no AWS SDK. Header signing only: every request carries its payload's SHA-256.
-
 export type Credentials = { accessKeyId: string; secretAccessKey: string };
 
 export type SignInput = {
   method: string;
   url: URL;
   headers: Record<string, string>;
-  // Hex SHA-256 of the body (sha256Hex), or UNSIGNED.
   payloadHash: string;
   region: string;
   service?: string;
-  // The request's time, as a Date.
   at: Date;
 };
 
@@ -46,14 +41,12 @@ function canonicalQuery(url: URL): string {
     .join("&");
 }
 
-// The path as sent, each segment escaped once (S3 does not double-encode).
 const canonicalPath = (url: URL) =>
   url.pathname
     .split("/")
     .map((part) => uriEncode(decodeURIComponent(part)))
     .join("/") || "/";
 
-// The headers to send: the given ones plus host, x-amz-date, x-amz-content-sha256 and Authorization.
 export function signRequest(input: SignInput, creds: Credentials): Record<string, string> {
   const service = input.service ?? "s3";
   const stamp = amzDate(input.at);

@@ -1,8 +1,5 @@
 "use client";
 
-// The Map page's map once it is used (globe.tsx draws it until then): a real one on a globe, to turn and to zoom in to
-// street level. Each city is a label with its number of open jobs; where labels would cover each other the larger city
-// has it, and the other is a point until there is room.
 import maplibregl, {
   type ExpressionSpecification,
   type GeoJSONSource,
@@ -20,7 +17,6 @@ import type { PlaceCity } from "../data/types";
 import { useBoardMap, useBoardWords } from "../ui/words";
 
 const LAND = "#ffffff";
-// The chosen country's paint, a clear blue-violet among the light ones.
 const CHOSEN = "#bac6fb";
 const tints = (chosen: string | null): ExpressionSpecification => {
   const tint = ["at", ["get", "tint"], ["literal", [...TINTS]]] as ExpressionSpecification;
@@ -29,10 +25,8 @@ const tints = (chosen: string | null): ExpressionSpecification => {
     ["case", ["==", ["get", "code"], chosen ?? "-"], CHOSEN, tint],
   ] as ExpressionSpecification;
 };
-// The countries' shapes are coarse: they fade as a person comes close, where the base map draws the coast.
 const FAR: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 4.5, 1, 6.5, 0];
 
-// What the globe is drawn with at once: our own small file of the world's countries, so it never waits for the base map.
 const GLOBE: StyleSpecification = {
   version: 8,
   projection: { type: "globe" },
@@ -53,7 +47,7 @@ async function read<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-// From this zoom on the base map joins in. Its tiles of the whole world weigh 6 MB, so the first view does without.
+// The base map's tiles of the whole world weigh 6 MB, so the first view does without.
 const NEAR = 3;
 
 interface World {
@@ -65,7 +59,6 @@ interface World {
   }[];
 }
 
-// The countries' names on the first view, in the reader's language.
 const namesOf = (world: World, nameOf: (code: string) => string): MapPoints => ({
   type: "FeatureCollection",
   features: world.features.flatMap(({ properties: { code, lon, lat, size } }) =>
@@ -79,8 +72,6 @@ const namesOf = (world: World, nameOf: (code: string) => string): MapPoints => (
   ),
 });
 
-// The base map over it, quieter: a pale sea, thin borders, English names, no pictures, and no cities of its own until a
-// person is close, as the cities here are ours.
 function quiet(style: StyleSpecification): LayerSpecification[] {
   return style.layers.flatMap((layer): LayerSpecification[] => {
     if (layer.type === "background" || /shield|ice|glacier/.test(layer.id)) return [];
@@ -95,7 +86,6 @@ function quieter(layer: LayerSpecification): LayerSpecification {
   if (layer.type === "line" && /^boundary/.test(layer.id))
     return { ...layer, paint: { ...layer.paint, "line-color": "#aeb9d6" } };
   if (layer.type === "fill" && /park|landcover|landuse|wood/.test(layer.id))
-    // Woods and towns only once the countries' own colours are gone: they would lie on them as pale patches.
     return {
       ...layer,
       minzoom: Math.max(layer.minzoom ?? 0, 6.5),
@@ -125,7 +115,6 @@ const points = (cities: readonly PlaceCity[], numberOf: (value: number) => strin
   })),
 });
 
-// A label's shape, stretched to its words by the map: a round white tag with a thin edge and a short tail of shadow.
 const TAG = { w: 44, h: 32, pad: 4, scale: 2 } as const;
 function tag(fill: string, edge: string): ImageData {
   const { w, h, pad, scale } = TAG;
@@ -179,7 +168,6 @@ const words = (id: number | null): ExpressionSpecification => [
 
 const TIP =
   "grid w-52.5 px-3.5 pb-3 [&_b]:mt-2.5 [&_b]:text-[15px] [&_b]:font-semibold [&_b]:text-neutral-950 [&_img]:-mx-3.5 [&_img]:block [&_img]:h-28 [&_img]:w-[calc(100%_+_28px)] [&_img]:max-w-none [&_img]:bg-[#e4e7f2] [&_img]:object-cover [&_span]:text-[13px] [&_span]:leading-[1.5] [&_span]:text-neutral-600";
-// lines: what the card over a city says under its name.
 function tipOf(city: PlaceCity, lines: string[]): HTMLElement {
   const box = document.createElement("div");
   box.className = TIP;
@@ -202,15 +190,11 @@ function tipOf(city: PlaceCity, lines: string[]): HTMLElement {
 export type CityMapProps = {
   cities: readonly PlaceCity[];
   picked: PlaceCity | null;
-  // The city pointed at in the list.
   hover: number | null;
-  // A chosen country's code: the map shows all of its cities.
   country: string | null;
   onPick: (id: number) => void;
   label: string;
-  // What the buttons on the map ask for, a new object each time.
   go: { to: "in" | "out" | "world" | { lon: number; lat: number; zoom: number } } | null;
-  // Everything is drawn, or it can't be; and moved by hand.
   onReady: () => void;
   onMoved: () => void;
 };
@@ -251,7 +235,6 @@ export function CityMap({
     if (!container) return;
     let made: maplibregl.Map | null = null;
     let off = false;
-    // Both at once, beside the map's own start.
     const world = read<World>(WORLD_URL);
     const base = read<StyleSpecification>(GLOBE_STYLE_URL);
     try {
@@ -383,7 +366,6 @@ export function CityMap({
             for (const [id, source] of Object.entries(style.sources)) it.addSource(id, source);
             for (const layer of quiet(style)) it.addLayer(layer, "dots");
           },
-          // The globe and its cities stand without it.
           () => undefined,
         );
       });
@@ -446,7 +428,6 @@ export function CityMap({
     else map.flyTo({ center: [to.lon, to.lat], zoom: to.zoom, duration: 1200 });
   }, [map, go]);
 
-  // The picked city, or the one pointed at in the list, is the black label, above every other.
   const on = picked?.id ?? hover;
   useEffect(() => {
     if (!map) return;
@@ -506,7 +487,6 @@ export function CityMap({
   );
 }
 
-// The globe grows with the latitude it is seen from.
 function worldZoom({ clientWidth, clientHeight }: HTMLElement): number {
   const across = globeWidth(clientWidth, clientHeight) * Math.PI;
   return Math.log2((across * Math.cos((HOME.lat * Math.PI) / 180)) / 512);

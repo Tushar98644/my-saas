@@ -25,7 +25,6 @@ import { log } from "@/lib/log";
 import { OTTO_JOBS_CAPABILITIES, OTTO_JOBS_INSTRUCTIONS, ottoJobsIdentity } from "./identity";
 import { COMPANIES_HIRING_TOOL, OTTO_JOBS_SERVER } from "./server-info";
 
-// Same words, same answer for an hour.
 const cachedSearch = cachedHere(async (q: string, remote: string) =>
   searchPublicJobs(
     await getDb(),
@@ -34,7 +33,6 @@ const cachedSearch = cachedHere(async (q: string, remote: string) =>
   ),
 );
 
-// The same: each company count reads every open job that fits, so one read serves each set of words.
 const cachedCompaniesHiring = cachedHere(async (q: string, remote: string) =>
   companiesHiring(await getDb(), { q, remote: remote !== "" }, Date.now()),
 );
@@ -83,7 +81,7 @@ const COMPANIES_HIRING = z.object({
   ),
 });
 
-// A company's page on Otto: its open jobs, never the employer's own job board (that is what Pro's links open).
+// Never the employer's own job board: that is what Pro's links open.
 function ottoCompanyUrl(company: string): string {
   const slug = companySlug(company);
   const query = new URLSearchParams({
@@ -94,7 +92,6 @@ function ottoCompanyUrl(company: string): string {
   return absoluteUrl(`${slug ? companyViewPath(slug) : "/"}?${query}`);
 }
 
-// The SDK puts these messages in its validation error, so a bad call says what to send instead.
 function queryWords(describe: string) {
   return z
     .string()
@@ -114,7 +111,6 @@ const SENIORITY_LABELS: Record<Seniority, string> = {
 
 const MAX_SKILLS = 12;
 
-// Words a person or a model adds around what it wants; each would otherwise have to match a job.
 const FILLER = new Set([
   "a",
   "an",
@@ -140,7 +136,6 @@ const FILLER = new Set([
   "vacancies",
 ]);
 
-// The word "remote" anywhere is the remote filter; every other word must match the job.
 export function parseJobQuery(query: string): { q: string; remote: boolean } {
   const words = searchWords(query)
     .split(" ")

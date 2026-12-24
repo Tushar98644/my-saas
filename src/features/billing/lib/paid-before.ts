@@ -6,7 +6,7 @@ import { normalizeEmail } from "@/features/auth/lib/policy";
 import type { AccountBilling, SessionUser } from "@/features/auth/lib/types";
 import { paidKey, paidRow } from "./log";
 
-// Who has paid, by a fingerprint of their email that outlives the account: a first-time offer goes to each person once.
+// The fingerprint outlives the account: a first-time offer goes to each person once.
 
 export function emailFingerprint(email: string): string {
   return createHash("sha256").update(normalizeEmail(email)).digest("hex");
@@ -24,8 +24,6 @@ export type KnownBilling = AccountBilling & { paid?: readonly unknown[] };
 const neverBilled = (row: AccountBilling) =>
   row.planStatus === null && row.billingSubscriptionId === null && row.billingCustomerId === null;
 
-// known: the row's billing fields and this email's record (meter-rows.ts paidReads), as the session read them in this
-// request, so nothing is read again.
 export async function neverPaid(
   user: Pick<SessionUser, "id" | "email" | "plan">,
   known?: KnownBilling,

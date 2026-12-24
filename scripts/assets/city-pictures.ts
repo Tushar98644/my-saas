@@ -1,11 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
 
-// Our own small copies of the photos of the cities on the Map page (city-photos.json, from Wikimedia Commons): a square
-// for lists and a wide one for the top of a city, 2 and 15 KB where Commons' own thumbnails weigh 7 and 35. Any other
-// city's photo comes from Commons. Asks for the photos we don't have yet, one a minute; when
-// Commons says that is too many it waits five, and twelve refusals in a row end it. What it got is kept: run it again.
-//   bun scripts/assets/city-pictures.ts
+// Commons limits downloads: one photo a minute, and twelve refusals in a row end the run.
 
 const LIST = "src/data/places/city-photos.json";
 const OUT = "public/board/cities";
@@ -19,7 +15,6 @@ type Photos = { source: string; columns: string; saved?: string; rows: string };
 const photos = JSON.parse(readFileSync(LIST, "utf8")) as Photos;
 const rows = new Map(photos.rows.split("\n").map((row) => [row.split("|")[0]!, row.split("|")]));
 
-// The cities on the map today.
 async function onMap(): Promise<string[]> {
   const { version } = (await (await fetch(`${SITE}/answers.json`)).json()) as { version: string };
   const res = await fetch(`${SITE}/v/${version}/answers/places/agng9c7u9n.json`);
@@ -29,7 +24,6 @@ async function onMap(): Promise<string[]> {
   return answers["places?"]!.cities.map(({ id }) => String(id));
 }
 
-// The list says which cities have our own.
 function save() {
   const saved = [...rows.keys()].filter((id) => existsSync(`${OUT}/${id}.avif`)).join(" ");
   writeFileSync(LIST, `${JSON.stringify({ ...photos, saved }, null, 2)}\n`);

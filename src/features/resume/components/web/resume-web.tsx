@@ -24,8 +24,6 @@ import type { Resume } from "@/features/resume/lib/schema";
 import { points, webStyle } from "./web-style";
 import { documentTitles } from "@/features/resume/lib/labels";
 
-// `mini` draws the picture on a resume card: laid out as the PDF is, in plain tags without ids, links in
-// the format's own look. Without it the resume is real text on a page, its links plain text.
 type Look = {
   theme: TemplateTheme;
   mini: boolean;
@@ -100,7 +98,6 @@ function Header({ model, look }: Drawn & { model: PdfModel }) {
   );
 }
 
-// On a page the dates drop under a long title; the card's picture keeps the PDF's one line.
 function Row({ row, as, look }: Drawn & { row: PlannedRow; as: LineProps["as"] }) {
   const { lead, side, box, text } = row;
   const { css } = look;
@@ -287,7 +284,6 @@ export function ResumeBody({ model, theme, mini = false }: BodyProps) {
   );
 }
 
-// The resume under a page's own h1 and h2.
 export function ResumeWeb({ resume }: { resume: Resume }) {
   const theme = themeFor(resume);
   return (

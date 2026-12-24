@@ -2,7 +2,7 @@ import { ALL_SITES } from "./all-sites";
 import { chrome } from "./chrome";
 import { t, type MessageKey } from "./i18n";
 
-// permission.html: the small window with one button, because chrome.permissions.request needs a press inside the extension.
+// chrome.permissions.request needs a press inside the extension, so this window has one button.
 
 const asked = Number(new URLSearchParams(location.search).get("tab"));
 const tab = Number.isInteger(asked) && asked > 0 ? asked : null;

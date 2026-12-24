@@ -1,12 +1,8 @@
 import { OTTO_JOBS_CAPABILITIES, OTTO_JOBS_INSTRUCTIONS, ottoJobsIdentity } from "./identity";
 import toolsList from "./tools-list.json";
 
-// Most MCP traffic is handshakes: initialize, the initialized notification, tools/list and ping, and for 2026 clients
-// server/discover and tools/list. Their answers never change between deploys, so the route sends them from here, byte for byte what the SDK sends, without loading the SDK,
-// zod, the tool schemas or the database. Anything else, or anything unusual, goes to the SDK. static-replies.test.ts
-// checks every answer here against the SDK's own; after changing a tool, run bun scripts/checks/mcp-tools-list.ts.
+// Byte for byte what the SDK sends; after changing a tool run bun scripts/checks/mcp-tools-list.ts.
 
-// The SDK's SUPPORTED_PROTOCOL_VERSIONS (2025-era revisions, negotiated by initialize), newest first.
 export const LEGACY_PROTOCOL_VERSIONS: readonly string[] = [
   "2025-11-25",
   "2025-06-18",
@@ -15,7 +11,6 @@ export const LEGACY_PROTOCOL_VERSIONS: readonly string[] = [
   "2024-10-07",
 ];
 
-// The SDK's only 2026-era revision, which asks server/discover instead of a handshake.
 export const MODERN_PROTOCOL_VERSION = "2026-07-28";
 
 const SSE_HEADERS = {
@@ -51,8 +46,6 @@ function speaksJson(req: Request): boolean {
   );
 }
 
-// A 2025-era POST the SDK's stateless fallback would take: no per-request envelope (_meta), no 2026 headers, and a
-// protocol header, if any, that it accepts.
 function plainLegacyPost(req: Request): boolean {
   const version = req.headers.get("mcp-protocol-version");
   return (
@@ -86,7 +79,6 @@ function initializeResult(params: Params): string | null {
   });
 }
 
-// A 2026-era request: its headers repeat the method and the revision, and _meta says who is asking.
 function plainModernPost(req: Request, method: string, params: Params): boolean {
   const meta = params?._meta;
   return (
@@ -125,7 +117,6 @@ function modernReply(method: string, id: string | number): Response | null {
   return Response.json({ result, jsonrpc: "2.0", id });
 }
 
-/** The answer to a static protocol step, or null when the SDK must answer. `message` is the parsed body. */
 export function staticReply(req: Request, message: unknown): Response | null {
   if (!isObject(message) || message.jsonrpc !== "2.0" || typeof message.method !== "string")
     return null;

@@ -7,7 +7,7 @@ production can load them from the public R2 bucket's CDN (`data.ottosensei.com`)
   `scripts/site-build/static-files.ts` uploads three groups to the public bucket:
   - `.next/static` to `_next/static/`.
   - The search pages' files (`public/_l/a`) to `_next/lean/`. `servedAsset()` in `src/lean/served.ts` gives their
-    address. The company and job list pages are printed on GitHub, so they still use the site's own.
+    address. The company, job list and visa sponsor pages are printed on GitHub: `filesOnCdn()` and `picturesOnCdn()` give theirs.
   - `public/board`, `/brand` and `/formats` to `_next/pictures/<version>/`. Always write a picture's address with
     `picture()` (`src/lib/assets/pictures.ts`). The version comes from what the pictures hold, so a changed one is a new address.
 - **Few scripts:** `turbopackChunking` in `next.config.ts` joins a page's scripts into a few larger files, CDN or not.

@@ -44,7 +44,7 @@ export function sendRun(source: Resume, job: TailorDraft, now = Date.now()): Met
   return { id: next.id };
 }
 
-// Still open means a reload cut the request off; the server keeps a paid answer for a few minutes.
+// Still open: a reload cut the request off; the server keeps a paid answer for a few minutes.
 export function interruptedRun(source: Resume, now = Date.now()): InterruptedRun | null {
   const pending = read(source.id);
   if (!pending?.open || now - pending.at > RESULT_TTL_MS) return null;

@@ -23,7 +23,6 @@ export const dynamic = "force-dynamic";
 
 type Link = { userId: string; token: string; list: EmailList };
 
-// A link without a list is a follow-up reminder link from before there were others.
 function readLink(url: URL): Link | null {
   const userId = url.searchParams.get("u") ?? "";
   const token = url.searchParams.get("t") ?? "";
@@ -34,7 +33,6 @@ function readLink(url: URL): Link | null {
   return { userId, token, list };
 }
 
-// Only a signed link names the account, so a bad one is answered in English.
 async function localeOf(link: Link): Promise<Locale> {
   try {
     return await savedLocale(await getDb(), link.userId);

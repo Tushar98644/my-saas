@@ -16,7 +16,6 @@ import {
 import { rowsOf } from "../read/records";
 import { SENIORITIES, type RoleFamily, type Seniority } from "../types";
 
-// The public /startup-hiring-report: startup jobs against every other company's, from the same rows the job pages show.
 export const REPORT_LIMITS = {
   companies: 25,
   cities: 15,
@@ -30,23 +29,18 @@ export type ReportSide = {
   total: number;
   companies: number;
   remote: number;
-  // Posted or first read in the last REPORT_LIMITS.newDays days.
   newWeek: number;
-  // Jobs whose location names a city, the base of the city and country tables.
   withCity: number;
   families: Tally<RoleFamily>[];
   levels: Tally<Seniority>[];
 };
 
 export type HiringReport = {
-  // Boards on the startup list, open jobs or not.
   boards: number;
   startups: ReportSide & { yc: number; ycCompanies: number };
   others: ReportSide;
-  // view: it has no page of its own, so it is linked to the board's view (public-pages-load.ts).
   companies: { name: string; slug: string; yc: string | null; n: number; view?: true }[];
   cities: Tally<number>[];
-  // ISO 3166 codes.
   countries: Tally<string>[];
 };
 
@@ -62,7 +56,6 @@ const emptySide = (): ReportSide => ({
 
 const byCount = <K>(a: Tally<K>, b: Tally<K>) => b.n - a.n;
 
-// Every city's startup jobs, the most first, and the same summed by country.
 export function placeTallies(rows: readonly Tally<number>[]): {
   cities: Tally<number>[];
   countries: Tally<string>[];

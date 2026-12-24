@@ -8,28 +8,21 @@ import ru from "@/data/job-titles/ru.json";
 import sv from "@/data/job-titles/sv.json";
 import { foldCase } from "@/features/tailor/lib/tokens";
 
-// Job titles in Spanish, Portuguese, French, German, Italian, Dutch, Swedish and Russian read as the English the title rules know
-// ("Analista de Dados Sênior" is "senior data analyst"). JobBERT-v2 reads English only (docs/matching.md).
+// JobBERT-v2 reads English only, so other languages' titles are read as English ones first.
 
 export type TitleTable = {
-  // Words and phrases that name the job; "engineer|engineering" gives the form used as a qualifier.
-  // A "~" value is a word English spells the same way: it is read only in a title already foreign.
-  // A "=" value is read only as a whole word, as English words end in it ("lasser" in "fiberglasser").
+  // A "~" value is read only in a title already foreign, a "=" value only as a whole word.
   heads: Readonly<Record<string, string>>;
-  // Words and phrases that qualify it; "" drops the word.
+  // "" drops the word.
   words: Readonly<Record<string, string>>;
-  // Level words, moved to the front ("" drops one, like "Pleno").
   ranks: Readonly<Record<string, string>>;
-  // Words that join the job to what it is about ("de", "für").
   joins: readonly string[];
-  // Long words read as a known word plus the job ("Softwareentwickler").
   compounds?: boolean;
 };
 
 type Lang = "es" | "pt" | "fr" | "de" | "it" | "nl" | "sv" | "ru";
 
-// French and others: words English spells the same way ("commercial", "chef") count only inside a phrase, so English
-// titles never read as foreign.
+// Words English spells alike count only inside a phrase, so English titles never read as foreign.
 export const TITLE_TABLES: Readonly<Record<Lang, TitleTable>> = {
   es,
   pt,
@@ -42,7 +35,7 @@ export const TITLE_TABLES: Readonly<Record<Lang, TitleTable>> = {
 };
 
 type Kind = "head" | "word" | "rank" | "join" | "other";
-// marker: the word is this language's own; moved: it reads differently in English; size: title words read.
+// marker: the word is this language's own; moved: it reads differently in English.
 type Unit = {
   kind: Kind;
   out: string;
@@ -52,7 +45,6 @@ type Unit = {
   size: number;
 };
 
-// A title that names its language: German's "(m/w/d)", French's "H/F". A word English shares is then this language's.
 const SIGNS: Partial<Record<Lang, RegExp>> = {
   de: /(?<![\p{L}])(?:[mfd]\s*[/|]\s*w|w\s*[/|]\s*[mfd])(?![\p{L}])/iu,
   fr: /(?<![\p{L}])(?:h\s*\/\s*f|f\s*\/\s*h)(?![\p{L}])/iu,
@@ -61,11 +53,9 @@ const SIGNS: Partial<Record<Lang, RegExp>> = {
 type Lexicon = {
   sign: RegExp | undefined;
   entries: Map<string, Unit>;
-  // The most words an entry has, by its first word.
   longest: Map<string, number>;
   suffixes: [string, Unit][];
   compounds: boolean;
-  // Words no entry holds, as they were read before: a million titles share a few of them.
   read: Map<string, Unit[] | null>;
 };
 const READ_MAX = 100_000;
@@ -82,14 +72,11 @@ const SHARED_RANKS: Readonly<Record<string, string>> = {
 
 export const GENDER =
   /\(\s*(?:[mwfdhxi]|gn|div|all genders?|tous genres|todos os g[eê]neros)(?:\s*[/|,]\s*(?:[mwfdhxi]|gn|div))*\s*\)|(?<![\p{L}])(?:[mwfh]\s*\/\s*[mwfdhx](?:\s*\/\s*[mwfdhx])?)(?![\p{L}])/giu;
-// Inclusive endings: "Entwickler:in", "Desarrollador/a", "Engenheiro(a)", "Développeur·se".
 export const ENDINGS =
   /(?<=\p{L})(?:[:*_/]innen|[:*_/]in|\(in\)|\/(?:a|as|o|os|e|i|ne|r|se|euse|ice|rice|trice|ère|re)|\((?:a|as|o|e|i|ne|r|se|euse|ice|rice|trice|ère|re)\)|[·.](?:e|ne|se|euse|ice|rice|es)(?=\s|$))(?![\p{L}])/gu;
 const CHEFFE = /(?<!\p{L})chef(?:fe)?(?:\s*\/\s*chef(?:fe)?|\s?[/.·*:(-]+fe\)?)?(?!\p{L})/giu;
-// "Kaufmann/-frau", "Fachmann / Fachfrau": one job.
 const MAN_OR_WOMAN = /(?<=(?:mann|frau))\s*[/_*:]+\s*-?\s*\p{L}*(?:frau|mann)(?!\p{L})/giu;
 const BINNEN_I = /(?<=\p{Ll})In(?:nen)?(?![\p{L}])/gu;
-// "Gesundheits- und Krankenpfleger" shares its last word.
 const SHARED_ENDING = /(?<=\p{L})-\s+(?=(?:und|oder|et|ou|y|e)\s)/gu;
 export const SPLIT = /(\s+[-–—|/•·]+\s+|\s*[,;:|•·]\s*|\s*[()[\]{}]\s*|\s+[-–—]|[-–—]\s+)/u;
 const TOKEN = /[\p{L}\p{N}+#.]+(?:'[\p{L}\p{N}]*)?/gu;
@@ -98,7 +85,6 @@ const fold = (text: string) => foldCase(text.replaceAll("ß", "ss"));
 
 type Token = { text: string; accented: boolean };
 
-// French elisions stand alone ("d'affaires" is "d'" and "affaires"); hyphens split words.
 function tokensOf(text: string): Token[] {
   const out: Token[] = [];
   for (const [raw] of text.replaceAll("’", "'").matchAll(TOKEN)) {
@@ -186,13 +172,11 @@ function compound(word: string, lexicon: Lexicon, depth = 0): Unit[] | null {
       (prefix.endsWith("s") ? lookup(prefix.slice(0, -1), lexicon) : null) ??
       (depth === 0 ? compound(prefix, lexicon, 1) : null);
     if (front) return [...front.map((part) => ({ ...part, size: 0 })), { ...unit }];
-    // Half read: a language that lists the whole word wins over this one ("Tandartsassistent").
     if (unit.marker) return [other(prefix), { ...unit, size: 0.5 }];
   }
   return null;
 }
 
-// "Softwareentwicklerin" is "Softwareentwickler": the feminine ending, then the parts.
 function wordParts(word: string, lexicon: Lexicon): Unit[] | null {
   const forms = word.length > 6 && word.endsWith("in") ? [word, word.slice(0, -2)] : [word];
   for (const form of forms) {
@@ -202,7 +186,6 @@ function wordParts(word: string, lexicon: Lexicon): Unit[] | null {
   return null;
 }
 
-// The form a table lists for a feminine one: "ingeniera", "directrice", "infirmière".
 const FEMININE: readonly (readonly [RegExp, string])[] = [
   [/ora$/, "or"],
   [/a$/, "o"],
@@ -245,7 +228,6 @@ function unitsOf(tokens: readonly Token[], lexicon: Lexicon): Unit[] {
       const slice = tokens.slice(i, i + size);
       const unit = lexicon.entries.get(slice.map((token) => token.text).join(" "));
       if (!unit) continue;
-      // An accent marks the word as this language's even when English spells it alike ("Sênior").
       const accented = unit.kind !== "join" && slice.some((token) => token.accented);
       units.push({
         ...unit,
@@ -275,7 +257,6 @@ function unitsOf(tokens: readonly Token[], lexicon: Lexicon): Unit[] {
 const known = (unit: Unit | undefined) =>
   unit !== undefined && (unit.kind === "head" || unit.kind === "word");
 
-// A part reads as this language when a word is its own, or "de" joins a job to a known word.
 function isForeign(units: readonly Unit[]): boolean {
   return units.some(
     (unit, i) =>
@@ -287,7 +268,6 @@ function isForeign(units: readonly Unit[]): boolean {
   );
 }
 
-// Words the title keeps as written stay in their order; translated ones flip to English order.
 function inEnglishOrder(units: readonly Unit[]): string {
   const chunks: string[][] = [];
   let run: string[] | null = null;
@@ -321,7 +301,6 @@ function segments(units: readonly Unit[]): Unit[][] {
 const body = (units: readonly Unit[]) =>
   segments(units).reverse().map(inEnglishOrder).filter(Boolean);
 
-// Jobs that name a stage of training read after the job they're in ("Stagiaire Développeur").
 const TRAINING = new Set([
   "intern",
   "internship",
@@ -330,8 +309,6 @@ const TRAINING = new Set([
   "working student",
 ]);
 
-// The job word goes last, its qualifiers before it, level words first: "Ingeniero de Software Senior"
-// is "senior software engineer"; a "head of" job keeps its subject after it.
 function englishPart(units: readonly Unit[]): string {
   const ranks = units.filter((unit) => unit.kind === "rank" && unit.out).map((unit) => unit.out);
   const heads = units.filter((unit) => unit.kind === "head");
@@ -355,7 +332,6 @@ function englishPart(units: readonly Unit[]): string {
 const cache = new Map<string, string>();
 const CACHE_MAX = 20_000;
 
-// The title in English words when it is written in another language; else the title as given.
 export function englishTitle(title: string): string {
   const seen = cache.get(title);
   if (seen !== undefined) return seen;
@@ -365,7 +341,6 @@ export function englishTitle(title: string): string {
   return result;
 }
 
-// Each language reads the title; the one that knows most of its words wins.
 function translate(title: string): string {
   const pieces = title
     .replace(GENDER, " ")
@@ -384,7 +359,6 @@ function translate(title: string): string {
     const told = lexicon.sign?.test(title) ?? false;
     if (!told && !parts.some((units) => units && isForeign(units))) continue;
     let score = told ? 1 : 0;
-    // A part in English words stays as written; the title's other parts can still read "Stage" as French.
     const text = pieces
       .map((piece, i) => {
         const units = parts[i];

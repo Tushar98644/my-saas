@@ -1,9 +1,7 @@
-// next/link, next/navigation and next/dynamic for the light pages: every link and jump is a normal page load.
 import { createElement, lazy, Suspense, useMemo, useState, useEffect } from "react";
 import type { ComponentProps, ComponentType } from "react";
 import { useSyncExternalStore } from "./react";
 
-// Set by the printer (../server.tsx) for the page in hand, and in the browser by ../client.ts.
 type Address = { path: string; params: Record<string, string> };
 const address = (): Address =>
   (globalThis as { lightAddress?: () => Address }).lightAddress?.() ?? { path: "/", params: {} };
@@ -27,7 +25,6 @@ export function useSearchParams(): URLSearchParams {
   return useMemo(() => new URLSearchParams(search), [search]);
 }
 
-// Shown in this document where it can be (../switch.ts).
 const here = (href: string, kind: "push" | "replace") =>
   (globalThis as { lightGo?: (href: string, kind: string) => boolean }).lightGo?.(href, kind);
 const router = {

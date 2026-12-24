@@ -7,12 +7,10 @@ import drizzle from "eslint-plugin-drizzle";
 
 const restrictedImports = builtinRules.get("no-restricted-imports");
 
-// Browser code: these paths, plus any file that starts with "use client".
 const CLIENT_PATHS =
   /\/src\/(components|features\/[^/]+\/components|features\/resume\/lib\/(store|sync)|lib\/queries)\/|\/src\/(lib\/api\/(client|tools)|instrumentation-client)\.ts$/;
 
 const COPY_PROPS = new Set(["aria-label", "title", "placeholder", "alt"]);
-// CSS and scripts inside JSX are code, not words.
 const CODE_ELEMENTS = new Set(["style", "script"]);
 const LOCALE_METHODS = new Set([
   "toLocaleString",
@@ -21,9 +19,42 @@ const LOCALE_METHODS = new Set([
   "localeCompare",
 ]);
 
+const DIRECTIVE =
+  /^[\s*!/]*(eslint|prettier-|webpack|turbopack|knip|istanbul|[cv]8 ignore|falls through|<reference|[@#]__|@(ts-|vitest|jsx|vite-|type\b|param\b|license|preserve|generated))/;
+
 const otto = {
   meta: { name: "otto", version: "1.0.0" },
   rules: {
+    "one-line-comments": {
+      meta: { type: "suggestion", schema: [] },
+      create(context) {
+        const { sourceCode } = context;
+        const message = "Say it in one line, or leave the comment out.";
+        return {
+          Program() {
+            let last = null;
+            let reported = false;
+            for (const comment of sourceCode.getAllComments()) {
+              const { start, end } = comment.loc;
+              const alone = !sourceCode.lines[start.line - 1].slice(0, start.column).trim();
+              if (DIRECTIVE.test(comment.value) || comment.type === "Shebang") {
+                last = null;
+              } else if (comment.type === "Block") {
+                if (end.line > start.line) context.report({ loc: comment.loc, message });
+                last = null;
+              } else {
+                const goesOn = alone && last?.loc.end.line === start.line - 1;
+                if (goesOn && !reported) {
+                  context.report({ loc: { start: last.loc.start, end }, message });
+                }
+                reported = goesOn;
+                last = alone ? comment : null;
+              }
+            }
+          },
+        };
+      },
+    },
     "client-imports": {
       meta: restrictedImports.meta,
       create(context) {
@@ -33,7 +64,6 @@ const otto = {
         return client ? restrictedImports.create(context) : {};
       },
     },
-    // Words people read come from src/data/texts (or a prop), so every language can have them.
     "no-literal-copy": {
       meta: {
         type: "problem",
@@ -49,7 +79,6 @@ const otto = {
         const allow = new Set(context.options[0]?.allow ?? []);
         const report = (node, text) => {
           const words = text.replace(/\s+/g, " ").trim();
-          // One letter alone is a key or a mark ("Z" in ⌘Z), not copy.
           if ((words.match(/\p{L}/gu) ?? []).length < 2 || allow.has(words)) return;
           context.report({
             node,
@@ -82,7 +111,6 @@ const otto = {
         };
       },
     },
-    // English number and date formats only where English is meant; everywhere else, format.* or formatFor(locale).
     "no-en-us-intl": {
       meta: { type: "problem", schema: [] },
       create(context) {
@@ -138,7 +166,6 @@ const SERVER_ONLY = [
 ];
 
 const COPY_ALLOW = [
-  // Names and marks that read the same in every language.
   "Otto",
   "Otto Sensei",
   "Pro",
@@ -150,7 +177,6 @@ const COPY_ALLOW = [
   "Google",
   "Esc",
   "Enter",
-  // Example values in placeholders and sample cards: names, products and links stay as written.
   "https://",
   "Alex Morgan",
   "alex@example.com",
@@ -169,13 +195,10 @@ const COPY_ALLOW = [
   "Maya Okafor",
 ];
 
-// Files whose words aren't read from the messages here, each group with its reason.
 const COPY_ELSEWHERE = [
-  // The guides stay English until P5 (docs/i18n.md), and another phase owns them.
   "src/components/marketing/guide-parts.tsx",
   "src/components/marketing/example-cards.tsx",
   "src/app/[[]lang]/(marketing)/resume-templates/**",
-  // Job feed pieces, translated with P6 (jobs).
   "src/features/jobs/components/looking-for-card.tsx",
   "src/features/jobs/components/occupation-search.tsx",
   "src/features/applications/components/mark-applied.tsx",
@@ -183,7 +206,6 @@ const COPY_ELSEWHERE = [
   "src/app/opengraph-image.tsx",
 ];
 
-// Where English formats are meant: English sources and defaults, machine text (time zones, analytics, AI input), and areas other phases own.
 const EN_US_ALLOWED = [
   "src/i18n/config.ts",
   "src/features/billing/lib/prices.ts",
@@ -236,7 +258,6 @@ export default defineConfig([
       ],
     },
   },
-  // docs/i18n.md guardrails: no copy written into the markup, and no English-only Intl formats.
   {
     files: ["src/**/*.tsx"],
     ignores: ["**/*.test.tsx", ...COPY_ELSEWHERE],
@@ -250,11 +271,16 @@ export default defineConfig([
     rules: { "otto/no-en-us-intl": "error" },
   },
   {
+    files: ["**/*.{ts,tsx,js,mjs}"],
+    ignores: ["**/generated/**", "**/generated.*", "**/migrations/**"],
+    plugins: { otto },
+    rules: { "otto/one-line-comments": "warn" },
+  },
+  {
     files: ["src/lib/observability/sentry-browser.ts"],
     rules: { "no-restricted-imports": "off" },
   },
-  // Lean templates render to plain HTML strings (src/lean/jsx-runtime.ts), not React: no keys, plain <a> and
-  // <img> on purpose, and their scripts are modules.
+  // Lean templates render to plain HTML strings, not React, so its rules don't apply.
   {
     files: ["src/lean/**/*.tsx"],
     rules: {

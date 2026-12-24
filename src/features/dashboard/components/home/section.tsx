@@ -5,7 +5,6 @@ import { TEXT_LINK } from "../text-link";
 export const HOME_LINK = `${TEXT_LINK} inline-flex min-h-8 items-center pointer-coarse:min-h-11`;
 export const HOME_CARD = "mt-3.5 overflow-hidden rounded-[18px] bg-white shadow-line";
 
-// One part of Home: its title, the way to the whole list beside it, then its card.
 export function HomeSection({
   id,
   title,

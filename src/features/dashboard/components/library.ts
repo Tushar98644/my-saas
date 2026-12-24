@@ -29,12 +29,10 @@ export function filterCounts(resumes: readonly Resume[]): Record<LibraryFilter, 
   return counts;
 }
 
-// Below this many resumes, search and sort only take up room.
 const SEARCH_FROM = 5;
 
 type ToolbarParts = { filters: boolean; search: boolean };
 
-// A control in use stays, so a search or filter never narrows the list out of sight.
 export function toolbarParts(
   counts: Record<LibraryFilter, number>,
   { query, filter, sort }: LibraryQuery,

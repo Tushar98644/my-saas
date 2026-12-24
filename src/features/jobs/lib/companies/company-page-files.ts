@@ -4,23 +4,16 @@ import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
 import type { CompanyPageData } from "./company-pages";
 import type { JobSourceId } from "../types";
 
-// The public company pages as files inside the deployment, so a page view reads no database. The daily run
-// (company-pages.ts) keeps every page in SHARDS Brotli'd shards in company_page_shards; the build
-// (scripts/site-build/company-pages-files.ts) copies them into COMPANY_PAGE_FILES once per deploy, ~5 to 10 MB of egress, and
-// next.config.ts traces that folder into the company page, directory and company alert functions. Each function
-// keeps the shards it has opened in memory. A page is as fresh as the last deploy; a company new since then is a 404
-// until the next one.
+// A page is as fresh as the last deploy; a company new since then is a 404 until the next.
 
 export const SHARDS = 256;
 export const COMPANY_PAGE_FILES = "generated/company-pages";
 
-// One line of the A to Z directory and the hiring-system lists: only companies with an open job.
 export type DirectoryRow = { slug: string; name: string; jobs: number; source: JobSourceId | null };
 
-// What the build writes beside the shards: how many companies they hold and when the newest was written.
 export type CompanyPageFilesMeta = { companies: number; builtAt: string | null };
 
-// A slug's shard: FNV-1a over its characters, so the daily run, the build and every function agree without a list.
+// FNV-1a of the slug, so the daily run, the build and every function agree without a list.
 export function shardOf(slug: string): number {
   let hash = 0x811c9dc5;
   for (let index = 0; index < slug.length; index++) {
@@ -30,8 +23,7 @@ export function shardOf(slug: string): number {
   return (hash >>> 0) % SHARDS;
 }
 
-// Quality 10 with a 16 MB window: on shards shaped like production's, 11% smaller than quality 9 and 3 times faster
-// than 11 (69 MB of pages in 31 s, 7.7 MB out).
+// Quality 10: on real shards 11% smaller than 9, and 3 times faster than 11.
 export function encodeJson(value: unknown, quality = 10): Buffer {
   const raw = Buffer.from(JSON.stringify(value));
   return brotliCompressSync(raw, {
@@ -50,7 +42,7 @@ export const shardFile = (shard: number) => `${shard}.br`;
 export const DIRECTORY_FILE = "directory.br";
 export const META_FILE = "meta.json";
 
-// A function opened by a crawler keeps at most this many shards (each ~250 KB of pages decoded) in memory.
+// Each is about 250 KB of decoded pages in the function's memory.
 const KEPT_SHARDS = 64;
 
 let folder = path.join(process.cwd(), COMPANY_PAGE_FILES);
@@ -58,7 +50,6 @@ let meta: Promise<CompanyPageFilesMeta> | null = null;
 let directory: Promise<DirectoryRow[]> | null = null;
 const shards = new Map<number, Promise<Record<string, CompanyPageData>>>();
 
-// Tests point the readers at the files they wrote.
 export function setCompanyPageFiles(dir: string): void {
   folder = dir;
   meta = null;
@@ -73,8 +64,7 @@ function once<T>(read: () => Promise<T>, forget: () => void): Promise<T> {
   return found;
 }
 
-// A deployment built with no shards (no database on the build, or a preview) throws rather than answer 404s that
-// the CDN would keep a day: the 500 is not kept.
+// A deployment built with no shards throws: the CDN keeps a 404 for a day, but never a 500.
 async function checkBuilt(): Promise<void> {
   meta ??= once(
     async () =>
@@ -87,7 +77,6 @@ async function checkBuilt(): Promise<void> {
     throw new Error("company pages: this deployment was built without them");
 }
 
-// A company's page from this deployment's files; null when no company has that slug.
 export async function deployedCompanyPage(slug: string): Promise<CompanyPageData | null> {
   await checkBuilt();
   const shard = shardOf(slug);
@@ -98,13 +87,11 @@ export async function deployedCompanyPage(slug: string): Promise<CompanyPageData
       async () => decodeJson(await readFile(path.join(folder, shardFile(shard)))),
       () => shards.delete(shard),
     );
-  // Most recently used last; the oldest goes first.
   shards.set(shard, pages);
   if (shards.size > KEPT_SHARDS) shards.delete(shards.keys().next().value!);
   return (await pages)[slug] ?? null;
 }
 
-// Every company with an open job, by slug, from this deployment's files.
 export async function deployedDirectory(): Promise<DirectoryRow[]> {
   await checkBuilt();
   directory ??= once(

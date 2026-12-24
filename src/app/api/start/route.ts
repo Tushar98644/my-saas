@@ -33,29 +33,23 @@ import { log } from "@/lib/log";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// What the browser says of itself (features/dashboard/components/ask-start.ts). None of it is needed for an answer, so
-// a part that doesn't fit counts as not said.
+// None of it is needed for an answer, so a part that doesn't fit counts as not said.
 const AskSchema = z.object({
-  // The page was open already and is looked at again: no visit to count.
   back: z.boolean().catch(false),
   at: z.number().catch(0),
   path: z.string().max(500).catch("/dashboard"),
   search: z.string().max(4_000).catch(""),
   timeZone: TimeZone.optional().catch(undefined),
-  // The version it holds of each resume; the others come whole.
   synced: z
     .array(z.tuple([z.string().max(100), z.number().int().nonnegative()]))
     .max(MAX_KNOWN_RESUMES)
     .catch([]),
-  // The day this browser last counted, who it is to the analytics, and how its last app page was left.
   day: z.string().max(10).nullish().catch(null),
   visitor: z.object({ id: z.uuid(), linked: z.boolean() }).nullish().catch(null),
   notes: KeptNotesSchema.nullish().catch(null),
-  // What the page asks beside its lists, from a browser that reads an answer of two lines.
   later: LaterSchema.nullish().catch(null),
 });
 
-// The answer at once, and on a second line what may take longer (../../[lang]/dashboard/start-later.ts).
 function twoLines(first: string, later: () => Promise<unknown>): ReadableStream<Uint8Array> {
   const text = new TextEncoder();
   return new ReadableStream({
@@ -77,9 +71,7 @@ function twoLines(first: string, later: () => Promise<unknown>): ReadableStream<
 const APPLICATION_PAGE =
   /^\/dashboard\/applications\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/;
 
-// Everything the app's pages show, in one answer and one statement (../../[lang]/dashboard/account-rows.ts): the pages
-// themselves are the same file for everyone, and each asks this once when it is opened. The visit is counted with it,
-// so the page needs no call of its own for that.
+// One answer and one statement for every page of the app; the visit is counted with it.
 export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {
   const blocked = rejectCrossSite(req) ?? rejectNonJson(req);
   if (blocked) return blocked;
@@ -99,8 +91,6 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     const marking = markingDay(today === ask.day ? null : today);
     const account = await signedIn({
       ...marking,
-      // An application's page comes with its job's link (../applications/[id]/route.ts), the Plan tab with the
-      // account's payments (../billing/history/route.ts).
       counted: plan?.history ? undefined : hasProTools,
       limits: async () =>
         opening.application ? dailyJobs("links") : plan?.history ? [readLimit("history")] : [],

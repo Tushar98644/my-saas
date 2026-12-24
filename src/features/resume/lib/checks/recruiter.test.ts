@@ -34,7 +34,6 @@ function report({ kind, lines = FULL, pageCount = 1, wordCount = 400, ...signals
   });
 }
 
-// Each file and its results in the report's order; together they reach every result.
 const FILES: [string, Changes, string][] = [
   [
     "a good document",

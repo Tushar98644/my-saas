@@ -2,15 +2,12 @@ import { R2Budget, USAGE_PREFIX } from "./budget";
 import { dropLines, httpRead, httpRequest } from "./http";
 import { EMPTY_HASH, sha256Hex, signRequest, uriEncode, type Credentials } from "./sigv4";
 
-// A small S3 client for Cloudflare R2 (docs/job-files.md): get, put, delete and list, signed with SigV4.
-
 export type R2Config = Credentials & {
-  // https://<account>.r2.cloudflarestorage.com, or a fake S3 in tests.
   endpoint: string;
   region?: string;
 };
 
-// etag: the MD5 of what a file holds, as R2 has it for one written in a single put.
+// etag is the MD5 of the content only for a file written in a single put.
 export type R2Object = { key: string; size: number; etag?: string };
 
 export class R2Error extends Error {
@@ -27,8 +24,6 @@ export const r2Endpoint = (accountId: string) => `https://${accountId}.r2.cloudf
 
 const KEYS = { write: "R2", read: "R2_READ", static: "R2_STATIC" } as const;
 
-// The writer's keys (GitHub Actions), the read-only ones (Vercel) or the build's (Vercel, the public bucket only), from
-// the environment; null when unset.
 export function r2ConfigFromEnv(kind: keyof typeof KEYS): R2Config | null {
   const env = process.env;
   const accountId = env.R2_ACCOUNT_ID?.trim();
@@ -40,7 +35,6 @@ export function r2ConfigFromEnv(kind: keyof typeof KEYS): R2Config | null {
 }
 
 export class R2Client {
-  // Notes of every writer's writes, in the private bucket (budget.ts); null writes uncounted (tests).
   readonly budget: R2Budget | null;
 
   constructor(
@@ -90,14 +84,11 @@ export class R2Client {
       },
       this.config,
     );
-    // A large body (the job database's state, scripts/db/job-db.ts) may take R2 longer than the default to take in.
     const timeoutMs = body && body.byteLength > 8 * 1024 ** 2 ? 300_000 : undefined;
     const ask = method === "GET" ? httpRead : httpRequest;
     return ask(url, { method, headers: signed, body, timeoutMs, unbrotli });
   }
 
-  // The object's bytes, or null when there is none. Asked for a part, the answer may still be the whole. unbrotli: a
-  // Brotli file, opened while it arrives.
   async get(
     bucket: string,
     key: string,
@@ -117,7 +108,6 @@ export class R2Client {
     bucket: string,
     key: string,
     body: Uint8Array,
-    // essential: written even past the month's budget (the job database's own save).
     meta: { type?: string; cache?: string; encoding?: string; essential?: boolean } = {},
   ): Promise<void> {
     await this.budget?.spend(meta.essential);
@@ -136,8 +126,7 @@ export class R2Client {
     if (meta.cache) headers["cache-control"] = meta.cache;
     if (meta.encoding) headers["content-encoding"] = meta.encoding;
     for (let attempt = 1; ; attempt++) {
-      // R2 answers 429/5xx under load, and closes a connection left alone while a run works something out (2026-12-22:
-      // that ended the ready answers three days running): a few tries, then give up loudly.
+      // R2 answers 429/5xx under load and closes idle connections: a few tries, then give up loudly.
       const reply = await this.send("PUT", this.url(bucket, key), body, headers).catch((error) => {
         if (attempt >= 4) throw error;
         dropLines();
@@ -153,14 +142,12 @@ export class R2Client {
     }
   }
 
-  // Deleting a key that isn't there is not an error (S3 answers 204 either way).
   async delete(bucket: string, key: string): Promise<void> {
     const reply = await this.send("DELETE", this.url(bucket, key));
     if (reply.status !== 204 && reply.status !== 200 && reply.status !== 404)
       throw new R2Error(`R2 DELETE ${key}: ${reply.status}`, reply.status);
   }
 
-  // Every object under the prefix with its size.
   async list(bucket: string, prefix = ""): Promise<R2Object[]> {
     const out: R2Object[] = [];
     let token: string | null = null;

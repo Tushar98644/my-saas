@@ -1,8 +1,6 @@
-// Not the session and not a secret: a flag scripts can read, since the auth cookies are httpOnly. Its value names the
-// account loosely, so a tab can tell that somebody else signed in.
+// Not a secret and not the session: a flag scripts can read, since the auth cookies are httpOnly.
 export const SESSION_HINT_COOKIE = "otto_si";
 
-// Browsers keep a cookie 400 days at most.
 const SESSION_HINT_MAX_AGE_S = 400 * 24 * 60 * 60;
 
 export function sessionHintHeader(userId: string): string {
@@ -30,7 +28,7 @@ export function hasSessionHint(): boolean {
   return sessionHint() !== null;
 }
 
-// Left alone when it's right already: Safari keeps a cookie a script wrote for 7 days only, and /api/me sets it for longer.
+// Left alone when right: Safari keeps a cookie written by a script for only 7 days.
 export function setSessionHint(userId: string): void {
   const hint = sessionHintOf(userId);
   if (typeof document !== "undefined" && sessionHint() !== hint)

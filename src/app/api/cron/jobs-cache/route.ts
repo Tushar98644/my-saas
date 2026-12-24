@@ -12,8 +12,6 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-// The board's pages as finished files, written again with the new jobs (docs/light-pages.md "The day's pages"). The
-// folder is the one this deployment's addresses point at (next.config.ts); none: the site serves these pages itself.
 async function newDayPages(deadline: number): Promise<string[]> {
   const folder = process.env.DAY_FOLDER;
   if (!folder) return [];
@@ -30,9 +28,7 @@ async function newDayPages(deadline: number): Promise<string[]> {
   );
 }
 
-// ?only=logos: the company details run (company-details.yml), which brings new logos and no new jobs. ?only=pages: the
-// daily run's second call, after the plain one: Next.js drops a cache only once the answer is out, so printing the pages in the
-// same call could lose both.
+// ?only=pages is a second call: Next.js drops a cache only once the first answer is out.
 export function POST(req: Request): Promise<Response> {
   return runCronRoute(req, "jobs-cache", async ({ deadline }) => {
     const only = new URL(req.url).searchParams.get("only");

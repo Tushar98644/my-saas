@@ -17,7 +17,6 @@ async function postId(context: Context): Promise<string | null> {
   return parsed.success ? parsed.data : null;
 }
 
-// The saved copy of a post, for Tailor and Letter opened from the extension.
 export const GET = userRoute(
   {
     signIn: SIGN_IN,

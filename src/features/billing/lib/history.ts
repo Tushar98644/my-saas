@@ -60,7 +60,6 @@ const NETWORKS: Record<string, string> = {
 
 const NO_ZONE = /T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
 
-// A Dodo time without an offset is UTC, never the server's local time.
 function dodoMs(value: string | null | undefined): number | null {
   if (!value) return null;
   const ms = Date.parse(NO_ZONE.test(value) ? `${value}Z` : value);
@@ -77,9 +76,7 @@ function oneOf<T extends string>(value: unknown, options: readonly T[]): T | nul
     : null;
 }
 
-// Our checkout writes plan and interval into the metadata, and Dodo carries it onto the payment.
 function metadataTerm(metadata: DodoPayment["metadata"]): Term | null {
-  // Checkouts before 2026-12-18 may say max or year: those read as Pro.
   const plan = oneOf(metadata?.plan, [...PAID_PLANS, "max"] as const);
   const interval = asInterval(oneOf(metadata?.interval, [...BILLING_INTERVALS, "year"] as const));
   if (!plan || !interval) return null;
@@ -92,7 +89,6 @@ export function topupItem(usd: number): string {
   return `Credit, $${usd}`;
 }
 
-// A top-up's checkout writes its dollars into the metadata; the item says what it bought, before tax.
 function metadataTopup(metadata: DodoPayment["metadata"]): number | null {
   if (metadata?.[TOPUP_METADATA_KEY] == null) return null;
   const usd = Number(metadata.topup_usd);
@@ -106,18 +102,15 @@ export function paymentItem(payment: DodoPayment, subscription: Subscribed | nul
   const same = subscription !== null && payment.subscription_id === subscription.id;
   const fromMetadata = metadataTerm(payment.metadata);
   const own = same ? subscription.term : null;
-  // A plan change lands on the subscription's product, while the metadata keeps the first checkout's.
   const term = charge === "plan_change" ? (own ?? fromMetadata) : (fromMetadata ?? own);
   if (!term) return OTHER_ITEM;
   return charge === "plan_change" ? `Change to ${termItem(term)}` : termItem(term);
 }
 
-// A $0 payment outside a subscription charge is a card check, e.g. a card updated in the portal.
 export function isCharge(payment: DodoPayment): boolean {
   return payment.total_amount > 0 || payment.charge_type != null;
 }
 
-// Cancelled and requires_* are checkouts nobody finished: nothing was charged, so they aren't listed.
 export function paymentStatus(payment: DodoPayment): PaymentStatus | null {
   switch (payment.status) {
     case "succeeded":
@@ -185,7 +178,6 @@ async function ownSubscription(
     const subscription = await getSubscriptionCharge(id);
     return subscription.customer.customer_id === customerId ? subscription : null;
   } catch (error) {
-    // The payments still show; only the next charge is left out.
     if (error instanceof BillingError) return null;
     throw error;
   }
@@ -233,7 +225,6 @@ function invoiceFilename(at: number): string {
   return `${BRAND.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-invoice-${day}.pdf`;
 }
 
-// Null for anything the account can't download: not its payment, not paid, or not found.
 export async function invoiceFor(
   user: SessionUser,
   paymentId: string,
@@ -295,7 +286,6 @@ export function mockHistory(user: SessionUser, now = Date.now()): BillingHistory
           taxIncluded: false,
         }
       : null;
-  // The id comes from the date, so it must not move between the list and the invoice download.
   const at = user.planPeriodStartsAt ?? null;
   if (at === null) return { payments: [], upcoming, card };
   const payment: BillingPayment = {
@@ -310,7 +300,6 @@ export function mockHistory(user: SessionUser, now = Date.now()): BillingHistory
   return { payments: [payment], upcoming, card };
 }
 
-// Mock credit is real rows in billing_log, so each shows as its own paid line.
 function withMockTopups(
   history: BillingHistory,
   purchases: readonly CreditPurchase[],

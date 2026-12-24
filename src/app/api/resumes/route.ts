@@ -17,7 +17,6 @@ export const GET = userRoute(
   },
 );
 
-// The list again, with only the resumes whose version differs from the browser's sent in full.
 export const POST = userRoute(
   { signIn: SIGN_IN, name: "resumes.list", failed: LIST_FAILED },
   async (user, req: Request) => {

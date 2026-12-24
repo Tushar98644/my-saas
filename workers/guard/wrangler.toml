@@ -1,4 +1,4 @@
-# Otto's guard: watches the site's traffic every five minutes and the services' limits every morning. What it does and how
+# Otto's guard: watches the site's traffic every five minutes and the services' limits once a day. What it does and how
 # to switch it on: docs/guard.md. Deployed by hand; GitHub holds no key to it.
 name = "otto-guard"
 main = "src/index.ts"
@@ -9,7 +9,7 @@ preview_urls = false
 keep_vars = true
 
 # At minute 3, 8, 13…, so that Vercel has counted the five minutes before. The run at 02:33 UTC (08:03 in India) also does
-# the morning check; when that run is missed, the next one does it.
+# the daily email; when that run is missed, the next one does it.
 [triggers]
 crons = ["3-58/5 * * * *"]
 

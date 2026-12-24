@@ -23,7 +23,6 @@ const SIGNING_SECRET = "billing_signing_secret_for_tests";
 const PRO_MONTH = dodoId("pdt", "promonth");
 const PRO_WEEK = dodoId("pdt", "proweek");
 const PRO_3MONTH = dodoId("pdt", "pro3month");
-// Products of the plans no longer sold: their subscriptions still count as Pro.
 const OLD_MAX_MONTH = dodoId("pdt", "maxmonth");
 const OLD_PRO_YEAR = dodoId("pdt", "proyear");
 const EBOOK = dodoId("pdt", "ebook");
@@ -50,7 +49,6 @@ const UNSET = {
   DODO_MAX_MONTHLY_PRODUCT_ID: undefined,
   DODO_MAX_YEARLY_PRODUCT_ID: undefined,
 };
-// Paddle-sandbox ids still stored before the reset: never sent to Dodo.
 const PADDLE = {
   billingCustomerId: `ctm_${"a1".repeat(13)}`,
   billingSubscriptionId: `sub_${"b2".repeat(13)}`,
@@ -303,7 +301,6 @@ describe("dodo mode", () => {
       billing_currency: "USD",
       metadata: { plan: "pro", interval: "3month" },
     });
-    // The old products are never sold again.
     expect(sentAnywhere(OLD_MAX_MONTH)).toBe(false);
     expect(sentAnywhere(OLD_PRO_YEAR)).toBe(false);
   });
@@ -348,7 +345,6 @@ describe("dodo mode", () => {
       { id: sub("ada"), customer: cus("ada"), product: OLD_MAX_MONTH, status: "active" },
       { id: sub("nada"), customer: cus("nada"), product: PRO_MONTH, status: "active" },
     );
-    // A live old Max subscription is still a plan: the portal opens, not a second checkout.
     expect(await createCheckoutUrl(user, "pro", "month")).toBe(portal(cus("ada")));
     expect(dodo.callsTo("POST /checkouts")).toEqual([]);
     expect(writes().map((call) => call.path)).toEqual([
@@ -628,7 +624,6 @@ describe("cancelSubscriptionForDeletion", () => {
     expect(dodo.calls.map((call) => `${call.method} ${call.path}`)).toEqual(["GET /customers"]);
     expect(await reload(user.id)).toMatchObject({ plan: "pro", ...PADDLE });
 
-    // Paid through Dodo, but the webhook that stores the new ids hasn't arrived yet.
     dodo.customers.push({ id: cus("ada"), email: "ada@example.com" });
     dodo.subscriptions.push({
       id: sub("ada"),

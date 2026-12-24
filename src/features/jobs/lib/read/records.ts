@@ -36,13 +36,11 @@ import type { Wanted } from "../files/read";
 import type { FeedJob, JobSnapshot, JobSourceId, RoleFamily, SavedJob } from "../types";
 
 export const CANDIDATE_POOL = 300;
-// A job counts as posted when the board says, or when first read if that's earlier or the date is missing.
+// Posted when the board says, or when first read if that's earlier or the date is missing.
 export { SHOWN_FOR_MS };
 export const DEFAULT_SKILL_WEIGHT = 1;
 
-// A job as ranking and the pages read it: a listing with its title and board, or a saved snapshot.
 export type CandidateRow = FeedJob & {
-  // The listing's own id; 0 for a job that's gone.
   listing: number;
   board: number;
   ext: string;
@@ -59,7 +57,6 @@ export type CandidateRow = FeedJob & {
   validThrough: number | null;
   code: TitleCode | null;
   post: string;
-  // A GeoNames id, 0 for none (job-city.ts).
   city: number;
 };
 
@@ -81,12 +78,10 @@ export function toFeedJob(row: FeedJob): FeedJob {
   };
 }
 
-// Only letters and digits are matched, as the search box always did.
 export function queryWords(input: string): string[] {
   return searchWords(input).split(" ").filter(Boolean).slice(0, 6);
 }
 
-// Every word starts a word of the job's title, company, place or skills.
 export function matchesWords(
   row: Pick<FeedJob, "title" | "company" | "location" | "keywords">,
   words: readonly string[],
@@ -98,7 +93,6 @@ export function matchesWords(
   return words.every((word) => tokens.some((token) => token.startsWith(word)));
 }
 
-// Skill names by id; a new id the cache hasn't seen reads the table again.
 let skillCache: { at: number; names: Map<number, string> } | null = null;
 const SKILL_CACHE_MS = 10 * 60_000;
 
@@ -130,7 +124,6 @@ export function forgetSkillNames(): void {
   skillCache = null;
 }
 
-// A packed job with its board's fields, its title code and its post, as candidateOf reads it.
 type Stored = Omit<PackJob, "code" | "search"> & {
   board: number;
   code: Uint8Array | null;
@@ -180,14 +173,11 @@ function candidateOf(row: Stored, names: ReadonlyMap<number, string>): Candidate
   };
 }
 
-// What the search box reads of a job: its words and its group, not the whole row.
 export type SearchRow = Pick<
   CandidateRow,
   "listing" | "board" | "grp" | "flags" | "title" | "company" | "location" | "keywords"
 >;
 
-// The open jobs with these ids, from their parts (a warm instance keeps decoded parts: packs.ts partJobs).
-// posts, links: false for readers that never show one: the job files keep each in files of its own.
 export async function listingRows(
   db: Db | Tx,
   ids: readonly number[],
@@ -195,7 +185,6 @@ export async function listingRows(
 ): Promise<CandidateRow[]> {
   if (!jobFilesOn()) return packRows(db, await jobsByIds(db, ids));
   const { fileJobsByIds } = await import("@/features/jobs/lib/files/read");
-  // Side by side: a job's id alone says which files hold its card, link and post.
   const [jobs, texts] = await Promise.all([
     fileJobsByIds(ids, { withLinks: links }),
     posts ? postsOf(ids) : NO_POSTS,
@@ -204,10 +193,8 @@ export async function listingRows(
 }
 
 const CARD_ONLY = { posts: false, links: false };
-// The rows of a pool: linksOf brings the links of the few a page shows.
 export const poolRows = (db: Db | Tx, ids: readonly number[]) => listingRows(db, ids, CARD_ONLY);
 
-// These jobs' apply links by public id, for rows read without them. None from the database, whose rows have theirs.
 export async function linksOf(ids: readonly string[]): Promise<ReadonlyMap<string, string>> {
   if (!jobFilesOn()) return new Map();
   const { fileLinks } = await import("@/features/jobs/lib/files/read");
@@ -230,7 +217,6 @@ const searchRowOf = (row: CandidateRow): SearchRow => ({
   keywords: row.keywords,
 });
 
-// Packed jobs as candidate rows: with their boards, title codes, posts and skill names.
 async function packRows(db: Db | Tx, jobs: readonly PackJob[]): Promise<CandidateRow[]> {
   if (jobs.length === 0) return [];
   if (jobFilesOn()) return fileRows(jobs);
@@ -251,7 +237,6 @@ async function packRows(db: Db | Tx, jobs: readonly PackJob[]): Promise<Candidat
         .where(inArray(jobBoards.id, boardIds))
     ).map((board) => [board.id, board]),
   );
-  // A job packed before its title had a code reads the code from titles.
   const titleIds = new Map(
     jobs.flatMap((job): [number, number][] =>
       job.code ? [] : [[job.id, titleId(titleVectorKey(job.title))]],
@@ -305,8 +290,6 @@ async function packRows(db: Db | Tx, jobs: readonly PackJob[]): Promise<Candidat
   });
 }
 
-// packRows from the job files: boards and skill names from their meta, posts from the private bucket. Their jobs
-// already hold their title codes, links and board ids (job-files/read.ts fileJobsByIds).
 const NO_POSTS: ReadonlyMap<number, Uint8Array> = new Map();
 const postsOf = async (ids: readonly number[]) =>
   (await import("@/features/jobs/lib/files/read")).filePosts(ids);
@@ -337,8 +320,7 @@ async function fileRows(
   });
 }
 
-// wanted: what the openings were ranked for (match-index.ts), so the job files read only its part of the jobs (an
-// opening's copies are in every part it is in); undefined reads every job. Without links or posts.
+// wanted: the job files then read only its part of the jobs; undefined reads every job.
 async function packCopies(
   db: Db | Tx,
   groups: readonly Group[],
@@ -365,7 +347,6 @@ async function packCopies(
 
 type Group = { board: number; grp: number };
 
-// The copies of the given openings that the last rebuild found, by board and group.
 export async function copyRows(
   db: Db,
   groups: readonly Group[],
@@ -384,7 +365,6 @@ export async function searchCopyRows(
   return (await packCopies(db, groups, wanted)).map(searchRowOf);
 }
 
-// A gone job, from what a saved job or application kept of it.
 export function snapshotRow(id: string, job: JobSnapshot): CandidateRow {
   const read = readJob(job.title, job.keywords ?? []);
   return {
@@ -452,7 +432,6 @@ export async function skillWeights(db: Db): Promise<Map<string, number>> {
 
 export const rowsOf = resultRows;
 
-// Listings anyone could be shown: not a general application, nor older than `maxAgeMs`.
 export function shownConditions(now: number, maxAgeMs = SHOWN_FOR_MS): SQL {
   return sql`(${packedJobs.flags} & ${FLAG.evergreen}) = 0 and least(${packedJobs.posted}, ${packedJobs.seen}) >= ${toMinutes(now - maxAgeMs)}`;
 }
@@ -470,14 +449,11 @@ export const savedJobsPart = (id: AccountId) =>
 export const SAVED_JOBS_ORDER = [desc(savedJobs.savedAt), desc(savedJobs.jobId)];
 export type SavedJobRow = Pick<typeof savedJobs.$inferSelect, "jobId" | "savedAt" | "job">;
 
-// The saved jobs' rows, newest first: the listing while it's open, the snapshot once it's gone. An open job's link is
-// the one saved with it, which costs no read; liveLinks: the one it has now.
 export async function candidatesOf(
   db: Db,
   saved: readonly SavedJobRow[],
   { liveLinks = false } = {},
 ): Promise<(CandidateRow & { savedAt: number })[]> {
-  // Nothing saved needs no job file, which a server that just started has yet to fetch.
   if (saved.length === 0) return [];
   const [rows, links] = await Promise.all([
     poolRows(
@@ -507,7 +483,6 @@ export async function listSavedJobs(
   }));
 }
 
-// Open jobs anyone could be shown: the public count says no more than that.
 export async function countShownJobs(db: Db, now: number): Promise<number> {
   return (await jobCounts(db, now)).open;
 }
@@ -555,7 +530,7 @@ export async function jobStats(
 
 export type SaveJobResult = "saved" | "already_saved" | "not_found" | "limit_reached" | "no_user";
 
-// `limit`: the plan's number (SAVED_JOB_LIMITS). An account past it keeps them all; one more is refused.
+// An account past the plan's limit keeps them all; one more is refused.
 export async function saveJob(
   db: Db,
   userId: string,
@@ -584,7 +559,6 @@ export async function saveJob(
     : { status: "limit_reached", savedCount: held };
 }
 
-// How many are left; no job id only counts them.
 export async function unsaveJob(db: Db, userId: string, jobId: string | null): Promise<number> {
   const own = eq(savedJobs.userId, userId);
   // The outer count still sees the row the statement deletes.
@@ -622,7 +596,6 @@ export async function jobById(db: Db, id: string): Promise<JobDetail | null> {
   return row ? detailOf(row) : null;
 }
 
-// A job that's gone, as the account's saved job or application kept it.
 export async function keptJob(db: Db, userId: string, id: string): Promise<JobDetail | null> {
   const { saved, applied } = await together(db, {
     saved: part({ job: savedJobs.job }, (row) =>

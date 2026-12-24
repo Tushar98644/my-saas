@@ -1,55 +1,55 @@
 {
   "intros": {
     "greenhouse": {
-      "what": "Greenhouse est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres, recevoir les candidatures et examiner les candidats.",
+      "what": "Greenhouse est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres, recevoir les candidatures et examiner les candidats. Il lit le texte de ton CV, donc les colonnes, les tableaux et les fichiers de plus de 2,5 Mo le gênent. L'employeur peut faire refuser automatiquement certaines réponses, et les recruteurs peuvent filtrer les candidats par mots exacts.",
       "spot": "Le formulaire se trouve souvent sur boards.greenhouse.io ou job-boards.greenhouse.io, ou le lien contient gh_jid= suivi d'un nombre."
     },
     "lever": {
-      "what": "Lever est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres et examiner les candidats.",
+      "what": "Lever est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres et examiner les candidats. Il copie ton nom, ton employeur et tes coordonnées depuis ton CV, et peut montrer aux recruteurs à quel point tes compétences correspondent au poste. Certaines réponses peuvent t'écarter automatiquement, mais Lever précise que la décision finale revient à des personnes.",
       "spot": "L'offre se trouve souvent sur jobs.lever.co."
     },
     "ashby": {
-      "what": "Ashby est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres et examiner les candidats.",
+      "what": "Ashby est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres et examiner les candidats. L'employeur peut demander à son IA de comparer ton CV à chaque critère, et les recruteurs peuvent trier les candidats selon le nombre de critères remplis. Certaines réponses peuvent te faire refuser automatiquement.",
       "spot": "L'offre se trouve souvent sur jobs.ashbyhq.com, ou le lien contient ashby_jid=."
     },
     "workday": {
-      "what": "Workday est un logiciel RH. Les employeurs qui utilisent ses outils de recrutement reçoivent les candidatures via Workday.",
+      "what": "L'ATS de Workday est la partie recrutement du logiciel RH Workday, et beaucoup d'employeurs reçoivent leurs candidatures par là. Il peut remplir le formulaire à partir de ton CV, fait avancer ta candidature par étapes, comme la consultation, l'entretien et l'offre, et permet à l'employeur de fixer des règles qui écartent certaines réponses. Ce qu'il lit dépend de la mise en page de ton fichier, alors vérifie chaque champ avant d'envoyer.",
       "spot": "Le formulaire se trouve souvent sur une adresse qui se termine par myworkdayjobs.com ou myworkdaysite.com."
     },
     "icims": {
-      "what": "iCIMS est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres et filtrer les candidats.",
+      "what": "iCIMS est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres et filtrer les candidats. Des questions éliminatoires peuvent t'écarter dès la candidature, et son classement par IA peut montrer d'abord les profils les plus proches du poste.",
       "spot": "Le formulaire se trouve souvent sur une adresse qui se termine par icims.com."
     },
     "taleo": {
-      "what": "Taleo est le logiciel de recrutement d'Oracle (un système de suivi des candidatures, ou ATS), qui sert à publier des offres et à filtrer les candidats.",
+      "what": "Taleo est le logiciel de recrutement d'Oracle (un système de suivi des candidatures, ou ATS), qui sert à publier des offres et à filtrer les candidats. Sa recherche par mots-clés cherche les mots exacts dans le fichier que tu joins, sauf si le recruteur l'élargit. Certaines réponses du formulaire peuvent te disqualifier automatiquement.",
       "spot": "Le formulaire se trouve souvent sur une adresse qui se termine par taleo.net."
     },
     "successfactors": {
-      "what": "SAP SuccessFactors est le logiciel RH de SAP. Sa partie recrutement reçoit les candidatures et filtre les candidats.",
+      "what": "SAP SuccessFactors est le logiciel RH de SAP. Sa partie recrutement reçoit les candidatures et filtre les candidats. Une mauvaise réponse à une question éliminatoire, ou un score sous le minimum fixé par l'employeur, te fait refuser automatiquement. Il lit mal les PDF scannés.",
       "spot": "Le formulaire se trouve souvent sur une adresse comme career4.successfactors.com, ou sur une adresse qui se termine par jobs2web.com."
     },
     "smartrecruiters": {
-      "what": "SmartRecruiters est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres et filtrer les candidats. Son IA s'appelle Winston.",
+      "what": "SmartRecruiters est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres et filtrer les candidats. Son IA s'appelle Winston. Winston peut noter de 1 à 4 étoiles ta correspondance avec le poste, pour aider les recruteurs à choisir qui lire en premier. Une réponse éliminatoire te fait refuser automatiquement.",
       "spot": "L'offre se trouve souvent sur jobs.smartrecruiters.com ou careers.smartrecruiters.com."
     },
     "workable": {
-      "what": "Workable est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres et filtrer les candidats.",
+      "what": "Workable est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres et filtrer les candidats. Il accepte les CV jusqu'à 5 Mo, et une réponse éliminatoire te disqualifie sans te prévenir. Si l'employeur utilise son agent IA, celui-ci te note selon les critères du poste.",
       "spot": "Le formulaire se trouve souvent sur apply.workable.com."
     },
     "bamboohr": {
-      "what": "BambooHR est un logiciel RH pour les entreprises, avec un outil de recrutement pour publier des offres et examiner les candidats.",
+      "what": "BambooHR est un logiciel RH pour les entreprises, avec un outil de recrutement pour publier des offres et examiner les candidats. Des membres de l'équipe lisent ton CV et tes réponses et t'évaluent eux-mêmes. Une question oui/non peut quand même te disqualifier automatiquement.",
       "spot": "Le formulaire se trouve souvent sur une adresse qui se termine par bamboohr.com."
     },
     "jobvite": {
-      "what": "Jobvite est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres et examiner les candidats.",
+      "what": "Jobvite est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres et examiner les candidats. Il n'accepte pas les PDF scannés ou verrouillés. Son IA extrait les compétences de ton CV et donne aux recruteurs une note de correspondance avec le poste.",
       "spot": "L'offre se trouve souvent sur jobs.jobvite.com."
     },
     "recruitee": {
-      "what": "Recruitee est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres et filtrer les candidats.",
+      "what": "Recruitee est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres et filtrer les candidats. Il copie ton nom, ton e-mail et ton téléphone depuis ton CV, et les colonnes ou les graphiques le gênent souvent. Une mauvaise réponse à une question éliminatoire te disqualifie automatiquement.",
       "spot": "Le formulaire se trouve souvent sur une adresse qui se termine par recruitee.com."
     },
     "teamtailor": {
-      "what": "Teamtailor est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres et examiner les candidats. Son assistant IA s'appelle Co-pilot.",
+      "what": "Teamtailor est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres et examiner les candidats. Son assistant IA s'appelle Co-pilot. Co-pilot peut comparer ton CV, ta lettre de motivation et tes réponses à ce que demande l'équipe, et l'employeur peut faire passer les candidats à une autre étape selon le résultat.",
       "spot": "Le formulaire se trouve souvent sur une adresse qui se termine par teamtailor.com."
     }
   },
@@ -105,6 +105,20 @@
         "source": {
           "label": "Centre d'aide de Lever"
         }
+      },
+      {
+        "fact": "L'employeur peut ajouter des questions éliminatoires, et tes réponses peuvent t'écarter automatiquement ou te faire avancer.",
+        "todo": "Réponds-y honnêtement, et de la même façon à chaque fois.",
+        "source": {
+          "label": "Blog Lever"
+        }
+      },
+      {
+        "fact": "Selon Lever, ce sont toujours des personnes qui jugent les CV : les recruteurs passent, font avancer ou archivent chaque candidat.",
+        "todo": "Place vers le haut ce qui correspond le mieux au poste.",
+        "source": {
+          "label": "Blog Lever"
+        }
       }
     ],
     "ashby": [
@@ -139,7 +153,7 @@
     ],
     "workday": [
       {
-        "fact": "Le lecteur de CV de Workday ne remplit jamais les champs Skills (compétences) ou Languages (langues).",
+        "fact": "Selon le guide d'administration de Workday, la lecture de ton CV ne remplit pas les champs Compétences (Skills) et Langues (Languages).",
         "todo": "Saisis toi-même tes compétences et tes langues dans ces champs.",
         "source": {
           "label": "Documentation de Workday"
@@ -164,6 +178,41 @@
         "todo": "Appuie chaque exigence indispensable sur une ligne qui la montre clairement.",
         "source": {
           "label": "Notes de version de Workday HiredScore"
+        }
+      },
+      {
+        "fact": "L'employeur peut désactiver le bouton « Autofill with Resume » (remplir avec le CV) : certains formulaires commencent donc vides.",
+        "todo": "Garde une liste simple de tes postes et de tes dates, prête à coller.",
+        "source": {
+          "label": "Documentation de Workday"
+        }
+      },
+      {
+        "fact": "Workday suggère des compétences à partir de ton CV et de ta candidature, et tu choisis lesquelles garder.",
+        "todo": "Retire celles que tu ne peux pas prouver et ajoute celles qui manquent.",
+        "source": {
+          "label": "Manuel de formation Workday"
+        }
+      },
+      {
+        "fact": "Quand tu postules à nouveau, Workday te demande si tu veux reprendre ta dernière candidature ou importer un nouveau CV.",
+        "todo": "Importe le CV que tu as préparé pour ce poste.",
+        "source": {
+          "label": "Manuel de formation Workday"
+        }
+      },
+      {
+        "fact": "Les candidatures passent par des étapes comme la consultation (Review), la présélection (Screen), l'entretien (Interview), l'offre (Offer) et prêt pour l'embauche (Ready for Hire). Les nouvelles commencent à la consultation.",
+        "todo": "Une première semaine sans nouvelles n'est pas encore un non.",
+        "source": {
+          "label": "Documentation de Workday"
+        }
+      },
+      {
+        "fact": "Tu verras peut-être un intitulé plus simple que l'étape réelle : le manuel de Workday montre « In Progress » à la place de Review, Screen ou Interview.",
+        "todo": "Fie-toi au mail d'une personne plutôt qu'à l'intitulé.",
+        "source": {
+          "label": "Manuel de formation Workday"
         }
       }
     ],
@@ -332,6 +381,27 @@
         "todo": "Consacre tes mots à tes compétences et à tes résultats.",
         "source": {
           "label": "Jobvite"
+        }
+      },
+      {
+        "fact": "Jobvite n'accepte pas les PDF scannés ou verrouillés.",
+        "todo": "Envoie un fichier Word ou un PDF non verrouillé.",
+        "source": {
+          "label": "Centre d'aide Jobvite"
+        }
+      },
+      {
+        "fact": "L'aperçu affiché après l'import ne montre que le texte. Les recruteurs reçoivent ton CV dans son format d'origine.",
+        "todo": "Pas d'inquiétude si l'aperçu perd ta mise en page.",
+        "source": {
+          "label": "Centre d'aide Jobvite"
+        }
+      },
+      {
+        "fact": "Ses statuts par défaut sont New (nouvelle), In Process (en cours), Not Selected (non retenue), Hired (pourvu) et Closed (fermé), et certaines entreprises utilisent les leurs.",
+        "todo": "Suis le lien de ton mail de confirmation, s'il y en a un, pour voir le tien.",
+        "source": {
+          "label": "Centre d'aide Jobvite"
         }
       }
     ],

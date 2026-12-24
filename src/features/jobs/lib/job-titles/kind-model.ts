@@ -3,21 +3,15 @@ import { WORK_KINDS } from "@/features/board/lib/kinds";
 import { cjkTitle } from "./cjk";
 import { englishTitle } from "./translate";
 
-// The kind of work of a title no rule reads ("Regional Technical Lead", "Schichtleiter"), from a small model that
-// learned a million titles the rules do read (scripts/matching/kind-model.ts; docs/matching.md, "Kinds of work"). A
-// title becomes its words, pairs of words and groups of letters, each in one of 32,768 buckets with a weight for every
-// kind; the kinds of the employer's other jobs speak too. Only the daily build uses it: no server carries the file.
+// Only the daily build uses it: no server carries the file.
 
 export const BUCKETS = 1 << 15;
-// Every kind but "other".
 export const MODEL_KINDS = WORK_KINDS.length - 1;
 // The weights are kept as whole numbers, six to one.
 export const WEIGHT_STEPS = 6;
 
-// Written without spaces: every run of one to four characters is a word of its own.
 const UNSPACED =
   /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}]/u;
-// "(m/w/d)", "H/F"
 const GENDERS =
   /\([^)]*\b[mwfhdxkv]\s*[/|*,]\s*[^)]*\)|\b[mwfhk]\s?\/\s?[mwfhkdvx](?:\s?\/\s?[mwfhkdvx])*\b/giu;
 
@@ -57,7 +51,7 @@ export function titleBuckets(title: string): number[] {
   return [...out];
 }
 
-// Its file: one weight a kind for a title of no words, each kind's share of all jobs (Float32), then the buckets.
+// The file: a weight a kind for no words, each kind's share of jobs (Float32), then the buckets.
 export type KindModel = { base: Float32Array; share: Float32Array; weights: Int8Array };
 export function kindModelFrom(file: Uint8Array): KindModel {
   const bytes = Uint8Array.from(brotliDecompressSync(file)).buffer;
@@ -69,13 +63,11 @@ export function kindModelFrom(file: Uint8Array): KindModel {
   };
 }
 
-// How surely a guess must stand (0 to 1), how loudly the employer's other jobs speak, and how many average jobs its
-// own are mixed with, so that one job says little. Measured on titles the rules know (docs/matching.md).
+// Measured on titles the rules know (docs/matching.md).
 const SURE = 0.55;
 const EMPLOYER_WEIGHT = 0.5;
 const AVERAGE_JOBS = 3;
 
-// The kind's code (kinds.ts), or 0 when nothing stands out. jobs: the employer's other jobs by kind code.
 export function guessKind(
   { base, share, weights }: KindModel,
   title: string,

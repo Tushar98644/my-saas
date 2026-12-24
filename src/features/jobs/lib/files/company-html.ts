@@ -11,44 +11,39 @@ import { renderNotFound } from "@/lean/pages/not-found";
 import { LEAN_ASSET_DIR, LIVE_SCRIPT } from "@/lean/paths";
 import { cdnKeyOf, filesOnCdn, keepEmails } from "@/lean/served";
 import { sheetInside } from "@/lean/sheet";
+import type { CompanyAbout } from "@/features/companies/lib/facts/types";
 import { decodeJson, encodeJson } from "@/features/jobs/lib/companies/company-page-files";
 import type { CompanyPageData } from "@/features/jobs/lib/companies/company-pages";
 import { absoluteUrl } from "@/lib/seo/urls";
-import { keptCompanySlugs, keptIn, worthAPage } from "@/content/kept";
+import { keptCompanySlugs, keptIn, movedCompanySlugs, worthAPage } from "@/content/kept";
 import { companyPath, companyViewPath, SEO_PATHS } from "@/content/paths";
 import { contentType } from "@/lib/r2/content-type";
 import type { FileSink } from "./sink";
 import { IMMUTABLE, LIVE_PAGES } from "./layout";
 
-// Company pages as finished HTML files in the public bucket (docs/job-files.md "Finished company pages"). With
-// COMPANY_PAGES_URL set, next.config.ts rewrites /companies/<slug> to them on the CDN, so a visit, a person's or a
-// crawler's, runs no function: on 2026-12-19 these pages were 18K of the site's 21K function calls in 12 hours at
-// ~20 ms of billed CPU each, while drawing one takes under 1 ms here.
+// Finished files on the CDN: drawn per visit, these pages were most of the site's function calls.
 
 export const PAGE_PREFIX = "pages/company";
 export const ASSET_PREFIX = "pages/assets";
-// Private: which page was written when, and what it held.
 export const MANIFEST = "company-html/manifest.br";
 export const PAGE_CACHE = "public, max-age=3600, s-maxage=259200, stale-while-revalidate=86400";
-// A day writes at most this many pages: new ones first, then those of companies that went or came back, then the
-// changed ones that have waited longest for their turn. Nearly every company gains or loses a job most days, so a
-// changed page rests between writes: a big employer's for 3 days, the others' for a week.
+// Nearly every company gains or loses a job most days, so a changed page rests between writes.
 export const PAGES_A_DAY = 1_500;
 const REST_DAYS = 7;
 const BUSY_REST_DAYS = 3;
 const BUSY_JOBS = 50;
+// Raise it when a change of the page must show soon: those Google shows then go first.
+const LOOK = 1;
 
-type Written = [hash: string, day: number];
+type Written = [hash: string, day: number, look?: number];
 export type Manifest = {
   live: number;
   assets: string[];
   pages: Record<string, Written>;
-  // The slugs of LIVE_PAGES; absent before 2026-12-20, when every written page was one.
   on?: string[];
 };
 export type CompanyHtmlStats = {
   companies: number;
-  // Companies with a page of their own, and the pages in every language.
   on: number;
   pages: number;
   written: number;
@@ -58,9 +53,7 @@ export type CompanyHtmlStats = {
 };
 
 const DAY = 24 * 60 * 60 * 1_000;
-// A page's "Updated" day (company.tsx Updated, its only <time>) is the day its row was built, so it moves every day:
-// a page counts as changed only when the rest of it does, and keeps the day it last really changed. With the day in
-// the hash every page changed daily: 6,000 writes a day and 13,000 more waiting (2026-12-21).
+// The "Updated" day moves daily: in the hash, it would have every page written every day.
 const withoutDay = (html: string) =>
   html.replace(/<time datetime="?\d{4}-\d{2}-\d{2}"?>[^<]*<\/time>/gi, "<time></time>");
 const hashOf = (html: string) =>
@@ -68,17 +61,17 @@ const hashOf = (html: string) =>
 export const pageKey = (locale: Locale, slug: string) => `${localeSegment(locale)}/${slug}`;
 export const pageFile = (key: string) => `${PAGE_PREFIX}/${key}.html`;
 
-// Every company page Google has shown to someone. An address with no file is Cloudflare's own "Object not found",
-// so each of these has one, with or without open jobs.
+// An address with no file is Cloudflare's own "Object not found", so each of these has one.
 export const shownPages = (): string[] =>
   ENABLED_LOCALES.flatMap((locale) =>
-    keptCompanySlugs(locale).map((slug) => pageKey(locale, slug)),
+    [...keptCompanySlugs(locale), ...movedCompanySlugs(locale)].map((slug) =>
+      pageKey(locale, slug),
+    ),
   );
 
 const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
-// The page left at an address that lost its own: it sends a visitor, and a search engine, on to the one that stays.
 export function movedPage(locale: Locale, name: string, path: string): string {
   const to = escape(absoluteUrl(path));
   return (
@@ -100,20 +93,22 @@ export async function exportCompanyHtml(
     limit = PAGES_A_DAY,
     shown = [],
     founders = new Map(),
+    abouts = new Map(),
+    lists = new Set(),
+    visa = () => null,
   }: {
     companies: ReadonlyMap<string, CompanyPageData>;
     assets: LeanAssets;
-    // The last run's manifest file, or null on the first run.
     previous: Uint8Array | null;
     publicDir?: string;
-    // Whether pages carry the job alert's email box.
     alerts: boolean;
     now?: number;
     limit?: number;
-    // Pages that must be there even when their company has no open jobs (shownPages).
     shown?: readonly string[];
-    // How many founders of each company we know (store.ts founderCounts), by slug.
     founders?: ReadonlyMap<string, number>;
+    abouts?: ReadonlyMap<string, CompanyAbout>;
+    lists?: ReadonlySet<string>;
+    visa?: (slug: string) => { path: string; text: string } | null;
   },
 ): Promise<CompanyHtmlStats> {
   const assets = { ...built, js: LIVE_SCRIPT };
@@ -132,7 +127,6 @@ export async function exportCompanyHtml(
   for (const locale of ENABLED_LOCALES)
     if ((await publishedPages(locale)).has("/companies")) locales.push(locale);
 
-  // Which companies have a page at all (kept.ts): what has one now keeps it a little longer.
   const english = `${localeSegment(DEFAULT_LOCALE)}/`;
   const onBefore = new Set(
     last.on ??
@@ -154,8 +148,6 @@ export async function exportCompanyHtml(
     const html = await renderNotFound(locale, companyRoute(locale), assets, { ...t.noJobs, link });
     missing.set(locale, keepEmails(inside(html)));
   }
-  // An address that lost its page sends on: a translation to the English page, a company with too few jobs to the
-  // board's own view of it. One with no jobs says so, and search engines are told to drop it.
   const draw = async (key: string): Promise<string | null> => {
     const cut = key.indexOf("/");
     const locale = bySegment.get(key.slice(0, cut));
@@ -171,6 +163,9 @@ export async function exportCompanyHtml(
     const html = await renderCompany(locale, { ...company, related }, assets, {
       alerts,
       founders: founders.get(slug),
+      about: abouts.get(slug),
+      lists,
+      visa: visa(slug),
     });
     return keepEmails(inside(html));
   };
@@ -185,7 +180,9 @@ export async function exportCompanyHtml(
   const closed = shown.filter((key) => !current.has(key) && !last.pages[key]);
   const day = Math.floor(now / DAY);
   const fresh: string[] = [];
-  const turned: string[] = [];
+  const people = new Set(shown);
+  const back: string[] = [];
+  const leaving: string[] = [];
   const changed: [key: string, turns: number][] = [];
   for (const key of [...keys, ...dropped, ...closed]) {
     const html = await draw(key);
@@ -195,21 +192,23 @@ export async function exportCompanyHtml(
     else if (before[0] === hashOf(html)) continue;
     else {
       const slug = key.slice(key.indexOf("/") + 1);
-      // A company that lost its page, or is back and has one saying it has no jobs: neither rests.
-      if (!current.has(key) || !onBefore.has(slug)) turned.push(key);
+      if (!current.has(key)) leaving.push(key);
+      else if (!onBefore.has(slug)) back.push(key);
       else {
         const rest = companies.get(slug)!.jobs >= BUSY_JOBS ? BUSY_REST_DAYS : REST_DAYS;
-        const turns = (day - before[1]) / rest;
+        const older = (before[2] ?? 0) < LOOK && people.has(key);
+        const turns = older ? 1_000 : (day - before[1]) / rest;
         if (turns >= 1) changed.push([key, turns]);
       }
     }
   }
-  // Sorting is stable, so pages that waited as long keep English first.
   changed.sort((a, b) => b[1] - a[1]);
-  const due = [...fresh, ...turned, ...changed.map(([key]) => key)];
+  // Nothing links to a page that left, so these take at most a third of the day's writes.
+  const first = leaving.splice(0, Math.ceil(limit / 3));
+  const due = [...fresh, ...back, ...first, ...changed.map(([key]) => key), ...leaving];
   const chosen = due.slice(0, limit);
 
-  // Every file a page links to goes up before the page: a deploy drops the names its own build didn't make.
+  // Files go up before the pages: a deploy drops the names its own build didn't make.
   const folder = path.join(publicDir, LEAN_ASSET_DIR);
   const names = (await readdir(folder)).filter(
     (name) => contentType(name) && `/${LEAN_ASSET_DIR}/${name}` !== LIVE_SCRIPT,
@@ -236,7 +235,6 @@ export async function exportCompanyHtml(
 
   const pages = { ...last.pages };
   let bytes = 0;
-  // In parts, so thousands of pages are never in memory together.
   for (let start = 0; start < chosen.length; start += 256)
     await Promise.all(
       chosen.slice(start, start + 256).map(async (key) => {
@@ -247,7 +245,7 @@ export async function exportCompanyHtml(
           cache: PAGE_CACHE,
         });
         bytes += body.length;
-        pages[key] = [hashOf(html), day];
+        pages[key] = [hashOf(html), day, LOOK];
       }),
     );
   const written = new Set(chosen);
@@ -261,7 +259,7 @@ export async function exportCompanyHtml(
     assets: [...new Set([...last.assets, ...names])],
     pages,
   };
-  // Last, so a run that stops half way writes those pages again rather than losing track of them.
+  // Last, so a run that stops half way writes those pages again.
   await sink.put("private", MANIFEST, encodeJson(manifest, 5));
   return {
     companies: companies.size,

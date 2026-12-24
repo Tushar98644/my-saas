@@ -13,7 +13,7 @@ function first(env: EnvLike, names: readonly string[]): string | undefined {
 }
 
 export const POOLED_URL_VARS = ["DATABASE_URL", "POSTGRES_URL"] as const;
-// Migrations that run outside a transaction need a session, so prefer a connection not pooled per transaction.
+// Migrations outside a transaction need a session: prefer one not pooled per transaction.
 export const DIRECT_URL_VARS = [
   "DIRECT_DATABASE_URL",
   "POSTGRES_URL_NON_POOLING",

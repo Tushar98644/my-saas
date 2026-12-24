@@ -28,13 +28,11 @@ async function routeRequest(request: NextRequest) {
   const dev = devAuthActive();
   const app = isWithin(pathname, DASHBOARD_PATH);
   if (app && !hasSessionCookie(request, dev)) {
-    // No cookie to clear, so sign-in comes at once instead of after the page and /api/auth/expired.
     const next = requestedPathWithin(`${pathname}${request.nextUrl.search}`, DASHBOARD_PATH);
     return NextResponse.redirect(new URL(loginHref(next), request.url));
   }
   // Every page is a kept file, and the first API call it makes refreshes the session.
   if (route.action === "pass") return NextResponse.next();
-  // /login is static; a next that names why it asks gets that heading's own static page, at the same address.
   const variant =
     pathname === ROUTES.login ? loginVariant(request.nextUrl.searchParams.get("next")) : null;
   const page = internalPath(route.locale, variant ? `${ROUTES.login}/${variant}` : pathname);
@@ -60,13 +58,7 @@ function hasSessionCookie(request: NextRequest, dev: boolean): boolean {
     .some(({ name }) => isAuthCookie(name) && !name.includes("-code-verifier"));
 }
 
-// Only the pages that need a run at all: the extension's; and the dashboard, the studio, /account and /login when
-// something changes what they show: a language in the address, the language cookie
-// (LOCALE_COOKIE) or the ?next= that picks /login's heading. Anything else is the same file for everyone and each run
-// here is billed CPU, so next.config.ts does this file's work for it on the CDN: English from /en, /en/* moves for
-// good, and an address that is no page goes to the 404. API routes refresh the session themselves.
-// A promo link (?code=, PROMO_PARAM) to a page still comes here, which keeps the code in a cookie; the lean pages keep it
-// with their own script (src/lean/client/a.ts). Next also matches each matcher with .rsc and .segments suffixes.
+// Each run is billed CPU: only requests this must change come here, next.config.ts does the rest.
 export const config = {
   matcher: [
     "/:lang(en|es|pt-br|fr|de)?/:page(extension)/:path*",

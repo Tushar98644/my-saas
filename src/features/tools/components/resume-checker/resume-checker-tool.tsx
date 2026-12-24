@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Icon } from "@/components/site/icons";
+import { PAINT_CLASS } from "@/components/site/tool-art";
 import { formatBytes } from "@/components/ui/file-check";
 import { UPLOAD_LIMITS } from "@/config/plans";
 import { checkResumeFile } from "@/features/match-check/components/check-file";
@@ -18,18 +18,21 @@ import {
   WorkColumn,
   WorkForm,
 } from "@/features/tools/components/shared/workbench";
+import { Mark } from "@/features/tools/components/shared/drawn";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
-import { type CheckerWords, type Finding, Findings, ResumeReport } from "./resume-report";
+import { cn } from "@/lib/utils";
+import { type CheckerWords, FileCounts, type Finding, ResumeReport } from "./resume-report";
 
 type CheckerState =
   | Exclude<UploadState, { status: "read" }>
   | { status: "report"; file: File; report: RecruiterReport };
 
-// What a report looks like before there is one: every check by name, one of them with something to fix.
-export type CheckerExample = { found: Finding; passed: readonly string[] };
+export type CheckerExample = {
+  found: Pick<Finding, "id" | "title" | "fix">;
+  passed: readonly string[];
+};
 
-// The server words its errors in the reader's language; no connection, or no answer it wrote, gets the page's own line.
 async function checkResume(file: File, t: CheckerWords): Promise<CheckerState> {
   const checked = await checkResumeFile(file).catch(() => null);
   if (checked?.ok) return { status: "report", file, report: checked.report };
@@ -41,11 +44,10 @@ async function checkResume(file: File, t: CheckerWords): Promise<CheckerState> {
 
 export function ResumeCheckerTool({ t, example }: { t: CheckerWords; example: CheckerExample }) {
   const format = useFormat();
-  const words = useMessages("studio").checks;
+  const { howToFix } = useMessages("studio").checks;
   const [state, setState] = useState<CheckerState>({ status: "idle" });
   const uploadRef = useRef<HTMLDivElement>(null);
   const reportRef = useRef<HTMLElement>(null);
-  // The report takes the box's place and the other way round, so a keyboard goes on from whichever came.
   const hadReport = useRef(false);
 
   useEffect(() => {
@@ -74,11 +76,10 @@ export function ResumeCheckerTool({ t, example }: { t: CheckerWords; example: Ch
   }
   return (
     <WorkColumn>
-      <WorkForm onSubmit={(event) => event.preventDefault()}>
+      <WorkForm title={t.form} onSubmit={(event) => event.preventDefault()}>
         <UploadBox
           ref={uploadRef}
           state={state}
-          // The report shows a file that was read, not the box.
           words={{ ...t, read: "" }}
           formats={fmt(t.formats, {
             size: formatBytes(UPLOAD_LIMITS.maxBytes),
@@ -96,11 +97,27 @@ export function ResumeCheckerTool({ t, example }: { t: CheckerWords; example: Ch
         title={fmt(t.checks, { count: format.number(example.passed.length + 1) })}
         example={t.example}
       >
-        <Findings title={words.warn} checks={[example.found]} />
-        <ul className="grid gap-x-4 gap-y-1.5 text-[15px]/6 wrap-anywhere text-ink sm:grid-cols-2">
+        <FileCounts failed={0} warned={1} passed={example.passed.length} />
+        <div
+          className={cn(
+            PAINT_CLASS.coral,
+            "flex items-start gap-2.5 border-t border-border pt-4 text-[15px]/6 text-ink",
+          )}
+        >
+          <span className="mt-0.5">
+            <Mark kind="half" />
+          </span>
+          <p className="text-pretty">
+            <b className="block font-semibold">{example.found.title}</b>
+            {howToFix} {example.found.fix}
+          </p>
+        </div>
+        <ul className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-[15px]/6 wrap-anywhere text-ink sm:grid-cols-2">
           {example.passed.map((name) => (
-            <li key={name} className="flex items-start gap-2">
-              <Icon name="check" className="mt-1 flex-none text-accent" />
+            <li key={name} className="flex items-start gap-2.5">
+              <span className="mt-0.5">
+                <Mark kind="good" />
+              </span>
               {name}
             </li>
           ))}

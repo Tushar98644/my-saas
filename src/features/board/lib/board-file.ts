@@ -13,11 +13,6 @@ import type { BoardCard, BoardData } from "./data";
 import { tokensOf, type BoardReady, type Prepared } from "./search";
 import type { UsualPay } from "./usual-pay";
 
-// The board's own files of a run (docs/job-files.md "The board's own files"), written by the export
-// (src/features/jobs/lib/files/board-export.ts): the rows a public page may show, newest first, with all that
-// search.ts prepareBoard works out of them, in columns packed one by one. A search reads only the columns it looks at
-// and nothing is worked out on the server, which from the whole scan took a cold one 4 seconds.
-
 export const BOARD_FILES = {
   head: "board/head.br",
   parts: "board/parts.bin",
@@ -40,13 +35,11 @@ export type Column =
 
 // In the file's order: what one question reads lies together, and is one read.
 export const PARTS = {
-  // Every search.
   list: [
     ...(["posted", "payMin", "payMax", "payCode", "rep"] as const),
     ...(["region", "workplace", "level", "visa", "startup", "type", "kind", "country"] as const),
     ...(["companyOf", "payOdd", "spots", "companyList", "slugOf", "slugs", "blocks"] as const),
   ],
-  // With words: where they lie, the row of each posting, and what tells a role and a company's name.
   words: ["words", "docRows", "occ", "family", "companyText"],
   place: ["city", "cityCountry", "places", "placeTokens", "location", "placeText"],
   few: ["spellings"],
@@ -66,31 +59,26 @@ export type BoardHead = {
   companies: number;
   countries: number;
   skills: [number, string][];
-  // Each part's name, what it holds (a column of that array, or JSON), its first byte and its length.
   parts: [name: BoardPart, type: ColumnType | "json", from: number, length: number][];
 };
 
-// What a page shows of the jobs beside their columns, this many rows to a block: a page reads the blocks of its rows.
 export const BLOCK_ROWS = 64;
 export type RowBlock = {
   title: string[];
   location: string[];
   posts: number[];
   first: number[];
-  // The posts' first lines (paywall.ts keptOpening). Runs before 2026-12-22 have none.
   opening?: string[];
-  // data.ts RowFacts.
   id: number[];
   company: string[];
   place: string[];
   skills: string[][];
   usual: (UsualPay | null)[];
-  // 1 for a job that says it is on-site; runs before 2026-12-23 lack it.
+  // 1 for a job that says it is on-site; older runs lack it.
   onsite?: number[];
 };
 
 let everyRow = false;
-// For a script that shows nearly every job (read.ts keepEveryCard): the blocks are read at once and all are kept.
 export function keepEveryRow(): void {
   everyRow = true;
   blocks.max = Infinity;
@@ -100,7 +88,6 @@ export function keepEveryRow(): void {
 const blocks = new Lru<RowBlock>(1_000);
 let held: { version: string; board: Promise<BoardData | null> } | null = null;
 
-// The newest run's; null when it has none. A run that can't be read leaves the one before.
 export async function boardFile(): Promise<BoardData | null> {
   const files = await newestFiles();
   if (held?.version === files.version) return held.board;
@@ -119,7 +106,6 @@ export async function boardFile(): Promise<BoardData | null> {
   }
 }
 
-// An object whose fields are read when they are first looked at.
 function lazy<T extends object>(known: object, fields: Record<string, () => unknown>): T {
   for (const [name, read] of Object.entries(fields)) {
     let value: unknown;
@@ -137,7 +123,6 @@ async function openBoard(files: RunFiles): Promise<BoardData | null> {
 
   const asked = new Map<BoardPart, Promise<unknown>>();
   const packed = new Map<BoardPart, Uint8Array>();
-  // Parts beside each other come in one read.
   async function load(names: readonly BoardPart[] = head.parts.map(([name]) => name)) {
     const missing = head.parts.filter(([name]) => names.includes(name) && !asked.has(name));
     for (let at = 0; at < missing.length;) {
@@ -154,7 +139,6 @@ async function openBoard(files: RunFiles): Promise<BoardData | null> {
           packed.set(name, bytes.subarray(first - from, first - from + length));
       });
       for (const [name] of run) asked.set(name, read);
-      // A failed read is asked again.
       read.catch(() => run.forEach(([name]) => asked.delete(name)));
     }
     await Promise.all(names.map((name) => asked.get(name)));
@@ -268,7 +252,6 @@ async function openBoard(files: RunFiles): Promise<BoardData | null> {
       return -1;
     },
     boardSource: (board) => own.sources[board],
-    // Its rows say these themselves (nameOf, startup, visa).
     boardCompany: () => "",
     boardStartup: () => false,
     visa: new Map(),
@@ -317,7 +300,6 @@ async function openBoard(files: RunFiles): Promise<BoardData | null> {
   return data;
 }
 
-// Tests: forget the run read.
 export function resetBoardFile(): void {
   held = null;
   everyRow = false;

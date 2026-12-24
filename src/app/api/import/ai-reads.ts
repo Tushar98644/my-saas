@@ -4,7 +4,6 @@ import { aiEnabled } from "@/lib/env";
 import { log } from "@/lib/log";
 
 export type AiRead = {
-  // The unit that pays for it; null leaves the upload to the basic reader.
   unit: TakenUnit | null;
   limited: boolean;
 };

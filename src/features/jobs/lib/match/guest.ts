@@ -13,7 +13,6 @@ import {
   type PlaceChoice,
 } from "../types";
 
-// What a signed-out visitor sees right after the upload: the top few of Free's own ranking.
 export const GUEST_JOBS_SHOWN = 5;
 export type GuestJobsRequest = {
   profile: MatchProfile;
@@ -41,8 +40,7 @@ export function guestJob(job: MatchedJob): GuestJob {
   };
 }
 
-// Free's ranking with no account: nothing is cached, logged or kept. One more read, from anywhere,
-// only when nothing matched in the visitor's country.
+// Nothing of a visitor with no account is cached, logged or kept.
 export async function guestJobs(
   db: Db,
   request: GuestJobsRequest,

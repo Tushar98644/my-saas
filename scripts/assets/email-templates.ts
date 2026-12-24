@@ -1,4 +1,3 @@
-// Reads, and with --apply writes, the sign-in code email: one template, a block per language (src/features/auth/lib/code-email.ts).
 import { CODE_EMAIL } from "../../src/features/auth/lib/code-email";
 
 const SUBJECT = CODE_EMAIL.subject;

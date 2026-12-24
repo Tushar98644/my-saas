@@ -15,7 +15,6 @@ import {
 
 const HOST = "jobs.example.com";
 
-// Shaped like a SuccessFactors career site's search page (trimmed): a results table, one row per job.
 const row = (id: string, title: string, place: string, date: string) => `
 <tr class="data-row">
   <td class="colTitle" headers="hdrTitle">
@@ -35,7 +34,6 @@ const page = (rows: string[], from: number, total: number) => `<html><body>
 <span class="paginationLabel" aria-label="Results ${from} – ${from + rows.length - 1}">Results <b>${from} – ${from + rows.length - 1}</b> of <b>${total.toLocaleString("en-US")}</b></span>
 <table id="searchresults">${rows.join("")}</table></body></html>`;
 
-// Career Site Builder tiles, the newer layout.
 const TILES = `<ul id="job-tile-list">
 <li class="job-tile job-id-1450000001" data-url="/job/Berlin-Data-Analyst/1450000001/">
   <a class="jobTitle-link" href="/job/Berlin-Data-Analyst/1450000001/">Data Analyst (m/w/d)</a>
@@ -281,7 +279,6 @@ describe("readSuccessFactors", () => {
       expect((await read(n, async () => FEED)).raws.map((job) => job.externalId)).toEqual([
         "1453727533",
       ]);
-    // Not an empty site: that would close every job we hold.
     await expect(read(0, () => Promise.reject(new JobReadError("timeout")))).rejects.toThrow();
   });
 

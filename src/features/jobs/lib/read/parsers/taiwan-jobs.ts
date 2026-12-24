@@ -6,9 +6,7 @@ import { withoutPeople } from "./contacts";
 import { TAIWAN_FIELDS } from "./official-kinds";
 import { FeedShapeError, httpsLink, type RawJob } from "./shared";
 
-// TaiwanJobs (Ministry of Labor, dataset 44062): the open jobs of one postal district as XML, at most 1,000 an
-// answer; a fuller district is asked again by job category. No key. Open Government Data License 1.0, which asks for
-// the source's name (docs/job-sources.md, 2026-12-20).
+// Open Government Data License 1.0 asks for the source's name; an answer holds 1,000 at most.
 
 export const TAIWAN_PAGE = 1_000;
 
@@ -24,7 +22,6 @@ export function taiwanJobsUrl(district: string, category = ""): URL {
 
 const span = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => String(from + i));
-// Taiwan's three-digit postal districts (Chunghwa Post). One that holds no job answers with an empty list.
 export const TAIWAN_DISTRICTS: readonly string[] = [
   ["100", "103", "104", "105", "106", "108", "110", "111", "112", "114", "115", "116"],
   [...span(200, 212), "220", "221", "222", "223", "224", "226", "227", "228"],
@@ -76,13 +73,12 @@ const CITIES: Record<string, string> = {
 const TYPES: Record<string, EmploymentType> = { 全職: "full_time", 兼職: "part_time" };
 const PERIODS: Record<string, string> = { 月薪: "month", 時薪: "hour", 日薪: "day", 年薪: "year" };
 
-// "無" asks for no experience, "3年以上" for three years or more.
 const levelAsked = (experience: string) => {
   const years = experience === "無" ? 0 : Number.parseInt(experience, 10);
   return Number.isNaN(years) ? null : seniorityForYears(years);
 };
 
-// "20261231", Taiwan time. "額滿為止" (until filled) gives none.
+// Taiwan time; "額滿為止" (until filled) gives none.
 const dayOf = (value: string, end = false) => {
   const parts = /^(\d{4})(\d{2})(\d{2})$/.exec(value);
   return parts
@@ -90,7 +86,7 @@ const dayOf = (value: string, end = false) => {
     : null;
 };
 
-// Every tag is an ASCII name followed by its Chinese one in full-width brackets, so an XML parser refuses them.
+// Tag names end in full-width brackets, so an XML parser refuses them.
 function fieldsOf(row: string): Map<string, string> {
   const out = new Map<string, string>();
   for (const match of row.matchAll(/<([A-Z][A-Z0-9_]*)[^>]*><!\[CDATA\[([\s\S]*?)\]\]>/g))

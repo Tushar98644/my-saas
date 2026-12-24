@@ -5,7 +5,7 @@ import { useMessages } from "@/i18n/client";
 import { CompanyFilters, companyChips } from "./company-filters";
 import { Drawing } from "../ui/drawing";
 import { Icon } from "../ui/icons";
-import { BOARD_PATHS, useBoardHref } from "../ui/links";
+import { useCompanyHref } from "../ui/links";
 import { Logo } from "../ui/logo";
 import { Chips, toggleRemote } from "../search/filter-chips";
 import { lockOf } from "../search/lock";
@@ -31,7 +31,6 @@ import { btn, PAGE, BADGE, PageHead, EmptyState } from "../ui/ui";
 
 const SORTS: CompaniesQuery["sort"][] = ["jobs", "new", "pay", "name"];
 
-// What a number counts: read aloud everywhere, and shown on a phone, where the list has no heading row.
 const Unit = ({ children }: { children: string }) => (
   <span className="absolute size-px overflow-hidden whitespace-nowrap [clip-path:inset(50%)] max-sm:static max-sm:size-auto max-sm:font-normal max-sm:[clip-path:none]">
     {" "}
@@ -92,12 +91,10 @@ export function CompaniesPage({
   initial = null,
   letters,
 }: {
-  // The plain page's companies, already in its HTML.
   initial?: CompaniesResponse | null;
-  // The A to Z directory, under the list.
   letters?: { label: string; links: { href: string; label: string }[] };
 }) {
-  const linkTo = useBoardHref();
+  const companyHref = useCompanyHref();
   const words = useBoardWords();
   const t = useMessages("boardCompanies");
   const { n } = words;
@@ -146,12 +143,11 @@ export function CompaniesPage({
   const chips = companyChips(now, words, t);
   const row = (c: CompanySummary) => (
     <li key={c.slug}>
-      <Row company={c} href={linkTo(`${BOARD_PATHS.company}/${c.slug}`)} />
+      <Row company={c} href={companyHref(c.slug, c.page)} />
     </li>
   );
   const total = data?.total ?? 0;
   const facets = data?.facets ?? null;
-  // The filters people reach for first, the same ones as in the sidebar.
   const quick: {
     picture: Picture;
     label: string;
@@ -239,7 +235,7 @@ export function CompaniesPage({
                 <span className="sr-only">{jobWords.sort}</span>
                 <select
                   className={
-                    "h-11.5 cursor-pointer appearance-none rounded-full bg-white bg-caret bg-[position:right_16px_center] bg-no-repeat pr-9.5 pl-4.5 text-[14.5px] text-neutral-950 shadow-[inset_0_0_0_1px_var(--color-neutral-200)] hover:shadow-[inset_0_0_0_1px_#c9c9c9] max-[761px]:h-11 max-[761px]:w-full"
+                    "field-select h-11.5 rounded-full bg-white bg-[position:right_16px_center] pr-9.5 pl-4.5 text-[14.5px] text-neutral-950 shadow-[inset_0_0_0_1px_var(--color-neutral-200)] hover:shadow-[inset_0_0_0_1px_#c9c9c9] max-[761px]:h-11 max-[761px]:w-full"
                   }
                   value={now.sort}
                   onChange={(e) => change({ sort: e.target.value as CompaniesQuery["sort"] })}

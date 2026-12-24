@@ -6,8 +6,6 @@ import { useFormat, useMessages } from "@/i18n/client";
 import { useApplications } from "@/features/applications/components/use-applications";
 import { ViewLink } from "./view-link";
 
-// The top of My jobs: its title, then its two sides, the jobs that fit and the ones being applied to. Plain links, so
-// each page stays as it was.
 export function MyJobsHeader({ current }: { current: "matches" | "applications" }) {
   const { myJobs } = useMessages("dashboard");
   const format = useFormat();

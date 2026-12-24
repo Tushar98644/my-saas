@@ -1,9 +1,4 @@
-// After a production deploy: tells IndexNow engines which sitemap URLs changed since the last run. It reads every
-// sitemap the sitemap index names (robots.txt's list: the site's pages, startup jobs and companies) and sends only
-// new, moved and removed URLs, 100 a post with a pause between (Bing warns against batch mode). A first run, or a
-// sitemap seen for the first time, sends nothing: the engines already crawl the sitemaps (changedUrls).
-// Usage: bun scripts/jobs/indexnow.ts --site https://www.ottosensei.com --state .indexnow/state.json [--dry-run]
-// It never exits with an error: what a run couldn't send, for a refusal or for time, the next run sends.
+// Bing warns against batch mode: 100 URLs a post, with a pause between.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import {
@@ -20,13 +15,11 @@ import {
   type SitemapEntry,
 } from "../../src/lib/seo/indexnow";
 
-// The index that names every sitemap; /sitemap.xml alone if the index can't be read.
 const SITEMAP_INDEX = "/sitemaps/index.xml";
 const FALLBACK = ["/sitemap.xml"];
 const TIMEOUT_MS = 20_000;
-// Between posts, so a day of changed company pages reaches the engine as a trickle.
 const PAUSE_MS = 1_000;
-// The workflow step ends at 10 minutes. Stopping before that saves what was sent; the next run carries on from there.
+// The workflow step ends at 10 minutes; stopping before that saves what was sent.
 const SEND_MS = 7 * 60_000;
 
 function flag(name: string): string | null {
@@ -75,13 +68,19 @@ async function main(): Promise<void> {
     return;
   }
 
-  // Each sitemap read from this site by its path, as the index names it by the canonical address.
-  const paths = (await sitemapsOf(site)).map((url) => new URL(url, site).pathname);
-  const sitemaps: Record<string, SitemapEntry[]> = Object.fromEntries(
-    await Promise.all(
-      paths.map(async (path) => [path, parseSitemap(await get(`${site}${path}`))] as const),
-    ),
-  );
+  // A sitemap that can't be read, or is empty, waits for the next run: its pages aren't gone.
+  const listed = (await sitemapsOf(site)).map((url) => new URL(url, site).pathname);
+  const sitemaps: Record<string, SitemapEntry[]> = {};
+  for (const path of listed) {
+    try {
+      const entries = parseSitemap(await get(`${site}${path}`));
+      if (entries.length === 0) throw new Error("no pages in it");
+      sitemaps[path] = entries;
+    } catch (error) {
+      console.log(`${path} unread (${error instanceof Error ? error.message : String(error)}).`);
+    }
+  }
+  const paths = Object.keys(sitemaps);
   const total = Object.values(sitemaps).reduce((sum, entries) => sum + entries.length, 0);
   const sent = readState(statePath);
   const urls = changedUrls(sitemaps, sent);

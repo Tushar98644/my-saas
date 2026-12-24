@@ -12,8 +12,7 @@ import {
 } from "./store";
 import type { CompanyAbout, Founder } from "./types";
 
-// The site's reads of company details. The removal list is asked on every read (kept a minute per instance): without
-// it, or with one that can't be read, nothing is shown.
+// The removal list is asked on every read: when it can't be read, nothing is shown.
 
 export type CompanyDetails = { about: CompanyAbout | null; founders: Founder[] };
 const NOTHING: CompanyDetails = { about: null, founders: [] };
@@ -27,7 +26,6 @@ export async function companyDetails(slug: string): Promise<CompanyDetails> {
       keptPublicFile(factKeys.about(shard)),
       keptPrivateFile(factKeys.founders(shard)),
     ]);
-    // No read key on this server: the removal list can't be checked.
     if (list === undefined || founders === undefined) return NOTHING;
     const removals = parseRemovals(list);
     if (companyRemoved(removals, slug)) return NOTHING;
@@ -38,7 +36,6 @@ export async function companyDetails(slug: string): Promise<CompanyDetails> {
       founders: Object.hasOwn(people, slug) ? keptFounders(removals, slug, people[slug]!) : [],
     };
   } catch (error) {
-    // Details are an extra: the company page works without them.
     log.warn("company_facts.read_failed", {}, error);
     return NOTHING;
   }

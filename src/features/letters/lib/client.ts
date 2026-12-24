@@ -14,7 +14,6 @@ function forgetWritings(): void {
   void client.invalidateQueries({ queryKey: WRITINGS });
 }
 
-// Not kept (the account is full, say): the page still shows the letter, and the person is told it is only there.
 export async function keepWriting(body: CreateWritingBody): Promise<Writing | null> {
   try {
     const { writing } = await api.saveWriting(body);

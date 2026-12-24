@@ -27,7 +27,6 @@ type PageLayout = {
 
 const MAX_LINKS = 40;
 const MAX_LINK_LENGTH = 500;
-// Pages are never painted, so only a Type3 font's glyph pictures get decoded; this caps each one.
 const MAX_IMAGE_PIXELS = 1_000_000;
 
 export type ExtractPdfOptions = {

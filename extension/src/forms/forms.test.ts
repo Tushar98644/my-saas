@@ -22,7 +22,6 @@ function plan(file: string, url: string): Planned[] {
   return planForm(questions, profile(), POST);
 }
 
-// What each question would get: "fill <value>", "ask", "draft", "protected" or "skip".
 function outcome(items: Planned[], label: string | RegExp): string {
   const item = items.find((entry) =>
     typeof label === "string"
@@ -149,7 +148,6 @@ describe("Lever", () => {
     );
     expect(outcome(items, "Sponsorship: Do you require sponsorship")).toBe("fill no");
     expect(outcome(items, "How did you hear about us?")).toBe("fill Company website");
-    // A draft must never make up which passports someone holds.
     expect(outcome(items, "Export Control and Compliance")).toBe("ask");
     for (const label of ["Pronouns", "Gender", "Race", "Veteran status"]) {
       expect(outcome(items, label)).toBe("protected");
@@ -255,9 +253,7 @@ describe("fields left to the person", () => {
     const items = planForm(questions, fill, POST);
     expect(outcome(items, "Phone")).toBe("missing");
     expect(outcome(items, "School")).toBe("missing");
-    // School is optional on this form, and the rest is filled, drafted or asked.
     expect(leftEmpty(items, fill, () => true)).toEqual(["Phone"]);
-    // The page put the phone in from the resume it read.
     expect(leftEmpty(items, fill, (question) => question.label !== "Phone")).toEqual([]);
     expect(leftEmpty(planForm(questions, base, POST), base, () => true)).toEqual([]);
   });
@@ -424,10 +420,8 @@ describe("forms seen on real sites in December 2026", () => {
     );
     expect(outcome(items, "First Name")).toBe("fill Ana");
     expect(outcome(items, "Who referred you")).toBe("skip");
-    // City, State and Postal share one "Address" label: each is named by its own box.
     expect(outcome(items, "City")).toBe("fill San Francisco");
     expect(items.some((item) => item.question.label === "Postal")).toBe(true);
-    // The box to paste the resume as text stays empty: the file goes in.
     const pasted = items.find(
       (item) => item.question.kind === "textarea" && item.question.label === "Resume",
     );
@@ -611,13 +605,11 @@ describe("a form built of web components (SmartRecruiters' apply form)", () => {
     ]);
     const first = questions[0]!;
     expect(first.required).toBe(true);
-    // The component's id and name are hints too.
     expect(first.hints).toContain("first-name-input");
     expect(first.hints).toContain("firstName");
     expect(questions.find((question) => question.label === "Confirm your email")?.required).toBe(
       true,
     );
-    // A closed shadow root, and Otto's own card, are never read.
     expect(questions.some((question) => /secret|notice/i.test(question.label))).toBe(false);
   });
 
@@ -628,8 +620,11 @@ describe("a form built of web components (SmartRecruiters' apply form)", () => {
     expect(outcome(items, "Email")).toBe("fill ana@example.com");
     expect(outcome(items, "Confirm your email")).toBe("fill ana@example.com");
     expect(outcome(items, "Country code")).toBe("fill United States (+1)");
-    // A code the list doesn't have is left for the person, never a near miss ("+351" is not "+1").
-    const abroad = planForm(scan(), profile({ contact: { ...profile().contact, phone: "+351 912 345 678" } }), POST);
+    const abroad = planForm(
+      scan(),
+      profile({ contact: { ...profile().contact, phone: "+351 912 345 678" } }),
+      POST,
+    );
     expect(outcome(abroad, "Country code")).toBe("missing");
     expect(outcome(items, "Phone number")).toMatch(/^fill .*415/);
     expect(outcome(items, "Choose a file")).toBe("fill file");

@@ -46,9 +46,7 @@ const SCAN_GAP_MS = 1_500;
 const URL_POLL_MS = 800;
 const SETTLE_MS = 500;
 const JOB_PAGE_TRIES = 3;
-// Sites whose own apply flow Otto never fills: their pages are read by their own readers only.
 const OWN_APPLY: ReadonlySet<string> = new Set(["linkedin", "naukri", "indeed"]);
-// Keys only the badge's own look reads: a change to them needs no fresh state.
 const UI_KEYS: ReadonlySet<string> = new Set(["collapsed", "saveCount"]);
 
 function send<T>(request: Request): Promise<T> {
@@ -61,7 +59,6 @@ function base64url(bytes: ArrayBuffer): string {
   return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-// The same key the server files a saved post under, so "Saved" shows with no round trip.
 async function postKey(url: string): Promise<string | null> {
   if (!crypto.subtle) return null;
   return base64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(url)));
@@ -82,7 +79,6 @@ function deviceTimeZone(): string | undefined {
 const yesNo = (value: string | undefined): boolean | null =>
   value === "yes" ? true : value === "no" ? false : null;
 
-// The saved-answers editor's fields, as one update; an emptied question is forgotten.
 function answersPatch(fields: Record<string, string>, saved: ApplyAnswers): ApplyAnswersPatch {
   const workRights: ApplyAnswersPatch["workRights"] = {};
   for (const [name, value] of Object.entries(fields)) {
@@ -111,7 +107,6 @@ function answersPatch(fields: Record<string, string>, saved: ApplyAnswers): Appl
   };
 }
 
-// Lever's and Ashby's forms, Workday's steps and most "/apply" pages sit beside the post: read it from the job's own page.
 async function postFromJobPage(): Promise<JobPost | null> {
   const address = jobPageUrl(location.href);
   if (!address) return null;
@@ -142,7 +137,6 @@ function pageSettled(): Promise<void> {
   return loaded.then(() => new Promise((resolve) => window.setTimeout(resolve, SETTLE_MS)));
 }
 
-// A form page on another site that names the job the person came from belongs to it.
 function mentions(title: string): boolean {
   const wanted = oneLine(title).toLowerCase();
   return wanted.length > 2 && oneLine(document.body?.textContent).toLowerCase().includes(wanted);
@@ -160,29 +154,22 @@ function start() {
   const framed = window !== window.top;
   const site = jobSiteOf(location.href);
   const onJobSite = site !== "other";
-  // Pages a job site's own reader doesn't know (a form, another kind of job page) are looked at like any site's.
   const detects = !OWN_APPLY.has(site);
   const siteName = onJobSite ? SITE_NAMES[site] : location.hostname.replace(/^www\./, "");
-  // A board whose search page shows the picked job beside the list (foundit): watched for picks like a job site.
   const board = isSplitBoard(location.href);
-  // LinkedIn's messaging bar sits in the bottom corner.
   const ui = mountUi(act, { framed, bottom: site === "linkedin" ? 64 : 20 });
 
   let mode: Mode = "card";
   let state: State | null = null;
   let post: JobPost | null = null;
-  // The post a form belongs to when the form's page doesn't show it.
   let formPost: JobPost | null = null;
   let formPostFor = "";
   let formTries = 0;
-  // A framed form's job, read from the page around the frame.
   let topPost: JobPost | null = null;
   let topAsked = false;
   let formShown = false;
-  // The job this tab showed before a reload (an apply step, a sign-in page), from the worker.
   let recalled: JobPost | null = null;
   let remembered = "";
-  // On other sites: whether the page is a job post or an application form (detect.ts).
   let detected = false;
   let genericForm = false;
   const platform = formPlatformOf(location.href);
@@ -207,7 +194,6 @@ function start() {
   let busy: Busy = null;
   let error: string | null = null;
   let selectError: string | null = null;
-  // The rating line, on the post whose save asked for it, until the person answers or moves on.
   let askRating = false;
   let cached: { id: string; match: BadgeMatch } | null = null;
   let settled = false;
@@ -274,7 +260,6 @@ function start() {
     formTries += 1;
     void postFromJobPage().then((found) => {
       if (formPostFor !== canonical) return;
-      // A failed read is tried again on a later look, a few times at most.
       if (!found) formPostFor = "";
       else formPost = found;
       if (found) scan();
@@ -296,13 +281,11 @@ function start() {
     });
   }
 
-  // The job already found stays through its own apply steps and sign-in pages, even when they don't show it.
   function kept(): JobPost | null {
     const here = location.href;
     if (formPost && sameJob(formPost.url, here)) return formPost;
     if (post && post.source !== "selection" && post.source !== "form" && sameJob(post.url, here))
       return post;
-    // A board's panel loading the next pick keeps showing the last one until it's there.
     if (post && post.source === "page" && isBoardList(here) && sameSite(post.url, here))
       return post;
     if (!recalled) return null;
@@ -343,10 +326,8 @@ function start() {
     }
   }
 
-  // What this page itself shows, on a supported job site or one detect.ts recognises.
   function ownPost(page: Page): JobPost | null {
     if (onJobSite) {
-      // Workday's apply steps reuse the job's address but show a form, not the post.
       if (platform === "workday" && /\/apply(?:\/|$)/i.test(location.pathname)) return null;
       const read = readPost(page);
       if (read || !detects) return read;
@@ -368,17 +349,14 @@ function start() {
       adopt(own ?? kept());
       return;
     }
-    // A framed form that shows less of its job than the page around it (Greenhouse's embed on Airbnb's page) takes the page's.
     if (framed) loadTopPost();
     const fuller = topPost && session?.present() && topPost.text.length > (own?.text.length ?? 0);
     let found = (fuller ? topPost : null) ?? own ?? kept();
     if (!found) loadFormPost();
     const form = session?.present() ?? false;
-    // A form with no post anywhere: its own title and words stand in, so the badge and Fill with Otto are still there.
     if (!found && (genericForm || form)) found = readFormPost(page);
     if (found || !summoned) adopt(found);
     else if (!post) adopt(readDeclaredPost(page));
-    // A form drawn after the post (Ashby's tab, Workday's next step) brings Fill with Otto in.
     if (form !== formShown) {
       formShown = form;
       draw();
@@ -386,7 +364,7 @@ function start() {
     if (form || genericForm) watchShadows();
   }
 
-  // A form built of web components changes inside their shadow roots, which watching the page doesn't see.
+  // A form inside web components changes in their shadow roots, which the page's observer misses.
   const watchedShadows = new WeakSet<object>();
   function watchShadows() {
     for (const shadow of shadowRoots(document.documentElement)) {
@@ -396,7 +374,6 @@ function start() {
     }
   }
 
-  // Single-page sites swap the post in place: look again a moment after the page settles.
   function schedule() {
     window.clearTimeout(timer);
     const wait = Math.max(SCAN_DEBOUNCE_MS, SCAN_GAP_MS - (Date.now() - lastScan));
@@ -507,7 +484,6 @@ function start() {
       }
       case "resume":
         if (!value) return;
-        // Show the new resume's check at once; storage catches up behind it.
         if (state) state = { ...state, resumeId: value };
         draw();
         return void send({ type: "pick-resume", id: value });
@@ -539,7 +515,6 @@ function start() {
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (!isTabMessage(message)) return false;
-    // A frame answers the toolbar only for a post it shows; the page itself does the rest.
     if (framed && !post) return false;
     if (!post && !summoned) {
       summoned = true;
@@ -575,7 +550,7 @@ function start() {
     draw();
   });
 
-  // Single-page sites: job sites and split-view boards are watched for good; other pages Otto was brought into follow their own navigation.
+  // Single-page sites swap jobs without a reload, so they are watched for good.
   observer.observe(document, {
     childList: true,
     subtree: true,

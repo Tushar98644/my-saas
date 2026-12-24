@@ -147,7 +147,6 @@ describe("GET /api/account/export", () => {
       applyAnswersAt: AT,
       updatedAt: AT,
     });
-    // A saved job that has since closed: the export reads what the save kept of it.
     await db.insert(savedJobs).values({
       userId: ada.id,
       jobId: crypto.randomUUID(),

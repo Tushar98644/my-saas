@@ -1,4 +1,3 @@
-// What the score needs from the resume, the post and the file, read once.
 import { fmt } from "@/i18n/format";
 import type { CheckFixKey, RecruiterCheck } from "@/features/resume/lib/checks/types";
 import { yearsOfExperience } from "@/features/jobs/lib/match/profile";
@@ -19,12 +18,10 @@ export type ResumeFacts = {
   place: ResumePlace | null;
 };
 
-// The job's own fields, when it was read from a link.
 export type JobFacts = { title?: string; location?: string };
 
 const TOP_LINES = 6;
 
-// The lines above a resume's first heading: name, headline, contacts.
 function topLines(resumeText: string): string[] {
   const lines: string[] = [];
   for (const raw of resumeText.split(/\r\n?|\n/)) {
@@ -90,7 +87,6 @@ export function scoreFacts(
   };
 }
 
-// The file checks that decide whether hiring software reads the file right; length and bullet style aren't among them.
 const READABLE = new Set<RecruiterCheck["id"]>([
   "text-layer",
   "contact-email",
@@ -105,7 +101,6 @@ const READABLE = new Set<RecruiterCheck["id"]>([
   "dates",
 ]);
 
-// `fixText` gives a check's fix in the reader's language; without it the check's own (English) words stay.
 export function fileFacts(
   checks: readonly RecruiterCheck[],
   fixText: (check: RecruiterCheck) => string | null = (check) => check.fix,
@@ -117,7 +112,6 @@ export function fileFacts(
 
 export type FileFixWords = Readonly<Record<CheckFixKey, string>>;
 
-// A check's fix rebuilt from its copy in the reader's language (checks/text.ts does the same for whole checks).
 export function fileFixText(fixes?: FileFixWords): (check: RecruiterCheck) => string | null {
   return (check) => {
     const key = check.copy?.fix;

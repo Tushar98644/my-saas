@@ -27,7 +27,6 @@ const COMPANY_STALE_MS = 5 * 60_000;
 const LINK =
   "inline-flex items-center gap-1 rounded-md text-sm font-medium text-ink underline decoration-border-strong underline-offset-4 hover:decoration-ink";
 
-// Like NextDoor's company popup: what Otto knows of an employer and every job it has open here.
 export function CompanyPanel({ name, onClose }: CompanyPanelProps) {
   const t = useMessages("jobs");
   const format = useFormat();

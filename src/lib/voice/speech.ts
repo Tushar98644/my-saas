@@ -11,7 +11,6 @@ export type RecognitionResultEvent = {
   readonly results: { readonly length: number; readonly [index: number]: RecognitionResult };
 };
 
-// TypeScript's DOM types describe the events but not SpeechRecognition itself.
 export type Recognition = {
   continuous: boolean;
   interimResults: boolean;
@@ -125,7 +124,6 @@ export function startSpeech(
   return session;
 }
 
-// The browser has the API but no speech service behind it (Brave, Vivaldi, Opera) or it's turned off.
 const SERVICE_ERRORS = new Set([
   "network",
   "service-not-allowed",

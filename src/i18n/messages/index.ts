@@ -11,8 +11,6 @@ export const NAMESPACES = Object.keys(en) as Namespace[];
 
 type Words = Promise<{ default: unknown }>;
 
-// A language is three files: the pages' namespaces, and the two that also load on their own, the applications dialog's
-// (application-dialog-anywhere.tsx) and the emails' (features/notifications/lib/locale.ts).
 const TRANSLATIONS: Record<
   Exclude<Locale, "en">,
   () => [pages: Words, dialog: Words, emails: Words]
@@ -52,7 +50,7 @@ export async function translationsFor(locale: Exclude<Locale, "en">): Promise<Tr
   };
 }
 
-// A namespace a locale hasn't translated yet reads in English; messages.test.ts keeps enabled locales complete.
+// A namespace a locale hasn't translated yet reads in English.
 export async function loadMessages<N extends Namespace>(
   locale: Locale,
   namespace: N,

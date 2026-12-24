@@ -8,7 +8,6 @@ import { useResumeList } from "@/features/resume/lib/store/resume-store";
 import { useFirstLoadPending } from "@/features/resume/lib/sync/use-cloud-sync";
 import { useAccountSetup } from "./use-account-setup";
 
-// First login asks nothing: Otto saves its guesses into blank settings instead, once.
 export function SetupDefaults() {
   const userId = useSessionUserId();
   const loadingResumes = useFirstLoadPending(userId);

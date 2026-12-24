@@ -9,13 +9,13 @@ import { chrome } from "./chrome";
 import { OTTO_ORIGIN } from "./config";
 import type { ConnectReply, State } from "./messages";
 
-// Runs on Otto's own site only. It hands the connect page's token to the worker, and nothing else.
+// Runs on Otto's own site only and hands over the connect page's token, nothing else.
 function reply(message: ExtensionMessage | AllSitesMessage) {
   window.postMessage(message, OTTO_ORIGIN);
 }
 
 async function ready() {
-  // Checked with the server first: a key disconnected from the Account page must not pass as connected.
+  // Checked with the server first: a key disconnected on the Account page must not pass.
   await chrome.runtime.sendMessage({ type: "refresh" });
   const state = (await chrome.runtime.sendMessage({ type: "state" })) as State;
   reply({
@@ -41,7 +41,6 @@ async function connect(token: string, expiresAt: number) {
 }
 
 if (location.origin === OTTO_ORIGIN) {
-  // Resumes change on Otto, so a visit here is the cue to refresh the badge's copy soon.
   void chrome.runtime.sendMessage({ type: "otto-visit" });
   window.addEventListener("message", (event) => {
     if (
@@ -55,7 +54,6 @@ if (location.origin === OTTO_ORIGIN) {
     else if (message?.type === "token") void connect(message.token, message.expiresAt);
     else if (message?.type === "all-sites") void chrome.runtime.sendMessage({ type: "all-sites" });
   });
-  // The worker mirrors the every-site permission into storage; the connect page hears each change.
   chrome.storage.onChanged.addListener((changes, area) => {
     const change = changes.allSites;
     if (area !== "local" || !change || location.pathname !== CONNECT_PATH) return;

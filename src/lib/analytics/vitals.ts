@@ -6,10 +6,8 @@ type Metric = { name: string; value: number };
 
 let started = false;
 
-// A sample of page loads, for the page they landed on; the library loads only for those, once idle.
 export function startVitals(route: string, sample = Math.random()): void {
   if (started) return;
-  // Drawn once: a document may show many pages, and only the one it opened with was loaded.
   started = true;
   if (sample >= SAMPLE_RATE) return;
   const metrics: Record<string, number> = {};
@@ -19,7 +17,7 @@ export function startVitals(route: string, sample = Math.random()): void {
   const load = () =>
     import("web-vitals")
       .then(({ onCLS, onINP, onLCP, onTTFB }) => {
-        // Each change, not the settled value alone: a page left by a link is sent off before the library settles them.
+        // Each change: a page left by a link is sent off before the library settles the values.
         const changes = { reportAllChanges: true };
         onLCP(keep, changes);
         onINP(keep, changes);

@@ -5,7 +5,6 @@ import type { WorkProfile } from "@/features/eligibility/lib/profile";
 
 export const APPLICATIONS = ["applications"] as const;
 export const SAVED_JOBS = ["saved-jobs"] as const;
-// The board's bookmarks: the same jobs as ids. Not under SAVED_JOBS, whose changes expect a list of jobs.
 export const SAVED_JOB_IDS = ["saved-job-ids"] as const;
 export const SAVED_POSTS = ["saved-posts"] as const;
 export const WRITINGS = ["writings"] as const;
@@ -27,17 +26,12 @@ export const queryKeys = {
   // A plan change shows up in /api/me first, so the plan's state is part of the key.
   billingHistory: (userId: string, planState: string) =>
     [...BILLING_HISTORY, userId, planState] as const,
-  // A spend or top-up changes the balance in /api/me first, so the balance is part of the key.
   credit: (userId: string, balanceCents: number) => [...CREDIT, userId, balanceCents] as const,
-  // The server also reads the saved work profile ("Likely blocked"), so it's part of the key.
   jobMatches: (userId: string, body: JobMatchesRequestBody, workProfile: WorkProfile | null) =>
     [...JOB_MATCHES, userId, body, workProfile] as const,
 };
 
-// The board's last fit, kept in the tab (board/components/data/queries.ts).
 export const FIT_KEY = "otto.fit.1";
-// The same for the job facts on My jobs (features/jobs/components/use-job-facts.ts).
 export const FACTS_KEY = "otto.facts.1";
-// The opening Jobs list last shown (matches-memory.ts), and what the pages with matches last asked (last-ask.ts).
 export const MATCHES_KEY = "otto-job-matches-v1";
 export const ASKS_KEY = "otto.asks.1";

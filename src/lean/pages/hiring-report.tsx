@@ -1,9 +1,4 @@
 /** @jsxImportSource @/lean */
-// The startup hiring report (/startup-hiring-report, English only) as plain HTML: the numbers, tables, findings and
-// citation of the App Router page it replaced, printed from the day's report by the ISR route handler in
-// src/app/[lang]/(marketing)/startup-hiring-report/route.ts (docs/page-weight/architecture.md, "D" pages). The
-// citation's copy button is the page's own script (src/lean/client/copy.ts). The output depends only on the
-// reads and the language, so an unchanged report prints the same bytes.
 import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
 import { isEnabledLocale, localeFromSegment, type Locale } from "@/i18n/config";
@@ -42,8 +37,8 @@ import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Child, type Html } from "../jsx-runtime";
 import { Document, shellWords } from "../shell";
 import type { LeanPageResult } from "./company";
-import { Crumbs, Related } from "./guide-parts";
-import { Intro, Section, Stats } from "./list-parts";
+import { ART, Crumbs, Em, Hero, NextReads, Panel, TwoColumns, type Paint } from "./guide-parts";
+import { Stats } from "./list-parts";
 import { renderNotFound } from "./not-found";
 
 const PATH = SEO_PATHS.hiringReport;
@@ -53,7 +48,6 @@ const WINDOW_DAYS = 90;
 type Words = Messages["hiringReport"];
 type JobWords = Messages["jobPages"];
 
-// The App Router route this page replaced, as routeTemplate() names it for analytics.
 function hiringReportRoute(locale: Locale): string {
   return locale === "en" ? PATH : `/[lang]${PATH}`;
 }
@@ -69,7 +63,6 @@ function metaDescription(t: Words, report: DatedReport | null, format: Format) {
   });
 }
 
-// Sentences a writer can quote as they stand, each from one number on the page.
 function findings(t: Words, jobs: JobWords, report: DatedReport, format: Format): string[] {
   const { startups, others } = report;
   const pct = (part: number, whole: number) =>
@@ -112,14 +105,11 @@ function findings(t: Words, jobs: JobWords, report: DatedReport, format: Format)
 
 type ReportRow = {
   label: Child;
-  // Small mono text after the label, such as a YC batch.
   note?: string;
   values: readonly string[];
-  // Percent of the table's base, drawn as a bar scaled to the table's largest share.
   share?: number;
 };
 
-// A hairline table: the label, its counts right-aligned, then the share as a bar with its number beside it.
 function ReportTable({
   caption,
   head,
@@ -137,7 +127,6 @@ function ReportTable({
 }): Html {
   const top = Math.max(0, ...rows.map((row) => row.share ?? 0));
   const [labelHead, ...valueHeads] = head;
-  // Two decimals draw the same bar as the full number.
   const width = (share: number) =>
     `width:${top > 0 ? Math.round((share / top) * 10_000) / 100 : 0}%`;
   return (
@@ -180,6 +169,25 @@ function ReportTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+function Part({
+  intro,
+  children,
+  ...panel
+}: {
+  id: string;
+  title: string;
+  paint: Paint;
+  intro?: string;
+  children?: Child;
+}): Html {
+  return (
+    <Panel {...panel}>
+      {intro ? <p class="i">{intro}</p> : null}
+      {children}
+    </Panel>
   );
 }
 
@@ -237,135 +245,199 @@ function ReportBody({
           { label: t.stats.newWeek, value: number(startups.newWeek) },
         ]}
       />
-      <Section id="findings-title" title={t.findings.title}>
-        <ol role="list" class="fd">
-          {findings(t, jobs, report, format).map((item) => (
-            <li>{item}</li>
-          ))}
-        </ol>
-      </Section>
-      <Section
-        id="companies-title"
-        title={format.plural(t.companies.title, report.companies.length)}
-        intro={t.companies.intro}
-      >
-        <ReportTable
-          caption={format.plural(t.companies.title, report.companies.length)}
-          head={[columns.startup, columns.jobs]}
-          ranked
-          format={format}
-          rows={report.companies.map((company) => ({
-            label: link((company.view ? companyViewPath : companyPath)(company.slug), company.name),
-            note: company.yc ? fmt(t.yc.batch, { batch: company.yc }) : undefined,
-            values: [number(company.n)],
-          }))}
-        />
-      </Section>
-      <Section
-        id="roles-title"
-        title={t.families.title}
-        intro={
-          unsorted > 0 ? fmt(t.families.intro, { count: number(unsorted) }) : t.families.introAll
-        }
-      >
-        <ReportTable
-          caption={t.families.title}
-          head={[columns.role, columns.jobs]}
-          shareHead={columns.share}
-          format={format}
-          rows={startups.families.map((tally) => ({
-            label: link(startupFacetPath(FAMILY_SLUGS[tally.key]), jobs.families[tally.key]),
-            values: [number(tally.n)],
-            share: share(tally.n),
-          }))}
-        />
-      </Section>
-      <Section id="yc-title" title={t.yc.title}>
-        <ReportTable
-          caption={t.yc.title}
-          head={[columns.group, columns.jobs, columns.companies]}
-          shareHead={columns.share}
-          format={format}
-          rows={[
-            {
-              label: link(startupFacetPath("yc"), t.yc.yc),
-              values: [number(startups.yc), number(startups.ycCompanies)],
-              share: share(startups.yc),
-            },
-            {
-              label: t.yc.other,
-              values: [
-                number(total - startups.yc),
-                number(startups.companies - startups.ycCompanies),
-              ],
-              share: share(total - startups.yc),
-            },
-          ]}
-        />
-      </Section>
-      {report.cities.length > 0 ? (
-        <Section
-          id="cities-title"
-          title={t.cities.title}
-          intro={fmt(t.cities.intro, { percent: pct(share(startups.withCity)) })}
-        >
-          <ReportTable
-            caption={t.cities.title}
-            head={[columns.city, columns.country, columns.jobs]}
-            shareHead={columns.share}
-            format={format}
-            rows={report.cities.flatMap((tally) => {
-              const place = cityLabel(tally.key);
-              if (!place) return [];
-              const slug = cityPages.get(tally.key);
-              return [
+      <TwoColumns
+        cards={[
+          {
+            rows: 9,
+            card: (
+              <Part id="findings-title" paint="blue" title={t.findings.title}>
+                <ol role="list" class="fd">
+                  {findings(t, jobs, report, format).map((item) => (
+                    <li>{item}</li>
+                  ))}
+                </ol>
+              </Part>
+            ),
+          },
+          {
+            rows: report.companies.length,
+            card: (
+              <Part
+                id="companies-title"
+                paint="iris"
+                title={format.plural(t.companies.title, report.companies.length)}
+                intro={t.companies.intro}
+              >
+                <ReportTable
+                  caption={format.plural(t.companies.title, report.companies.length)}
+                  head={[columns.startup, columns.jobs]}
+                  ranked
+                  format={format}
+                  rows={report.companies.map((company) => ({
+                    label: link(
+                      (company.view ? companyViewPath : companyPath)(company.slug),
+                      company.name,
+                    ),
+                    note: company.yc ? fmt(t.yc.batch, { batch: company.yc }) : undefined,
+                    values: [number(company.n)],
+                  }))}
+                />
+              </Part>
+            ),
+          },
+          {
+            rows: startups.families.length,
+            card: (
+              <Part
+                id="roles-title"
+                paint="blue"
+                title={t.families.title}
+                intro={
+                  unsorted > 0
+                    ? fmt(t.families.intro, { count: number(unsorted) })
+                    : t.families.introAll
+                }
+              >
+                <ReportTable
+                  caption={t.families.title}
+                  head={[columns.role, columns.jobs]}
+                  shareHead={columns.share}
+                  format={format}
+                  rows={startups.families.map((tally) => ({
+                    label: link(
+                      startupFacetPath(FAMILY_SLUGS[tally.key]),
+                      jobs.families[tally.key],
+                    ),
+                    values: [number(tally.n)],
+                    share: share(tally.n),
+                  }))}
+                />
+              </Part>
+            ),
+          },
+          {
+            rows: 3,
+            card: (
+              <Part id="yc-title" paint="coral" title={t.yc.title}>
+                <ReportTable
+                  caption={t.yc.title}
+                  head={[columns.group, columns.jobs, columns.companies]}
+                  shareHead={columns.share}
+                  format={format}
+                  rows={[
+                    {
+                      label: link(startupFacetPath("yc"), t.yc.yc),
+                      values: [number(startups.yc), number(startups.ycCompanies)],
+                      share: share(startups.yc),
+                    },
+                    {
+                      label: t.yc.other,
+                      values: [
+                        number(total - startups.yc),
+                        number(startups.companies - startups.ycCompanies),
+                      ],
+                      share: share(total - startups.yc),
+                    },
+                  ]}
+                />
+              </Part>
+            ),
+          },
+          ...(report.cities.length > 0
+            ? [
                 {
-                  label: slug ? link(startupFacetPath(slug), place.city) : place.city,
-                  values: [place.country, number(tally.n)],
-                  share: share(tally.n),
+                  rows: report.cities.length,
+                  card: (
+                    <Part
+                      id="cities-title"
+                      paint="sky"
+                      title={t.cities.title}
+                      intro={fmt(t.cities.intro, { percent: pct(share(startups.withCity)) })}
+                    >
+                      <ReportTable
+                        caption={t.cities.title}
+                        head={[columns.city, columns.country, columns.jobs]}
+                        shareHead={columns.share}
+                        format={format}
+                        rows={report.cities.flatMap((tally) => {
+                          const place = cityLabel(tally.key);
+                          if (!place) return [];
+                          const slug = cityPages.get(tally.key);
+                          return [
+                            {
+                              label: slug ? link(startupFacetPath(slug), place.city) : place.city,
+                              values: [place.country, number(tally.n)],
+                              share: share(tally.n),
+                            },
+                          ];
+                        })}
+                      />
+                    </Part>
+                  ),
                 },
-              ];
-            })}
-          />
-        </Section>
-      ) : null}
-      {report.countries.length > 0 ? (
-        <Section id="countries-title" title={t.countries.title} intro={t.countries.intro}>
-          <ReportTable
-            caption={t.countries.title}
-            head={[columns.country, columns.jobs]}
-            shareHead={columns.share}
-            format={format}
-            rows={report.countries.map((tally) => ({
-              label: countryName(tally.key),
-              values: [number(tally.n)],
-              share: share(tally.n),
-            }))}
-          />
-        </Section>
-      ) : null}
-      <Section id="levels-title" title={t.levels.title} intro={t.levels.intro}>
-        <ReportTable
-          caption={t.levels.title}
-          head={[columns.level, columns.jobs]}
-          shareHead={columns.share}
-          format={format}
-          rows={startups.levels.map((tally) => ({
-            label: t.levels.names[tally.key],
-            values: [number(tally.n)],
-            share: share(tally.n),
-          }))}
-        />
-      </Section>
-      <Section id="compare-title" title={t.compare.title} intro={t.compare.intro}>
-        <ReportTable
-          caption={t.compare.title}
-          head={[columns.measure, columns.startups, columns.others]}
-          format={format}
-          rows={compareRows}
-        />
-      </Section>
-      <Section id="cite-title" title={t.cite.title} intro={t.cite.text}>
+              ]
+            : []),
+          ...(report.countries.length > 0
+            ? [
+                {
+                  rows: report.countries.length,
+                  card: (
+                    <Part
+                      id="countries-title"
+                      paint="sky"
+                      title={t.countries.title}
+                      intro={t.countries.intro}
+                    >
+                      <ReportTable
+                        caption={t.countries.title}
+                        head={[columns.country, columns.jobs]}
+                        shareHead={columns.share}
+                        format={format}
+                        rows={report.countries.map((tally) => ({
+                          label: countryName(tally.key),
+                          values: [number(tally.n)],
+                          share: share(tally.n),
+                        }))}
+                      />
+                    </Part>
+                  ),
+                },
+              ]
+            : []),
+          {
+            rows: startups.levels.length,
+            card: (
+              <Part id="levels-title" paint="pink" title={t.levels.title} intro={t.levels.intro}>
+                <ReportTable
+                  caption={t.levels.title}
+                  head={[columns.level, columns.jobs]}
+                  shareHead={columns.share}
+                  format={format}
+                  rows={startups.levels.map((tally) => ({
+                    label: t.levels.names[tally.key],
+                    values: [number(tally.n)],
+                    share: share(tally.n),
+                  }))}
+                />
+              </Part>
+            ),
+          },
+          {
+            rows: compareRows.length,
+            card: (
+              <Part id="compare-title" paint="iris" title={t.compare.title} intro={t.compare.intro}>
+                <ReportTable
+                  caption={t.compare.title}
+                  head={[columns.measure, columns.startups, columns.others]}
+                  format={format}
+                  rows={compareRows}
+                />
+              </Part>
+            ),
+          },
+        ]}
+      />
+      <Part id="cite-title" paint="blue" title={t.cite.title} intro={t.cite.text}>
         <figure class="cf">
           <figcaption>{t.cite.label}</figcaption>
           <blockquote>{citation}</blockquote>
@@ -379,13 +451,11 @@ function ReportBody({
             <span>{t.cite.csvNote}</span>
           </div>
         </figure>
-      </Section>
+      </Part>
     </Fragment>
   );
 }
 
-// The report; with no read (only during `next build`, keptRead) it shows its empty state. The hub's read gives
-// the city pages that exist today, so each city row can link its startup jobs.
 async function renderHiringReport(
   locale: Locale,
   report: DatedReport | null,
@@ -416,7 +486,6 @@ async function renderHiringReport(
       locales,
     }),
   );
-  // No language on the trail's JSON-LD, as the App Router page printed it.
   const crumbs = [
     { name: product.common.home, path: href(ROUTES.home) },
     { name: jobs.crumb, path: href(SEO_PATHS.startupJobs) },
@@ -456,16 +525,21 @@ async function renderHiringReport(
     );
 
   const main = (
-    <div class="co">
+    <div class="gu sj">
       <Crumbs label={product.common.breadcrumb} crumbs={crumbs} />
-      <Intro eyebrow={t.intro.eyebrow} title={t.intro.title} em={month}>
-        <p>{has ? format.plural(t.intro.text, report.boards, { date }) : t.intro.none}</p>
-        {has ? (
-          <p class="d">
-            <time datetime={isoDay(builtAt)}>{fmt(t.intro.asOf, { date })}</time>
-          </p>
-        ) : null}
-      </Intro>
+      <Hero
+        eyebrow={t.intro.eyebrow}
+        title={
+          <Fragment>
+            {t.intro.title} <Em>{month}</Em>
+          </Fragment>
+        }
+        lead={has ? format.plural(t.intro.text, report.boards, { date }) : t.intro.none}
+        facts={
+          has ? <time datetime={isoDay(builtAt)}>{fmt(t.intro.asOf, { date })}</time> : undefined
+        }
+        art={ART.startups}
+      />
       {has ? (
         <ReportBody
           t={t}
@@ -476,9 +550,9 @@ async function renderHiringReport(
           cityPages={cityPages}
         />
       ) : (
-        <p class="u">{jobs.unavailable}</p>
+        <p>{jobs.unavailable}</p>
       )}
-      <Section id="method" title={t.method.title}>
+      <Part id="method" paint="blue" title={t.method.title}>
         <dl class="md">
           {(["source", "startup", "window", "dedupe", "fields", "limits"] as const).map((key) => (
             <div>
@@ -487,8 +561,8 @@ async function renderHiringReport(
             </div>
           ))}
         </dl>
-      </Section>
-      <Related
+      </Part>
+      <NextReads
         title={t.more.title}
         links={[
           {
@@ -527,9 +601,7 @@ export type ReportReader = {
   hub: () => Promise<StartupSlice | null>;
 };
 
-// What the report's route handler answers for /<lang>/startup-hiring-report: a 404 in a language that doesn't
-// publish it (all but English today), before any read. A failed read throws (keptRead), so ISR keeps serving
-// the last good page.
+// A failed read throws, so ISR keeps serving the last good page.
 export async function hiringReportFor(
   segment: string,
   read: ReportReader,

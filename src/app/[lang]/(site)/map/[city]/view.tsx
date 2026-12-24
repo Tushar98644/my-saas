@@ -8,7 +8,8 @@ import { cityLabel } from "@/features/board/lib/display";
 import { cityOfSlug } from "@/features/board/lib/places";
 import { citiesNamed, cityKey } from "@/features/jobs/lib/geo/cities";
 import { cityPhoto } from "@/features/jobs/lib/geo/city-photos";
-import { BOARD_PATHS } from "@/content/paths";
+import { hasJobList } from "@/features/jobs/lib/files/open-list";
+import { BOARD_PATHS, SEO_PATHS } from "@/content/paths";
 
 type Params = { params: Promise<{ city: string }> };
 
@@ -17,7 +18,6 @@ async function cityOf(params: Params["params"]) {
   const city = cityOfSlug(decodeURIComponent(slug));
   if (!city) notFound();
   const where = cityLabel(city.id) ?? city.name;
-  // "London" is the one in England; the smaller ones say where they are.
   const name = citiesNamed(cityKey(city.name))[0]?.id === city.id ? city.name : where;
   return { city, slug, where, name };
 }
@@ -25,10 +25,12 @@ async function cityOf(params: Params["params"]) {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug, name } = await cityOf(params);
   const { city } = await getMessages("boardMeta");
+  const list = `in/${slug}`;
   return localizedMetadata({
     title: fmt(city.title, { city: name }),
     description: fmt(city.description, { city: name }),
     path: `${BOARD_PATHS.map}/${slug}`,
+    canonical: (await hasJobList(list)) ? `${SEO_PATHS.jobLists}/${list}` : undefined,
   });
 }
 

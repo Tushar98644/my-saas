@@ -23,7 +23,7 @@ import { checkUpload } from "./upload";
 import { withApiLocale } from "@/lib/api/localize";
 
 export const runtime = "nodejs";
-// The AI read must finish 55 s after the request started; the rest is room for saving and refunds.
+// The AI read must finish 55 s after the request started; the rest is for saving and refunds.
 export const maxDuration = 60;
 const AI_READ_BY_MS = 55_000;
 
@@ -88,7 +88,6 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
       weakSigns: weakSigns.join(","),
       askedForAI,
       signedIn,
-      // When false, signedIn only means a session cookie came with the upload.
       sessionChecked: payer !== undefined,
       durationMs: Date.now() - startedAt,
     });

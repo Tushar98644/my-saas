@@ -5,14 +5,13 @@ import { DEFAULT_LOCALE, isEnabledLocale, localeFromSegment, type Locale } from 
 import { formatFor, type Format } from "./intl";
 import { loadMessages, type Messages, type Namespace } from "./messages";
 
-// Server Components and generateMetadata only (not route handlers); portfolios, outside [lang], read as English.
+// Server Components and generateMetadata only, not route handlers.
 export async function getLocale(): Promise<Locale> {
   const locale = localeFromSegment(await lang());
   return isEnabledLocale(locale) ? locale : DEFAULT_LOCALE;
 }
 
-// A [lang] segment that names no live language: a file-like address the proxy never sees (/favicon.png,
-// /apple-touch-icon.png) reaches [lang] as one. False outside [lang] (portfolios).
+// A file-like address the proxy never sees (/favicon.png) reaches [lang] as a language.
 export async function isStrayLanguage(): Promise<boolean> {
   const segment = await lang();
   return segment !== undefined && !isEnabledLocale(localeFromSegment(segment));
@@ -36,7 +35,6 @@ export async function pickMessages(
   return Object.fromEntries(entries) as Partial<Messages>;
 }
 
-// Client components below read these namespaces with useMessages(); nothing else reaches the browser.
 export async function MessagesFor({
   namespaces,
   children,

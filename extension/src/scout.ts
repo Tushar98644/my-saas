@@ -3,11 +3,10 @@ import { chrome } from "./chrome";
 import { OTTO_ORIGIN } from "./config";
 import { detectJobPage } from "./page/detect";
 
-// Runs on every site once the person lets Otto open on every job site. It only looks; the badge (content.js) is brought in on a job page.
+// It only looks; the badge (content.js) is brought in on a job page.
 
 const FLAG = "__ottoScout";
 const DEBOUNCE_MS = 700;
-// Pages that draw late get this long after each load or in-page navigation; then the scout goes quiet.
 const WATCH_MS = 20_000;
 
 function scout() {

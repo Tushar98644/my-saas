@@ -27,7 +27,6 @@ const SEEDS = [
   { ats: "greenhouse" as const, token: "acme", company: "Acme" },
   { ats: "lever" as const, token: "beta", company: "Beta" },
 ];
-// The line on every post is the employer's own: a whole board's read leaves it out of each.
 const ABOUT =
   "Acme builds a very large machine that everybody in the world has heard about already.";
 
@@ -57,7 +56,6 @@ const READS = [
       raw("5", "Data Engineer", `With Airflow. ${"It runs all night. ".repeat(9)}The end.`),
     ]),
   },
-  // One changed, one new, one gone, the rest as they were.
   {
     at: NOW,
     raws: [
@@ -120,12 +118,10 @@ describe("the collectors' files", () => {
       expect(stats.after).toBe((await storedJobs(db)).length);
     }
     expect(await everything(db)).toEqual(direct);
-    // Day two's file says nothing of job 3's post, which hadn't changed, and job 1's had.
     const openings = new Map(direct.jobs.map(({ ext, opening }) => [ext, opening]));
     expect(openings.get("3")).toBe(`0${ABOUT} Python and Spark.`);
     expect(openings.get("1")).toBe(`0${ABOUT} Go and Rust. You have 8+ years of experience.`);
 
-    // Beside the merge: what title-vectors.py follow has done is saved, and the rest listed for it again.
     const trade = path.join(dir, "titles");
     await mkdir(trade);
     const code = Buffer.alloc(256, 1).toString("base64");
@@ -163,7 +159,6 @@ describe("the collectors' files", () => {
       seeds: SEEDS,
       deadline: Date.now() + 60_000,
       visa: false,
-      // Behind the merge's back, once the file is saved.
       progress: (line) => {
         if (line.startsWith("collect.jsonl")) lost = db.delete(jobPacks).then();
       },

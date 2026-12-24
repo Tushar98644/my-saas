@@ -22,7 +22,6 @@ import { LazyWorkProfileDialog } from "./lazy-work-profile-dialog";
 export type EligibilityCardProps = {
   location: string;
   text: string;
-  // Shows only when the post says something about who it can hire.
   quiet?: boolean;
 };
 

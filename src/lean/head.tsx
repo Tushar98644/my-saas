@@ -11,7 +11,6 @@ import { FACES, type LeanAssets } from "./assets";
 import { Fragment, raw, type Html } from "./jsx-runtime";
 import { IN_PAGE_PREFETCH_SCRIPT, PREFETCH_SCRIPT } from "./prefetch";
 
-// The root layout's metadata under a page's, merged one level deep as Next merges them (src/app/[lang]/layout.tsx).
 export async function withRootMetadata(locale: Locale, page: Metadata): Promise<Metadata> {
   const { brand } = await loadMessages(locale, "common");
   const root = rootMetadata(locale, [{ url: "/opengraph-image" }], brand);
@@ -32,7 +31,6 @@ function titleOf(meta: Metadata): string {
   return BRAND.name;
 }
 
-// In the order Next prints them.
 const DETECTION_KEYS = ["telephone", "date", "address", "email", "url"] as const;
 
 function themeColor(viewport: Viewport): string | undefined {
@@ -40,10 +38,7 @@ function themeColor(viewport: Viewport): string | undefined {
   return typeof first === "string" ? first : first?.color;
 }
 
-// The head the App Router prints for the same metadata (title, description, canonical, every hreflang and
-// x-default, og:*, twitter:card, robots, icons), less what search and sharing never read: application-name,
-// color-scheme (site.css sets it), next-size-adjust, og:image:type, and the twitter:title and twitter:description
-// that Next copies from og:* (X reads og:* when they are missing). JSON-LD is passed in by the page.
+// As Next prints it, less what search never reads: X reads og:* when its own tags are missing.
 export function headTags({
   meta,
   assets,
@@ -55,12 +50,10 @@ export function headTags({
 }: {
   meta: Metadata;
   assets: LeanAssets;
-  // In place of the linked sheet.
   style?: string;
   scripts?: readonly string[];
   jsonLd?: readonly object[];
   viewport?: Viewport;
-  // A page that shows the next one itself (./app/switch.ts).
   inPlace?: boolean;
 }): Html {
   const base = meta.metadataBase ?? new URL(appUrl());
@@ -81,7 +74,6 @@ export function headTags({
       (image) => ["og:image", abs(image)] as [string, string],
     ),
     ["og:type", (og.type as string | undefined) ?? "website"],
-    // An article's dates, byline and topic (pageMetadata's article option), after og:type as Next prints them.
     ...(og.type === "article"
       ? ([
           ["article:published_time", og.publishedTime as string | undefined],
@@ -93,7 +85,6 @@ export function headTags({
         ] as [string, string | undefined][])
       : []),
   ];
-  // Feeds the page points to (pageMetadata's feeds option), such as the blog's RSS.
   const feeds = Object.entries(meta.alternates?.types ?? {}).flatMap(([type, href]) =>
     listOf(href as Url | Url[] | null).map((value) => [type, abs(value)] as const),
   );
@@ -140,7 +131,7 @@ export function headTags({
       <link rel="preload" href={assets.font} as="font" crossorigin />
       <link rel="preload" href={assets.title} as="font" crossorigin />
       {style ? (
-        // The faces apart: every page has the same, and ./app/switch.ts leaves them be, so no word is drawn twice.
+        // The faces apart: ./app/switch.ts leaves them be, so no word is drawn twice.
         <Fragment>
           <style data-faces="">{raw((style.match(FACES) ?? []).join(""))}</style>
           {assets.sheet ? (

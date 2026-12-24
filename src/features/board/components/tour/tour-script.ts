@@ -7,10 +7,8 @@ export type Chapter = "intro" | "search" | "filter" | "fit" | "job" | "tailor" |
 
 export const CHAPTERS = ["search", "filter", "fit", "job", "tailor", "apply", "track"] as const;
 
-// Which side of a part Otto stands on.
 export type Side = "below" | "left" | "right" | "over";
 
-// What the tour may do to the board: the same actions a visitor has, nothing more.
 export type TourBoard = {
   ready: boolean;
   jobs: readonly BoardJob[];
@@ -24,7 +22,6 @@ export type TourBoard = {
 
 export type Director = {
   wait: (ms: number) => Promise<void>;
-  // Otto says a line, in a pose, standing beside the part named by `near`.
   say: (text: string, pose?: OttoPose, near?: string, side?: Side) => void;
   chapter: (c: Chapter) => void;
   point: (selector: string) => Promise<void>;
@@ -33,19 +30,15 @@ export type Director = {
   scrollTo: (selector: string, offset?: number) => Promise<void>;
   stand: (selector: string, side?: Side) => void;
   hidePaw: () => void;
-  // Shows a job landing in the applications board; null takes it away.
   track: (job: BoardJob | null) => void;
   board: () => TourBoard;
 };
 
-// How much an open job has to show: its pay, workplace, type and level first, then its logo and some skills.
 function fullness(job: BoardJob): number {
   const facts = [job.pay, job.workplace, job.type, job.level].filter(Boolean).length;
   return facts * 10 + (job.logo ? 3 : 0) + Math.min(job.skills.length, 3);
 }
 
-// The job the tour opens: the fullest one in the list, the best fit of equals, so the first job a visitor sees open has
-// no gaps. Null for an empty list.
 function tourJob(jobs: readonly BoardJob[]): BoardJob | null {
   return jobs.reduce<BoardJob | null>((best, job) => {
     if (!best) return job;
@@ -54,7 +47,6 @@ function tourJob(jobs: readonly BoardJob[]): BoardJob | null {
   }, null);
 }
 
-// About 45 seconds. Every click lands on a real control and every list is the real board's answer.
 export async function playTour(d: Director, t: Messages["boardHome"]["tour"]): Promise<void> {
   const b = () => d.board();
   await d.scrollTo("#board-top", 200);
@@ -73,7 +65,6 @@ export async function playTour(d: Director, t: Messages["boardHome"]["tour"]): P
   d.chapter("filter");
   await d.scrollTo("#board-list", 150);
   d.say(t.say3, "read", "#board-rail", "over");
-  // These two leave jobs that say their type and their pay, so the one opened next has every fact filled in.
   await d.click("#type-full_time");
   await d.wait(1200);
   await d.click("#pay");
@@ -81,7 +72,7 @@ export async function playTour(d: Director, t: Messages["boardHome"]["tour"]): P
 
   d.chapter("fit");
   d.say(t.say4, "point", "#board-rail", "over");
-  // Only the tour turns the sample resume on: the Best fit button itself asks a visitor for their resume.
+  // Only the tour turns the sample resume on: Best fit itself asks a visitor for their resume.
   await d.point("#board-fit");
   b().setSample(true);
   await d.wait(3400);

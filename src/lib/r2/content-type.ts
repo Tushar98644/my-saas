@@ -12,6 +12,5 @@ const TYPES: Record<string, string> = {
   ico: "image/x-icon",
 };
 
-// The content type of a build's file, undefined for a kind neither build makes to be served.
 export const contentType = (name: string): string | undefined =>
   TYPES[path.extname(name).slice(1).toLowerCase()];

@@ -18,7 +18,7 @@ type ScrollTarget = { id: string; at: number };
 const SETTLE_MS = 2000;
 const PERSON_SCROLLS = ["wheel", "touchmove", "keydown", "pointerdown"] as const;
 
-// Cards above can still be loading and push the section down, so it stays in view until the page settles or the person scrolls.
+// Cards above still loading push the section down, so it stays in view until the page settles.
 function keepInView(target: HTMLElement) {
   const observer = new ResizeObserver(() => target.scrollIntoView({ block: "start" }));
   const stop = () => {
@@ -58,7 +58,6 @@ export function useAccountTab(): [AccountTab, (tab: AccountTab) => void] {
     setTab(isAccountTab(asked) ? asked : DEFAULT_TAB);
   }
 
-  // The page can open before the router writes the anchor into the address, and a link from the sidebar can land while it's open.
   useEffect(() => {
     const follow = () => {
       const id = anchorOf(window.location.hash);
@@ -83,7 +82,6 @@ export function useAccountTab(): [AccountTab, (tab: AccountTab) => void] {
 
   useEffect(() => {
     if (!scrollTo) return;
-    // A tab whose code is still loading has no sections yet.
     let tries = 0;
     const timer = window.setInterval(() => {
       tries += 1;

@@ -1,6 +1,6 @@
 {
   "h1": "Apply on the company's own site. Otto fills in the form.",
-  "lede": "See your match on every job post. With Pro, Otto fills in the application and you check it.",
+  "lede": "Otto for Chrome fills in Workday, Greenhouse, Lever and Ashby applications from your resume. Your match on every job post is free. Filling in forms comes with Pro, from $6 a week.",
   "add": "Add to Chrome, free",
   "needs": "Needs a free Otto Sensei account. In 9 languages.",
   "again": "Play again",
@@ -36,11 +36,11 @@
     },
     "fill": {
       "title": "Fill with Otto",
-      "text": "Fills in application forms from your resume and the answers you saved, and attaches your resume."
+      "text": "Fills in Workday, Greenhouse, Lever and Ashby applications from your resume and the answers you saved, and attaches your resume."
     },
     "draft": {
       "title": "Draft with Otto",
-      "text": "Writes a first answer to each written question from your resume. You edit it before you send."
+      "text": "Otto writes a first answer to each written question in the application, from your resume and the job post. Pro has 50 a month. You edit each one before you send it."
     },
     "private": {
       "title": "Private by default",

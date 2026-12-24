@@ -12,7 +12,6 @@ function sameRun(segments: readonly string[], at: number, values: readonly strin
   return values.every((value, offset) => decoded(segments[at + offset] ?? "") === value);
 }
 
-// "/resume-examples/[role]" for "/resume-examples/nurse": which page, never the ids or slugs in its address.
 export function routeTemplate(pathname: string, params: Params | null): string {
   const segments = pathname.split("/");
   for (const [name, value] of Object.entries(params ?? {})) {

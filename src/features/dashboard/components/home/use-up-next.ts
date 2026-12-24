@@ -30,7 +30,6 @@ export function useUpNext(): UpNext | null {
   const setupLine =
     checklist?.shown && checklist.weakLine.status === "open" ? checklist.weakLine.target : null;
   const fix = useMemo(() => (ready ? fixTarget(own, setupLine) : null), [ready, own, setupLine]);
-  // The tailor draft lives in this tab's session storage, read only once the page is on the client.
   const tailor = useMemo(() => {
     if (!ready) return null;
     const source = tailorSource(resumes, activeId);

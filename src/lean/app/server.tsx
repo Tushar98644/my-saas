@@ -1,6 +1,4 @@
 /** @jsxImportSource @/lean */
-// Prints a light page (docs/light-pages.md): its view inside its layouts, as Next.js would, but with none of Next.js
-// or React in the browser. Bundled by ./build.ts into generated/light, which ./route.ts calls.
 import type { Metadata, Viewport } from "next";
 import { h, isValidElement, type VNode } from "preact";
 import { renderToString } from "preact-render-to-string";
@@ -22,21 +20,15 @@ type View = {
   generateMetadata?: (props: { params: Promise<Params> }) => Promise<Metadata>;
   viewport?: Viewport;
 };
-// One page as ./build.ts wrote it down: its modules, outermost layout first, and its files' addresses.
 export type LightPage = {
   view: View;
   layouts: { default: Layout }[];
   assets: Pick<LeanAssets, "js" | "font" | "title" | "sheet">;
-  // Its sheet, printed in the page: a file of the site's own would be one more request. With the files on the CDN only
-  // the fonts' rules are (assets.sheet has the rest): every read of a saved page costs its size (docs/light-pages.md).
+  // Printed in the page: a file of the site's own would be one more request.
   style: string;
-  // The files with the letters English pages do without (./fonts.css).
   accents: readonly string[];
-  // The chunks its script starts with, asked for beside it.
   chunks: readonly string[];
-  // Whether it asks which answers are the newest as it opens.
   asks: boolean;
-  // The "use client" modules its server components draw, by file.
   modules: Record<string, Record<string, unknown>>;
 };
 
@@ -73,7 +65,6 @@ const json = (value: unknown) =>
 const attributes = (props: Record<string, unknown>) =>
   renderToString(h("i", { ...props, children: undefined })).slice(2, -5);
 
-// The page's HTML; null when there is no such page.
 export async function printPage(page: LightPage, request: Printing): Promise<string | null> {
   return printing.run(request, async () => {
     const nameOf = namer(page);

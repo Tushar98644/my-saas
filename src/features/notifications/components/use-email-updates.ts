@@ -35,7 +35,6 @@ export function useEmailUpdates(userId: string | null, enabled = true) {
   );
 }
 
-// What the server will answer, so the card goes and the switch moves the moment they're pressed.
 export function expectedUpdates(
   before: EmailUpdatesData,
   change: EmailUpdatesBody,
@@ -46,7 +45,6 @@ export function expectedUpdates(
 
 let queue: Promise<unknown> = Promise.resolve();
 
-// Shown at once, saved in order, and put back if the save fails.
 export function saveEmailUpdates(
   userId: string,
   change: EmailUpdatesBody,

@@ -62,7 +62,6 @@ export type CopyPanelProps = CopyActions & {
   ref?: Ref<HTMLElement>;
 };
 
-// What's different in the resume for this job, each change one tick, and the one button that makes it.
 export function CopyPanel({
   made,
   changes,
@@ -181,7 +180,7 @@ function Change({
           type="checkbox"
           checked={checked}
           onChange={(event) => onChange(event.target.checked)}
-          className="mt-0.5 size-4.5 flex-none cursor-pointer accent-(--paint-blue)"
+          className="mt-0.5 size-4.5 field-tick flex-none cursor-pointer"
         />
         <span>{label}</span>
       </label>
@@ -206,7 +205,6 @@ function Change({
   );
 }
 
-// Phones and narrow windows: the same button stays in reach while the panel is out of view.
 export function CopyBar({ made, onUse, onOpen }: CopyActions) {
   const { copy: t } = useMessages("studioTailor");
   return (

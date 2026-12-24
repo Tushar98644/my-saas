@@ -9,7 +9,6 @@ import { ownPage } from "../resume-thumbnail";
 import type { StudioActions } from "../use-studio-actions";
 import { nextFix, type NextFix } from "./next-fix";
 
-// What to fix first, and the button's way there: the line in the editor, or the file's checks.
 export function useNextFix(resume: Resume, studio: StudioActions): NextFix & { go: () => void } {
   const t = useMessages("dashboard");
   const format = useFormat();

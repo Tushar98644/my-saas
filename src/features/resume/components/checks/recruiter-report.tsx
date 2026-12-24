@@ -14,14 +14,11 @@ const SIDE_BY_SIDE = "(min-width: 64rem)";
 
 export type RecruiterReportViewProps = {
   report: RecruiterReport;
-  // Above the file checks, such as the studio's checks on the words.
   lead?: ReactNode;
-  // Set to steer the narrow layout's tabs from outside.
   tab?: string;
   onTabChange?: (tab: string) => void;
 };
 
-// The file checks beside the text software reads on wide screens, as two tabs on narrow ones.
 export function RecruiterReportView({ report, lead, tab, onTabChange }: RecruiterReportViewProps) {
   const studio = useMessages("studio");
   const t = studio.review;
@@ -63,11 +60,9 @@ export function RecruiterReportView({ report, lead, tab, onTabChange }: Recruite
 
 export type ReportCountsProps = {
   counts: RecruiterReport["counts"];
-  // Lines to fix in the words, which only the studio checks.
   words?: number;
 };
 
-// One pill per kind of result, never a single score.
 export function ReportCounts({ counts, words = 0 }: ReportCountsProps) {
   const t = useMessages("studio").review;
   const format = useFormat();

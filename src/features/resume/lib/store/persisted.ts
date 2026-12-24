@@ -17,12 +17,10 @@ export type PersistedStudio = {
   trash: TrashedResume[];
 };
 
-// A save as storage holds it; trash and versions are left out when storage was too full for them.
 export type SavedStudio = Pick<PersistedStudio, "resumes" | "order" | "reports" | "exportReports"> &
   Partial<Pick<PersistedStudio, "versions" | "trash">>;
 
-// When each resume ("r:<id>"), version ("v:<id>/<version id>") or trash entry ("t:<id>") went. "l:<id>" is a copy the
-// account keeps and this browser let go of, with that copy's own updatedAt: another tab drops only that very version.
+// "l:<id>" is a copy the account keeps and this browser let go of, with that copy's updatedAt.
 export type Removals = Record<string, number>;
 
 export const REMOVALS_KEPT_MS = 60 * 24 * 60 * 60 * 1000;
@@ -69,7 +67,6 @@ export function sanitizeArchive(
   return { trash: freshTrash(trashOf(saved.trash), now), versions: versionsOf(saved.versions) };
 }
 
-// Keeps the stored objects themselves, so a tab can tell which of its records it hasn't changed.
 export function readSave(state: unknown, now: number): SavedStudio | null {
   if (!isRecord(state)) return null;
   const resumes = isRecord(state.resumes) ? (state.resumes as Record<string, Resume>) : {};
@@ -104,7 +101,6 @@ function isPresent(state: PersistedStudio, key: string): boolean {
   return Boolean(state.versions[resumeId]?.some((v) => v.id === versionId));
 }
 
-// What `next` removed since `base`, plus the earlier removals nothing has brought back.
 export function removalsSince(
   base: SavedStudio | null,
   next: PersistedStudio,
@@ -117,7 +113,6 @@ export function removalsSince(
     if (now - at < REMOVALS_KEPT_MS && !isPresent(next, key)) removals[key] = at;
   }
   if (base) {
-    // A copy dated ahead of this clock (another device's) is still covered by its own removal.
     for (const [id, resume] of Object.entries(base.resumes)) {
       if (Object.hasOwn(next.resumes, id)) continue;
       if (letGo.has(id)) removals[`l:${id}`] = resume.updatedAt;
@@ -140,7 +135,6 @@ export function removalsSince(
 
 export const SAVE_LEVELS = 3;
 
-// Smaller saves for a full localStorage: first without the trash, then without saved versions too.
 export function slimSave(state: PersistedStudio, level: number): Partial<PersistedStudio> {
   if (level <= 0) return state;
   const slim: Partial<PersistedStudio> = { ...state };

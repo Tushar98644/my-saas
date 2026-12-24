@@ -3,8 +3,6 @@ import { ASKS_KEY, FACTS_KEY, MATCHES_KEY } from "@/lib/queries/keys";
 import { NOTES_KEY } from "@/lib/analytics/keys";
 import { ASK_START } from "./ask-start";
 
-// The page's first script as a browser runs it: what it asks, how it reads the two lines, and when it asks once more.
-
 type Asked = Record<string, unknown> & { later: { jobs: unknown; facts: boolean } };
 type Page = { ottoStart?: Promise<unknown>; ottoLater?: Promise<unknown>; ottoOpened?: string };
 
@@ -42,7 +40,6 @@ function run(
 }
 type Options = { local?: Record<string, unknown>; tab?: Record<string, unknown>; path?: string };
 
-// An answer in pieces cut anywhere, even inside a letter.
 const inPieces = (text: string, size = 3) =>
   Promise.resolve(
     new Response(

@@ -120,8 +120,6 @@ async function signIn(email: string, plan: "free" | "pro" | "max" = "pro"): Prom
   return plan === "free" ? user : setPlan(user, plan);
 }
 
-// No plan on sale reaches the per-account cap, but accounts kept from the old Max plan hold up to it.
-// Lifting Pro's number for one test lets it fill that many.
 function liftProLimit(to: number): void {
   const limits = RESUME_LIMITS as { pro: number };
   const before = limits.pro;
@@ -131,7 +129,6 @@ function liftProLimit(to: number): void {
   });
 }
 
-// Straight into the table: hundreds of saves would take the test too long.
 async function insertResumes(
   userId: string,
   count: number,
@@ -351,7 +348,6 @@ describe("Free's resume limit", () => {
 
     const mine = own({ title: "Mine" });
     expect(await saved(await save(mine))).toEqual({ ok: true, deleted: false, first: true });
-    // Saving it again, or another one, is not the first any more.
     const edited = { ...mine, title: "Mine, edited", updatedAt: 9_000 };
     expect(await saved(await save(edited))).toEqual({ ok: true, deleted: false });
     expect(await saved(await save(own({ title: "Second" })))).toEqual({ ok: true, deleted: false });
@@ -380,7 +376,6 @@ describe("Free's resume limit", () => {
     expect((await save(second)).status).toBe(200);
     expect(await list()).toHaveLength(3);
     expect((await save(own({ title: "Another of mine" }))).status).toBe(402);
-    // A tailored copy can't turn into a resume of Free's own past its one.
     expect((await save({ ...first, source: "import", updatedAt: 9_000 })).status).toBe(402);
 
     await setPlan(user, "pro");
@@ -654,7 +649,6 @@ describe("/api/resumes edits and the copy they were made on", () => {
       2_000,
     );
     expect(await saved(res)).toEqual({ ok: true, deleted: false });
-    // An autosave is one statement: no lock, no limit checks.
     expect(transaction).not.toHaveBeenCalled();
     expect((await list())[0]?.title).toBe("Second");
   });

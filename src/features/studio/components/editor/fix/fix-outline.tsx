@@ -15,7 +15,6 @@ import { fixOutline, readingLine, type OutlineSection } from "../outline";
 import { pickResume } from "../use-editor";
 import { useSettled } from "../use-settled";
 
-// The selector runs on every store change, so an unchanged resume is a lookup.
 const outlines = new WeakMap<Resume, string>();
 
 function outlineJson(resume: Resume, t: Messages["studioEditor"]["outline"]): string {

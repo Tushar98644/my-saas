@@ -3,7 +3,7 @@
 import { fmt } from "@/i18n/fmt";
 import { moneyText } from "../ui/format";
 import { Logo } from "../ui/logo";
-import { BOARD_PATHS, useBoardHref } from "../ui/links";
+import { BOARD_PATHS, useBoardHref, useCompanyHref } from "../ui/links";
 import type { BoardQuery, PlaceCity } from "../data/types";
 import { useCityJobs } from "./use-places";
 import { kmBetween } from "@/features/board/lib/near";
@@ -18,7 +18,6 @@ const NEAR_KM = 120;
 const yearly = (pay: NonNullable<PlaceCity["pay"]>) =>
   moneyText({ ...pay, min: pay.median, max: pay.median });
 
-// The picked city beside the map: what its jobs are like, who is hiring, the newest jobs and the cities near it.
 export function CityPeek({
   city,
   cities,
@@ -31,6 +30,7 @@ export function CityPeek({
   onPick: (id: number) => void;
 }) {
   const linkTo = useBoardHref();
+  const companyHref = useCompanyHref();
   const words = useBoardWords();
   const { n: num } = words;
   const t = useBoardMap();
@@ -108,7 +108,7 @@ export function CityPeek({
           <ul className="-mx-2 [&_a]:flex [&_a]:items-center [&_a]:gap-3 [&_a]:rounded-xl [&_a]:px-2 [&_a]:py-1.75 [&_a]:text-[15px] [&_a]:text-neutral-950 [&_a_span:last-of-type]:min-w-0 [&_a_span:last-of-type]:flex-1 [&_a_span:last-of-type]:truncate [&_a:hover]:bg-[#eaecf5] [&_b]:font-medium [&_b]:text-neutral-600 [&_b]:tabular-nums">
             {companies.slice(0, COMPANIES).map((c) => (
               <li key={c.slug ?? c.name}>
-                <a href={c.slug ? linkTo(`${BOARD_PATHS.company}/${c.slug}`) : href()}>
+                <a href={c.slug ? companyHref(c.slug, c.page) : href()}>
                   <Logo
                     company={c.name}
                     src={c.logo}

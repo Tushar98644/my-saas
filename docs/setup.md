@@ -128,7 +128,7 @@ Answer 429, not 403: search engines slow down on the first and drop pages on the
    - Limit `/v/` paths with `/answers/` in them to 60 requests in 10 seconds per address. Never `/pages/` or `/_next/`: the first is
      asked by Vercel's addresses for everybody, the second is many files a page.
    - Notifications → **R2 usage**: tell the owner before the free reads of the month (10 million) are gone.
-8. **The guard**, once the site is live: a small program that checks the traffic every 5 minutes and every limit each morning
+8. **The guard**, once the site is live: a small program that checks the traffic every 5 minutes and every limit once a day
    ([guard.md](guard.md), about half an hour).
 
 **Once a week** look at Usage. Requests are covered by the Flat Rate CDN's tier, so the spending stop doesn't see them. A single spike
@@ -981,8 +981,11 @@ vercel env add NEXT_PUBLIC_POSTHOG_HOST production   # only for EU: https://eu.i
 - No PostHog script on any page. The browser sends a small beacon to our own `/api/activity` once,
   when the page is hidden or left (with a tap, key, scroll or five seconds on it before, so a page
   only loaded and closed sends nothing), and the server forwards it to PostHog in one batch, each
-  item stamped with the time it happened. Named events go at once. A single page of the app sends
-  nothing: `/api/start` counts it as it opens, and how it was left waits in the browser for the next.
+  item stamped with the time it happened. Named events go at once, but for the ones that only say
+  what someone looked at (`WAITING` in `src/lib/analytics/client.ts`) and `upgrade_clicked` pressed
+  signed out: those wait for the page's one note, at most 10 of them, and never cost a call. A
+  single page of the app sends nothing: `/api/start` counts it as it opens, and how it was left
+  waits in the browser for the next.
 - Page views on every page (`$pageview`): the page's template (`/resume-examples/[role]`, never
   the address with its ids or slugs), the referring site's name only, utm tags, the device type
   and a session id, so PostHog's **Web analytics** works. Web vitals (LCP, INP, CLS, TTFB) for a
@@ -993,7 +996,10 @@ vercel env add NEXT_PUBLIC_POSTHOG_HOST production   # only for EU: https://eu.i
 - Funnel: `landing_viewed` → `resume_imported` → `recruiter_view_seen` → `signup_started` →
   `signed_up` / `signed_in` → `line_fixed` → `tailor_run` → `screener_viewed` → `letter_written` →
   `pdf_downloaded` / `docx_downloaded` → `upgrade_clicked` → `checkout_started` →
-  `checkout_completed`, plus `application_logged`. From the server: `signed_up`, `signed_in`,
+  `checkout_completed`, plus `application_logged`. On the way to Pro: `job_opened` (its description
+  was readable), `apply_link_wanted` (`place`: job, company or list), `description_limit_reached` (Free's
+  descriptions of the day are used up), `pro_sheet_opened` (`reason`: which button) and
+  `upgrade_clicked` (`signed_in`), counted once when the press goes on through sign-in. From the server: `signed_up`, `signed_in`,
   `checkout_started`, `checkout_completed`, `line_fixed`, `tailor_run`, `letter_written`,
   `application_logged` and `ai_call` (task, model, latency, outcome). The Dodo webhook adds the
   billing events (renewals, cancels, ends, failed payments, refunds, disputes; listed

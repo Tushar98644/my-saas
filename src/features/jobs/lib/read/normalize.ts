@@ -34,34 +34,26 @@ export const JOB_LIMITS = {
   urlChars: 2_048,
 } as const;
 
-// What a listing keeps of a post: the text itself is read once here and dropped but for its first lines (and feeds').
 export type NormalizedJob = {
   externalId: string;
   company: string;
   title: string;
   titleKey: string;
   location: string;
-  // The places it can be taken from (job-places.ts), space-separated.
   places: string;
   remote: boolean;
   employmentType: StatedType | null;
-  // Null: neither the title, the board nor the post says one.
   seniority: Seniority | null;
-  // The kind of role its title names, or the kind of work its source states (settle.ts keeps it).
   family: WorkKind | null;
   occupation: string | null;
   minYears: number | null;
-  // The language the post is written in, when the detector is sure (docs/i18n.md, job-post language).
   lang: PostLang | null;
   postedAt: number;
   validThrough: number | null;
   url: string;
   description: string;
-  // The work-rights facts (eligibility/facts.ts).
   facts: string;
-  // The pay range (pay.ts encodePay): the source's salary fields, else the post's text; "" for none.
   pay: string;
-  // The post's first lines (paywall.ts keptOpening), "" for none.
   opening: string;
   keywords: string[];
   dedupeKey: number;
@@ -75,7 +67,7 @@ function oneLine(value: string, max: number): string {
   return line.length <= max ? line : `${line.slice(0, max - 1).trimEnd()}…`;
 }
 
-// listings.search: each word once, sorted, each after a space, so `like '% word%'` finds a word's start.
+// Each word once, sorted, each after a space, so `like '% word%'` finds a word's start.
 export function searchText(parts: readonly string[]): string {
   const words = new Set(searchWords(parts.join(" ")).split(" "));
   words.delete("");
@@ -95,7 +87,7 @@ function shortKey(key: string): string {
   return createHash("md5").update(key).digest("hex").slice(0, 16);
 }
 
-// 53 bits of the old 16-hex-digit key, so the migration could convert stored keys.
+// 53 bits of the old 16-hex-digit key, so stored keys could be converted.
 const dedupeNumber = (key: string) => Number(BigInt(`0x${key}`) >> 11n);
 // The first 32 bits, read signed as Postgres does.
 const groupNumber = (key: string) => Number.parseInt(key.slice(0, 8), 16) | 0;
@@ -112,23 +104,19 @@ export function dedupeKey(company: string, title: string, location: string): num
   return dedupeNumber(shortKey(`${name}|${role}|${place}`));
 }
 
-// Bump when normalizing writes something new: every job row is then rewritten (docs/handoff.md §5, database space).
-// 6: the pay range (2026-12-18). 7: levels checked against the title, remote read from the title, OTE pay marked,
-// cities that are only region names dropped (2026-12-19). 8: remote, hybrid, on-site, level, type, pay and visa read from
-// the whole post (2026-12-22).
+// Bump when normalizing writes something new: every job row is then rewritten.
 const NORMALIZE_VERSION = "8";
 const VERSION_BEFORE = "7";
 
 const keyHash = (version: string, job: RawJob) =>
   hash32([version, job.company, job.hashKey].join("\u0000"));
 
-// 32 bits of sha256: a change missed by a collision is 1 in 4 billion.
 export const contentHash = (job: RawJob): number =>
   job.hashKey === undefined
     ? hash32(fieldParts(job).join("\u0000"))
     : keyHash(NORMALIZE_VERSION, job);
 
-// The hash the version before gave a job whose list has no post (Workday).
+// The hash of the version before, for a job whose list has no post (Workday).
 export const olderHash = (job: RawJob): number => keyHash(VERSION_BEFORE, job);
 
 function fieldParts(job: RawJob): string[] {
@@ -149,7 +137,6 @@ function fieldParts(job: RawJob): string[] {
   ];
 }
 
-// The title's reading, unless it names no kind of work, or another one than the occupation code its source gives.
 function kindOfJob(
   title: string,
   work: RawJob["work"],
@@ -158,7 +145,6 @@ function kindOfJob(
   if (!work) return read;
   const named = kindOf(packOccupation(read.occupation), familyCode(read.family));
   if (named === kindCode(work.kind)) return read;
-  // "Konsult": only the post's skills spoke.
   const says = named !== 0 && !readTitle(title).unsaid;
   return says && !work.coded ? read : { family: work.kind, occupation: null };
 }
@@ -246,7 +232,7 @@ export function postLanguage(title: string, text: string): PostLang | null {
   const sample = `${title}\n${text.slice(0, LANGUAGE_SAMPLE_CHARS)}`;
   const { lang } = detectLanguage(sample);
   if (lang !== "unknown") return lang;
-  // Mostly another alphabet (Russian, Japanese): not known would read as English.
+  // Mostly another alphabet: "not known" would read as English.
   const letters = sample.match(/\p{L}/gu)?.length ?? 0;
   const latin = sample.match(/\p{Script=Latin}/gu)?.length ?? 0;
   return letters > latin * 2 ? "other" : null;
@@ -259,7 +245,6 @@ export function normalizeJob(
   textChars = 0,
 ): NormalizedJob {
   const title = oneLine(job.title, JOB_LIMITS.titleChars);
-  // Some boards send their name HTML-escaped ("hims &#038; hers").
   const company = oneLine(decodeEntities(job.company), JOB_LIMITS.companyChars);
   const location = oneLine(job.location, JOB_LIMITS.locationChars);
   const text = job.text.trim();
@@ -282,7 +267,6 @@ export function normalizeJob(
   const places = jobPlaces(location, rules).join(" ");
   const { remote } = job;
   const workplace = workplaceOf({ title, location, remote, text, occupation: kind.occupation });
-  // Remote has its own mark; hybrid and on-site are kept in the place (packs.ts hotFacts), where only the post says so.
   const said = workplace === "remote" || workplace === namesSay({ title, location });
   return {
     externalId: job.externalId.slice(0, 300),

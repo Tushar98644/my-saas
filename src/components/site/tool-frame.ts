@@ -4,12 +4,8 @@ import { localizer, pageKey } from "@/i18n/pages";
 import { publishedPages } from "@/i18n/publish";
 import { HUB_TOOLS, type HubToolId } from "@/content/free-tools";
 import { boardNav } from "./board-links";
-import { artSrc, TOOL_ART, type ToolFrame, type ToolPageId } from "./tool-art";
+import { artSrc, TOOL_ART, TOOL_PAINT, type ToolFrame, type ToolPageId } from "./tool-art";
 
-// What every tool's page shares around its own words, as data for both frames (the App Router pages' and the lean
-// ones'): its pen picture, the way back to Tools, and three more tools at the end.
-
-// What someone on this page is likely to need next. Only tools whose words need no numbers filled in.
 type NextId = Exclude<HubToolId, "resumeTemplates" | "resumeExamples">;
 const NEXT: Record<ToolPageId, readonly [NextId, NextId, NextId]> = {
   resumeChecker: ["bulletChecker", "jobMatch", "aiResumeCheck"],
@@ -43,6 +39,7 @@ export async function toolFrame(locale: Locale, id: ToolPageId): Promise<ToolFra
   if (!back) throw new Error(`${locale} has no Tools link`);
   return {
     art: artSrc(TOOL_ART[id]),
+    paint: TOOL_PAINT[id],
     back,
     ...moreTools,
     more: NEXT[id].flatMap((next) => {

@@ -14,7 +14,6 @@ export type JobFacts = { jobUrl: string; company: string; role: string };
 
 type FactColumns = { [K in keyof JobFacts]: SQLWrapper };
 
-// The same link; or the same company and role when one of the two has no link. An empty fact matches nothing.
 function sameJob(left: FactColumns, right: FactColumns): SQL {
   const byLink = sql`(${right.jobUrl} <> '' and ${left.jobUrl} = ${right.jobUrl})`;
   const byName = sql`(${right.company} <> '' and lower(${left.company}) = lower(${right.company}) and lower(${left.role}) = lower(${right.role}))`;
@@ -23,7 +22,6 @@ function sameJob(left: FactColumns, right: FactColumns): SQL {
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// Each board's link pattern as a test that gives back the job's own id.
 async function linkPatterns(db: Executor): Promise<{ board: number; test: RegExp }[]> {
   const rows = jobFilesOn()
     ? await fileTemplates()
@@ -32,14 +30,12 @@ async function linkPatterns(db: Executor): Promise<{ board: number; test: RegExp
         .from(jobBoards)
         .where(sql`${jobBoards.urlTemplate} <> ''`);
   return rows.map((row) => {
-    // The first {id} is captured; any later one must repeat it.
     const [first = "", after = "", ...more] = row.template.split("{id}");
     const rest = more.map((part) => `\\1${escape(part)}`).join("");
     return { board: row.id, test: new RegExp(`^${escape(first)}(.+?)${escape(after)}${rest}$`) };
   });
 }
 
-// The job files' private board link patterns (src/features/jobs/lib/files/export.ts); none without the R2 read key.
 async function fileTemplates(): Promise<{ id: number; template: string }[]> {
   const { privateFile, readPagesFile } = await import("@/features/jobs/lib/files/read");
   const bytes = await privateFile("templates.br");
@@ -48,7 +44,6 @@ async function fileTemplates(): Promise<{ id: number; template: string }[]> {
     : [];
 }
 
-// The open job a link or id names, with what to keep of it: by link only when exactly one job has it.
 export async function linkedJob(
   db: Executor,
   jobId: string | null,
@@ -65,7 +60,6 @@ export async function linkedJob(
     const ext = test.exec(jobUrl)?.[1];
     if (ext) ids.add(listingId(board, ext));
   }
-  // A link the job keeps as its own (one no board's url template makes).
   const stored = (await jobIdsByUrl(db, jobUrl)).map((id) => ({ id }));
   for (const row of stored) ids.add(row.id);
   const rows = (await listingRows(db, [...ids])).filter((row) => row.url === jobUrl);
@@ -75,8 +69,6 @@ export async function linkedJob(
     : null;
 }
 
-// Letters written for a job join the application another part of the statement, named `application`, saved for it;
-// `when` picks the row.
 export const linkWritings = (userId: string, application: string, when = sql`true`) =>
   part({ id: writings.id }, ({ id }) => {
     const saved = (column: string) => sql`${sql.identifier(application)}.${sql.identifier(column)}`;
@@ -89,7 +81,6 @@ export const linkWritings = (userId: string, application: string, when = sql`tru
     )} returning ${id}`;
   });
 
-// The application a new letter belongs to: the one it names, else the newest for the same job.
 export function applicationForWriting(
   userId: string,
   applicationId: string | null,

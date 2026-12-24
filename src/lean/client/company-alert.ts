@@ -1,7 +1,4 @@
-// A company page's "Email me new <company> jobs" form (src/lean/pages/company.tsx AlertForm) with no React, loaded by
-// a.ts only where the form is: checks the email, posts it to /api/company-alerts as JSON, then says to confirm from
-// the inbox in place of the form, or says what went wrong. Its words ride on the form (data-e, data-d, data-f,
-// data-x); the slug (data-ca) and the page's language (data-g) go with the email. Counted with the slug only.
+// Counted with the slug only, never the email.
 import type { track as Track } from "@/lib/analytics/client";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

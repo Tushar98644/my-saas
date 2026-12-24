@@ -2,7 +2,7 @@
   "boardMeta": {
     "jobs": {
       "title": "Finde Jobs, die zu deinem Lebenslauf passen",
-      "description": "Such offene Jobs nach Titel, Ort und Gehalt und sieh, welche zu deinem Lebenslauf passen. Otto passt ihn an und füllt die Bewerbung aus. Kostenlos starten."
+      "description": "Otto Sensei findet jeden Tag Jobs, die zu deinem Lebenslauf passen, passt ihn an und füllt die Bewerbung aus. Suche kostenlos, Pro ab 6 $ pro Woche."
     },
     "companies": {
       "title": "Unternehmen, die einstellen, und was sie zahlen",
@@ -25,11 +25,11 @@
     },
     "pricing": {
       "title": "Preise: Pro ab {week} pro Woche, jederzeit kündbar",
-      "description": "Pro öffnet den Bewerbungslink bei jedem Job, passt deinen Lebenslauf an und füllt Formulare aus. {week} pro Woche, {month} im Monat, {threeMonths} für 3 Monate."
+      "description": "Otto Sensei Pro kostet {week} pro Woche, {month} im Monat oder {threeMonths} für 3 Monate. Es öffnet jeden Bewerbungslink und füllt Formulare aus. Die Suche ist kostenlos."
     },
     "extension": {
-      "title": "Chrome-Erweiterung, die Bewerbungen ausfüllt",
-      "description": "Otto für Chrome füllt Bewerbungsformulare mit deinem Lebenslauf aus, auf der Seite des Unternehmens. Du prüfst jede Antwort und schickst sie ab."
+      "title": "Chrome-Erweiterung, die Workday-Bewerbungen ausfüllt",
+      "description": "Otto für Chrome füllt Bewerbungen bei Workday, Greenhouse, Lever und Ashby mit deinem Lebenslauf aus. Du prüfst und sendest. Mit Pro ab 6 $ pro Woche."
     }
   },
   "boardMap": {
@@ -206,7 +206,7 @@
       "popular": "Beliebt",
       "save": "{amount} sparen",
       "get": "Pro für {price} holen",
-      "comeBack": "Du meldest dich zuerst an und kommst dann hierher zurück",
+      "comeBack": "Du meldest dich zuerst an und gehst dann weiter zur Zahlung",
       "first": {
         "tag": "Erster Monat",
         "then": "Danach {price} im Monat",
@@ -236,7 +236,7 @@
   },
   "boardTools": {
     "h1": "Kostenlose Tools für deine Jobsuche",
-    "lede": "{count} kostenlose Tools. Ohne Konto, außer es steht etwas anderes dabei.",
+    "lede": "Otto Sensei hat {count} kostenlose Tools. Ohne Konto, außer es steht etwas anderes dabei.",
     "find": "Tool finden",
     "findHint": "Suche: Betrug oder Gehalt",
     "kinds": "Arten von Tools",
@@ -438,7 +438,7 @@
   },
   "boardExtension": {
     "h1": "Bewirb dich auf der Seite des Unternehmens. Otto füllt das Formular aus.",
-    "lede": "Sieh bei jeder Stelle, wie gut du passt. Mit Pro füllt Otto die Bewerbung aus, du prüfst sie.",
+    "lede": "Otto für Chrome füllt Bewerbungen bei Workday, Greenhouse, Lever und Ashby mit deinem Lebenslauf aus. Wie gut du zu jeder Stelle passt, siehst du kostenlos. Das Ausfüllen gehört zu Pro, ab 6 $ pro Woche.",
     "add": "Zu Chrome hinzufügen, kostenlos",
     "needs": "Du brauchst ein kostenloses Otto-Sensei-Konto. In 9 Sprachen.",
     "again": "Noch einmal",
@@ -474,11 +474,11 @@
       },
       "fill": {
         "title": "Mit Otto ausfüllen",
-        "text": "Füllt Bewerbungsformulare mit deinem Lebenslauf und deinen gespeicherten Antworten aus und hängt deinen Lebenslauf an."
+        "text": "Füllt Bewerbungen bei Workday, Greenhouse, Lever und Ashby mit deinem Lebenslauf und deinen gespeicherten Antworten aus und hängt deinen Lebenslauf an."
       },
       "draft": {
         "title": "Mit Otto entwerfen",
-        "text": "Schreibt aus deinem Lebenslauf eine erste Antwort auf jede offene Frage. Du bearbeitest sie vor dem Absenden."
+        "text": "Otto schreibt aus deinem Lebenslauf und der Anzeige eine erste Antwort auf jede offene Frage der Bewerbung. Pro enthält 50 im Monat. Du bearbeitest jede vor dem Absenden."
       },
       "private": {
         "title": "Von Anfang an privat",
@@ -494,7 +494,7 @@
   "boardPricing": {
     "h1": "Bewirb dich auf jeden Job, der dir gefällt",
     "h1Count": "Bewirb dich auf jeden von {count} offenen Jobs",
-    "lede": "Suchen ist kostenlos. Pro öffnet dir den Bewerbungslink bei jedem Job, direkt zur Original-Anzeige.",
+    "lede": "Die Suche auf Otto Sensei ist kostenlos. Pro kostet 6 $ pro Woche, 20 $ im Monat oder 40 $ für 3 Monate und öffnet dir den Bewerbungslink bei jedem Job, direkt zur Original-Anzeige.",
     "counts": "Heute {today} neue, von {companies} Unternehmen.",
     "free": "Suchen bleibt kostenlos",
     "freeLine": "Die Suche, alle Unternehmen, die Gehälter, die Karte und alle kostenlosen Tools, so lange du willst.",
@@ -1128,6 +1128,7 @@
       "post": "Stellenbeschreibung",
       "about": "Über den Job",
       "postLocked": "Melde dich an und lies die ganze Beschreibung",
+      "postsPro": "Mehr vollständige Beschreibungen am Tag und der Bewerbungslink zu jedem Job",
       "postFailed": "Die Beschreibung wurde nicht geladen.",
       "noPost": "Die Beschreibung dieses Jobs haben wir nicht. Sie steht in der Originalanzeige.",
       "noRest": "Der Rest steht in der Originalanzeige.",
@@ -1298,19 +1299,19 @@
       "faq": {
         "from": {
           "q": "Woher kommen die Jobs?",
-          "a": "Von den Karriereseiten der Unternehmen selbst und von öffentlichen Jobbörsen. Otto liest sie jeden Tag neu."
+          "a": "Otto Sensei liest offene Jobs von den Karriereseiten der Unternehmen selbst und von öffentlichen Jobbörsen und prüft sie jeden Tag neu."
         },
         "age": {
           "q": "Wie alt kann ein Job sein?",
-          "a": "Höchstens {days} Tage. Ein Job verschwindet aus der Liste, wenn das Unternehmen ihn schließt, oder {days} Tage nach der Veröffentlichung."
+          "a": "Ein Job bleibt auf Otto Sensei, solange das Unternehmen ihn ausschreibt, mit dem Datum der Veröffentlichung. Schließt das Unternehmen ihn, verschwindet er bei der nächsten täglichen Prüfung aus der Liste."
         },
         "free": {
-          "q": "Ist Otto Sensei kostenlos?",
-          "a": "Die erste Seite jeder Suche sieht jeder, mit Titel, Unternehmen, Ort, Gehalt und den ersten Zeilen. Ein kostenloses Konto öffnet die ersten 120 Seiten und bis zu 20 ganze Beschreibungen am Tag, so lange du willst. Pro öffnet alle Seiten und den Bewerbungslink, passt deinen Lebenslauf an und füllt die Formulare aus."
+          "q": "Ist Otto Sensei kostenlos, und was kostet Pro?",
+          "a": "Die Suche auf Otto Sensei ist kostenlos. Die erste Seite jeder Suche sieht jeder. Ein kostenloses Konto öffnet die ersten 120 Seiten und bis zu 20 ganze Beschreibungen am Tag, so lange du willst. Pro kostet 6 $ pro Woche, 20 $ im Monat oder 40 $ für 3 Monate (Dezember 2026). Es öffnet alle Seiten und den Bewerbungslink, passt deinen Lebenslauf an und füllt die Formulare aus."
         },
         "fit": {
-          "q": "Wie findet Otto die Jobs, die zu mir passen?",
-          "a": "Füg deinen Lebenslauf hinzu. Otto vergleicht ihn mit allen offenen Jobs, zeigt die passendsten zuerst und sagt, warum sie passen. Kostenlos siehst du jeden Tag {count}."
+          "q": "Findet Otto Sensei jeden Tag Jobs, die zu meinem Lebenslauf passen?",
+          "a": "Ja. Füg deinen Lebenslauf hinzu, und Otto Sensei vergleicht ihn jeden Tag mit allen offenen Jobs, zeigt die passendsten zuerst und sagt, warum sie passen. Kostenlos siehst du die {count} passendsten am Tag, mit Pro alle."
         }
       }
     }
@@ -1697,8 +1698,7 @@
       "privacy": "Geprüft in deinem Browser. Dein Text verlässt ihn nie.",
       "submit": "Lebenslauf prüfen",
       "sample": {
-        "try": "Beispiel testen",
-        "clear": "Leeren"
+        "try": "Beispiel testen"
       },
       "empty": "Füge Text ein, um ihn zu prüfen.",
       "result": {
@@ -1709,7 +1709,6 @@
         },
         "clean": "Keins der typischen KI-Wörter oder -Muster. Das beweist nicht, wer den Text geschrieben hat, nur dass diese Zeichen fehlen.",
         "line": "Zeile {number}",
-        "lines": "Zeilen {numbers}",
         "words": {
           "title": "Wörter, die KI oft nutzt",
           "why": "Einmal ist jedes in Ordnung. Zusammen klingen sie nach Chatbot. Nimm das schlichte Verb und nenne, was du konkret getan hast.",
@@ -2213,7 +2212,7 @@
       "sideTitle": "Bewirbst du dich über {name}?",
       "sideText": "Sieh, welche Fähigkeiten aus der Stellenanzeige dein Lebenslauf zeigt. Kostenlos, ohne Anmeldung.",
       "moreTitle": "Weitere ATS-Ratgeber",
-      "templatesLink": "Einspaltige Lebenslauf-Vorlagen mit echtem Text",
+      "templatesLink": "ATS-freundliche Lebenslauf-Vorlagen",
       "compareLink": "Otto im Vergleich mit anderen Tools",
       "companiesLink": "Unternehmen, die mit {name} einstellen"
     },
@@ -2307,8 +2306,7 @@
       "ended": "Diese Zeilen sind aus einem Job, den ich nicht mehr habe",
       "submit": "Zeilen prüfen",
       "sample": {
-        "try": "Beispiel testen",
-        "clear": "Leeren"
+        "try": "Beispiel testen"
       },
       "example": "Das bekommst du: ein Beispiel",
       "empty": "Füge mindestens eine Zeile zum Prüfen ein.",
@@ -2804,6 +2802,12 @@
       }
     }
   },
+  "fields": {
+    "paste": "Einfügen",
+    "clear": "Leeren",
+    "less": "Weniger",
+    "more": "Mehr"
+  },
   "fileChecks": {
     "results": {
       "textReadable": {
@@ -3117,7 +3121,7 @@
       "description": "Kostenlose Tools für deine Jobsuche, ohne Konto: Prüfe deinen Lebenslauf und seine Zeilen, gleiche ihn mit einer Stellenanzeige ab und nutze Vorlagen und Beispiele.",
       "baseDescription": "Kostenlose Tools für deine Jobsuche, ohne Konto: Gleiche deinen Lebenslauf mit einer Stellenanzeige ab und nutze kostenlose Vorlagen und Beispiele nach Beruf."
     },
-    "intro": "Prüfe deinen Lebenslauf, teste seine Zeilen und gleiche ihn mit einer Stellenanzeige ab. Die Tools auf dieser Seite funktionieren ohne Konto und ohne Karte.",
+    "intro": "Die kostenlosen Tools von Otto Sensei prüfen deinen Lebenslauf, testen seine Zeilen und gleichen ihn mit einer Stellenanzeige ab. Sie funktionieren ohne Konto und ohne Karte.",
     "baseIntro": "Gleiche deinen Lebenslauf mit einer Stellenanzeige ab und nutze kostenlose Vorlagen und Beispiele. Die Tools auf dieser Seite funktionieren ohne Konto und ohne Karte.",
     "tools": {
       "resumeChecker": {
@@ -3182,11 +3186,11 @@
       "submit": "Otto drückt nie auf Absenden. Du prüfst jedes Formular und schickst es selbst ab.",
       "account": "Braucht ein kostenloses {brand}-Konto.",
       "soon": "Bald im Chrome Web Store.",
-      "summary": "Eine Chrome-Erweiterung, die Stellenanzeigen direkt auf der Seite gegen deinen Lebenslauf prüft. Abzeichen, Abgleich, der Check der Arbeitserlaubnis und Speichern sind kostenlos; Mit Otto ausfüllen und Mit Otto entwerfen gehören zu {pro}."
+      "summary": "Eine Chrome-Erweiterung, die Stellenanzeigen direkt auf der Seite gegen deinen Lebenslauf prüft und Bewerbungen bei Workday, Greenhouse, Lever und Ashby ausfüllt. Abzeichen, Abgleich, der Check der Arbeitserlaubnis und Speichern sind kostenlos; Mit Otto ausfüllen und Mit Otto entwerfen gehören zu {pro}."
     },
     "mcp": {
       "title": "Otto Jobs in Claude und ChatGPT",
-      "intro": "Otto Jobs ist ein kostenloser Connector für KI-Assistenten, der nur liest. Frag in einfachen Worten nach offenen Stellen, und jede Antwort verlinkt die Original-Anzeige. Ohne Anmeldung.",
+      "intro": "Otto Jobs ist ein kostenloser Connector für KI-Assistenten, der nur liest. Frag in einfachen Worten nach offenen Stellen, und jede Antwort verlinkt den Job auf Otto Sensei. Ohne Anmeldung.",
       "url": "Server-URL",
       "claude": {
         "one": "Öffne die Einstellungen, dann Connectors, und wähle „Add custom connector“.",
@@ -3201,14 +3205,14 @@
         "three": "Wähle „Create as a plugin“.",
         "plans": "ChatGPT sagt nicht, welche Pläne eigene Server erlauben."
       },
-      "never": "Es zeigt nie Stellenbeschreibungen: Jedes Ergebnis nennt seine Quelle und verlinkt die Original-Anzeige.",
+      "never": "Es zeigt nie ganze Stellenbeschreibungen: Jedes Ergebnis nennt seine Quelle und verlinkt den Job auf Otto Sensei.",
       "listed": "Gelistet bei"
     },
     "faqTitle": "Fragen",
     "faq": {
       "account": {
         "question": "Brauche ich für diese Tools ein Konto?",
-        "answer": "Nein. Die Tools auf dieser Seite funktionieren ohne Konto und ohne Karte, außer den mit {pro} markierten. Otto für Chrome braucht ein kostenloses Konto."
+        "answer": "Nein. Die kostenlosen Tools von Otto Sensei funktionieren ohne Konto und ohne Karte, außer den mit {pro} markierten. Otto für Chrome braucht ein kostenloses Konto."
       },
       "score": {
         "question": "Geben die Tools meinem Lebenslauf eine Punktzahl?",
@@ -3216,7 +3220,7 @@
       },
       "mcp": {
         "question": "Was macht Otto Jobs in Claude oder ChatGPT?",
-        "answer": "Es durchsucht die offenen Stellen auf Otto nach Titel, Fähigkeit, Firma oder Ort und liefert die neuesten Treffer mit Links zu den Original-Anzeigen. Es liest nur und braucht keine Anmeldung."
+        "answer": "Otto Jobs durchsucht die offenen Stellen auf Otto Sensei nach Titel, Fähigkeit, Firma oder Ort und liefert die neuesten Treffer mit einem Link zu jeder. Es liest nur und braucht keine Anmeldung."
       }
     }
   },
@@ -3297,56 +3301,9 @@
       "privacy": "Wir speichern deine E-Mail mit deiner Notiz. Lies die <link>Datenschutzerklärung</link>."
     }
   },
-  "home": {
-    "faq": {
-      "items": {
-        "matches": {
-          "question": "Findet Otto Jobs, die zu meinem Lebenslauf passen?",
-          "answer": "Ja. Jeden Tag liest Otto offene Stellen auf den Karriereseiten von Unternehmen und in öffentlichen Job-Feeds und gleicht sie mit deinem Lebenslauf ab. Sie kommen einzeln als Karten: wische nach rechts, um einen Job zu speichern, nach links, um ihn zu überspringen, und Otto fragt nach dem Grund, damit er lernt, was du nicht willst. Free zeigt dir täglich deine {matches} passendsten Jobs; {pro} zeigt alle."
-        },
-        "apply": {
-          "question": "Bewirbt sich Otto für mich?",
-          "answer": "Nein, mit Absicht. Mit {pro} füllt Otto die Bewerbung mit deinem Lebenslauf direkt im Formular der Stelle aus und entwirft Antworten auf ihre Fragen. Du prüfst alles und klickst selbst auf Absenden, also geht nichts raus, was du nicht gelesen hast."
-        },
-        "free": {
-          "question": "Ist der Download wirklich kostenlos?",
-          "answer": "Ja. Bearbeiten, Recruiter-Prüfungen und PDF-Downloads sind kostenlos, ohne Bezahlschranke beim letzten Schritt, und Free enthält {fixes} Zeilenkorrekturen und {tailors} angepasste Versionen pro Monat mit Otto. Pro bringt alle Bewerbungslinks, den Rest von Ottos KI-Hilfe, mehr Formate, mehr Lebensläufe und zusätzlich Word-Downloads."
-        },
-        "ats": {
-          "question": "Was ist ein ATS?",
-          "answer": "Ein Bewerbermanagementsystem (Applicant Tracking System): die Software, mit der die meisten Arbeitgeber Bewerbungen sammeln und sortieren. Es liest den Text in deiner Datei, und aufwendige Layouts können ihn durcheinanderbringen. Otto zeigt dir genau, was es liest."
-        },
-        "invent": {
-          "question": "Erfindet Otto Dinge in meinem Lebenslauf?",
-          "answer": "Nein. Otto fragt dich nach Fakten wie Zahlen und Ergebnissen und nutzt nur, was du ihm sagst. Du prüfst jede Änderung, bevor sie in deinen Lebenslauf kommt."
-        },
-        "talk": {
-          "question": "Kann ich sprechen statt tippen?",
-          "answer": "Ja. Die Felder, in die du für Otto schreibst, haben ein Mikrofon, auch bei Ottos Fragen, wenn er eine Zeile verbessert. Drück darauf und sprich, und drück noch einmal, wenn du fertig bist. Das funktioniert in jedem modernen Browser. In manchen Browsern wie Brave und Firefox musst du angemeldet sein. Otto behält nur den Text."
-        },
-        "account": {
-          "question": "Brauche ich ein Konto?",
-          "answer": "Nicht zum Prüfen, Bearbeiten oder Herunterladen. Backups, Ottos {fixes} Zeilenkorrekturen und {tailors} angepasste Versionen pro Monat brauchen ein kostenloses Konto: Melde dich mit Google oder einem 6-stelligen Code per E-Mail an, ohne Passwort. Der Rest von Ottos KI-Hilfe und die volle Liste passender Jobs (Free zeigt deine {matches} besten) gibt es mit {pro}. {pro} kostet {proPrice}"
-        },
-        "data": {
-          "question": "Wo werden meine Daten gespeichert?",
-          "answer": "Deine Lebensläufe werden in deinem Browser gespeichert. Wenn du dich anmeldest, speichern wir zusätzlich ein Backup, damit du sie auf jedem Gerät öffnen kannst. Hochgeladene Dateien lesen wir, um den Text zu bekommen, und verwerfen sie dann. Details stehen in unserer <link>Datenschutzerklärung</link>."
-        },
-        "cancel": {
-          "question": "Kann ich jederzeit kündigen?",
-          "answer": "Ja. Kündige deinen Tarif auf deiner Kontoseite, wann immer du willst. Du behältst ihn bis zum Ende des bezahlten Zeitraums und zahlst danach nichts mehr."
-        },
-        "anyJob": {
-          "question": "Funktioniert es für jeden Job?",
-          "answer": "Ja, vom ersten Job bis zu Senior-Rollen, in jedem Bereich. Das Anpassen funktioniert mit jeder Stellenanzeige, die du einfügst. Otto liest Lebensläufe auf Englisch am besten. Die <link>Lebenslauf-Beispiele</link> zeigen {count} Jobs, von Berufseinsteigern bis zum Vertrieb."
-        }
-      }
-    }
-  },
   "homeClose": {
     "cta": {
-      "check": "Lebenslauf hinzufügen",
-      "continueWith": "Weiter mit {title}"
+      "check": "Lebenslauf hinzufügen"
     },
     "footer": {
       "tagline": "Deine ganze Jobsuche an einem Ort. Otto entwirft. Du entscheidest.",
@@ -3375,6 +3332,7 @@
     "intro": "Dankeschön, Nachfrage oder Bewerbungsstand: Angaben eintragen, kurze E-Mail kopieren.",
     "privacy": "Wird in deinem Browser geschrieben. Nichts, was du eingibst, verlässt ihn.",
     "tool": {
+      "title": "Deine Angaben",
       "kind": "Welche E-Mail",
       "kinds": {
         "thankYou": "Dankeschön nach dem Gespräch",
@@ -3531,8 +3489,8 @@
         "answer": "Nein. Eingefügter Text wird in deinem Browser geprüft und verlässt ihn nie. Eine hochgeladene Datei geht an unseren Server, damit ihr Text gelesen werden kann, so wie Bewerbermanagementsysteme sie lesen, und wird dann verworfen. Ein Job-Link geht ebenfalls an unseren Server, der die Anzeige öffnet und ihren Text zurückschickt. Du brauchst kein Konto."
       },
       "tailoring": {
-        "question": "Was ist der Unterschied zum Anpassen?",
-        "answer": "Diese Prüfung zeigt, was schon da ist. Das Anpassen geht weiter: Otto liest die Anzeige auf ihre Bedeutung hin, stellt deine besten Zeilen für den Job nach vorn, schreibt eine Zusammenfassung dafür und hilft dir, Zeilen für das Fehlende zu ergänzen, aus Fakten, die du ihm gibst, in einer angepassten Kopie. Sieh dir an, <link>was jeder Tarif bietet</link>."
+        "question": "Kann Otto Sensei meinen Lebenslauf an eine Stellenanzeige anpassen?",
+        "answer": "Ja. Diese Prüfung zeigt, was schon da ist, und das Anpassen geht weiter: Otto Sensei liest die Anzeige auf ihre Bedeutung hin, stellt deine besten Zeilen für den Job nach vorn, schreibt eine Zusammenfassung dafür und hilft dir, das Fehlende zu ergänzen, aus Fakten, die du angibst. Kostenlos sind 2 angepasste Lebensläufe im Monat, mit Pro 150. Sieh dir an, <link>was jeder Tarif bietet</link>."
       }
     },
     "closing": {
@@ -3565,39 +3523,30 @@
     "meta": {
       "hubTitle": "Startup-Jobs: offene Stellen bei Startups, täglich geprüft",
       "hubDescription": {
-        "one": "{count} offene Stelle bei einem Startup oder einer finanzierten Firma, täglich geprüft. Stöbere nach Bereich, Stadt, Remote und Y Combinator und bewirb dich in der Originalanzeige.",
-        "other": "{count} offene Stellen bei Startups und finanzierten Firmen, täglich geprüft. Stöbere nach Bereich, Stadt, Remote und Y Combinator und bewirb dich in der Originalanzeige."
+        "one": "{count} offene Stelle bei einem Startup oder einer finanzierten Firma, täglich geprüft. Stöbere nach Bereich, Stadt, Remote und Y Combinator.",
+        "other": "{count} offene Stellen bei Startups und finanzierten Firmen, täglich geprüft. Stöbere nach Bereich, Stadt, Remote und Y Combinator."
       },
-      "hubDescriptionNone": "Offene Stellen bei Startups und finanzierten Firmen, täglich geprüft. Stöbere nach Bereich, Stadt, Remote und Y Combinator und bewirb dich in der Originalanzeige.",
+      "hubDescriptionNone": "Offene Stellen bei Startups und finanzierten Firmen, täglich geprüft. Stöbere nach Bereich, Stadt, Remote und Y Combinator.",
       "facetDescription": {
-        "one": "{title}: {count} offene Stelle, von den Jobseiten der Firmen und täglich geprüft. Sieh, wer einstellt, und bewirb dich in der Originalanzeige.",
-        "other": "{title}: {count} offene Stellen, von den Jobseiten der Firmen und täglich geprüft. Sieh, wer einstellt, und bewirb dich in der Originalanzeige."
+        "one": "{title}: {count} offene Stelle, von den Jobseiten der Firmen und täglich geprüft. Sieh, wer gerade einstellt.",
+        "other": "{title}: {count} offene Stellen, von den Jobseiten der Firmen und täglich geprüft. Sieh, wer gerade einstellt."
       },
       "companyTitle": {
-        "one": "{company} Karriere: {count} offene Stelle ({month})",
-        "other": "{company} Karriere: {count} offene Stellen ({month})"
-      },
-      "companyTitleShort": {
         "one": "{company} Karriere: {count} offene Stelle",
         "other": "{company} Karriere: {count} offene Stellen"
       },
       "companyTitleNone": "{company} Karriere und offene Stellen",
       "companyDescription": {
-        "one": "{count} offene Stelle bei {company}, von der eigenen Karriereseite und täglich geprüft. Wo die Stellen sind, welches Bewerbersystem es nutzt und wie du dich bewirbst.",
-        "other": "{count} offene Stellen bei {company}, von der eigenen Karriereseite und täglich geprüft. Wo die Stellen sind, welches Bewerbersystem es nutzt und wie du dich bewirbst."
+        "one": "{count} offene Stelle bei {company}.",
+        "other": "{count} offene Stellen bei {company}."
       },
-      "companyDescriptionSystem": {
-        "one": "{count} offene Stelle bei {company}, täglich auf der eigenen Karriereseite geprüft. Bewirb dich über {system}: wo sie ist und wie dein Lebenslauf gelesen wird.",
-        "other": "{count} offene Stellen bei {company}, täglich auf der eigenen Karriereseite geprüft. Bewirb dich über {system}: wo sie sind und wie dein Lebenslauf gelesen wird."
-      },
-      "companyDescriptionMixed": {
-        "one": "{count} offene Stelle bei {company}, von der Karriereseite und öffentlichen Jobbörsen, täglich geprüft. Wo die Stellen sind, welches Bewerbersystem es nutzt und wie du dich bewirbst.",
-        "other": "{count} offene Stellen bei {company}, von der Karriereseite und öffentlichen Jobbörsen, täglich geprüft. Wo die Stellen sind, welches Bewerbersystem es nutzt und wie du dich bewirbst."
-      },
-      "companyDescriptionBoards": {
-        "one": "{count} offene Stelle bei {company}, von öffentlichen Jobbörsen und täglich geprüft. Wo die Stellen sind und wie du dich bewirbst.",
-        "other": "{count} offene Stellen bei {company}, von öffentlichen Jobbörsen und täglich geprüft. Wo die Stellen sind und wie du dich bewirbst."
-      },
+      "companyDescriptionSystem": "Teams, Orte und wie du dich über {system} bewirbst.",
+      "companyTitleSystem": "{title} auf {system}",
+      "companyTitlePay": "{title}, Gehalt {pay}",
+      "companyDescriptionPay": "Übliches Gehalt: {pay}.",
+      "companyDescriptionRemote": "{share} sind remote.",
+      "companyDescriptionApply": "Teams, Orte und wie du dich bewirbst.",
+      "companyDescriptionDaily": "Täglich geprüft.",
       "directoryTitle": "Unternehmen, die einstellen, von A bis Z: {letter}",
       "directoryDescription": {
         "one": "{count} Unternehmen mit dem Buchstaben {letter} hat offene Stellen auf der eigenen Karriereseite. Wo die Stellen sind, welches Bewerbersystem es nutzt und wie du dich bewirbst.",
@@ -3613,7 +3562,7 @@
       "family": "Startup-Jobs: {family}",
       "city": "Startup-Jobs in {city}",
       "remote": "Remote-Jobs bei Startups",
-      "yc": "Jobs bei Y-Combinator-Startups"
+      "yc": "Y-Combinator-Jobs"
     },
     "hub": {
       "eyebrow": "Startup-Jobs",
@@ -3645,6 +3594,27 @@
       "seeAll": "Alle Startup-Jobs ansehen",
       "onBoard": "Mehr davon in der Jobsuche"
     },
+    "yc": {
+      "intro": {
+        "one": "{count} offene Stelle bei {companies}, täglich von der Jobseite jedes Startups gelesen. {percent} dieser Stellen sind remote.",
+        "other": "{count} offene Stellen bei {companies}, täglich von der Jobseite jedes Startups gelesen. {percent} dieser Stellen sind remote."
+      },
+      "companies": {
+        "one": "{count} YC-Startup",
+        "other": "{count} YC-Startups"
+      },
+      "metaTitle": "Y-Combinator-Jobs: {count} Stellen bei YC-Startups",
+      "metaDescription": "{count} offene Jobs bei {companies} aus Y Combinator, täglich geprüft: nach Bereich und Stadt, wie viele remote sind und wer gerade einstellt.",
+      "hiring": "Wen YC-Startups suchen",
+      "roles": "Die meisten offenen Stellen gibt es in {roles}. Die Städte mit den meisten Jobs sind {cities}.",
+      "newest": "Die neuesten Stellen kommen von {names}.",
+      "note": "Otto Sensei gehört nicht zu Y Combinator. YC führt eine eigene Liste mit Startup-Jobs auf <link>ycombinator.com/jobs</link>.",
+      "guide": "<link>So bekommst du einen Job bei einem YC-Startup</link>",
+      "hub": {
+        "one": "<link>Y-Combinator-Jobs</link>: heute {count} offene Stelle bei YC-Startups.",
+        "other": "<link>Y-Combinator-Jobs</link>: heute {count} offene Stellen bei YC-Startups."
+      }
+    },
     "familyWords": {
       "engineering": "Technik und Entwicklung",
       "data": "Daten und KI",
@@ -3661,11 +3631,13 @@
     "stats": {
       "label": "Auf einen Blick",
       "jobs": "Offene Stellen",
+      "new": "Neu in 7 Tagen",
       "companies": "Unternehmen, die einstellen",
       "remote": "Remote",
       "yc": "Bei YC-Startups",
       "hybrid": "Hybrid",
       "city": "Wichtigste Stadt",
+      "pay": "Übliches Gehalt",
       "none": "Keine",
       "share": "{percent} %"
     },
@@ -3675,7 +3647,7 @@
       "posted": "Veröffentlicht am {date}",
       "via": "über {source}",
       "newTab": "(öffnet die Originalanzeige in einem neuen Tab)",
-      "unlock": "Bewerbungslinks freischalten — ab {price}",
+      "unlock": "Bewerbungslinks freischalten ab {price}",
       "unlockNote": "Eine Anzeige zu lesen ist kostenlos. Den Bewerbungslink gibt es mit Pro.",
       "count": {
         "one": "{count} offene Stelle",
@@ -3705,19 +3677,59 @@
       "updated": "Aktualisiert am {date}",
       "applyTitle": "So bewirbst du dich bei {company}",
       "applySystem": "{company} nimmt Bewerbungen über {system} an, sein Bewerbersystem.",
-      "applyFeed": "Die Stellen von {company} hier kommen von {system}, einer Jobbörse für Remote-Arbeit.",
-      "applyRemote": "{remote} % der offenen Stellen sind laut Anzeige remote und {hybrid} % hybrid.",
-      "applyOnSite": "Keine der offenen Stellen nennt remote oder hybrid.",
-      "applyCity": "Die meisten sind in {city}.",
-      "applySteps": "Öffne oben eine Stelle, um die ganze Anzeige zu lesen und dich auf der Seite von {company} zu bewerben. Bevor du deinen Lebenslauf schickst, <link>vergleiche ihn mit der Anzeige</link>, damit die gefragten Fähigkeiten leicht zu finden sind.",
+      "applySteps": "Öffne oben eine Stelle, um Gehalt, Stufe und die ersten Zeilen zu sehen. Mit einem kostenlosen Konto liest du die ganze Beschreibung, und Pro öffnet den Link zur Bewerbung auf der Seite von {company}. Bevor du deinen Lebenslauf schickst, <link>vergleiche ihn mit der Anzeige</link>, damit die gefragten Fähigkeiten leicht zu finden sind.",
       "systemGuide": "Wie {system} deinen Lebenslauf liest",
+      "newWeek": {
+        "one": "{count} neue Stelle in den 7 Tagen davor",
+        "other": "{count} neue Stellen in den 7 Tagen davor"
+      },
+      "payTitle": "Wie viel zahlt {company}?",
+      "payMiddle": "Das übliche Gehalt liegt bei {pay}.",
+      "payRange": "Die Hälfte der Stellen liegt zwischen {low} und {high}.",
+      "payFrom": "Berechnet aus {count} offenen Stellen, die ihr Gehalt nennen.",
+      "perYear": "{pay} im Jahr",
+      "perHour": "{pay} pro Stunde",
+      "applyTitleSystem": "So bewirbst du dich bei {company} über {system}",
+      "countries": "Nach Land: {places}.",
+      "countriesMore": {
+        "one": "Nach Land: {places} und {count} weiteres.",
+        "other": "Nach Land: {places} und {count} weitere."
+      },
+      "questions": "Fragen zu den Stellen bei {company}",
+      "remote": "Stellt {company} remote ein?",
+      "remoteYes": {
+        "one": "Ja. {count} von {total} offenen Stellen ist remote ({share}).",
+        "other": "Ja. {count} von {total} offenen Stellen sind remote ({share})."
+      },
+      "remoteNo": "Im Moment nicht. Keine der offenen Stellen nennt remote.",
+      "hybrid": {
+        "one": "{count} ist hybrid.",
+        "other": "{count} sind hybrid."
+      },
+      "remoteIn": "Länder, die in den Remote-Stellen stehen: {places}.",
+      "remoteInMore": {
+        "one": "Länder, die in den Remote-Stellen stehen: {places} und {count} weiteres.",
+        "other": "Länder, die in den Remote-Stellen stehen: {places} und {count} weitere."
+      },
+      "entry": "Hat {company} Praktika oder Einstiegsjobs?",
+      "entryYes": "Ja. Gerade offen: {jobs}.",
+      "entryNo": "Im Moment nicht. Keine der offenen Stellen ist als Praktikum oder Junior-Stelle ausgeschrieben.",
+      "interns": {
+        "one": "{count} Praktikum",
+        "other": "{count} Praktika"
+      },
+      "juniors": {
+        "one": "{count} Junior-Stelle",
+        "other": "{count} Junior-Stellen"
+      },
       "jobs": "Offene Stellen bei {company}",
       "roles": "Nach Bereich",
       "cities": "Wo die Stellen sind",
       "moreJobs": {
-        "one": "Die neuesten {shown} von {count} offenen Stelle. Alle findest du auf der Karriereseite.",
-        "other": "Die neuesten {shown} von {count} offenen Stellen. Alle findest du auf der Karriereseite."
+        "one": "Die neuesten {shown} von {count} offenen Stelle. <link>Alle ansehen</link>",
+        "other": "Die neuesten {shown} von {count} offenen Stellen. <link>Alle ansehen</link>"
       },
+      "liveJobs": "<link>Diese Stellen mit Gehalt und Stufe ansehen</link>",
       "none": "Gerade keine offenen Stellen. Jeden Tag kommen neue dazu.",
       "matchJob": "Passt die Stelle zu dir?",
       "tailorJob": "Lebenslauf anpassen",
@@ -3780,7 +3792,7 @@
     },
     "about": {
       "title": "Woher diese Stellen kommen",
-      "text": "Otto liest jeden Tag die Jobseite jedes Unternehmens und listet die Stellen, die er dort findet. Stellen, die vor mehr als 90 Tagen veröffentlicht wurden, und Initiativbewerbungen bleiben draußen, und eine Stelle in mehreren Städten erscheint nur einmal."
+      "text": "Otto liest jeden Tag die Jobseite jedes Unternehmens und listet die Stellen, die er dort findet. Initiativbewerbungen bleiben draußen, und eine Stelle in mehreren Städten erscheint nur einmal."
     },
     "unavailable": "Die Stellenliste ist gerade nicht verfügbar. Versuch es in ein paar Minuten noch einmal."
   },
@@ -3845,6 +3857,7 @@
       "lead": "Lead und höher"
     },
     "tool": {
+      "form": "Deine Stellenanzeige",
       "privacy": "Für alle, die einstellen. Deine Anzeige wird auf unserem Server gelesen und dann verworfen.",
       "jobTitle": {
         "label": "Jobtitel",
@@ -3869,7 +3882,6 @@
       "submit": "Mit offenen Anzeigen vergleichen",
       "sample": {
         "try": "Beispiel testen",
-        "clear": "Leeren",
         "title": "Senior Backend-Entwickler:in",
         "post": "Du baust und betreibst die Dienste hinter unserer Buchungs-App, in einem Team von sechs Leuten.\n\nWas du mitbringst:\n- Mindestens 5 Jahre Erfahrung in der Backend-Entwicklung\n- Sehr gute Kenntnisse in Python und PostgreSQL\n- Erfahrung mit AWS und Docker\n- Klares Schreiben: Wir planen in Dokumenten, nicht in Meetings"
       },
@@ -3943,6 +3955,7 @@
       "didntLoad": "Die Jobs wurden nicht geladen",
       "tryAgain": "Erneut versuchen",
       "emptyTitle": "Hier erscheinen Jobs, die zu deinem Lebenslauf passen",
+      "heldTitle": "Passe deinen Lebenslauf für {company} an",
       "noFilterMatches": "Keine Jobs passen zu diesen Filtern.",
       "clearFilters": "Filter zurücksetzen",
       "undo": "Rückgängig",
@@ -3977,6 +3990,7 @@
       },
       "filtered": "Nichts passt zu diesen Filtern. Lockere einen davon.",
       "noResume": "Füge einen Lebenslauf hinzu, und ich finde offene Stellen, die dazu passen.",
+      "held": "Ich habe dir die Stelle {title} aufgehoben. Füge deinen Lebenslauf hinzu, dann passen wir ihn gleich an.",
       "noJobs": "Hier gibt es noch keine Jobs. Die Jobbörsen werden einmal am Tag gelesen.",
       "noSkills": "Ich habe in diesem Lebenslauf keine Skills gefunden. Füge einen Skills-Abschnitt hinzu, dann suche ich erneut."
     },
@@ -4121,7 +4135,7 @@
       "openApplication": ": diese Bewerbung öffnen",
       "markApplied": "Als beworben markieren",
       "openJob": "Stelle öffnen",
-      "unlock": "Bewerbungslinks freischalten — ab {price}",
+      "unlock": "Bewerbungslinks freischalten ab {price}",
       "unlockNote": "Eine Anzeige zu lesen ist kostenlos. Den Bewerbungslink gibt es mit Pro.",
       "opensPosting": "(öffnet die Anzeige von {company} in einem neuen Tab)",
       "moreFor": "Mehr zu {title}",
@@ -5103,6 +5117,7 @@
     "heading": {
       "signIn": "Anmelden",
       "upgrade": "Melde dich für dein Upgrade an",
+      "tailor": "Melde dich an, um deinen Lebenslauf anzupassen",
       "jobs": "Melde dich an, um deine passenden Jobs zu sehen"
     },
     "studio": "Willst du nur einen Lebenslauf prüfen? <link>Öffne das Studio</link>. Kein Konto nötig.",
@@ -5211,7 +5226,6 @@
       "none": "Keine Fähigkeiten oder Tools in dieser Anzeige, die Otto kennt",
       "noneBody": "Otto sucht nach den Fähigkeiten, Tools, Lizenzen und Sprachen, die er kennt, und diese Anzeige nennt keine davon. Füge die ganze Anzeige mit ihren Anforderungen ein und prüfe noch einmal.",
       "body": "Otto hat nach jeder Fähigkeit, jedem Tool und jeder Lizenz aus der Anzeige gesucht, Wort für Wort, so wie Keyword-Filter es tun.",
-      "count": "{label}: {found} von {total} gefunden",
       "listed": {
         "one": "Eine steht nur in einer Liste, etwa bei deinen Fähigkeiten. Recruiter suchen nach einer Zeile, die sagt, wo du sie eingesetzt hast.",
         "other": "{count} stehen nur in einer Liste, etwa bei deinen Fähigkeiten. Recruiter suchen nach einer Zeile, die sagt, wo du sie eingesetzt hast."
@@ -5240,7 +5254,7 @@
       "label": "Match-Punktzahl: {score} von 100. {band}",
       "bands": {
         "strong": "Starke Passung",
-        "close": "Fast: geh die Liste unten durch",
+        "close": "Fast: noch ein paar Punkte",
         "gaps": "Große Lücken"
       },
       "how": "{got} von {max} Punkten aus den Teilen, die zutreffen, auf 100 hochgerechnet.",
@@ -5377,6 +5391,7 @@
     "intro": "Gib Kündigungstag und Frist ein und sieh deinen letzten Tag und die verbleibenden Arbeitstage.",
     "privacy": "Wird in deinem Browser berechnet. Nichts davon wird gesendet.",
     "tool": {
+      "title": "Wann du kündigst",
       "given": "Tag der Kündigung",
       "amount": "Kündigungsfrist",
       "unit": "Einheit",
@@ -5973,9 +5988,10 @@
     "eyebrow": "Kostenlos, ohne Anmeldung",
     "title": "Kostenloser Lebenslauf-Check:",
     "titleEm": "sieh, wie Bewerbersoftware deine Datei liest",
-    "intro": "Lade deine Datei hoch und sieh, was Software liest und was du ändern solltest.",
+    "intro": "Der kostenlose Check von Otto Sensei zeigt, welchen Text ein ATS in deiner PDF- oder Word-Datei liest und was du ändern solltest.",
     "privacy": "Unser Server liest deine Datei mit festen Regeln, ohne KI, und verwirft sie dann.",
     "tool": {
+      "form": "Dein Lebenslauf",
       "example": "Das bekommst du: ein Beispiel",
       "checks": "{count} Prüfungen an deiner Datei",
       "label": "Wähle deine Lebenslauf-Datei zum Prüfen",
@@ -6000,23 +6016,23 @@
     "faq": {
       "looksAt": {
         "question": "Was prüft der Check?",
-        "answer": "Die Datei selbst: ob Bewerbersoftware ihren Text herausholen kann, ob er deine E-Mail-Adresse und Telefonnummer im Haupttext findet, nicht nur in Kopf- oder Fußzeile, ob klare Abschnittsüberschriften da sind und ob Spalten, Tabellen, Textfelder, Bilder oder Symbolzeichen stören. Außerdem schaut er auf das Datumsformat, die Länge und die Aufzählungspunkte."
+        "answer": "Der Lebenslauf-Check von Otto Sensei macht 13 Prüfungen an der Datei selbst: ob Bewerbersoftware ihren Text herausholen kann, ob er deine E-Mail-Adresse und Telefonnummer im Haupttext findet, nicht nur in Kopf- oder Fußzeile, ob klare Abschnittsüberschriften da sind und ob Spalten, Tabellen, Textfelder, Bilder oder Symbolzeichen stören. Außerdem schaut er auf das Datumsformat, die Länge und die Aufzählungspunkte."
       },
       "noScore": {
         "question": "Warum gibt es keine Punktzahl?",
         "answer": "Eine einzelne Zahl würde mehr behaupten, als eine Dateiprüfung weiß. Jedes Bewerbermanagementsystem liest und bewertet Lebensläufe auf seine Art. Deshalb zeigt dir der Check jede Prüfung und den gelesenen Text und überlässt das Urteil dir. Einen Match-Score von 0 bis 100 für eine Stellenanzeige, mit jedem Punkt erklärt, gibt dir der kostenlose Job-Abgleich."
       },
       "readText": {
-        "question": "Was ist „Was das Bewerbermanagementsystem liest“?",
-        "answer": "Der Text, den der Check aus deiner Datei geholt hat, Zeile für Zeile, in der Reihenfolge, in der er ihn gelesen hat. Die meisten Bewerbermanagementsysteme holen Text ganz ähnlich heraus, auch wenn echte Systeme sich etwas unterscheiden. Fehlt dort etwas oder steht es an der falschen Stelle, lohnt es sich, das zu beheben."
+        "question": "Wie sehe ich, was ein ATS in meinem Lebenslauf liest?",
+        "answer": "Lade die Datei in den Lebenslauf-Check von Otto Sensei. Unter „Was das Bewerbermanagementsystem liest“ siehst du den Text, den er herausgeholt hat, Zeile für Zeile, in der Reihenfolge, in der er ihn gelesen hat. Die meisten Bewerbermanagementsysteme holen Text ganz ähnlich heraus, auch wenn echte Systeme sich etwas unterscheiden. Fehlt dort etwas oder steht es an der falschen Stelle, lohnt es sich, das zu beheben."
       },
       "stored": {
         "question": "Wird meine Datei gespeichert?",
         "answer": "Nein. Deine Datei geht an unseren Server, damit ihr Text gelesen werden kann, wird mit festen Regeln geprüft, nicht mit KI, und dann verworfen. Wir notieren nur Angaben wie Größe und Seitenzahl, damit der Dienst läuft. Du brauchst weder Konto noch E-Mail."
       },
       "free": {
-        "question": "Ist das wirklich kostenlos?",
-        "answer": "Ja. Kein Konto, keine E-Mail, keine Karte. Damit es für alle kostenlos bleibt, kannst du bis zu {checks} Dateien am Tag prüfen, mit einem kostenlosen Konto mehr."
+        "question": "Ist der Lebenslauf-Check wirklich kostenlos?",
+        "answer": "Ja. Der Lebenslauf-Check von Otto Sensei braucht kein Konto, keine E-Mail und keine Karte. Damit er für alle kostenlos bleibt, kannst du bis zu {checks} Dateien am Tag prüfen, mit einem kostenlosen Konto mehr."
       },
       "files": {
         "question": "Welche Dateien kann er lesen?",
@@ -6119,6 +6135,7 @@
     "intro": "Gib ein paar Angaben ein und kopiere ein kurzes Schreiben zum Ausdrucken und Unterschreiben.",
     "privacy": "Entsteht in deinem Browser. Nichts davon wird gesendet.",
     "tool": {
+      "title": "Deine Angaben",
       "name": "Dein Name",
       "manager": "Führungskraft (optional)",
       "company": "Firma",
@@ -6227,14 +6244,14 @@
   },
   "resumeTemplates": {
     "meta": {
-      "title": "ATS-Lebenslauf-Vorlagen: {count} Formate, {free} gratis",
-      "description": "{count} Lebenslauf-Vorlagen, jede einspaltig mit echtem Text und per Zurücklesen des PDFs getestet. {freeFormats} sind gratis als PDF, {proCount} weitere mit {pro}."
+      "title": "{count} ATS-freundliche Lebenslauf-Vorlagen, {free} gratis",
+      "description": "{count} ATS-freundliche Lebenslauf-Vorlagen: eine Spalte, echter Text, jedes PDF getestet. {freeFormats} sind gratis als PDF, {proCount} weitere und Word mit {pro}."
     },
     "crumb": "Lebenslauf-Vorlagen",
     "eyebrow": "Lebenslauf-Vorlagen",
-    "title": "{count} Lebenslauf-Formate,",
-    "titleEm": "jedes einspaltig mit echtem Text.",
-    "intro": "Jedes übernimmt ein weitverbreitetes Layout, und jedes PDF wird durch Zurücklesen getestet.",
+    "title": "{count} ATS-freundliche Lebenslauf-Vorlagen,",
+    "titleEm": "jede einspaltig mit echtem Text.",
+    "intro": "ATS-freundlich heißt: Bewerbersoftware liest jedes Wort in der richtigen Reihenfolge. Jede Vorlage übernimmt ein weitverbreitetes Layout, und wir testen jedes PDF, indem wir es zurücklesen.",
     "planNote": "{freeFormats} sind als PDF kostenlos. Die anderen {proCount} gibt es mit {pro}, ausprobieren kannst du sie vorher.",
     "formatsTitle": "Formate",
     "preview": "Ganze Seite im Format {name} ansehen",
@@ -6287,9 +6304,17 @@
       }
     },
     "faq": {
+      "friendly": {
+        "question": "Was macht eine Lebenslauf-Vorlage ATS-freundlich?",
+        "answer": "Die Software muss deine Wörter in der richtigen Reihenfolge lesen können. Dafür braucht es Text, den du markieren und kopieren kannst, eine Spalte, einfache Überschriften und Kontaktdaten im Haupttext. Greenhouse zum Beispiel sagt, dass Spalten, Tabellen und Kontaktdaten in Kopfzeile, Fußzeile oder Textfeld seinen Lebenslauf-Leser aus dem Tritt bringen (<link>Quelle in unserem Greenhouse-Ratgeber</link>). Ein offizielles ATS-Siegel gibt es nicht, und keine Vorlage ersetzt eine Fähigkeit, die der Job verlangt."
+      },
       "free": {
         "question": "Sind diese Lebenslauf-Vorlagen kostenlos?",
         "answer": "{freeFormats} sind kostenlos, ohne Bezahlschranke beim Download und ohne Konto. Die anderen {proCount} Formate gibt es mit {pro}. Bei {free} wird ein Lebenslauf in einem {pro}-Format im Format {fallback} heruntergeladen."
+      },
+      "files": {
+        "question": "Gibt es eine Vorlage für Word oder Google Docs?",
+        "answer": "Kostenlos lädst du deinen eigenen Lebenslauf als PDF herunter, in {freeFormats}. Eine Word-Datei (.docx) gibt es mit {pro}. Eine Google-Docs-Version gibt es nicht."
       },
       "ats": {
         "question": "Können Bewerbermanagementsysteme sie lesen?",
@@ -6349,6 +6374,8 @@
       "privacy": "Wird in deinem Browser berechnet. Nichts davon wird gesendet.",
       "limits": "Gib {min} bis {max} ein.",
       "whole": "Gib eine ganze Zahl ein.",
+      "less": "Weniger",
+      "more": "Mehr",
       "number": "Gib eine Zahl über 0 ein, etwa {example}."
     },
     "faqTitle": "So funktioniert der Rechner",
@@ -6428,7 +6455,7 @@
       "otto": "Otto, der Otter, liest einen Lebenslauf",
       "title": "Mehr Stundenlohn im Blick?",
       "cta": "Jobs ansehen",
-      "note": "Otto findet jeden Tag Jobs, die zu deinem Lebenslauf passen."
+      "note": "Sieh dir offene Jobs mit Gehaltsangabe an, die bestbezahlten zuerst."
     }
   },
   "scamCheck": {
@@ -6448,8 +6475,7 @@
       "privacy": "Geprüft in deinem Browser. Der Text verlässt ihn nie.",
       "submit": "Auf Warnzeichen prüfen",
       "sample": {
-        "try": "Beispiel testen",
-        "clear": "Leeren"
+        "try": "Beispiel testen"
       },
       "empty": "Füge eine Anzeige oder Nachricht ein.",
       "result": {
@@ -6458,9 +6484,7 @@
           "one": "{count} Warnzeichen.",
           "other": "{count} Warnzeichen."
         },
-        "clean": "Keins der typischen Warnzeichen. Das beweist nicht, dass der Job echt ist, also mach trotzdem die Prüfungen unten.",
-        "found": "Gefunden: {found}",
-        "quote": "„{words}“"
+        "clean": "Keins der typischen Warnzeichen. Das beweist nicht, dass der Job echt ist, also mach trotzdem die Prüfungen unten."
       },
       "flags": {
         "money": {
@@ -6651,6 +6675,7 @@
         "comparisons": "Vergleiche",
         "blog": "Blog",
         "jobLists": "Jobs nach Beruf und Ort",
+        "visaSponsors": "Arbeitgeber mit Visasponsoring",
         "startupJobs": "Startup-Jobs",
         "hiringReport": "Bericht zu Startup-Stellen",
         "students": "Für Studierende",
@@ -7090,7 +7115,7 @@
         },
         "postedOn": "Veröffentlicht am {date}",
         "opensPost": "(öffnet die Anzeige)",
-        "unlock": "Bewerbungslinks freischalten — ab {price}",
+        "unlock": "Bewerbungslinks freischalten ab {price}",
         "unlockNote": "Eine Anzeige zu lesen ist kostenlos. Den Bewerbungslink gibt es mit Pro.",
         "note": "Kostenlos: Registriere dich, dann ist dieser Lebenslauf gespeichert, mit neuen Treffern jeden Tag.",
         "see": {

@@ -106,7 +106,7 @@ const SectionSlot = memo(function SectionSlot({
   isLast,
 }: SectionSlotProps) {
   const { title, count, needWork, hidden } = useSectionMeta(resumeId, sectionKey);
-  // Headings print on the resume, so they follow its language (set on import or by hand), as the PDF does.
+  // Headings print on the resume, so they follow its language, not the app's.
   const lang = useStudioStore((s) => s.resumes[resumeId]?.lang ?? "en");
   const fallback = sectionHeadingIn(sectionKey, lang);
   const label = title && (lang === "en" || title !== SECTION_LABELS[sectionKey]) ? title : fallback;

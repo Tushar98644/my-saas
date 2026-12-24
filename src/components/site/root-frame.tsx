@@ -16,7 +16,6 @@ const pathOf = (url: string | URL) => {
   return `${pathname}${search}`;
 };
 
-// Resolved image URLs are absolute; their path lets this layout's metadataBase place them, as it did when the layout sat beside the image.
 function onThisSite(images: readonly SocialImage[]) {
   return images.map((image) =>
     typeof image === "string" || image instanceof URL
@@ -25,11 +24,9 @@ function onThisSite(images: readonly SocialImage[]) {
   );
 }
 
-// Both root layouts use these: src/app/[lang]/layout.tsx and the portfolios' src/app/p/[slug]/layout.tsx.
 export function rootMetadata(
   locale: Locale,
   openGraphImages?: readonly SocialImage[],
-  // The tagline and description in the page's language.
   brand: { tagline: string; description: string } = BRAND,
 ): Metadata {
   const images = openGraphImages?.length ? { images: onThisSite(openGraphImages) } : {};
@@ -48,7 +45,7 @@ export function rootMetadata(
       ...images,
     },
     twitter: { card: "summary_large_image" },
-    // iOS would otherwise turn the phone numbers and emails in resume previews into links.
+    // iOS would turn the phone numbers and emails in resume previews into links.
     formatDetection: { telephone: false, email: false, address: false },
   };
 }
@@ -58,7 +55,6 @@ export const ROOT_VIEWPORT: Viewport = {
   colorScheme: "only light",
 };
 
-// The document every root draws; RootDocument (./root-document) adds the loading screen inside it.
 export function RootFrame({
   lang,
   skipLabel,
@@ -71,7 +67,6 @@ export function RootFrame({
   children: ReactNode;
 }) {
   return (
-    // Each layout declares its own fonts.
     <html lang={lang}>
       <body>
         <a

@@ -33,7 +33,6 @@ const PAGES: Record<string, Prefetch> = {
     client.prefetchQuery(workProfileQuery(user.id)),
   ],
   [ROUTES.dashboardResumes]: lists,
-  // Both start now: matches wait only for the work profile, never the applications list.
   [ROUTES.dashboardJobs]: (client, user) => [
     client.prefetchQuery(workProfileQuery(user.id)),
     client.prefetchQuery(applicationsQuery(user.id)),
@@ -48,7 +47,6 @@ const PAGES: Record<string, Prefetch> = {
 };
 
 export function prefetchPageData(href: string, user: SessionUser | null): void {
-  // The click will ask for every list at once (start.ts), all but the matches: here each would be a request of its own.
   const prefetch = !startIsDue() ? PAGES[href] : href === ROUTES.dashboardJobs ? matches : null;
   if (!user || !prefetch) return;
   void Promise.allSettled(prefetch(getQueryClient(), user));

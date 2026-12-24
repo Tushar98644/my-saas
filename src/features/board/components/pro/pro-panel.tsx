@@ -1,10 +1,9 @@
 "use client";
 
-// How long Pro runs and the button that buys it: one panel, on the Pricing page and in the Get Pro sheet.
 import { IntentLink } from "@/components/site/intent-link";
 import { MERCHANT } from "@/components/marketing/merchant";
 import { useRouter } from "next/navigation";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useBillingRedirect } from "@/features/account/components/upgrade/use-billing-redirect";
 import { meSnapshot, refreshMe, useMe } from "@/features/account/components/use-me";
 import {
@@ -26,23 +25,22 @@ import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
 import type { Messages } from "@/i18n/messages";
 import { perDayUsd } from "@/features/billing/lib/prices";
+import { track } from "@/lib/analytics/client";
 import { cn } from "@/lib/utils";
 import { APP_PATHS, BOARD_PATHS, useBoardHref } from "../ui/links";
-import { closeProSheet, PRO_FIRST, PRO_PARAM, PRO_PERIODS } from "./pro-sheet";
+import { closeProSheet, notePressed, PRO_FIRST, PRO_PARAM, PRO_PERIODS } from "./pro-sheet";
 import { Check } from "../ui/check";
 import { CloseIcon } from "../ui/sheet";
 import { ToolDrawing } from "../tools/tool-drawing";
 import type { TOOL_SETS } from "../tools/tool-sets";
 import { btn } from "../ui/ui";
 
-// Where a person lands after sign-in or checkout: this same page, with its search and open job.
 function here(back?: BillingInterval | typeof PRO_FIRST): string {
   const url = new URL(window.location.href);
   if (back) url.searchParams.set(PRO_PARAM, back);
   return `${url.pathname}${url.search}`;
 }
 
-// promo: a ?code= offer is on the page, which the checkout takes off instead of the first-month price.
 export function useGetPro(start: BillingInterval, promo = false) {
   const router = useRouter();
   const linkTo = useBoardHref();
@@ -55,9 +53,9 @@ export function useGetPro(start: BillingInterval, promo = false) {
   const periods = PRO_PERIODS.filter((p) => !offered || offered.includes(p.id));
   const chosen = periods.find((p) => p.id === picked) ?? periods[0] ?? PRO_PERIODS[1]!;
 
-  // Signed out: sign in first. On Free: straight to checkout, at the first-month price when that is what was shown.
+  // pressed: before signing in, which counted it.
   const buy = useCallback(
-    async (period: BillingInterval, shown = first) => {
+    async (period: BillingInterval, shown = first, pressed = false) => {
       if (busy.current) return;
       busy.current = true;
       pick(period);
@@ -67,10 +65,12 @@ export function useGetPro(start: BillingInterval, promo = false) {
         if (meSnapshot().status !== "ready") await refreshMe();
         const now = meSnapshot().me;
         if (!now?.user) {
-          const next = here(firstMonth ? PRO_FIRST : period);
-          router.push(linkTo(BOARD_PATHS.signIn, { next }));
+          const back = firstMonth ? PRO_FIRST : period;
+          track("upgrade_clicked", { signed_in: false });
+          notePressed(back);
+          router.push(linkTo(BOARD_PATHS.signIn, { next: here(back) }));
         } else if (now.user.plan === "free" && now.billing.mode !== "disabled") {
-          await go("pro", period, here(), firstMonth);
+          await go("pro", period, here(), firstMonth, pressed);
         }
       } finally {
         busy.current = false;
@@ -98,9 +98,7 @@ export function ProPanel({
   plain = false,
 }: {
   pro: ReturnType<typeof useGetPro>;
-  // One more fact after the line on renewing.
   note?: string;
-  // In the sheet: no coloured panel and no second price above the rows.
   plain?: boolean;
 }) {
   const { pro: t, nav } = useMessages("boardFrame");
@@ -146,7 +144,6 @@ export function ProPanel({
             </legend>
             {periods.map(({ id, months }) => {
               const usd = nowUsd(id);
-              // Against paying by the month for as long, a cheaper first month included.
               const monthly = nowUsd("month") + PRICES_USD.pro.month * ((months ?? 1) - 1);
               const saved = months ? monthly - usd : 0;
               const isFirst = first && id === "month";
@@ -154,8 +151,7 @@ export function ProPanel({
                 ? t.first.tag
                 : saved > 0
                   ? fmt(t.save, { amount: dollars(format, saved) })
-                  : // Only where the panel opens on it: one length is put forward, never two.
-                    id === DEFAULT_INTERVAL && start === id
+                  : id === DEFAULT_INTERVAL && start === id
                     ? t.popular
                     : null;
               return (
@@ -233,7 +229,6 @@ function Safe({ line }: { line: string }) {
 
 type Gets = Messages["boardFrame"]["pro"]["gets"];
 type Get = { art: (typeof TOOL_SETS)["pro"][number]; id: keyof Gets };
-// Each with its pen drawing (scripts/assets/drawings/tool-sets.mjs). The first is why people pay, so it leads.
 const SHORT: readonly Get[] = [
   { art: "who-is-hiring", id: "links" },
   { art: "job-match", id: "fit" },
@@ -250,7 +245,6 @@ const ALL: readonly Get[] = [
 
 const PRO_LIMITS = PLANS.pro.limits;
 const FREE_LIMITS = PLANS.free.limits;
-// The numbers in each line, on Pro and on Free.
 const NUMBERS: { [Id in keyof Gets]?: Record<"pro" | "free", Record<string, number>> } = {
   fit: { pro: {}, free: { count: FREE_JOB_MATCHES } },
   tailor: { pro: { count: PRO_LIMITS.tailor }, free: { count: FREE_LIMITS.tailor } },
@@ -265,7 +259,6 @@ const NUMBERS: { [Id in keyof Gets]?: Record<"pro" | "free", Record<string, numb
   },
 };
 
-// What Pro opens, and with each line what Free has of it: beside it on a wide Pricing page, else under it.
 export function ProGets({ all = false }: { all?: boolean }) {
   const { gets } = useMessages("boardFrame").pro;
   return (
@@ -290,10 +283,25 @@ export function ProGets({ all = false }: { all?: boolean }) {
   );
 }
 
-// The Get Pro sheet's inside: what it opens here, how long, and what else Pro opens.
-export function ProOffer({ reason, start }: { reason: string | null; start: BillingInterval }) {
+// buyNow: Get Pro was pressed before signing in, so the checkout opens by itself, once.
+export function ProOffer({
+  reason,
+  start,
+  buyNow,
+}: {
+  reason?: string;
+  start: BillingInterval;
+  buyNow?: { firstMonth: boolean };
+}) {
   const { pro: t, close } = useMessages("boardFrame");
   const pro = useGetPro(start);
+  const { buy } = pro;
+  const begun = useRef(false);
+  useEffect(() => {
+    if (!buyNow || begun.current) return;
+    begun.current = true;
+    void buy(start, buyNow.firstMonth, true);
+  }, [buy, buyNow, start]);
   return (
     <div className="h-full overflow-y-auto overscroll-contain p-6">
       <div className="flex items-start gap-3">

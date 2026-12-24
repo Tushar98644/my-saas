@@ -45,10 +45,9 @@ export function resetPromoCacheForTests(): void {
   cache.clear();
 }
 
-// Null for a code Dodo doesn't know, or one expired, used up, not started or only for named customers.
 export async function lookupPromo(raw: unknown, now = Date.now()): Promise<Promo | null> {
   const code = parsePromoCode(raw);
-  // The first-month code works only through its own offer (first-month.ts), never from a ?code= link.
+  // The first-month code works only through its own offer, never from a ?code= link.
   if (!code || code === FIRST_MONTH.code) return null;
   return readPromo(code, now);
 }
@@ -98,7 +97,7 @@ function promoFrom(code: string, discount: DodoDiscount): Promo | null {
   };
 }
 
-// Percentages are basis points; a flat code's dollar amount is its USD option, or amount in cents without options.
+// Percentages are basis points; flat amounts are cents, the USD option where there is one.
 function offOf(discount: DodoDiscount): PromoOff | null {
   const options = discount.currency_options ?? [];
   const usd = options.find((option) => option.currency.toUpperCase() === "USD");
@@ -135,7 +134,6 @@ function intervalsOf(products: SaleProduct[], plan: PaidPlanId): BillingInterval
   );
 }
 
-// Every length on sale reads as the plan alone; fewer are named one by one (2 of the 3 Pro lengths too).
 function planCoverage(plan: PaidPlanId, sale: SaleProduct[], covered: SaleProduct[]): PromoPlan[] {
   const periods = intervalsOf(covered, plan);
   if (periods.length === 0) return [];
@@ -143,7 +141,6 @@ function planCoverage(plan: PaidPlanId, sale: SaleProduct[], covered: SaleProduc
   return periods.map((interval) => ({ plan, interval }));
 }
 
-// The pricing line's facts; null when the code covers nothing on sale, or a saving not in dollars.
 export function promoOffer(promo: Promo): PromoOffer | null {
   if (!promo.off) return null;
   const sale = productsOnSale();

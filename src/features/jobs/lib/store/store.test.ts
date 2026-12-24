@@ -61,7 +61,6 @@ function raw(id: string, overrides: Partial<RawJob> = {}): RawJob {
 const ACME = { source: "greenhouse" as const, board: "acme" };
 const SEEDS = [{ ats: "greenhouse" as const, token: "acme", company: "Acme" }];
 
-// Every stored job by its source's id (packs.ts decodes them).
 async function stored() {
   return (await storedJobs(await getDb())).sort((a, b) =>
     a.ext < b.ext ? -1 : a.ext > b.ext ? 1 : 0,
@@ -102,20 +101,17 @@ describe("job store", () => {
     ];
     await syncBoards(db, more);
     const [beta, gamma] = [await idOf("beta"), await idOf("gamma")];
-    // Syncing again and again gives out nothing: the next new board follows straight on.
     for (let run = 0; run < 3; run += 1) await syncBoards(db, more);
     expect(await idOf("acme")).toBe(acme);
     await syncBoards(db, [...more, { ats: "lever" as const, token: "delta", company: "Delta" }]);
     const delta = await idOf("delta");
     const boards = await db.select({ id: jobBoards.id }).from(jobBoards);
     expect(new Set(boards.map((board) => board.id)).size).toBe(boards.length);
-    // A dropped board's number isn't handed to the next new board.
     await syncBoards(db, [...SEEDS, { ats: "ashby" as const, token: "gamma", company: "Gamma" }]);
     expect(await idOf("beta")).toBeUndefined();
     expect((await boardOf(db, "workable", "epsilon")).id).not.toBe(beta);
     expect(gamma).not.toBe(delta);
 
-    // Past the old smallint end the numbers go on (boards 32,768 on get negative listing ids, features/jobs/lib/store/codes.ts)...
     await db.execute(sql`select setval('public.job_boards_id_seq', 32767)`);
     await syncBoards(db, [
       ...SEEDS,
@@ -123,7 +119,6 @@ describe("job store", () => {
       { ats: "lever" as const, token: "eta", company: "Eta" },
     ]);
     expect(await idOf("eta")).toBe(32768);
-    // ...and at the sequence's end (65,534) they start again from the lowest free one.
     await db.execute(sql`select setval('public.job_boards_id_seq', 65534)`);
     await syncBoards(db, [
       ...SEEDS,
@@ -189,7 +184,6 @@ describe("job store", () => {
     ]);
     expect((await jobOf("3"))?.url).toBe("https://acme.example/careers/3");
     expect((await jobOf("4"))?.title).toBe("backend engineer 1");
-    // titles keeps each title's key once: jobs 1 and 4 share one.
     expect(await db.select({ text: titles.text }).from(titles).orderBy(titles.text)).toEqual([
       { text: "backend engineer 1" },
       { text: "backend engineer 2" },
@@ -209,7 +203,6 @@ describe("job store", () => {
         text: `Ship C++, C# and Node.js services. Job ${i} pays "well"; it's remote.`,
       }),
     );
-    // Every field a read writes; seen and missed are kept from the first read.
     const content = async () => (await stored()).map((job) => ({ ...job, seen: 0, missed: 0 }));
     await saveJobs(db, ACME, posts, NOW, { snapshot: true });
     const fresh = await content();
@@ -251,7 +244,6 @@ describe("job store", () => {
     const limits = { perBoard: STORE_LIMITS.perBoard, perOtherBoard: STORE_LIMITS.perOtherBoard };
     const posts = ["1", "2", "3", "4", "5"].map((id, i) => raw(id, { postedAt: NOW - i * DAY }));
     try {
-      // The board held five jobs before the cap came down to two.
       Object.assign(STORE_LIMITS, { perOtherBoard: 5 });
       await saveJobs(db, ACME, posts, NOW, { snapshot: true });
       expect(await stored()).toHaveLength(5);
@@ -260,12 +252,10 @@ describe("job store", () => {
         closed: 3,
         seen: 2,
       });
-      // The newest two stay, and neither they nor anything else waits as "missed".
       expect(await rows()).toEqual([
         expect.objectContaining({ ext: "1", missed: 0 }),
         expect.objectContaining({ ext: "2", missed: 0 }),
       ]);
-      // A job the board stops listing still gets its run of grace.
       await saveJobs(db, ACME, posts.slice(1), NOW, { snapshot: true });
       expect((await rows()).find((row) => row.ext === "1")?.missed).toBe(1);
     } finally {
@@ -394,7 +384,6 @@ describe("job store", () => {
     expect(await tidyJobs(db, NOW + 5 * DAY)).toMatchObject({ aged: 0 });
     expect(await tidyJobs(db, NOW + 7 * DAY)).toMatchObject({ aged: 1 });
     expect((await rows()).map((row) => row.ext)).toEqual(["new"]);
-    // The board still lists both, and neither comes back.
     const again = await saveJobs(db, ACME, list, NOW + 8 * DAY, { snapshot: true });
     expect(again).toMatchObject({ added: 0, closed: 0 });
     expect((await rows()).map((row) => row.ext)).toEqual(["new"]);
@@ -407,7 +396,6 @@ describe("job store", () => {
     const feed = { source: "remoteok" as const, board: "" };
     await saveJobs(db, feed, list, NOW, { snapshot: false });
     expect(await posts()).toBe(1);
-    // A feed's jobs go after 30 days by their own rule; a board's stay.
     await saveJobs(db, ACME, [raw("board", { postedAt: null, title: "Data Analyst" })], NOW, {
       snapshot: true,
     });
@@ -438,9 +426,7 @@ describe("job store", () => {
     expect(board).toMatchObject({ ext: "board" });
     expect(feed).toMatchObject({ ext: "feed" });
     const posts = await db.select().from(jobPosts);
-    // Only the feed's job keeps a post.
     expect(posts.map((row) => row.id)).toEqual([feed!.id]);
-    // Brotli bytes, not text: this repetitive post packs to a sliver of its length.
     expect(posts[0]!.text).toBe("");
     expect(posts[0]!.br.length).toBeLessThan(500);
     const post = unpackPost(posts[0]!.br, posts[0]!.text);
@@ -450,7 +436,6 @@ describe("job store", () => {
     const [read] = await listingRows(db, [feed!.id]);
     expect(read!.post).toBe(post);
 
-    // A post stored as text before 2026-12-16 is read from its text.
     await db
       .update(jobPosts)
       .set({ text: "Old text", br: sql`''::bytea` })
@@ -628,22 +613,18 @@ describe("job store", () => {
   it("gives a run room up to the row cap and what fits under the database limit", () => {
     const MB = 1024 * 1024;
     const limit = STORE_LIMITS.maxDatabaseBytes;
-    // 100 MB free at 1,000 bytes a job.
     expect(
       roomFor({ rows: 100_000, databaseBytes: limit - 100 * MB, jobTablesBytes: 100_000_000 }),
     ).toEqual({ left: 104_857, cap: 204_857 });
-    // An empty database counts a job at minJobBytes, and never past the row cap.
     const fits = Math.floor(limit / STORE_LIMITS.minJobBytes);
     const cap = Math.min(STORE_LIMITS.maxRows, 10 + fits);
     expect(roomFor({ rows: 10, databaseBytes: 0, jobTablesBytes: 0 })).toEqual({
       left: cap - 10,
       cap,
     });
-    // A full database keeps its jobs and adds none.
     expect(
       roomFor({ rows: 500_000, databaseBytes: limit + MB, jobTablesBytes: 300_000_000 }),
     ).toEqual({ left: 0, cap: 500_000 });
-    // Past the row cap, the cap trims back to it.
     expect(
       roomFor({ rows: STORE_LIMITS.maxRows + 5, databaseBytes: 0, jobTablesBytes: 0 }).cap,
     ).toBe(STORE_LIMITS.maxRows);
@@ -661,7 +642,6 @@ describe("job store", () => {
     expect(stats).toMatchObject({ added: 2, skipped: 2 });
     expect(small.left).toBe(0);
     expect((await rows()).map((row) => row.ext)).toEqual(["2", "3"]);
-    // Two runs without job 3 close it, and its place goes back to the room.
     await saveJobs(db, ACME, [jobs[2]!], NOW + DAY, { snapshot: true, room: small });
     await saveJobs(db, ACME, [jobs[2]!], NOW + DAY + 60_000, { snapshot: true, room: small });
     expect(small.left).toBe(1);

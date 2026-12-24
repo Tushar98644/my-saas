@@ -6,7 +6,6 @@ import type { RoleExample } from "@/content/examples";
 export type ExamplePair = { weak: string; strong: string; role: string; slug: string };
 export type ExamplePairs = Partial<Record<LintIssueId, ExamplePair>>;
 
-// For each flag, the first role example line the check flags that way first, whose stronger line clears it.
 export function examplePairs(examples: readonly RoleExample[], lang: ContentLang): ExamplePairs {
   const context: LintContext = lang === "en" ? { kind: "work" } : { kind: "work", lang };
   const pairs: ExamplePairs = {};

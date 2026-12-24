@@ -56,7 +56,6 @@ export function HistoryControls({ resumeId }: { resumeId: string | null }) {
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const direction = historyKey(event, event.target instanceof HTMLElement ? event.target : null);
     if (!direction) return;
-    // Ours even when there's nothing left to undo, so the browser doesn't undo something else.
     event.preventDefault();
     move(direction);
   });

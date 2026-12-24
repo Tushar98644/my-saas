@@ -4,12 +4,10 @@ import type lint from "@/data/texts/en/lint.json";
 import type { Translation } from "@/i18n/types";
 import type { LintIssue } from "./types";
 
-// The lint namespace as the UI reads it (src/data/texts/<locale>).
 export type LintMessages = Translation<typeof lint>;
 
 const QUOTED: ReadonlySet<string> = new Set(["phrase", "word", "past"]);
 
-// "a", "b" and "c": English keeps its own list style; other languages use Intl's.
 export function joinList(
   items: readonly string[],
   locale: Locale,
@@ -26,7 +24,6 @@ function number(value: number, locale: Locale): string {
   return locale === "en" ? String(value) : new Intl.NumberFormat(intlLocale(locale)).format(value);
 }
 
-// An issue's message in the UI's language; issues without an id keep their English message.
 export function issueText(
   issue: LintIssue,
   messages: Pick<LintMessages, "quote" | "issues">,

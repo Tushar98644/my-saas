@@ -5,17 +5,12 @@ import { plainRole } from "./display";
 import { median, yearlyMid } from "./pay";
 import { oldestShown, type Prepared } from "./search";
 
-// "About 12% above the usual pay for senior software developer jobs": a job's posted pay against the median of open
-// jobs in the same occupation (O*NET, without its detail), level and currency. Never converted between currencies;
-// on-target earnings and outliers (pay.ts oddPay) are left out on both sides; a repeat group counts once.
+// Never converted between currencies; a repeat group counts once.
 
-// Least jobs behind a comparison: under this, nothing is said.
 export const USUAL_MIN_N = 10;
 
 export type UsualPay = {
-  // The job's yearly midpoint against the median, in whole percent (+12: 12% above).
   pct: number;
-  // The occupation as people say it ("Software developer"), and how many jobs the median reads.
   role: string;
   n: number;
 };

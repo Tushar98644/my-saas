@@ -42,7 +42,6 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     }
     const user = await verifyLoginCode(body.data.email, body.data.code);
     const response: Omit<VerifyCodeResponse, "ok"> = { user };
-    // The next page shows the person at once, even when this one closes before it reads the answer (session-hint.ts).
     return ok(response, { headers: { ...NO_STORE, "Set-Cookie": sessionHintHeader(user.id) } });
   } catch (error) {
     if (error instanceof AuthError) {

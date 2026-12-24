@@ -8,9 +8,7 @@ import { log } from "@/lib/log";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Every company alert email's unsubscribe link and its List-Unsubscribe header. RFC 8058 one-click posts come from
-// mail servers with no cookies: the link's token is the proof, and the post stops every company email to the
-// address (its rows are deleted). GET only asks, since mail scanners open links.
+// RFC 8058 posts come with no cookies: the token is the proof. GET only asks: scanners open links.
 
 const tokenOf = (req: Request) => new URL(req.url).searchParams.get("t") ?? "";
 
@@ -42,7 +40,6 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     const stopped = await stopAlerts(await getDb(), tokenOf(req));
     log.info("company_alerts.unsubscribed", { found: Boolean(stopped), fromPage });
     if (!fromPage) return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
-    // A link already used (or never valid) still says done: the address gets nothing either way.
     const locale = stopped?.locale ?? DEFAULT_LOCALE;
     const t = pageWords(locale);
     return alertPage(200, locale, { title: t.stopTitle, message: t.stopDone });

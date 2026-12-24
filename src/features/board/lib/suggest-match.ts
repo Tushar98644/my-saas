@@ -1,17 +1,13 @@
-// Finding what a search box offers for the letters typed: shared by the API (suggest.ts) and the browser, which holds
-// the most common names itself (READY's suggest.json, src/features/board/components/search/use-suggest.ts). No imports.
+// Shared by the API and the browser, so no imports.
 
 export type SuggestKind = "role" | "company" | "city" | "country" | "remote";
 export type Entry = {
   kind: SuggestKind;
   label: string;
-  // About how many jobs it has, for picking candidates; the counts shown are the search's own (suggest.ts).
   weight: number;
-  // Offered before anything is typed.
   popular: boolean;
 };
 
-// One way to find an entry: text typed at its start matches. `first`: at the start of its name, not a later word.
 export type Key<E extends Entry = Entry> = {
   text: string;
   entry: E;
@@ -22,26 +18,19 @@ export type Key<E extends Entry = Entry> = {
 export type SuggestItem = {
   kind: SuggestKind;
   label: string;
-  // Goes into `q` (field what) or `where` (field where) as it is.
   value: string;
-  // How many jobs that search gives.
   count: number;
-  // Roles: what its jobs typically pay a year, as the salaries page has it for the same words.
   pay?: { median: number; currency: string; n: number };
 };
 export const SUGGEST_MAX = 8;
-// Candidates counted for one answer: some have jobs of their kind but none by that name.
 export const TRIED = 16;
 
-// A name's start counts for more than a later word of it.
 const FIRST_TIMES = 3;
 
 export type Candidate<E extends Entry = Entry> = { entry: E; whole: boolean; score: number };
 
 export const byText = (a: Key, b: Key) => (a.text < b.text ? -1 : a.text > b.text ? 1 : 0);
 
-// The entries the typed text (folded like the keys) starts a word of, best first: a whole name or short form, then
-// by jobs. With nothing typed, the popular ones with the most jobs.
 export function candidatesFor<E extends Entry>(
   keys: readonly Key<E>[],
   typed: string,
@@ -73,7 +62,6 @@ export const better = (a: Candidate, b: Candidate) =>
   b.score - a.score ||
   a.entry.label.localeCompare(b.entry.label);
 
-// The typed words' candidates; "nurses" finds nurse.
 export function foundFor<E extends Entry>(
   keys: readonly Key<E>[],
   typed: string,
@@ -87,7 +75,6 @@ export function foundFor<E extends Entry>(
 
 export type Offer = { item: SuggestItem; whole: boolean; boost: number };
 
-// Whole names first, then by jobs, a name's start ahead of a later word.
 export const inOrder = (offers: Offer[]): SuggestItem[] =>
   offers
     .sort(
@@ -95,8 +82,6 @@ export const inOrder = (offers: Offer[]): SuggestItem[] =>
         Number(b.whole) - Number(a.whole) || b.item.count * b.boost - a.item.count * a.boost,
     )
     .map(({ item }) => item);
-
-// ---- The browser's own list: the names with the most jobs, with their counts.
 
 export type CountedEntry = Entry & { count: number; pay?: SuggestItem["pay"] };
 type Packed = [
@@ -106,7 +91,6 @@ type Packed = [
   popular: 0 | 1,
   count: number,
   pay: SuggestItem["pay"] | 0,
-  // Each text it is found by, and for each 1 (first) + 2 (exact).
   texts: string[],
   flags: number[],
 ];

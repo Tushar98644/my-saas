@@ -1,7 +1,6 @@
 import "server-only";
 import { citiesNamed, cityKey, type City } from "./cities";
 
-// Names job posts use that GeoNames files under another (its English or local name).
 const ALIASES: Record<string, string> = {
   nyc: "new york city",
   "new york": "new york city",
@@ -47,11 +46,9 @@ const ALIASES: Record<string, string> = {
   "hong kong sar": "hong kong",
 };
 
-// The name GeoNames files a city under, for a cityKey people type ("new york", "sf"); the key itself for the rest.
 export const cityNameOf = (key: string): string =>
   Object.hasOwn(ALIASES, key) ? ALIASES[key]! : key;
 
-// Every everyday name of a city filed under this key, itself first ("new york city", "nyc", "new york"...).
 export const namesOfCity = (name: string): string[] => [
   name,
   ...Object.keys(ALIASES).filter((alias) => ALIASES[alias] === name),
@@ -121,7 +118,6 @@ const US_STATE_NAMES: Record<string, string> = {
 };
 const US_STATE_CODES = new Set(Object.values(US_STATE_NAMES));
 
-// Canada's provinces by their usual letters, as GeoNames numbers them.
 const PROVINCES: Record<string, string> = {
   ab: "01",
   alberta: "01",
@@ -144,7 +140,6 @@ const PROVINCES: Record<string, string> = {
   saskatchewan: "11",
 };
 
-// The US state or Canadian province a cityKey names, by its name or usual letters ("ohio", "or", "ontario").
 export function areaNamed(key: string): { country: string; admin: string } | null {
   if (Object.hasOwn(US_STATE_NAMES, key)) return { country: "US", admin: US_STATE_NAMES[key]! };
   if (Object.hasOwn(PROVINCES, key)) return { country: "CA", admin: PROVINCES[key]! };
@@ -203,7 +198,6 @@ const NOT_A_CITY = new Set([
   "home based",
 ]);
 
-// City-states, whose city shares the country's name.
 const CITY_STATES = new Set(["singapore", "hong kong", "luxembourg", "monaco", "macau", "kuwait"]);
 
 const NOISE =
@@ -252,8 +246,6 @@ function hintsOf(parts: readonly string[], raw: readonly string[], countries: re
 const SEGMENTS = /\s*(?:[;|·•\n]|\s\/\s|\bor\b|\band\b)\s*/i;
 const PARTS = /\s*(?:,|\s[-–—]\s|[():>])\s*/;
 
-// The first city a job's location names, or null: "Austin, TX" is Austin, Texas; "Remote - US" is none.
-// `countries` are the country codes already read from it (job-places.ts), which settle a shared name.
 export function geocode(location: string, countries: readonly string[] = []): City | null {
   const text = location.trim();
   if (!text) return null;
@@ -271,7 +263,6 @@ export function geocode(location: string, countries: readonly string[] = []): Ci
         pick(part, hints) ?? pick(part.replace(NOISE, " ").replace(/\s+/g, " ").trim(), hints);
       if (city) return city;
     }
-    // Workday writes "USA-CA-San Jose" and "IND-Bangalore".
     const dashed = segment.split("-");
     const last = cityKey(dashed.at(-1) ?? "");
     if (dashed.length > 1 && cityLike(last)) {

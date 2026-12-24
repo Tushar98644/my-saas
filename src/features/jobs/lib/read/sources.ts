@@ -8,7 +8,6 @@ export type SourceInfo = {
   termsUrl: string;
   republish: boolean;
   liveText: boolean;
-  // Its jobs have no description, so opening one asks for none (match/paywall.ts NO_POST).
   noPost?: true;
 };
 
@@ -97,7 +96,6 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: false,
     liveText: true,
   },
-  // No documented feed: each employer's careers page, as robots.txt allows (owner OK 2026-12-18). Link out only.
   jazzhr: {
     name: "JazzHR",
     homeUrl: "https://www.jazzhr.com",
@@ -112,7 +110,6 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: false,
     liveText: true,
   },
-  // JobScore's Job Feed API, which it tells customers to build their careers pages on. Link out only.
   jobscore: {
     name: "JobScore",
     homeUrl: "https://www.jobscore.com",
@@ -120,7 +117,6 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: false,
     liveText: true,
   },
-  // Lever's EU instance: the same documented Postings API for accounts hosted in the EU.
   levereu: {
     name: "Lever",
     homeUrl: "https://www.lever.co",
@@ -128,8 +124,6 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: true,
     liveText: true,
   },
-  // The employer's own career site on SAP SuccessFactors: robots.txt allows the search pages and job pages, and the
-  // site's job feed is published for search engines. Link out only (docs/job-sources.md, 2026-12-21).
   successfactors: {
     name: "SAP SuccessFactors",
     homeUrl: "https://www.sap.com/products/hcm/recruiting-software.html",
@@ -137,8 +131,6 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: false,
     liveText: true,
   },
-  // The employer's own career site on Phenom: robots.txt allows the search page, which carries its jobs. Link out only
-  // (docs/job-sources.md, 2026-12-21).
   phenom: {
     name: "Phenom",
     homeUrl: "https://www.phenom.com",
@@ -146,8 +138,6 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: false,
     liveText: true,
   },
-  // An employer's careers page on HRMOS (Japan): no robots.txt and no feed, the page's own list. Link out only
-  // (docs/job-sources.md, 2026-12-21).
   hrmos: {
     name: "HRMOS",
     homeUrl: "https://hrmos.co",
@@ -155,7 +145,6 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: false,
     liveText: true,
   },
-  // Manatal's documented Career Page Public API (no key), the list its careers pages are built from. Link out only.
   manatal: {
     name: "Manatal",
     homeUrl: "https://www.manatal.com",
@@ -164,7 +153,6 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: false,
     liveText: true,
   },
-  // HireHive's documented public Jobs API (no key), which its customers build their careers pages on. Link out only.
   hirehive: {
     name: "HireHive",
     homeUrl: "https://www.hirehive.com",
@@ -172,8 +160,6 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: false,
     liveText: true,
   },
-  // An employer's softgarden career board (Germany, Austria, Switzerland): robots.txt allows the board and its job pages,
-  // which ask to be indexed. Link out only (docs/job-sources.md, 2026-12-21).
   softgarden: {
     name: "softgarden",
     homeUrl: "https://softgarden.com",
@@ -181,7 +167,6 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: false,
     liveText: true,
   },
-  // The RSS feed of all its jobs an employer's PageUp careers site publishes. Link out only.
   pageup: {
     name: "PageUp",
     homeUrl: "https://www.pageuppeople.com",
@@ -189,7 +174,6 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: false,
     liveText: true,
   },
-  // The XML list of vacancies an EasyCruit career site exports for other sites. Link out only.
   easycruit: {
     name: "EasyCruit",
     homeUrl: "https://www.easycruit.com",
@@ -197,8 +181,6 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: false,
     liveText: true,
   },
-  // An employer's career site on Talentsoft (France): its robots.txt disallows nothing, the site's own list. Link out
-  // only (docs/job-sources.md, 2026-12-21).
   talentsoft: {
     name: "Talentsoft",
     homeUrl: "https://www.cegid.com/global/",
@@ -234,7 +216,7 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: true,
     liveText: true,
   },
-  // "Ads are licensed under CC0" (JobTech API docs): the text may be shown. Contacts are never read.
+  // CC0: the text may be shown. Contacts are never read.
   jobtech: {
     name: "Arbetsförmedlingen",
     homeUrl: "https://arbetsformedlingen.se/platsbanken",
@@ -250,7 +232,7 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: true,
     liveText: false,
   },
-  // Open Government Licence v3.0: credited on the terms page. Phone numbers and e-mails are cut out of the text.
+  // Open Government Licence v3.0: credited on the terms page. Phones and e-mails are cut out.
   teachingvacancies: {
     name: "Teaching Vacancies",
     homeUrl: "https://teaching-vacancies.service.gov.uk",
@@ -258,7 +240,7 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: true,
     liveText: false,
   },
-  // The US Department of Labor's feeds for job sites; the files' names, phones and e-mails are never read.
+  // The files' names, phones and e-mails are never read.
   seasonaljobs: {
     name: "SeasonalJobs.dol.gov",
     homeUrl: "https://seasonaljobs.dol.gov",
@@ -266,7 +248,7 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: true,
     liveText: false,
   },
-  // Open Government Data License 1.0 (Taiwan): credited on the terms page. Contacts are cut out of the text.
+  // Open Government Data License 1.0: credited on the terms page. Contacts are cut out.
   taiwanjobs: {
     name: "TaiwanJobs",
     homeUrl: "https://job.taiwanjobs.gov.tw",
@@ -274,8 +256,7 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: true,
     liveText: false,
   },
-  // The feed is offered for use on other sites; Open Government Licence v3.0, credited on the terms page. Only each
-  // advert's opening lines come with it.
+  // Open Government Licence v3.0: credited on the terms page.
   nhsjobs: {
     name: "NHS Jobs",
     homeUrl: "https://www.jobs.nhs.uk",
@@ -283,8 +264,7 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: true,
     liveText: false,
   },
-  // Open data "для использования без ограничений" (for use without limits), with a link to trudvsem.ru when copied:
-  // credited on the terms page. Contact people and the post's text are never read.
+  // Free to use with a link to trudvsem.ru: credited on the terms page. Contacts are never read.
   trudvsem: {
     name: "Работа в России",
     homeUrl: "https://trudvsem.ru",
@@ -293,8 +273,6 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: true,
     liveText: false,
   },
-  // Google's own careers feed (Google, YouTube, DeepMind): robots.txt allows it. Link out only (docs/job-sources.md,
-  // 2026-12-22).
   google: {
     name: "Google Careers",
     homeUrl: "https://www.google.com/about/careers/applications/",

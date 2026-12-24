@@ -5,8 +5,6 @@ import type { JobSaveSource } from "./events";
 import type { DashboardSection, EmailLanding } from "./landing";
 import { captureServerEvent } from "./server";
 
-// The events that show whether people come back, each built in one place so its shape is tested.
-
 export function trackDashboardView(userId: string, section: DashboardSection): void {
   captureServerEvent(userId, "dashboard_viewed", { section });
 }
@@ -53,7 +51,6 @@ export function trackStatusChanges(userId: string, changes: readonly StatusChang
   }
 }
 
-// The first-run funnel: resume_saved, then jobs_viewed (the client adds jobs_opened and jobs_place_set).
 export function trackResumeSaved(
   userId: string,
   props: { source: Exclude<ResumeSource, "sample">; first: boolean },

@@ -1,8 +1,6 @@
 import localFont from "next/font/local";
 
-// Geist, the pages' text face, cut to the weights the pages use (400 to 700): the same file the lean
-// pages use, with western Europe's letters and the common signs, and every page waits for it (17 KB). The files are one family: a page
-// fetches the others only for letters they hold.
+// Every page waits for this file, so it is cut to the weights and letters the pages use.
 export const geist = localFont({
   src: "../../lean/fonts/geist-latin.woff2",
   weight: "400 700",
@@ -19,7 +17,7 @@ export const geist = localFont({
   ],
 });
 
-// Nothing imports these by name: declaring them is what puts their @font-face rules in the page's CSS.
+// Never imported by name: declaring them puts their @font-face rules in the page's CSS.
 /** @public */
 export const geistSigns = localFont({
   src: "../../lean/fonts/geist-signs.woff2",

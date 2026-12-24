@@ -33,6 +33,7 @@ import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
 import { NO_POST } from "@/features/jobs/lib/match/paywall";
 import { SHARDS } from "@/features/jobs/lib/companies/company-page-files";
 import { companyKey } from "@/features/jobs/lib/facts/visa";
+import { VISA_REGISTER_NAMES } from "@/features/jobs/lib/match/visa-matches";
 import { dataOfScan, rowsOfDocs } from "@/features/board/lib/data";
 import { prepareBoard } from "@/features/board/lib/search";
 import {
@@ -72,16 +73,13 @@ import { splitScan } from "./regions";
 import { splitByWork } from "./work-scans";
 import type { FileSink } from "./sink";
 
-// The daily export (docs/job-files.md): every job young enough to show and what the app reads with it, from the job database to
-// files the app reads in place of job_packs, job_words and job_posts. Built whole in memory (about 1 KB a job), then
-// checked against the bucket limit, uploaded, and latest.json written last, so a reader never sees half a run.
+// latest.json is written last, so a reader never sees half a run.
 
 export type ExportStats = {
   version: string;
   jobs: number;
   files: number;
   bytes: Record<string, number>;
-  // For the app's database (title-vectors.ts shareTitles).
   titles: SharedTitle[];
 };
 
@@ -89,14 +87,12 @@ type Out = { bucket: Bucket; key: string; bytes: Uint8Array; type: string };
 
 const CHUNK = 2_000;
 
-// Every stored job, by id, with its title code filled in from titles when its part has none yet.
 async function allJobs(db: Db): Promise<PackJob[]> {
   const keys = await db
     .select({ board: jobPacks.board, part: jobPacks.part, sig: jobPacks.sig })
     .from(jobPacks)
     .orderBy(asc(jobPacks.board), asc(jobPacks.part));
   const jobs: PackJob[] = [];
-  // Fewer than partJobs' cache at a time, so each slice is read once.
   for (let i = 0; i < keys.length; i += 200)
     jobs.push(...(await partJobs(db, keys.slice(i, i + 200))));
   const uncoded = [...new Set(jobs.filter((job) => !job.code?.length).map((job) => job.tid))];
@@ -145,7 +141,6 @@ async function companyShards(db: Db): Promise<{ shard: number; data: Uint8Array 
       .select({ shard: companyPageShards.shard, data: companyPageShards.data })
       .from(companyPageShards);
   } catch {
-    // Not built yet on this database.
     return [];
   }
 }
@@ -167,7 +162,6 @@ function dictionary() {
   };
 }
 
-// The scan's arrays from jobs in id order (packs.ts packBoard's hot values).
 export function scanOf(jobs: readonly PackJob[]): ScanData {
   const n = jobs.length;
   const company = dictionary();
@@ -220,7 +214,6 @@ export function scanOf(jobs: readonly PackJob[]): ScanData {
     }
   });
   data.skillAt[n] = at;
-  // The database load reads no titles: its scan has no repeats (board.ts then groups each page on its own).
   if (jobs.some((job) => job.title)) data.rep = repeatGroups(jobs);
   return data;
 }
@@ -236,18 +229,14 @@ const groupBy = <T>(items: readonly T[], key: (item: T) => number) => {
   return out;
 };
 
-// Precomputed public pages (startup hub, its facets, the hiring report, the company list), read by the daily
-// loaders in files mode (public-pages-load.ts) so no page reads the jobs at request time.
 export type PagesFile = {
   builtAt: number;
   slices: Record<string, unknown>;
   report: unknown;
   companies: unknown;
 };
-// `repeats`: the startup jobs the board folds into another row, so the pages count what the board lists.
 export type PagesBuilder = (db: Db, now: number, repeats: readonly number[]) => Promise<PagesFile>;
 
-// One value a number, in order, a few being compressed at once: enough for every core, never the whole run in memory.
 const AT_ONCE = 8;
 async function inOrder<T>(count: number, make: (at: number) => Promise<T>): Promise<T[]> {
   const out = new Array<T>(count);
@@ -281,7 +270,7 @@ export async function exportJobFiles(
   const boards = await db.select().from(jobBoards).orderBy(asc(jobBoards.id));
   const boardById = new Map(boards.map((board) => [board.id, board]));
   let stored = await allJobs(db);
-  // Older jobs keep an old rule's level and type until a whole index build; if today's failed, they are read here.
+  // If today's whole index build failed, older jobs still hold an old rule's level and type.
   if (!(await builtByTheseRules(db))) stored = stored.map((job) => ({ ...job, ...labelsNow(job) }));
   const oldest = toMinutes(now - OLD_AFTER_MS);
   const jobs = stored.filter((job) => Math.min(job.posted, job.seen) >= oldest);
@@ -301,7 +290,6 @@ export async function exportJobFiles(
   const add = (bucket: Bucket, key: string, bytes: Uint8Array, type = "application/octet-stream") =>
     out.push({ bucket, key, bytes, type });
 
-  // The scan, whole (map, counts, search, rows) and by region (regions.ts: Matches reads only a person's regions).
   const scan = scanOf(jobs);
   const regions = [...splitScan(scan)];
   const regionJobs = Object.fromEntries(regions.map(([file, part]) => [file, part.n]));
@@ -311,7 +299,6 @@ export async function exportJobFiles(
   ];
   const scanFiles = await inOrder(scans.length, (at) => encodeScanAside(scans[at]![1]));
   scans.forEach(([key], at) => add("private", key, scanFiles[at]!));
-  // And its openings by kind of work (work-scans.ts: Matches for a role), all in one file.
   const kinds = [...splitByWork(scan)];
   const kindFiles = await inOrder(kinds.length, (at) => encodeScanAside(kinds[at]![1]));
   const work: Record<string, [number, number]> = {};
@@ -322,8 +309,7 @@ export async function exportJobFiles(
   });
   add("private", paths.work(version), Buffer.concat(kindFiles));
 
-  // Cards: no link, no board id (a board's link pattern with it is the link) and no word of a post: its first lines are
-  // in the board's own rows alone.
+  // No link, no board id (with a board's link pattern it is the link) and no word of a post.
   const historyOf = (job: PackJob) => {
     const [posts, first] = history.get(job.dedupe) ?? [
       1,
@@ -344,7 +330,6 @@ export async function exportJobFiles(
     };
     return jsonFileAside(card, 7);
   });
-  // Writes a kind's shards SHARDS_IN_FILE to a file; their lengths say where each one lies.
   const bundled = (kind: Bundled, shards: readonly Uint8Array[]): number[] => {
     for (let at = 0; at < shards.length; at += SHARDS_IN_FILE)
       add(
@@ -360,7 +345,7 @@ export async function exportJobFiles(
     words: {},
   };
 
-  // Private: apply links and board ids, and feed posts.
+  // Private: apply links, board ids and feed posts.
   const byLink = groupBy(jobs, (job) => linkShard(job.id));
   const linkFiles = await inOrder(LINK_SHARDS, (shard) => {
     const list = byLink.get(shard) ?? [];
@@ -384,7 +369,6 @@ export async function exportJobFiles(
   }
   bundles.posts = bundled("posts", postFiles);
 
-  // Search postings (packs.ts searchDocs): words by their first two characters; the remote list and each id map apart.
   let docs = 0;
   const maps: Uint8Array[] = [];
   const wordFiles = new Map<string, [string, Uint8Array][]>();
@@ -432,12 +416,12 @@ export async function exportJobFiles(
   }
   closeBundle();
 
-  // Company pages (company-page-shards.ts) hold apply links: private, read by the deploy's build.
+  // Private: company pages hold apply links.
   const pageFiles: Uint8Array[] = Array.from({ length: SHARDS }, () => new Uint8Array());
   for (const row of await companyShards(db)) pageFiles[row.shard] = row.data;
   bundles["company-pages"] = bundled("company-pages", pageFiles);
 
-  // Boards' link patterns (a pattern and a board id make a link): private, for matching a pasted link to a job.
+  // Private: a board's link pattern and a board id make a link.
   add(
     "private",
     `v/${version}/templates.br`,
@@ -461,14 +445,13 @@ export async function exportJobFiles(
     add("private", `v/${version}/pages.br`, jsonFile(pages), "application/json");
   }
 
-  // Meta, with the visa facts of the companies the jobs name.
   const names = new Set<string>();
   for (const job of jobs)
     names.add(companyKey(job.company || boardById.get(boardOfId(job.id))?.company || ""));
   const visa = (await db.select().from(companyVisa)).filter((row) => names.has(row.companyKey));
+  const checkedByHand = new Set(Object.keys(VISA_REGISTER_NAMES).map(companyKey));
   const skillRows = await db.select().from(skills);
 
-  // The board's own files: the rows it shows, as it reads them.
   const prep = prepareBoard(
     dataOfScan({
       version,
@@ -537,6 +520,16 @@ export async function exportJobFiles(
       row.newest,
     ]),
     visa: visa.map((row) => [row.companyKey, row.ukName !== null, row.h1bYear]),
+    ...(visa.length > 0
+      ? {
+          registers: {
+            readAt: visa.reduce((at, row) => Math.max(at, row.checkedAt), 0),
+            approvals: visa.flatMap(({ companyKey: key, h1bApprovals: n }): [string, number][] =>
+              n && checkedByHand.has(key) ? [[key, n]] : [],
+            ),
+          },
+        }
+      : {}),
     words: [...wordFiles.keys()].sort(),
     bundles,
     postBoards: [...postBoards].sort((a, b) => a - b),
@@ -555,7 +548,6 @@ export async function exportJobFiles(
   const total = out.reduce((sum, file) => sum + file.bytes.byteLength, 0);
   await sink.begin(total, out.length);
   log(`uploading ${out.length} files, ${(total / 1024 ** 2).toFixed(1)} MB`);
-  // Biggest first, so the slow uploads start early.
   await Promise.all(
     [...out]
       .sort((a, b) => b.bytes.byteLength - a.bytes.byteLength)

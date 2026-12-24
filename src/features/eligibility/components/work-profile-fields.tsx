@@ -123,7 +123,7 @@ export function WorkProfileFields({
                   type="checkbox"
                   checked={value.fullTime}
                   onChange={(event) => onChange({ fullTime: event.target.checked })}
-                  className="size-4 accent-ink"
+                  className="size-4 field-tick"
                 />
                 {t.fullTime}
               </label>
@@ -132,7 +132,7 @@ export function WorkProfileFields({
                   type="checkbox"
                   checked={value.contract}
                   onChange={(event) => onChange({ contract: event.target.checked })}
-                  className="size-4 accent-ink"
+                  className="size-4 field-tick"
                 />
                 {t.contract}
               </label>
@@ -143,7 +143,7 @@ export function WorkProfileFields({
               type="checkbox"
               checked={value.remoteOnly ?? false}
               onChange={(event) => onChange({ remoteOnly: event.target.checked })}
-              className="size-4 accent-ink"
+              className="size-4 field-tick"
             />
             {t.remoteOnly}
           </label>

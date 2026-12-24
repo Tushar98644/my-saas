@@ -42,7 +42,6 @@ export type EntryFieldsProps<T extends EntryItem> = {
   presentLabel?: string;
 };
 
-// The first field is the one that takes focus when the entry is added or its details open.
 export function EntryFields<T extends EntryItem>({
   resumeId,
   store,
@@ -146,7 +145,7 @@ function DateRangeFields({
           type="checkbox"
           checked={present}
           onChange={(event) => togglePresent(event.target.checked)}
-          className="size-5 shrink-0 accent-(--paint-blue)"
+          className="size-5 field-tick shrink-0"
         />
         {presentLabel}
       </label>

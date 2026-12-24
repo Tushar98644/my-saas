@@ -91,7 +91,6 @@ export function partText(xml: string): string {
   return decodeXmlEntities(text).replace(/\s+/g, " ").trim();
 }
 
-// mammoth's raw text drops soft line breaks, gluing "Engineer" and "Acme" into "EngineerAcme".
 export function lineBreaksAsText(xml: string): string {
   const prefix = wordPrefix(xml);
   const pattern = escapeRegex(prefix);

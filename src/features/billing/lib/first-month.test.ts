@@ -17,7 +17,6 @@ const DODO = {
   NEXT_PUBLIC_APP_URL: "https://otto.example",
   DODO_PRO_MONTH_PRODUCT_ID: MONTH,
 };
-// As docs/first-month.md says to make it.
 const RIGHT: FakeDodoDiscount = {
   code: FIRST_MONTH.code,
   type: "flat",

@@ -551,7 +551,6 @@ describe("mergeFromCloud with a resume changed on two devices", () => {
 
 type Tab = typeof import("./resume-store");
 
-// One browser: tabs share localStorage, and each hears the others' saves.
 function browser() {
   const values = new Map<string, string>();
   const listeners: ((event: { key: string | null }) => void)[] = [];
@@ -612,7 +611,6 @@ describe("two tabs of one browser", () => {
     fresh.useStudioStore.getState().saveVersion(cv.id, "Keep me");
     fresh.useStudioStore.getState().trashResume(other.id);
     fresh.flushStudio();
-    // The old tab missed that save, as a frozen tab does, and then a resume card is clicked.
     old.useStudioStore.getState().setActive(other.id);
     old.useStudioStore.getState().setStep("tailor");
     old.flushStudio();

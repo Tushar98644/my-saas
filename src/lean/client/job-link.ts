@@ -1,7 +1,3 @@
-// The job link check on a lean ATS guide (src/lean/pages/ats.tsx; job-link-check.tsx on the App Router page),
-// bundled by scripts/site-build/lean-build.ts: as a link is typed, Otto says whether the job uses this guide's system, another
-// one (with a link to its guide), or one he can't tell. The words, the systems' names and the guides' address
-// prefix come from the form's data- attributes; the form itself goes to the match check without the script.
 import { fmt } from "@/i18n/fmt";
 import type { HiringSystemId } from "@/features/jobs/lib/ats/types";
 import { jobLinkLine, readJobLink, type JobLinkWords, type SystemNames } from "@/content/job-link";

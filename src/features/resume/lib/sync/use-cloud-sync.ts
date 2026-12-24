@@ -33,8 +33,7 @@ import { setOlderCopies } from "./older-copies";
 import { createSyncSession } from "./sync-session";
 
 const REREAD_AFTER_MS = 5 * 60_000;
-// Coming back to a tab re-reads the account first, so an old tab can't overwrite newer edits: soon where resumes are
-// edited, and on the app's pages, which only list them, along with everything else (dashboard/components/start.ts).
+// Coming back to a tab re-reads the account first, so an old tab can't overwrite newer edits.
 const REREAD_ON_RETURN_MS = 30_000;
 const rereadOnReturn = () =>
   unprefixedPath(window.location.pathname).startsWith(ROUTES.dashboard)
@@ -56,7 +55,6 @@ function knownOf(keep: (owner: string | undefined) => boolean): KnownResumes {
   );
 }
 
-// /studio learns who is signed in from /api/me, so the account's list is asked for alongside it.
 function listEarly(): void {
   if (early) return;
   const ledger = createLedger(browserStorage());
@@ -64,10 +62,8 @@ function listEarly(): void {
     Object.keys(useStudioStore.getState().resumes).map((id) => ledger.ownerOf(id)),
   );
   owners.delete(undefined);
-  // None: most likely signed out. Several: which one is signed in is anyone's guess.
   const [owner] = owners;
   if (owners.size !== 1 || owner === undefined) return;
-  // Picked as the account's first read will, so its answer can be used for it.
   const known = knownOf((of) => of === undefined || of === owner);
   const listed = api.listResumes(known);
   listed.catch(() => {});
@@ -84,7 +80,6 @@ const syncApi: SyncApi = {
     return api.listResumes(known);
   },
   putResume: (resume, options) => {
-    // What the job list last said of the resume is no longer true.
     removeItem(FIT_KEY, "session");
     return api.putResume(resume, options);
   },
@@ -147,7 +142,6 @@ const session = createSyncSession(
   REREAD_AFTER_MS,
 );
 
-// Brings a copy the browser only knew by name; false, with a word to the person, when it couldn't.
 export async function bringCopy(id: string): Promise<boolean> {
   let error: unknown;
   const here = await (session.current()?.bring(id) ?? Promise.resolve(false)).catch(
@@ -185,14 +179,12 @@ function subscribeFirstRead(listener: () => void) {
   };
 }
 
-// This browser holds resumes of this account and of nobody else.
 function holdsOnly(userId: string): boolean {
   const ledger = createLedger(browserStorage());
   const owners = Object.keys(useStudioStore.getState().resumes).map((id) => ledger.ownerOf(id));
   return owners.includes(userId) && owners.every((of) => of === undefined || of === userId);
 }
 
-// serverUserId: a user the server already checked, so /api/me isn't waited for.
 export function useFirstLoadPending(serverUserId?: string | null): boolean {
   const hydrated = useStudioHydrated();
   const { user, loading } = useMe();
@@ -203,7 +195,6 @@ export function useFirstLoadPending(serverUserId?: string | null): boolean {
   );
   const signedIn = user !== null || (loading && Boolean(serverUserId));
   const userId = user?.id ?? null;
-  // Theirs from the last visit show at once; the first read then brings what changed elsewhere.
   const here = useMemo(() => hydrated && userId !== null && holdsOnly(userId), [hydrated, userId]);
   return !hydrated || (loading && !serverUserId) || (signedIn && !readDone && !here);
 }
@@ -213,7 +204,6 @@ export function useCloudSync(signedInAs?: string): void {
   const { me, user, loading } = useMe();
   const userId = user?.id ?? (loading ? (signedInAs ?? null) : null);
   const plan = user?.plan ?? null;
-  // A visitor has Free's number.
   const versionPlan = me && !loading ? (plan ?? "free") : null;
 
   useEffect(() => setVersionPlan(versionPlan), [versionPlan]);
@@ -225,7 +215,6 @@ export function useCloudSync(signedInAs?: string): void {
   }, [hydrated, loading, signedInAs, user]);
 
   useEffect(() => {
-    // Merging before localStorage has loaded would treat the user's resumes as missing.
     if (!hydrated) return;
     const sync = session.acquire(userId);
     backupChanged();
@@ -238,7 +227,6 @@ export function useCloudSync(signedInAs?: string): void {
       });
     }
 
-    // The session can restart after a 401, so these always reach the current one.
     const onOnline = () => void session.current()?.flush();
     const onPageHide = () => session.current()?.leave();
     const onVisibilityChange = () => {
@@ -256,7 +244,6 @@ export function useCloudSync(signedInAs?: string): void {
     };
   }, [hydrated, userId]);
 
-  // An upgrade gives refused resumes another try without a reload.
   useEffect(() => {
     if (plan) session.current()?.retryRefused();
   }, [plan]);

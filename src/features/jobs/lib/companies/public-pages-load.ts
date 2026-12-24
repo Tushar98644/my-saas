@@ -31,7 +31,6 @@ export type Facet =
 
 export { indexable } from "./public-pages";
 
-// In files mode (src/features/jobs/lib/files) every page's data comes worked out in the run's private pages file.
 type Pages = {
   slices: Record<string, Dated<StartupSlice>>;
   report: Dated<HiringReport>;
@@ -52,7 +51,7 @@ async function filePages(): Promise<Pages> {
   return pagesRead.pages;
 }
 
-// Companies without a page of their own are linked to the board's view of them, and their jobs' rows name them plainly.
+// Companies without a page of their own are linked to the board's view of them.
 type Linked = { slug: string; view?: true };
 async function toLivePages<T extends { companies: Linked[]; jobs?: ListedJob[] }>(
   data: T,
@@ -74,14 +73,12 @@ async function toLivePages<T extends { companies: Linked[]; jobs?: ListedJob[] }
   };
 }
 
-// Each day's reads, dropped with the jobs cache when the ingest finishes (public-cache.ts).
 const dailySlice = cachedForRun(
   "startup-slice",
   async (facet: FacetKey): Promise<Dated<StartupSlice>> => {
     if (jobFilesOn()) {
       const pages = await filePages();
       const slice = pages.slices[JSON.stringify(facet)];
-      // A facet the export didn't list (a city that left the hub): the hub's empty shape.
       return toLivePages(slice ?? emptySlice(pages.slices[JSON.stringify({ kind: "all" })]!));
     }
     const now = Date.now();
@@ -116,21 +113,17 @@ async function safely<T>(event: string, load: () => Promise<T>): Promise<T | nul
   }
 }
 
-// For a page kept a day: a failed read throws instead of rendering, so it is never the page that is kept.
+// A failed read throws, so it is never the page that is kept.
 export function loaded<T>(read: T | null): T {
   if (read === null) throw new Error("public job pages: the read failed");
   return read;
 }
 
-// For a page kept a day that `next build` also renders (the hub, the report, the companies list, their
-// sitemaps). A failed read throws at runtime, like loaded(). During the build it gives null instead, so the
-// page shows its empty state and the build goes on: a new project with no database yet, or a build before
-// its migration, would otherwise fail every deploy. The daily run's jobs cache drop replaces that page.
+// Null only during the build: with no database yet, every deploy would fail.
 export function keptRead<T>(read: T | null): T | null {
   return read === null && process.env.NEXT_PHASE !== PHASE_PRODUCTION_BUILD ? loaded(read) : read;
 }
 
-// Each load below is shared by a page and its generateMetadata: one read per request, not two.
 export const loadStartupHub = cache(() =>
   safely("jobs.startup_hub_failed", () => dailySlice({ kind: "all" })),
 );
@@ -152,7 +145,6 @@ export const loadHiringReport = () => safely("jobs.hiring_report_failed", () => 
 
 export const loadCompanies = cache(() => safely("jobs.companies_failed", () => dailyCompanies()));
 
-// Every facet the hub's numbers give a page: role families, the top cities, remote and YC.
 export function startupFacets(hub: StartupSlice): Facet[] {
   const families: Facet[] = hub.families.map((tally) => ({
     kind: "family",
@@ -165,7 +157,6 @@ export function startupFacets(hub: StartupSlice): Facet[] {
     const city = cityById(tally.key);
     if (!city) return [];
     let slug = slugify(city.ascii || city.name);
-    // Two cities of one name: the one with fewer jobs gets its country after it.
     if (!slug || taken.has(slug)) slug = slugify(`${city.ascii || city.name} ${city.country}`);
     if (!slug || taken.has(slug)) return [];
     taken.add(slug);
@@ -188,13 +179,11 @@ export function startupFacets(hub: StartupSlice): Facet[] {
   ];
 }
 
-// The facets of today's hub, for the jobs page to link; null in a build with no data yet.
 export async function loadStartupFacets(): Promise<Facet[] | null> {
   const hub = keptRead(await loadStartupHub());
   return hub && startupFacets(hub);
 }
 
-// A facet page's address: a role family always, else what today's hub lists; null for anything else.
 export function facetBySlug(hub: StartupSlice | null, slug: string): Facet | null {
   if (!isSlug(slug)) return null;
   const family = familyBySlug(slug);

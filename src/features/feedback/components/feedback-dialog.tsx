@@ -15,7 +15,6 @@ import { FEEDBACK_KINDS, FEEDBACK_LIMITS, type FeedbackKind } from "@/features/f
 import { useMessages } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
-// Plain line icons: grey until picked, then the brand colour with the tile.
 const KIND_ICON: Record<FeedbackKind, LucideIcon> = {
   bug: Bug,
   idea: Lightbulb,

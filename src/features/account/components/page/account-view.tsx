@@ -25,14 +25,12 @@ const above = (plan: PlanId, target: PlanId) =>
 
 const ACTIVATION_SCREEN_MS = 10_000;
 
-// heading: the dashboard's page title. With the tabs it sits in their right column, so the side menu starts at the top and never moves.
 export function AccountView({ heading }: { heading?: ReactNode } = {}) {
   const words = useMessages("account");
   const upgradeToasts = useMessages("upgrade").toast;
   const { me, user, loading, refresh } = useMe();
   const arrival = useAccountArrival(words.arrival);
   const [upgradeRequested, setUpgradeRequested] = useState(arrival.upgrade);
-  // Decided on the first settled read, a failed one too: a sign-in in the dialog goes on to checkout from there, so the page doesn't start a second one.
   const [checkoutFromPage, setCheckoutFromPage] = useState<boolean | null>(null);
   if (checkoutFromPage === null && !loading) setCheckoutFromPage(user !== null);
   const checkout = useBillingRedirect("checkout");
@@ -64,8 +62,6 @@ export function AccountView({ heading }: { heading?: ReactNode } = {}) {
   const wantsUpgrade =
     upgradeRequested && !loading && wanted !== null && above(user?.plan ?? "free", wanted);
   const offered = wanted !== null && (me?.billing.offer[wanted].length ?? 0) > 0;
-  // Dodo's hosted checkout is the confirmation, so the dialog is skipped, except to point a held subscription to
-  // Manage billing.
   const straightToCheckout =
     wantsUpgrade &&
     user?.plan === "free" &&
@@ -153,7 +149,7 @@ export function AccountView({ heading }: { heading?: ReactNode } = {}) {
     <>
       {heading && !user ? heading : null}
       {content}
-      {/* Outside the branches: it must stay mounted through sign-in to reach checkout. */}
+      {/* Must stay mounted through sign-in to reach checkout. */}
       <LazyUpgradeDialog
         open={upgradeOpen}
         plan={arrival.plan ?? undefined}

@@ -82,7 +82,6 @@ export function ApplicationHub({ applicationId }: { applicationId: string }) {
     [sentId, resumes],
   );
   const copy = sent?.tailor ? sent : null;
-  // Sent with a copy this browser only knows by name: its letter and job post show once it's here.
   const older = useOlderCopies().some(({ id }) => id === sentId) ? sentId : null;
   useEffect(() => {
     if (older) void bringCopy(older);
@@ -290,7 +289,6 @@ export function ApplicationHub({ applicationId }: { applicationId: string }) {
           reload();
         }}
       />
-      {/* Free accounts can't write here, so they skip loading the dialog's code. */}
       {pro === false && writing === null ? null : (
         <LazyWriteDialog
           key={writing?.key}
@@ -315,7 +313,6 @@ export function ApplicationHub({ applicationId }: { applicationId: string }) {
           onWritten={(written) => {
             setWriting((current) => current && { ...current, open: false });
             if (written.kind === "saved") {
-              // The Letters page shows a cached list; dropping it lets the new letter appear there.
               forgetWritings();
               reload();
               toast({ title: hub.letterKept, variant: "success" });

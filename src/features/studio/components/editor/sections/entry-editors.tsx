@@ -26,14 +26,12 @@ type Items = { projects: Project; education: Education; certifications: Certific
 type View<K extends keyof Items> = {
   title: string;
   meta: string[];
-  // The box that has to be filled before the details start closed.
   complete: string;
   presentLabel?: string;
   lines?: { title: string; addLabel?: string };
   fields: EntryField<Items[K]>[];
 };
 
-// The projects, education and certifications sections: the same list of entries, each with its own boxes.
 function entryEditor<K extends keyof Items>(
   section: K,
   create: () => Items[K],
@@ -44,7 +42,6 @@ function entryEditor<K extends keyof Items>(
     limit: LIST_LIMITS[section],
     create,
     read: (resume) => resume[section],
-    // The compiler can't see that a section's list is its own items' list.
     edit: (resumeId, update) => editList(resumeId, section, update as never),
   } as EntryStore<Items[K]>;
 

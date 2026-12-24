@@ -5,11 +5,7 @@ import type { EmploymentType } from "@/features/jobs/lib/types";
 import { withoutPeople } from "./contacts";
 import { FeedShapeError, httpsLink, joinLocation, type RawJob } from "./shared";
 
-// NHS Jobs (NHS Business Services Authority, England and Wales): every live advert as XML, at most 100 a page, no key.
-// The feed's spec ("NHS Jobs Self-Serve Job Adverts API", v1.07) offers it to "website developers wishing to embed
-// results within their own pages or make use of the data in some other way"; NHSBSA content is under the Open
-// Government Licence v3.0, credited on the terms page. The description is the advert's opening lines only
-// (docs/job-sources.md, 2026-12-21).
+// Open Government Licence v3.0, credited on the terms page; only the advert's opening lines come.
 
 export const NHS_JOBS_PAGE = 100;
 
@@ -24,7 +20,7 @@ function field(block: string, tag: string): string {
   return (cdata ? cdata[1]! : decodeEntities(raw)).replace(/\s+/g, " ").trim();
 }
 
-// Contract types; how many hours a week is not in the feed, so "Permanent" gives none.
+// Weekly hours are not in the feed, so "Permanent" gives none.
 const TYPES: Record<string, EmploymentType> = {
   "fixed-term": "temporary",
   secondment: "temporary",
@@ -32,7 +28,6 @@ const TYPES: Record<string, EmploymentType> = {
   locum: "contract",
 };
 
-// "£25,760.00 to £27,476.00" a year, "£14.50 to £16.50" an hour, "£25564.50", "Negotiable".
 export function nhsPay(salary: string): Pay | null {
   const figures = [...salary.matchAll(/£\s?(\d[\d,]*(?:\.\d+)?)/g)].map((match) =>
     Number(match[1]!.replaceAll(",", "")),
@@ -44,7 +39,6 @@ export function nhsPay(salary: string): Pay | null {
   return period ? payFromFields({ min, max, currency: "GBP", period }) : null;
 }
 
-// "Newcastle Upon Tyne, NE27 0QJ": the town, without the postcode.
 const townOf = (location: string) =>
   location.replace(/,\s*[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i, "");
 
@@ -77,7 +71,7 @@ export function parseNhsJobs(xml: string): { jobs: RawJob[]; pages: number } {
         location: joinLocation([...towns.slice(0, 2), "United Kingdom"]),
         remote: false,
         employmentType: TYPES[kind.toLowerCase()] ?? null,
-        // UK time without an offset; reading it as UTC is at most an hour off.
+        // UK time without an offset: read as UTC, it is at most an hour off.
         postedAt: toTime(field(block, "postDate").replace(/(\.\d{3})\d*$/, "$1") + "Z"),
         validThrough: toTime(field(block, "closeDate") + "T23:59:59Z"),
         url,

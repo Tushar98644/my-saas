@@ -17,7 +17,6 @@ export type AccountArrival = {
   upgrade: boolean;
   plan: PaidPlanId | null;
   interval: BillingInterval | null;
-  // The first-month price was shown before signing in.
   first: boolean;
   checkout: "success" | "cancelled" | null;
   topup: "success" | "cancelled" | null;
@@ -61,7 +60,6 @@ export function useAccountArrival(words: Messages["account"]["arrival"]): Accoun
 
   useEffect(() => {
     if (arrival.checkout === "success") {
-      // Going back to a page gets its own toast once the plan shows.
       if (!arrival.next) {
         toast({
           title: words.thanks,

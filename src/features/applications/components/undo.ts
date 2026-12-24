@@ -5,7 +5,6 @@ import { undoToast } from "@/components/ui/undo-toast";
 import type { Application } from "@/features/applications/lib/schema";
 import { commitDelete, hideApplication, restoreApplication } from "./use-applications";
 
-// Gone from the list at once, from the server when the Undo toast closes.
 export function deleteWithUndo(
   application: Application,
   { title, cantDelete, onUndo }: { title: string; cantDelete: string; onUndo?: () => void },
@@ -24,7 +23,6 @@ export function deleteWithUndo(
   });
 }
 
-// An application was just logged: when Otto reminds about it, and Undo.
 export function loggedToast(
   application: Application,
   {

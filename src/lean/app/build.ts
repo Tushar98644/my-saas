@@ -1,5 +1,3 @@
-// Builds the light pages (docs/light-pages.md): every view.tsx under src/app/[lang] becomes a script of its own in
-// public/_l/a, and one bundle in generated/light prints them all, styles included (./server.tsx, called by ./route.ts).
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -72,7 +70,6 @@ const swap = (table: Record<string, string>): Plugin => ({
       table[spec] ? { path: table[spec] } : undefined,
     );
     build.onResolve({ filter: /^server-only$/ }, () => ({ path: shim("nothing") }));
-    // Each page's sheet is built below.
     build.onLoad({ filter: /\.css$/ }, () => ({ contents: "", loader: "js" }));
   },
 });
@@ -104,7 +101,6 @@ async function hashed(name: string, ext: string, content: string | Uint8Array): 
 
 export type PageFiles = { name: string; view: string; layouts: string[] };
 
-// Every light page: a folder with a view.tsx, inside the layouts above it.
 export function lightPages(): PageFiles[] {
   return readdirSync(APP, { recursive: true, encoding: "utf8" })
     .filter((file) => path.basename(file) === "view.tsx")
@@ -121,7 +117,6 @@ export function lightPages(): PageFiles[] {
     });
 }
 
-// Everything a page's script starts with, and with `lazy` all it can ever load.
 function reach(scripts: Map<string, Script>, entry: string, lazy = false): Set<string> {
   const seen = new Set<string>();
   const go = (file: string) => {
@@ -135,8 +130,7 @@ function reach(scripts: Map<string, Script>, entry: string, lazy = false): Set<s
   return seen;
 }
 
-// Bun cuts what the pages share by who shares it, up to 51 files for one page. Here they join into two: what every page
-// opens with, and the page's own, with its copy of what only some share. What comes later stays in files of its own.
+// Bun would cut what pages share into up to 51 files a page; here they join into two.
 async function joined(
   scripts: Map<string, Script>,
   entries: Map<string, string>,
@@ -168,7 +162,6 @@ async function joined(
   const name = (id: string) => {
     const [file, page = "c"] = id.split("?");
     const opened = opens.get(page)!;
-    // With the crumbs that only later parts share: each would be a request for 100 bytes.
     const crumb = (one: string) => !later.has(one) && scripts.get(one)!.code.length < 1_000;
     const here = [...reach(scripts, file!)].every((one) => opened.has(one) || crumb(one));
     return here ? page : null;
@@ -205,7 +198,6 @@ async function fontAddresses(): Promise<Map<string, string>> {
   );
 }
 
-// The site's own sheets, kept to the classes named in the files a page is made of.
 async function sheets(fonts: Map<string, string>) {
   const [{ compile }, { Scanner }, { transform, browserslistToTargets }] = await Promise.all([
     import("@tailwindcss/node"),
@@ -215,9 +207,7 @@ async function sheets(fonts: Map<string, string>) {
   const read = (file: string) => readFile(path.join(SRC, file), "utf8");
   const site = (await read("components/site/site.css")).replace(/@reference[^;]*;/g, "");
   const source = `${await read("app/globals.css")}\n${site}\n${await read("lean/app/fonts.css")}`;
-  // A library's own sheet, named by the part that needs it, such as the map's.
   const library = /^import ["']((?!\.|@\/)[^"']+\.css)["'];/gm;
-  // Less the parts of the map's that the site has its own of, or none: 2 KB in place of 10.
   const unused =
     /geolocate|fullscreen|terrain|globe|compass|zoom-(in|out)|ctrl-(group|scale|logo)|cooperative|marker|boxzoom|user-/;
   const kept = (sheet: string) =>
@@ -225,9 +215,7 @@ async function sheets(fonts: Map<string, string>) {
       const names = who.split(",").filter((name) => !unused.test(name));
       return names.length ? names.join(",") + looks : "";
     });
-  // Our own rules and movements stay only where the page's files (Lenis: its library) or its other rules name them.
   const named = (of: RegExp) => [...new Set([...source.matchAll(of)].map(([, name]) => name!))];
-  // shims/fonts.ts names the f--font ones.
   const classes = named(/\.([a-z][\w-]*)/g).filter((name) => !name.startsWith("f--"));
   const movements = named(/@keyframes ([\w-]+)/g);
   const targets = browserslistToTargets(["chrome 111", "safari 16.4", "firefox 128"]);
@@ -272,7 +260,6 @@ const quoted = JSON.stringify;
 const relative = (file: string) => path.relative(SRC, file);
 const isSource = (file: string) => /^src\/.*\.tsx?$/.test(file);
 
-// `dev`: for next dev, where the board asks this server alone and signing in can be tried without email.
 export async function buildLight(
   dev = false,
 ): Promise<{ name: string; js: number; css: number }[]> {
@@ -289,7 +276,6 @@ export async function buildLight(
     return { ...page, id: `p${index}`, parts: [...parts], server };
   });
 
-  // The browser's half.
   for (const { id, parts } of pages) {
     const imports = parts.map(([file], i) => `import * as c${i} from ${quoted(file)};`);
     const table = parts.flatMap(([file, names], i) =>
@@ -348,7 +334,6 @@ export async function buildLight(
     for (const file of reach(scripts, source, true))
       for (const input of Object.keys(outputs[file]!.inputs))
         if (isSource(input)) used.add(path.join(ROOT, input));
-    // Pages that read the ready answers do so as they open (board/components/data/ask.ts).
     const asks = [...reach(scripts, source)].some((file) =>
       Object.keys(outputs[file]!.inputs).some((input) => input.endsWith("components/data/ask.ts")),
     );
@@ -381,7 +366,6 @@ export async function buildLight(
     );
   }
 
-  // The ones src/app/[lang]/[page]/route.ts serves: a folder deep, with no route of their own.
   const plain = Object.fromEntries(
     pages
       .filter(({ name, view }) => {
@@ -390,7 +374,6 @@ export async function buildLight(
       })
       .map(({ name }) => [path.basename(name), name]),
   );
-  // The site's half: prints any of them.
   await writeFile(
     // Not server.ts: Bun would still look for that one when printPlain asks for server.js.
     path.join(OUT, "all.ts"),
@@ -413,7 +396,7 @@ export async function buildLight(
     readdirSync(OUT).map(async (name) => {
       const file = path.join(OUT, name);
       if (name.endsWith(".ts")) return rm(file);
-      // Next.js reads this bundle as one of the site's own modules, where the mark may only open a file.
+      // Next.js reads this bundle as a site module, where "use client" may only open a file.
       const text = await readFile(file, "utf8");
       return writeFile(file, text.replace(/^\s*["']use client["'];?$/gm, ""));
     }),
@@ -422,8 +405,7 @@ export async function buildLight(
   return sizes;
 }
 
-// The plain pages, the same until the next deploy, as files: Vercel hands a file out from all its places for free, while
-// each place's first read of a page it saved itself counts by size (ISR reads).
+// As files: Vercel hands those out free, while a page it saved itself counts by size.
 async function printPlain(plain: Record<string, string>): Promise<void> {
   const [{ print }, { publishedLocales }, { ENABLED_LOCALES, localeSegment, DEFAULT_LOCALE }] =
     await Promise.all([

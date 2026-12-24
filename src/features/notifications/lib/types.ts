@@ -1,19 +1,16 @@
 import type { z } from "zod";
 import type { EmailUpdatesSchema } from "./validation";
 
-// Each list has its own signed unsubscribe link: "updates", the opt-in optional emails (weekly matches, rare campaigns like the January push), and lists no longer sent (follow-up reminders, weekly jobs, tips, views, the career log check-in), whose links in emails already sent still work.
+// Lists no longer sent stay here: the unsubscribe links in old emails still work.
 export const EMAIL_LISTS = ["reminders", "jobs", "tips", "views", "career", "updates"] as const;
 export type EmailList = (typeof EMAIL_LISTS)[number];
 
-// One-time service notices: every account gets each once, whatever its email choices.
 export const NOTICE_EMAIL_KINDS = ["processor_notice"] as const;
 export type NoticeEmailKind = (typeof NOTICE_EMAIL_KINDS)[number];
 
 export type EmailUpdates = {
   optedIn: boolean;
-  // The dashboard card may ask: email works, not opted in, never closed.
   promptOpen: boolean;
-  // Signed up in the last few days: the card waits for the first matches.
   newAccount: boolean;
 };
 export type EmailUpdatesBody = z.input<typeof EmailUpdatesSchema>;

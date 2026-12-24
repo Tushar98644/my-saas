@@ -6,11 +6,9 @@ import { jsonResume, resumeDocx, scannedPdf, type ResumeFile } from "./fixtures/
 import { resumePdf, subscribe } from "./helpers";
 
 const DROPZONE = "Upload your resume, a PDF or Word file";
-// The first visit to each studio step compiles it under next dev.
 const STEP_TIMEOUT = 45_000;
 
 test.beforeEach(async ({ page }) => {
-  // Otto's first-run tips can float over the studio at any time; a user would wave them off.
   const tip = page
     .getByRole("dialog")
     .filter({ has: page.getByRole("button", { name: /^(Skip tips|Got it)$/ }) });
@@ -34,7 +32,6 @@ function uploadFile(page: Page, file: ResumeFile) {
   return pickFile(page, page.getByRole("button", { name: DROPZONE }), file);
 }
 
-// The imports sit behind the "Other ways to start" disclosure.
 async function otherWayToStart(page: Page, name: string | RegExp): Promise<Locator> {
   const option = page.getByRole("button", { name, exact: true });
   if (!(await option.isVisible())) {
@@ -62,7 +59,6 @@ function summaryBox(page: Page): Locator {
   return page.getByRole("textbox", { name: "Summary", exact: true });
 }
 
-// Below 1024 px the recruiter view puts the read text behind a tab.
 async function readText(page: Page): Promise<Locator> {
   if ((page.viewportSize()?.width ?? 0) < 1024) {
     await page.getByRole("tab", { name: "What software reads" }).click();
@@ -77,7 +73,6 @@ async function trySample(page: Page) {
   });
 }
 
-// Resolves once the account has a copy of the resume that includes `text`.
 function savedToAccount(page: Page, text: string) {
   return page.waitForResponse(
     (response) =>
@@ -232,7 +227,6 @@ test("an edit in the editor survives a reload and reaches the account", async ({
   await expect(summaryBox(page)).toHaveValue(summary, { timeout: STEP_TIMEOUT });
   await expect(basicsToggle(page)).toContainText(name);
 
-  // Same account with empty browser storage, as on another device: the copy comes from the account.
   await page.goto("/api/health");
   await page.evaluate(() => {
     localStorage.clear();
@@ -262,7 +256,6 @@ test("the download step hands over a PDF of the edited resume", async ({ page, u
   const pdf = await readFile(await download.path());
   expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
 
-  // The file itself, read the way hiring software reads it.
   const response = await page.request.post("/api/check", {
     multipart: {
       file: { name: download.suggestedFilename(), mimeType: "application/pdf", buffer: pdf },
@@ -274,7 +267,6 @@ test("the download step hands over a PDF of the edited resume", async ({ page, u
   expect(report.readText).toContain(name);
   expect(report.readText).toContain("Brightloop");
 
-  // The page runs the same check on its own once the PDF settles, with no click.
   await expect(page.getByRole("region", { name: "What hiring software reads" })).toContainText(
     /Hiring software reads every line\. All \d+ checks passed/,
     { timeout: STEP_TIMEOUT },

@@ -1,6 +1,3 @@
-// What `scripts/matching/title-vectors.py fit` reads after the occupations change: every occupation's names and a sample
-// of job titles from a copy of the local database.
-//   OTTO_PGLITE_DIR=<copy> bun scripts/matching/title-vectors.ts OUT.json
 import { writeFileSync } from "node:fs";
 import { sql } from "drizzle-orm";
 import rawData from "@/data/job-titles/occupations.json";
@@ -19,7 +16,6 @@ if (!out || !process.env.OTTO_PGLITE_DIR?.trim()) {
   process.exit(1);
 }
 
-// Each occupation's own names, then Otto's names for it and its shortest aliases.
 const data = rawData as OccupationData;
 const occupations: Record<string, { names: string[]; others: string[] }> = {};
 data.codes.forEach((code, i) => {

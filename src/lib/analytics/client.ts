@@ -7,14 +7,22 @@ import type { ClientEvent, ClientEventProps, EventArgs } from "./events";
 import { dashboardSection, emailLanding, TRAFFIC_UTM_KEYS, withoutUtm } from "./landing";
 import { trackingRefused } from "./privacy";
 
-// No SDK: a small first-party beacon, which the server forwards to PostHog. Each one is a server call, so what a visitor
-// saw goes in a single one when the page is hidden; only what can't wait (enqueue's `now`) goes before.
+// Each beacon is a server call, so what a visitor saw goes in one when the page is hidden.
 
 const ENDPOINT = "/api/activity";
 const SESSION_IDLE_MS = 30 * 60_000;
-const MAX_ITEMS = 20;
-// A visit counts once someone does something, or keeps the page open this long. Scripts that only load pages do
-// neither, and each note costs a server call.
+const MAX_ITEMS = 30;
+const MAX_WAITING = 10;
+const WAITING: ReadonlySet<ClientEvent> = new Set<ClientEvent>([
+  "landing_viewed",
+  "job_opened",
+  "apply_link_wanted",
+  "pro_sheet_opened",
+  "description_limit_reached",
+]);
+const waits = (item: BeaconItem): boolean =>
+  item.type === "event" && (WAITING.has(item.event) || item.props?.signed_in === false);
+// Scripts that only load pages never stay this long, and each note costs a server call.
 const STAYED_MS = 5_000;
 const SIGNS_OF_LIFE = ["pointerdown", "pointermove", "keydown", "scroll", "touchstart"] as const;
 
@@ -32,10 +40,7 @@ type OpenPage = { route: string; start: number; left: boolean; scroll?: Scroll }
 
 type Note = { item: BeaconItem; at: number };
 let queue: Note[] = [];
-// Moving to another page of ours, the notes go along in the tab and that page sends them with its own: one call a visit,
-// not one a page. The tab closed or hidden sends what is there.
 const CARRIED_KEY = "otto:notes";
-// A click on a link of ours and the page's end this close together are one move.
 const MOVE_MS = 10_000;
 let move: { click: MouseEvent; at: number } | null = null;
 let urgent = false;
@@ -49,18 +54,16 @@ let watchingLeave = false;
 let scrollQueued = false;
 let someone = false;
 let openedAt: number | null = null;
-// Kept here as well, so a browser that blocks storage still has one id for the whole visit.
 let memory: Visitor | null = null;
 
 export function analyticsEnabled(): boolean {
   if (typeof window === "undefined" || !posthogKey()) return false;
-  // A browser run by a script (Playwright, Puppeteer, Selenium) says so here, whatever its user agent.
+  // A browser run by a script says so here, whatever its user agent.
   if (window.navigator.webdriver === true) return false;
   const legacyDnt = (window as Window & { doNotTrack?: string | null }).doNotTrack;
   return !trackingRefused(window.navigator, legacyDnt);
 }
 
-// Time-ordered, as PostHog expects of session ids; random enough for a visitor id too.
 function uuidv7(now: number): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   let time = now;
@@ -90,7 +93,6 @@ function knownVisitor(): Visitor | null {
   return isVisitor(stored) ? stored : memory;
 }
 
-// `began`: when the first thing being sent happened, which decides whether it is still the last visit.
 function visitor(began: number, now: number): Visitor {
   const known = knownVisitor();
   const next: Visitor = known
@@ -120,13 +122,11 @@ function whenIdle(run: () => void): void {
   }
 }
 
-// Straight to fetch, not lib/api/client: a note like this must not drop the layout's seeded answers. A page on its way
-// out uses sendBeacon, which outlives it everywhere but gives no answer to read.
+// Not lib/api/client: a note must not drop the seeded answers. sendBeacon outlives the page.
 function send(body: Beacon, visitorId: string, leaving: boolean): void {
   const text = JSON.stringify(body);
   const type = "application/json";
   if (leaving && navigator.sendBeacon?.(ENDPOINT, new Blob([text], { type }))) {
-    // The server links whoever is signed in to this visitor; nobody is left to read that it did.
     if (hasSessionHint()) markLinked(visitorId);
     return;
   }
@@ -159,10 +159,9 @@ export function flushBeacon(leaving = false): void {
   send({ visitor: id, linked, session, items }, id, leaving);
 }
 
-// The one app page of this visit, which POST /api/start counted when it opened: how it was left can wait here for the
-// next one (ask-start.ts), so the page costs no call of its own. False when there is more to tell.
 function keptForNextStart(): boolean {
-  const told = ({ item }: Note) => item.type !== "event" && (item.type !== "view" || item.opened);
+  const told = ({ item }: Note) =>
+    waits(item) || (item.type !== "event" && (item.type !== "view" || item.opened));
   const [first] = queue;
   if (!hasSessionHint() || first?.item.type !== "view" || !queue.every(told)) return false;
   if (readItem(NOTES_KEY) !== null) return false;
@@ -189,9 +188,7 @@ function someoneIsHere(): void {
 
 const stayed = () => someone || (openedAt !== null && Date.now() - openedAt >= STAYED_MS);
 
-// The first time the page is hidden there may be no later: a real visit's page, how long and how far it was read and
-// its vitals, all in one call. A link away fires pagehide and then visibilitychange, a switch of tabs only the second;
-// whichever is first sends it, and the other finds nothing left.
+// A link away fires pagehide, then visibilitychange, a tab switch only the second: first one sends.
 function onLeave(event: Event): void {
   if (!stayed()) return;
   measureScroll();
@@ -200,14 +197,21 @@ function onLeave(event: Event): void {
     enqueue({ type: "vitals", ...pageVitals });
     pageVitals = null;
   }
-  // A click the page itself answered (a job's row) goes nowhere.
   const moving =
     event.type === "pagehide" &&
     !!move &&
     !move.click.defaultPrevented &&
     Date.now() - move.at < MOVE_MS;
   move = null;
-  // Room for the next page's own notes, or they go now.
+  if (queue.every(({ item }) => waits(item))) {
+    if (
+      queue.length > 0 &&
+      event.type === "pagehide" &&
+      writeJsonItem(CARRIED_KEY, queue, "session")
+    )
+      queue = [];
+    return;
+  }
   if (moving && !urgent && queue.length <= MAX_ITEMS - 4)
     if (writeJsonItem(CARRIED_KEY, queue, "session")) {
       queue = [];
@@ -220,7 +224,6 @@ function onHidden(event: Event): void {
   if (document.visibilityState === "hidden") onLeave(event);
 }
 
-// Whether this click opens another page of ours in this tab.
 function onClick(event: MouseEvent): void {
   const link = (event.target as Element | null)?.closest?.("a");
   if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -238,12 +241,14 @@ function takeCarried(): void {
   if (!Array.isArray(carried)) return;
   removeItem(CARRIED_KEY, "session");
   queue = [...carried.filter(isNote), ...queue];
-  // They were real visits already.
   if (queue.length > 0) someoneIsHere();
 }
 
-function enqueue(item: BeaconItem, now = item.type === "event"): void {
+function enqueue(item: BeaconItem): void {
   if (!analyticsEnabled()) return;
+  const waiting = waits(item);
+  if (waiting && queue.filter((note) => waits(note.item)).length >= MAX_WAITING) return;
+  const now = item.type === "event" && !waiting;
   queue.push({ item, at: Date.now() });
   urgent ||= now;
   if (!listening) {
@@ -256,8 +261,7 @@ function enqueue(item: BeaconItem, now = item.type === "event"): void {
     window.setTimeout(someoneIsHere, STAYED_MS);
     takeCarried();
   }
-  // Something done on the page (a button, a download) is a sign of life by itself.
-  if (item.type === "event" && now) someoneIsHere();
+  if (now) someoneIsHere();
   if (!someone) return;
   if (queue.length >= MAX_ITEMS) flushBeacon();
   else scheduleFlush();
@@ -268,7 +272,6 @@ function deviceType(): "Mobile" | "Tablet" | "Desktop" {
   return Math.min(window.screen.width, window.screen.height) < 600 ? "Mobile" : "Tablet";
 }
 
-// The other site's name only, and only for the page the visitor arrived on.
 function referrerDomain(): string | undefined {
   try {
     const host = new URL(document.referrer).hostname;
@@ -301,7 +304,7 @@ function deviceTimeZone(): string | undefined {
   }
 }
 
-// Read once, then taken off the address, so a reload or a copied link never counts the click again.
+// Taken off the address, so a reload or a copied link never counts the click again.
 function takeEmailLanding() {
   const landing = emailLanding(window.location.search);
   if (landing)
@@ -311,7 +314,6 @@ function takeEmailLanding() {
 
 const pixels = (value: number) => Math.min(Math.max(Math.ceil(value), 0), 10_000_000);
 
-// How far down the open page has been read, measured the way posthog-js does.
 function measureScroll(): void {
   const full = document.documentElement?.scrollHeight;
   if (!openPage || openPage.left || !full) return;
@@ -342,7 +344,6 @@ function onScroll(): void {
   });
 }
 
-// Once per page, on moving to the next one or the first time it is hidden.
 function leavePage(now: number): void {
   if (!openPage || openPage.left) return;
   openPage.left = true;
@@ -351,16 +352,13 @@ function leavePage(now: number): void {
   enqueue({ type: "leave", route: openPage.route, seconds, ...(scroll ? { scroll } : {}) });
 }
 
-// Back from the browser's page cache: the same page, open again.
 function onPageShow(event: PageTransitionEvent): void {
   if (!event.persisted || !openPage) return;
   openPage = { route: openPage.route, start: Date.now(), left: false };
-  // What it left for the page after it, when that one never read it.
   takeCarried();
   measureScroll();
 }
 
-// Whether POST /api/start counted this page as it opened.
 function takeOpened(): boolean {
   const asked = window as Window & { ottoOpened?: string };
   const opened = asked.ottoOpened === asked.location.pathname;
@@ -368,7 +366,6 @@ function takeOpened(): boolean {
   return opened;
 }
 
-// Set before the page's own effects run, so the events they send name the right page.
 export function setPageRoute(route: string): void {
   currentRoute = route;
 }
@@ -377,7 +374,6 @@ export function trackPageView(route: string, pathname: string): void {
   if (!analyticsEnabled()) return;
   const now = Date.now();
   leavePage(now);
-  // Measured for the page the visitor landed on, not for the ones shown after it.
   if (pageVitals && openPage) {
     enqueue({ type: "vitals", route: pageVitals.route, metrics: { ...pageVitals.metrics } });
     pageVitals = null;
@@ -389,7 +385,6 @@ export function trackPageView(route: string, pathname: string): void {
     window.addEventListener("pageshow", onPageShow);
     window.addEventListener("scroll", onScroll, { passive: true });
   }
-  // What shows before any scrolling counts as read too.
   nextFrame(measureScroll);
   const referrer = firstView ? referrerDomain() : undefined;
   firstView = false;
@@ -397,7 +392,6 @@ export function trackPageView(route: string, pathname: string): void {
   const app = dashboardSection(pathname) !== null;
   const opened = app && takeOpened();
   const email = app ? takeEmailLanding() : null;
-  // The first app page of a day marks it (POST /api/activity), unless POST /api/start has.
   const today = localDay();
   const timeZone = app && !opened && readJsonItem(DAY_KEY) !== today ? deviceTimeZone() : undefined;
   if (timeZone) writeJsonItem(DAY_KEY, today);
@@ -412,7 +406,6 @@ export function trackPageView(route: string, pathname: string): void {
   });
 }
 
-// What POST /api/start did for the analytics when it opened the page.
 export function noteOpened({ day, identified }: { day: string | null; identified: boolean }): void {
   if (day) writeJsonItem(DAY_KEY, day);
   const known = identified ? knownVisitor() : null;
@@ -424,17 +417,14 @@ export function track<E extends ClientEvent>(
   ...args: EventArgs<ClientEventProps[E]>
 ): void {
   const [props] = args;
-  // Seeing a page isn't doing something on it: it waits with the view it belongs to.
-  const seen = event === "landing_viewed";
-  enqueue({ type: "event", event, route: currentRoute, ...(props ? { props } : {}) }, !seen);
+  enqueue({ type: "event", event, route: currentRoute, ...(props ? { props } : {}) });
 }
 
-// `metrics` is filled in as the page is used and read when it is left.
 export function sendVitalsOnLeave(route: string, metrics: Vitals): void {
   pageVitals = { route, metrics };
 }
 
-// A new visitor id after signing out, so whoever uses this browser next isn't counted as the same person.
+// A new id after signing out, so whoever uses this browser next isn't counted as the same person.
 export function resetUser(): void {
   memory = null;
   for (const key of [VISITOR_KEY, DAY_KEY, NOTES_KEY]) removeItem(key);

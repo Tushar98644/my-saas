@@ -1,6 +1,5 @@
 export type Align = "start" | "end";
 
-// Lines a floating panel up with one side of its trigger, at least `gutter` px from the screen's edges.
 export function placeSide(panel: HTMLElement, trigger: DOMRect, align: Align, gutter: number) {
   const width = document.documentElement.clientWidth;
   const [side, other] =

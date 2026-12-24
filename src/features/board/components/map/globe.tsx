@@ -1,7 +1,6 @@
 "use client";
 
-// The Map page's map as it opens: the globe with its cities, drawn here from an 11 KB file. The map library weighs
-// 260 KB, so it comes when the map is first used (city-map.tsx), and takes over where this drawing stands.
+// The map library weighs 260 KB, so it comes when the map is first used and takes over from here.
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useBoardMap, useBoardWords } from "../ui/words";
@@ -21,7 +20,6 @@ const REGIONS = {
 } as const;
 type Region = keyof typeof REGIONS;
 
-// A country: its code, tint, name's place and size, and its outline as steps in tenths of a degree.
 type Country = [string, number, number, number, number, string];
 type Box = { id?: number; left: number; top: number; right: number; bottom: number };
 
@@ -47,8 +45,6 @@ const Sign = ({ d }: { d: string }) => (
   </svg>
 );
 
-// Where a place stands on the drawing, as the map library sees the globe from HOME. One behind the globe's edge is put
-// on the edge, so a country half in view is cut there.
 function viewFrom(width: number, height: number) {
   const r = globeWidth(width, height) / 2;
   const away = 1.5 * height;
@@ -79,7 +75,6 @@ function outline(
     const steps = ring.split(" ").map(Number);
     for (let i = 0; i < steps.length; i += 2) {
       const [dx, dy] = [steps[i]!, steps[i + 1]!];
-      // A long straight border follows the globe's curve.
       const parts = first ? 1 : Math.ceil(Math.abs(dx) / 20) || 1;
       for (let part = 1; part <= parts; part++) {
         const { x, y } = at((lon + (dx * part) / parts) / 10, (lat + (dy * part) / parts) / 10);
@@ -147,7 +142,6 @@ export function GlobeMap(props: Omit<CityMapProps, "go" | "onReady" | "onMoved">
       ctx.stroke();
     }
 
-    // The larger city has the room where two labels would cover each other; every city has its point.
     const taken: Box[] = [];
     const clear = (box: Box) =>
       taken.every(
@@ -204,7 +198,6 @@ export function GlobeMap(props: Omit<CityMapProps, "go" | "onReady" | "onMoved">
     ctx.textAlign = "left";
     ctx.lineWidth = 1;
     ctx.strokeStyle = "rgba(10, 20, 45, 0.12)";
-    // The one pointed at in the list last, above the rest.
     for (const { city, box, name } of tags.sort((a) => (a.city.id === hover ? 1 : -1))) {
       const on = city.id === hover;
       const { left, right, top, bottom } = box;
@@ -251,7 +244,6 @@ export function GlobeMap(props: Omit<CityMapProps, "go" | "onReady" | "onMoved">
           role="img"
           aria-label={label}
           className={`absolute inset-0 size-full ${live ? "pointer-events-none" : ""}`}
-          // The map's 250 KB come once somebody means to use it, not when the pointer only crosses the globe.
           onPointerEnter={() => (rest.current = window.setTimeout(setUsed, 300, true))}
           onPointerLeave={() => window.clearTimeout(rest.current)}
           onPointerDown={() => setUsed(true)}

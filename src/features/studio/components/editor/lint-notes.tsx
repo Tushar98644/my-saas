@@ -13,7 +13,6 @@ export function useLineLint(issues: readonly LintIssue[], hasText: boolean) {
   return hasText ? settled : null;
 }
 
-// An issue's message in the page's language, from the lint namespace.
 export function useIssueText(): (issue: LintIssue) => string {
   const lint = useMessages("lint");
   const locale = useLocale();

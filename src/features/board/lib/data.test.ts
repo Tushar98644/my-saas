@@ -11,6 +11,12 @@ vi.mock("@/features/companies/lib/facts/logos", () => ({
     await gate.wait;
   },
 }));
+vi.mock("@/features/jobs/lib/files/company-pages", () => ({
+  loadCompanyPages: async () => {
+    started.push("pages");
+    await gate.wait;
+  },
+}));
 vi.mock("@/features/jobs/lib/files/read", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   newestFiles: async () => {
@@ -18,25 +24,23 @@ vi.mock("@/features/jobs/lib/files/read", async (importOriginal) => ({
     await gate.wait;
     return { version: "1", read: async () => null };
   },
-  // A run without the board's own files.
   jobFiles: async () => ({ version: "1", meta: { at: 1, visa: [] }, boards: new Map() }),
 }));
 
 afterEach(() => vi.unstubAllEnvs());
 
 describe("a cold server's reads", () => {
-  it("asks for the jobs and the logos at once", async () => {
+  it("asks for the jobs, the logos and the company pages at once", async () => {
     vi.stubEnv("JOBS_FROM_FILES", "1");
     gate.wait = new Promise((resolve) => (gate.open = resolve));
     const data = boardData({} as Db);
-    await vi.waitFor(() => expect([...started].sort()).toEqual(["jobs", "logos"]));
+    await vi.waitFor(() => expect([...started].sort()).toEqual(["jobs", "logos", "pages"]));
     gate.open();
     expect((await data).version).toBe("files:1");
   });
 
   it("asks for every word of a search at once, and keeps the jobs that have them all", async () => {
     const docs: Record<string, number[]> = { senior: [0, 1, 3], nurse: [1, 2, 3], berlin: [1, 3] };
-    // As packs.ts readDocs reads them: the docs skipped before each.
     const packed = (list: number[]) =>
       Uint8Array.from(list, (doc, i) => doc - (list[i - 1] ?? -1) - 1);
     const asked: string[] = [];

@@ -6,9 +6,7 @@ import { sendPinned, type ResolvedAddress } from "@/features/jobs/lib/posting/tr
 import { toFetchableUrl } from "@/features/jobs/lib/posting/url";
 import { robotsAllows } from "@/features/jobs/lib/read/robots";
 
-// Reads public pages politely, for the company refresh only (never for a visit): every hop, redirects included, is
-// checked against its own host's robots.txt, resolves to public addresses only and waits its turn (one request a
-// second per host). Addresses are pinned (jobs/transport.ts), so a second DNS answer can't reach our network.
+// Every redirect is checked against robots.txt, public addresses only, one request a second a host.
 
 const AGENT = "CompanyFactsBot";
 const USER_AGENT = `${AGENT}/1.0`;
@@ -18,11 +16,9 @@ const LIMITS = {
   maxBytes: 2 * 1024 * 1024,
   robotsBytes: 512 * 1024,
   redirects: 4,
-  // A site asking for a longer wait than this is skipped.
   maxCrawlDelayMs: 10_000,
 } as const;
 
-// bytes: the answer as it came, for a picture (its body is then empty).
 export type Page = { url: URL; body: string; bytes?: Buffer };
 type Reply = {
   status: number;
@@ -31,18 +27,16 @@ type Reply = {
   body: string;
   bytes?: Buffer;
 };
-// down: the host didn't answer, which says nothing about what it allows.
 type Robots = { body: string | null; paceMs: number; down?: boolean };
 export type PageRequest = {
   accept?: string;
   post?: { type: string; body: string };
-  // Longer than LIMITS.timeoutMs, for a host that works on its answer.
   timeoutMs?: number;
 };
 
 // Hosts that answer one request in a few seconds only (ingest.ts HOST_SPACING_MS).
 const SLOW_HOSTS: Record<string, number> = { "apply.workable.com": 3_000 };
-// Amazon's file store answers 403 for a file that isn't there, so 403 there means "no robots.txt", not a refusal.
+// Amazon's file store answers 403 for a missing file, so there it means "no robots.txt".
 const FILE_STORE = /(?:^|\.)s3(?:[.-][a-z0-9-]+)?\.amazonaws\.com$/;
 
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
@@ -144,7 +138,7 @@ export class PoliteFetcher {
     this.requests++;
   }
 
-  // RFC 9309: no file (404 and the like) allows everything; a file we may not or can't read allows nothing.
+  // RFC 9309: a missing file allows everything; one we can't read allows nothing.
   private async readRobots(origin: URL): Promise<Robots> {
     const closed: Robots = { body: null, paceMs: this.paceMs };
     let url = toFetchableUrl("/robots.txt", origin);
@@ -180,7 +174,6 @@ export class PoliteFetcher {
     return closed;
   }
 
-  // The page after its redirects, or a JobReadError (blocked, with detail "robots", when robots.txt says no).
   async page(start: string | URL, request: PageRequest = {}): Promise<Page> {
     let url = toFetchableUrl(start);
     for (let hop = 0; hop <= LIMITS.redirects; hop++) {
@@ -188,7 +181,6 @@ export class PoliteFetcher {
       if (!this.robots.has(host)) this.robots.set(host, this.readRobots(url));
       const robots = await this.robots.get(host)!;
       if (robots.body === null) {
-        // Asked again at the next page: one lost connection had closed Wikidata's mirror for a whole run.
         if (robots.down) this.robots.delete(host);
         throw new JobReadError("blocked", { detail: "robots_unread" });
       }

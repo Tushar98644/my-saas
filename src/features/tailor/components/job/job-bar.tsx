@@ -15,7 +15,6 @@ export type JobBarProps = {
   onChange?: () => void;
 };
 
-// The job all of this is for, always on top, with the way back to it.
 export function JobBar({ title, company, jobId, onChange }: JobBarProps) {
   const { user } = useMe();
   const { factsOf, logoOf } = useJobFacts(

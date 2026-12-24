@@ -41,7 +41,6 @@ async function run(jobs: RawJob[], at: number) {
   await saveJobs(db, ACME, jobs, at, { snapshot: true });
 }
 
-// A board that stops listing a job closes it after two runs without it.
 async function close(at: number) {
   await run([], at);
   await run([], at + 60_000);
@@ -118,7 +117,6 @@ describe("a job's history", () => {
     expect((await historyRows(db)).map((row) => row.last)).toEqual([
       Math.floor((NOW + DAY) / 60_000),
     ]);
-    // Job 1 lost its key, and still says how long it has been open.
     const ids = await openIds();
     const notes = await historyFor(db, ids, NOW + LONG_OPEN_MS + DAY);
     expect([...notes.values()]).toContainEqual({

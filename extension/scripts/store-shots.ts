@@ -1,4 +1,3 @@
-// bun extension/scripts/store-shots.ts <out dir>: the four store screenshots (4K masters in <out>/4k, 1280x800 files in <out>) from the fixtures, a scratch dev server and Brave.
 import { spawn, spawnSync } from "node:child_process";
 import {
   cpSync,
@@ -28,7 +27,6 @@ const BROWSER =
 const EMAIL = "jordan.ellis@example.com";
 const LONG = { timeout: 180_000 };
 
-// Plain fixtures carry no site CSS; a quiet sheet keeps the page readable and leaves the right side to the badge.
 const PAGE_STYLE = `<style>
 body{font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#1f2328;background:#fff;max-width:720px;margin:40px 0 40px 72px;padding:0}
 h1,h2,h3{line-height:1.25;color:#111}h1{font-size:28px}h2{font-size:21px;margin-top:28px}
@@ -49,7 +47,6 @@ const FORM: Shot = {
   name: "2-fill",
   url: "https://jobs.lever.co/northwind/8befaec7-bb9f-4cf3-a48c-46b5e3886bf3/apply",
   file: "forms/lever.html",
-  // The fixture is a real company's form; the picture names a made-up one.
   rename: [
     ["Zoox", "Northwind"],
     ["zoox", "northwind"],
@@ -57,10 +54,8 @@ const FORM: Shot = {
     ["Foster City, CA", "Austin, TX"],
     ["Product, Features &amp; Homologation – Product and Experience", "Engineering"],
   ],
-  // Lever's script hides its upload states and lays the pronouns in a row; without it they stack.
   css: ".resume-upload-label,.resume-upload-working,.error-message,.dropdown-no-results{display:none}ul{list-style:none;padding:0}#candidatePronounsCheckboxes .column-wrapper,#candidatePronounsCheckboxes .table-row{display:inline}#candidatePronounsCheckboxes li{display:inline-block;margin-right:14px}#candidatePronounsCheckboxes label{display:inline;font-weight:400}",
 };
-// Lever's form page reads its post from the job's own page: a made-up post for a role like the sample person's.
 const FORM_POST_HTML = `<!doctype html><html><head><title>Northwind - Senior Full-Stack Engineer</title></head><body>
 <div class="section-wrapper page-full-width"><div class="section page-centered posting-header"><div class="posting-headline">
 <h2>Senior Full-Stack Engineer</h2><div class="posting-categories"><div class="location">Austin, TX</div><div>Engineering</div><div>Full-time</div></div></div></div>
@@ -198,7 +193,6 @@ async function shoot(context: BrowserContext): Promise<void> {
   const form = await openJob(context, FORM, 'button[data-action="fill"]');
   await form.locator('otto-for-chrome button[data-action="fill"]').click();
   await form.locator("otto-for-chrome .fill .links").waitFor(LONG);
-  // The form's one question Otto can't answer from the resume: answer it as a person would.
   const asks = form.locator("otto-for-chrome .asks input[data-field]");
   if ((await asks.count()) > 0) {
     await asks.first().fill("United States, citizen since birth");
@@ -240,7 +234,6 @@ async function main(): Promise<void> {
     stdio: ["ignore", "ignore", "inherit"],
     detached: true,
   });
-  // As in e2e/server.ts: next dev points next-env.d.ts at its own folder, whose regenerated types loop Fast Refresh.
   const keepNextEnv = setInterval(() => {
     if (!existsSync(nextEnvFile)) return;
     const content = readFileSync(nextEnvFile, "utf8");
@@ -251,7 +244,6 @@ async function main(): Promise<void> {
 
   let context: BrowserContext | null = null;
   try {
-    // A dev build pointed at this server, copied aside; extension/dist/dev goes back to its usual port after.
     run("bun", [path.join(EXT, "build.ts"), "dev"], { ...process.env, OTTO_DEV_ORIGIN: BASE });
     const extension = path.join(scratch, "extension");
     cpSync(path.join(EXT, "dist", "dev"), extension, { recursive: true });

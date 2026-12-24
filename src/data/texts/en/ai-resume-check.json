@@ -15,8 +15,7 @@
     "privacy": "Checked in your browser. Your text never leaves it.",
     "submit": "Check my resume",
     "sample": {
-      "try": "Try an example",
-      "clear": "Clear"
+      "try": "Try an example"
     },
     "empty": "Paste some text to check.",
     "result": {
@@ -27,7 +26,6 @@
       },
       "clean": "None of the usual AI words or habits. That doesn't prove who wrote it, only that these signs aren't there.",
       "line": "Line {number}",
-      "lines": "Lines {numbers}",
       "words": {
         "title": "Words AI uses a lot",
         "why": "Fine once, but together they read like a chatbot. Use the plain verb and say what you really did.",

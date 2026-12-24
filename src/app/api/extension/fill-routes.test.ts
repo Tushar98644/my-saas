@@ -346,7 +346,6 @@ describe("Draft with Otto", () => {
     const { user, token, base } = await proAccount();
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("OPENROUTER_API_KEY", undefined);
-    // Production refuses the dev build's id unless it's listed, as the owner's unpacked copy is.
     vi.stubEnv("OTTO_EXTENSION_IDS", DEV_EXTENSION_ID);
     resetEnvForTests();
     try {
@@ -416,7 +415,6 @@ describe("Applied after sending", () => {
       role: "Senior Backend Engineer",
     });
     expect(made.boardPath).toBe(`/dashboard/applications/${id}`);
-    // The same thank-you page seen twice is still one application.
     expect((await applied(bearer("POST", "/api/extension/applications", token, body))).status).toBe(
       201,
     );

@@ -10,7 +10,6 @@ import { HOUR_MS } from "@/lib/time";
 export const runtime = "nodejs";
 
 const PROMO_LOOKUPS_PER_HOUR = 20;
-// The same answer for everyone, and lookupPromo keeps Dodo's for as long.
 const CACHE = "public, max-age=300, s-maxage=300";
 
 export const GET = withApiLocale(async function GET(req: Request): Promise<Response> {

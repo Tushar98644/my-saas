@@ -6,10 +6,7 @@ import type { JobMatchesResponse } from "@/features/jobs/lib/types";
 import { FACTS_KEY, FIT_KEY, JOB_MATCHES, MATCHES_KEY as KEY } from "./keys";
 import { JOB_MATCHES_STALE_MS } from "./options";
 
-// The opening Jobs list last shown in this browser, so the page has it at once. One past its staleTime is asked for
-// again beside it, and the job on top stays there (use-deck.ts).
 const KEPT_MS = 24 * 60 * 60_000;
-// Passed on this page: the server leaves them out of its next answer, and so does the copy kept here.
 const passed = new Set<string>();
 
 type Remembered = {

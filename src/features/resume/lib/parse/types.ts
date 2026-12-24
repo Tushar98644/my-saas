@@ -1,6 +1,6 @@
 export type FileKind = "pdf" | "docx";
 
-// Coordinates are in PDF points with the origin at the top-left of the page (y grows downward).
+// PDF points from the top-left of the page (y grows downward).
 export type PdfTextItem = {
   str: string;
   x: number;

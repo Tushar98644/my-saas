@@ -8,7 +8,6 @@ export function resumeLabel(resume: Resume): string {
 
 const TAILORED = { tailored: "Tailored", tailoredAt: "Tailored · {company}" };
 
-// The studio passes its own words; other pages read English.
 export function tailoredLabel(resume: Resume, words: typeof TAILORED = TAILORED): string | null {
   if (!resume.tailor) return null;
   const company = resume.tailor.company.trim();

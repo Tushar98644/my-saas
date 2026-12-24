@@ -8,8 +8,6 @@ import {
 } from "@/features/resume/lib/schema";
 import type { CopyRef, OlderCopy } from "@/features/resume/lib/sync/api-types";
 
-// Read by shape, not type: localStorage copies are never re-parsed and may hold anything.
-
 const MIN_JOB_CHARS = 80;
 
 type LooseMeta = { jobText?: unknown; jobUrl?: unknown; requirements?: unknown };

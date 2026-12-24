@@ -10,8 +10,7 @@ import { burstAllowed, burstSpent } from "@/lib/limits/burst-limit";
 import { giveBackOwn, rateLimit, type Limit } from "@/lib/limits/rate-limit";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
 
-// Once everybody's total for the day is used up, by a bot as a rule, a visitor who passes Cloudflare Turnstile goes on
-// (docs/setup.md 10d). Without its two keys the total refuses.
+// Without its two keys the day's total refuses (docs/setup.md 10d).
 
 const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const VERIFY_MS = 3_000;
@@ -19,16 +18,13 @@ const MAX_TOKEN_CHARS = 2_048;
 
 type Door = {
   action: string;
-  // How many may pass in a day, everybody together: a bot that solves the check still comes to an end.
   most: number;
-  // The visitor's own limits, which have counted this call.
   own: readonly Limit[];
   now: number;
 };
 
 export const checkedKey = (action: string) => `${action}:checked`;
 
-// Called only past the total. "shut": refuse, as without a check. Else what to ask the visitor (needsCheck).
 export async function humanCheck(
   req: Request,
   { action, most, own, now }: Door,
@@ -40,7 +36,6 @@ export async function humanCheck(
   const proven = token ? await isProven(req, token, action, keys.secret) : false;
   if (proven === null) return "shut";
   if (!proven) {
-    // The same call comes again with the proof and is counted then.
     await giveBackOwn(own, "asked", now);
     const { humanCheck: words } = await loadMessages(uiLocaleOf(req), "api");
     return { siteKey: keys.siteKey, action, words };
@@ -70,7 +65,6 @@ type Verified = {
   "error-codes"?: string[];
 };
 
-// null: Cloudflare couldn't say.
 async function isProven(
   req: Request,
   token: string,
@@ -98,7 +92,7 @@ async function isProven(
     return null;
   }
   if (answer.success !== true) return false;
-  // Cloudflare's test keys, for trying this on localhost, name neither the tool nor our site.
+  // Cloudflare's test keys, for localhost, name neither the tool nor our site.
   if (answer.hostname === "example.com" && new URL(appUrl()).hostname === "localhost") return true;
   return answer.action === action && ownHosts(req).has(answer.hostname ?? "");
 }

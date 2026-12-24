@@ -3,7 +3,6 @@ import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
 
-// The toast after signing out, in the reader's language.
 export function signedOutNote(
   kept: number,
   words: Messages["signIn"]["signedOut"],

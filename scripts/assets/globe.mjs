@@ -1,16 +1,12 @@
-// The Map page's first globe (src/features/board/components/map/globe.tsx) from public/board/world.json: only the
-// countries seen from where it opens, to a third of a degree (3 pixels), 11 KB where the whole world weighs 59.
-//   node scripts/assets/globe.mjs
 import { readFile, writeFile } from "node:fs/promises";
 
-// HOME in src/features/board/components/map/map-files.ts.
+// Keep equal to HOME in src/features/board/components/map/map-files.ts.
 const HOME = { lon: -42, lat: 40 };
 const RAD = Math.PI / 180;
 const facing = ([lon, lat]) =>
   Math.sin(HOME.lat * RAD) * Math.sin(lat * RAD) +
   Math.cos(HOME.lat * RAD) * Math.cos(lat * RAD) * Math.cos((lon - HOME.lon) * RAD);
 
-// The points a line through the others would miss by more than SLACK degrees (Douglas and Peucker).
 const SLACK = 0.3;
 function needed(line) {
   const [[ax, ay], [bx, by]] = [line[0], line.at(-1)];

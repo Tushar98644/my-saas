@@ -169,7 +169,6 @@ function analyze(text: string, context: LintContext = WORK): Analysis {
 const MAX_ANALYSES = 1_000;
 const analyses = new Map<string, Analysis>();
 
-// Typing re-lints every line, so the browser keeps recent results; servers keep no resume text.
 function analyzeOnce(text: string, context: LintContext): Analysis {
   if (typeof window === "undefined") return analyze(text, context);
   const lang = context.lang && context.lang !== "en" ? `${context.lang}|` : "";
@@ -238,7 +237,6 @@ function entryGroups(refs: ReturnType<typeof listBullets>): EntryLine[][] {
   return [...groups.values()];
 }
 
-// A line's own issues, then the ones it gets from the lines beside it.
 function withEntryIssues(
   issues: readonly LintIssue[],
   repeated: boolean,
@@ -277,7 +275,6 @@ export function lintResume(resume: Resume): ResumeLint {
   return { byBullet: Object.fromEntries(entries), totals };
 }
 
-// Pasted lines read as one entry's: each line's own checks, plus repeats and full stops across them.
 export function lintLines(texts: readonly string[], context: LintContext = WORK): LintIssue[][] {
   const lines = texts.map((text) => analyzeOnce(text, context));
   const duplicates = findDuplicates(lines.map((line) => line.words));

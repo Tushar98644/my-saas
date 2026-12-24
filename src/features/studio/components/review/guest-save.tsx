@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { useFormat, useMessages } from "@/i18n/client";
 import { countText } from "../count";
 
-// Google sign-in reloads the page; this kind lets the review step greet the visitor once they're back.
 export const GUEST_SAVE_KIND = "guest-save";
 
 // Only once /api/me has said signed out, and never for a scan: there's nothing in it worth keeping.

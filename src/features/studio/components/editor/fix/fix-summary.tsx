@@ -21,7 +21,6 @@ export function FixSummary({ resumeId }: { resumeId: string }) {
   return settled ? <SettledSummary resumeId={resumeId} resume={settled} /> : null;
 }
 
-// Memoized so typing re-renders only FixSummary until the resume settles.
 const SettledSummary = memo(function SettledSummary({
   resumeId,
   resume,

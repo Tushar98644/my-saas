@@ -1,8 +1,3 @@
-// The lean pages' one shared script (docs/page-weight/REPORT.md 5 B5), bundled by scripts/site-build/lean-build.ts into
-// public/_l/a/a.<hash>.js: the menu, the sign-in swap, the language hint, analytics, ?code=,
-// where the visitor first came from (signup-source.ts), a company page's job row actions and its alert form's script.
-// It does what the App Router frame's islands do (site-nav-menu.tsx, language-hint.tsx, analytics.tsx,
-// signup-source-tracker.tsx, src/proxy.ts keepPromoCode) with no React.
 import { loginHref } from "@/features/account/components/sign-in/next-path";
 import { SESSION_HINT_COOKIE } from "@/features/account/components/sign-in/session-hint";
 import { ROUTES } from "@/components/site/routes";
@@ -18,15 +13,14 @@ import {
   parsePromoCode,
 } from "@/features/billing/lib/promo-code";
 import { JOB_MATCH_PARAM } from "@/content/paths";
+import { watchKeys } from "@/lib/watch-keys";
 
 type HintCopy = { text: string; link: string; dismiss: string };
 
-// Each other language's offer to read the page in it (site.languageHint), written in by the build.
 declare const __LEAN_HINTS__: Record<string, HintCopy>;
 
 // The same key as language-hint.tsx, so a hint dismissed on any page stays dismissed.
 const HINT_DISMISSED_KEY = "otto_language_hint";
-// Past this many pixels the nav draws its bottom line (site-nav-menu.tsx).
 const SCROLLED_AT = 8;
 
 export function readCookie(name: string): string | null {
@@ -40,7 +34,6 @@ function writeCookie(name: string, value: string, maxAge: number): void {
   document.cookie = `${name}=${value}; Max-Age=${maxAge}; Path=/; SameSite=Lax${secure}`;
 }
 
-// The menu: one nav that a phone opens as a panel. Escape and a press outside close it, Escape gives focus back.
 function menu(): void {
   const header = document.getElementById("hd");
   const button = header?.querySelector("button");
@@ -72,7 +65,6 @@ function menu(): void {
   window.addEventListener("scroll", onScroll, { passive: true });
 }
 
-// Signed in (the otto_si hint, src/features/account/components/sign-in/session-hint.ts): Dashboard instead of Sign in and the CTA.
 function signedInSwap(): void {
   if (readCookie(SESSION_HINT_COOKIE) === null) return;
   for (const link of document.querySelectorAll<HTMLAnchorElement>("#mn > div > a")) {
@@ -86,7 +78,6 @@ function signedInSwap(): void {
   }
 }
 
-// ?code= keeps a promo code for checkout, as the proxy does on App Router pages (sign-in links carry their own).
 export function keepPromo(url: URL): void {
   const code = parsePromoCode(url.searchParams.get(PROMO_PARAM));
   if (!code || url.pathname.startsWith("/auth/")) return;
@@ -105,7 +96,6 @@ function dismissed(): boolean {
   }
 }
 
-// The browser's first language this page is published in (its hreflang links), other than English.
 export function hintTarget(
   languages: readonly string[],
   available: ReadonlyMap<string, string>,
@@ -119,7 +109,6 @@ export function hintTarget(
   return null;
 }
 
-// English pages only: offers this page in the browser's language once the page settles, never redirects.
 function languageHint(): void {
   if (document.documentElement.lang !== DEFAULT_LOCALE || dismissed()) return;
   const available = new Map<string, string>();
@@ -163,7 +152,6 @@ function languageHint(): void {
   else setTimeout(show, 1);
 }
 
-// Page views and web vitals for the page's route template (body data-r), as analytics.tsx sends them.
 function analytics(): void {
   const route = document.body.dataset.r ?? location.pathname;
   setPageRoute(route);
@@ -172,21 +160,15 @@ function analytics(): void {
   startVitals(route);
 }
 
-// The studio's address for a job: ?job= opens Tailor with the job read (studio/tailor/job-link-param.tsx).
-// Signed out, sign-in comes first (`login`, this language's page) and its ?next= brings the visitor there.
 export function tailorHref(job: string, signedIn: boolean, login: string = ROUTES.login): string {
   const studio = `${ROUTES.studio}?${new URLSearchParams({ job })}`;
   return signedIn ? studio : `${login}${loginHref(studio).slice(ROUTES.login.length)}`;
 }
 
-// The free match check with a job's post read in from its link (job-match-tool.tsx reads ?job=), at `check`, this
-// language's /job-match.
 export function matchHref(job: string, check: string): string {
   return `${check}?${new URLSearchParams({ [JOB_MATCH_PARAM]: job })}`;
 }
 
-// Where a job row without its link (the paywall, src/lean/pages/job-rows.tsx Title) sends its tailor button: the Jobs
-// tab opens the job by its id ready to tailor (use-job-actions.ts tailorById), after sign-in when signed out.
 export function jobsTailorHref(
   id: string,
   signedIn: boolean,
@@ -196,10 +178,9 @@ export function jobsTailorHref(
   return signedIn ? jobs : `${login}${loginHref(jobs).slice(ROUTES.login.length)}`;
 }
 
-// A company page's job row actions (src/lean/pages/company.tsx: data-c the slug, data-l the sign-in page, data-m the
-// match check, data-s and data-t the labels): each row gets "See your match", a link to the free match check with the
-// row's post, and a button that takes the post to the studio, both before its posted line. Both are counted with the
-// slug (the beacon takes 40 characters).
+const postOf = (row: Element) => row.querySelector<HTMLAnchorElement>(":scope > a:not([data-j])");
+
+// data-c the slug, data-l sign-in, data-m the match check, data-s and data-t the labels.
 export function tailorButtons(root: Document = document): void {
   const page = root.querySelector<HTMLElement>(".co[data-c]");
   if (!page) return;
@@ -209,7 +190,7 @@ export function tailorButtons(root: Document = document): void {
     for (const row of page.querySelectorAll(".jb li")) {
       const p = root.createElement("p");
       p.className = "ja";
-      const job = row.querySelector<HTMLAnchorElement>(":scope > a");
+      const job = postOf(row);
       const title = row.querySelector(":scope > a, :scope > [data-j]")?.textContent ?? "";
       if (check && matchLabel && job) {
         const match = p.appendChild(root.createElement("a"));
@@ -234,7 +215,7 @@ export function tailorButtons(root: Document = document): void {
     const action = target?.closest(".jb button");
     if (!action) return;
     const row = action.closest("li");
-    const job = row?.querySelector<HTMLAnchorElement>(":scope > a")?.href;
+    const job = row && postOf(row)?.href;
     const id = row?.querySelector<HTMLElement>(":scope > [data-j]")?.dataset.j;
     track("company_tailor_clicked", { company, place: "job" });
     const signedIn = readCookie(SESSION_HINT_COOKIE) !== null;
@@ -249,9 +230,15 @@ export function tailorButtons(root: Document = document): void {
   });
 }
 
-// The paywall: a list prints its rows' titles without links (src/lean/pages/job-rows.tsx); a signed-in Pro member's
-// browser asks /api/jobs/links for them and turns each title back into its link. Anyone else's answer is a 401 or
-// 402, and the rows stay as they are.
+export function countProPresses(root: Document = document): void {
+  const place = root.querySelector(".co[data-c]") ? "company" : "list";
+  root.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest('.jp a[href*="?pro="]')) track("apply_link_wanted", { place });
+  });
+}
+
+// Only Pro gets links from /api/jobs/links; a 401 or 402 leaves the rows as they are.
 export async function revealJobLinks(root: Document = document): Promise<void> {
   if (readCookie(SESSION_HINT_COOKIE) === null) return;
   const rows = [...root.querySelectorAll<HTMLElement>(".jb [data-j]")];
@@ -277,7 +264,6 @@ export async function revealJobLinks(root: Document = document): Promise<void> {
   for (const line of root.querySelectorAll(".jp")) line.remove();
 }
 
-// A company page's "Email me new <company> jobs" form loads its own small script only where it is.
 function companyAlert(): void {
   const form = document.querySelector<HTMLFormElement>("form[data-ca]");
   if (!form) return;
@@ -305,12 +291,14 @@ if (typeof document !== "undefined") {
       trackingRefused(navigator, (window as Window & { doNotTrack?: string | null }).doNotTrack),
     ),
   );
+  run(watchKeys);
   run(menu);
   run(signedInSwap);
   run(() => keepPromo(url));
   run(analytics);
   run(languageHint);
   run(() => tailorButtons());
+  run(() => countProPresses());
   run(() => void revealJobLinks().catch(() => {}));
   run(companyAlert);
 }

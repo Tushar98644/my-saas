@@ -57,7 +57,6 @@ function isPermutation(current: readonly string[], proposed: readonly string[]):
 
 type TargetWords = Pick<ReasonWords, "places" | "targets">;
 
-// Each job whose lines the result moves, with the lines that move up; labels come with reorderPlans.
 function reorders(resume: Resume, result: TailorResult) {
   const found: { job: Resume["experience"][number]; bulletIds: string[]; movedUp: Bullet[] }[] = [];
   const seen = new Set<string>();
@@ -186,7 +185,6 @@ export function applyTailorChoices(
   return next;
 }
 
-// Skips the suggested summary: it's written from the skills list, so it adds no proof.
 export function screenerResume(
   source: Resume,
   result: TailorResult,

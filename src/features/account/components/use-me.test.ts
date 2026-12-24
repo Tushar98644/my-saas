@@ -14,7 +14,6 @@ function keep(id: string, ageMs: number) {
   kept.set("otto.me.1", JSON.stringify({ at: Date.now() - ageMs, me: answer(id) }));
 }
 
-// The store lives in the module: each visit starts with a fresh page.
 async function open(at: string) {
   vi.resetModules();
   const store = await import("./use-me");

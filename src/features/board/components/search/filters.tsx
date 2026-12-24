@@ -12,15 +12,11 @@ import { CLEAR_FILTERS, filterChips, listOf, toggled, type ListKey } from "./fil
 
 export const LEVELS: Seniority[] = ["intern", "junior", "mid", "senior", "lead", "director"];
 
-// The looks of the groups and their choices, written once on the sidebar around them (SideFrame): there are some 35 choices.
+// Written once on the sidebar: there are some 35 choices.
 const CHOICES = cn(
-  // A group and its title, which opens and closes it.
   "[&_.b-grp]:min-w-0 [&_legend]:float-left [&_legend]:mb-1 [&_legend]:w-full [&_legend]:p-0 [&_legend]:text-[13px] [&_legend]:text-soft [&_legend+*]:clear-both [&_legend_button]:flex [&_legend_button]:min-h-9 [&_legend_button]:w-full [&_legend_button]:cursor-pointer [&_legend_button]:items-center [&_legend_button]:gap-2 [&_legend_button]:text-left [&_legend_button]:text-[14px] [&_legend_button]:font-semibold [&_legend_button]:text-neutral-950 [&_legend_button]:focus-visible:rounded-md [&_legend_button]:focus-visible:outline-2 [&_legend_button]:focus-visible:outline-offset-2 [&_legend_button]:focus-visible:outline-pen-500 max-sm:[&_legend_button]:min-h-11 max-sm:[&_legend_button]:text-[15px] [&_legend_svg]:text-soft [&_legend_svg]:transition-[transform] [&_legend_svg]:duration-150 [&_[aria-expanded=false]_svg]:[transform:rotate(-90deg)]",
-  // A choice.
   "[&_.b-opt]:relative [&_.b-opt]:isolate [&_.b-opt]:-mx-2 [&_.b-opt]:flex [&_.b-opt]:min-h-8.5 [&_.b-opt]:w-[calc(100%_+_16px)] [&_.b-opt]:cursor-pointer [&_.b-opt]:items-center [&_.b-opt]:gap-2.5 [&_.b-opt]:rounded-lg [&_.b-opt]:px-2 [&_.b-opt]:text-left [&_.b-opt]:text-[14px] [&_.b-opt]:text-neutral-600 [&_.b-opt]:hover:bg-[#eaecf5] [&_.b-opt]:focus-visible:outline-2 [&_.b-opt]:focus-visible:-outline-offset-2 [&_.b-opt]:focus-visible:outline-pen-500 [&_.b-opt]:aria-checked:font-medium [&_.b-opt]:aria-checked:text-neutral-950 max-sm:[&_.b-opt]:min-h-11",
-  // Its box, or its circle where only one can be on.
   "[&_.b-opt>:first-child]:size-4 [&_.b-opt>:first-child]:flex-none [&_.b-opt>:first-child]:rounded-[5px] [&_.b-opt>:first-child]:border-[1.5px] [&_.b-opt>:first-child]:border-[#cfcfcf] [&_[role=checkbox]>:first-child]:transition-[background-color,border-color,box-shadow] [&_[role=checkbox]>:first-child]:duration-150 [&_[role=radio]>:first-child]:rounded-full [&_[aria-checked=true]>:first-child]:border-pen-600 [&_[aria-checked=true]>:first-child]:bg-pen-600 [&_[role=checkbox][aria-checked=true]>:first-child]:bg-tick [&_[role=checkbox][aria-checked=true]>:first-child]:bg-[length:14px] [&_[role=checkbox][aria-checked=true]>:first-child]:bg-center [&_[role=checkbox][aria-checked=true]>:first-child]:bg-no-repeat [&_[role=radio][aria-checked=true]>:first-child]:shadow-[inset_0_0_0_3px_#fff] [&_[aria-checked=mixed]>:first-child]:border-pen-600 [&_[aria-checked=mixed]>:first-child]:bg-pen-600 [&_[aria-checked=mixed]>:first-child]:shadow-[inset_0_0_0_3px_#fff]",
-  // Its count.
   "[&_.b-opt>:last-child]:min-w-9 [&_.b-opt>:last-child]:text-right [&_.b-opt>:last-child]:text-[13px] [&_.b-opt>:last-child]:text-[#616161] [&_.b-opt>:last-child]:tabular-nums",
 );
 
@@ -33,7 +29,6 @@ export function Option({
   radio = false,
   className,
 }: {
-  // "mixed": some of what it stands for.
   on: boolean | "mixed";
   label: string;
   count: number | undefined;
@@ -61,7 +56,6 @@ export function Option({
   );
 }
 
-// A titled group that opens and closes; shows how many of its choices are on.
 export function Group({
   title,
   on,
@@ -104,7 +98,6 @@ export function Group({
 const FIND =
   "mt-1 mb-1.5 w-full rounded-[9px] border border-neutral-200 bg-white px-2.5 py-2 text-[13.5px] placeholder:text-[#6b6b6b]";
 
-// The box that narrows a long list of countries.
 export function FindCountry({ value, onFind }: { value: string; onFind: (value: string) => void }) {
   const { findCountry } = useBoardWords().t.filters;
   return (
@@ -119,7 +112,6 @@ export function FindCountry({ value, onFind }: { value: string; onFind: (value: 
   );
 }
 
-// Shows a long list whole, or short again.
 export function ShowAll({ all, count, onAll }: { all: boolean; count: number; onAll: () => void }) {
   const { t, n } = useBoardWords();
   return (
@@ -133,8 +125,6 @@ export function ShowAll({ all, count, onAll }: { all: boolean; count: number; on
   );
 }
 
-// The left sidebar around its groups: a heading, "Clear all" when something is on, and grey lines before the first
-// answer (no children yet), so the groups don't jump in one by one.
 export function SideFrame({
   id,
   className,
@@ -144,7 +134,6 @@ export function SideFrame({
 }: {
   id?: string;
   className?: string;
-  // In the phone's filter sheet: no heading, as the sheet has one.
   inSheet: boolean;
   onClear: (() => void) | null;
   children: ReactNode;
@@ -196,7 +185,6 @@ export function SideFrame({
 
 const SHORT = 6;
 
-// Plain lists with the job count beside every choice. No box, no charts.
 export function FilterSide({
   query,
   facets,
@@ -215,7 +203,6 @@ export function FilterSide({
   const [find, setFind] = useState("");
   const [allCountries, setAllCountries] = useState(false);
 
-  // The choices that find a job, or are on: a group with none left in this search is hidden with them.
   const live = <T extends string>(
     key: ListKey,
     values: readonly T[],

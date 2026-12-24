@@ -12,7 +12,6 @@ import { jobQuery } from "../data/queries";
 import type { BoardJob } from "../data/types";
 import type { useBoard } from "../search/use-board";
 
-// Where the list was when the person left the page; used once, when Back or a reload brings them here again.
 const SPOT_KEY = "board-spot";
 const NONE: ReadonlySet<string> = new Set();
 const cameBack = () => {
@@ -20,7 +19,6 @@ const cameBack = () => {
   return entry?.type === "back_forward" || entry?.type === "reload";
 };
 
-// The home list's open job: it lives in the address, keeps the row where it was, and moves with the arrow keys.
 export function useListJob({
   list,
   board: { state, open },
@@ -39,13 +37,11 @@ export function useListJob({
 
   const listed =
     jobs.find((j) => j.id === openId) ?? data?.related?.jobs.find((j) => j.id === openId) ?? null;
-  // A job from the address, or a similar one, that is not on this page of results is read on its own, once the results
-  // are in: most are on it.
+  // A job that is not on this page of results is read on its own, once the results are in.
   const alone = openId !== null && !listed && state.ready && !state.loading;
   const lone = useQuery({ ...jobQuery(openId ?? ""), enabled: alone }, client);
   const openJob = listed ?? (openId ? (lone.data ?? null) : null);
 
-  // Opening or closing a job makes the rows shorter or taller: the row the person is on stays where it was.
   const anchor = useRef<{ id: string; top: number } | null>(null);
   const keepRow = useCallback(
     (id: string | null) => {
@@ -63,15 +59,13 @@ export function useListJob({
       window.scrollBy({ top: el.getBoundingClientRect().top - was.top, behavior: "instant" });
   }, [shownId, list]);
 
-  // The open job lives in the address (?job=): opening one from the list adds a history step, so Back closes it;
-  // moving to another job replaces that step.
+  // Opening from the list adds a history step, so Back closes it; another job replaces that step.
   const openRef = useRef<string | null>(null);
   const pushed = useRef(false);
   useEffect(() => {
     openRef.current = openId;
   }, [openId]);
 
-  // Jobs opened in this visit, dimmed in the list so it's easy to see where you were.
   const [seen, setSeen] = useKept("seen", NONE);
   const appliedRef = useRef(applied);
   useEffect(() => {
@@ -80,7 +74,6 @@ export function useListJob({
     if (state.ready) setSearchInAddress(applied);
   }, [applied, state.ready]);
 
-  // Back from a company page or a post lands on the same spot, once the jobs are in.
   const loaded = state.ready && !state.loading && data !== null;
   const restored = useRef(false);
   useEffect(() => {
@@ -131,13 +124,11 @@ export function useListJob({
     [open, keepRow, setSeen],
   );
 
-  // A similar job may not be in the list, so the job itself comes along.
   const openOther = (job: BoardJob) => {
     client.setQueryData(jobQuery(job.id).queryKey, job);
     openOne(job.id);
   };
 
-  // Opened from a link with ?job=, and Back or Forward through opened jobs.
   useEffect(() => {
     const first = jobFromAddress();
     if (first) {
@@ -161,7 +152,6 @@ export function useListJob({
     return () => window.removeEventListener("popstate", onPop);
   }, [open, keepRow]);
 
-  // When it is gone, or didn't load, the list stays.
   const loneId = alone ? openId : null;
   useEffect(() => {
     if (!loneId) return;
@@ -183,7 +173,6 @@ export function useListJob({
     };
   }, [loneId, client, onFailed, openOne]);
 
-  // Up and Down move between jobs (and swap the open one), Enter opens, Escape goes back to the list.
   const onListKey = (event: React.KeyboardEvent) => {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     const rows = [...(list.current?.querySelectorAll<HTMLElement>("[data-job]") ?? [])];
@@ -198,7 +187,6 @@ export function useListJob({
   useEffect(() => {
     if (!openId || narrow) return;
     const onKey = (event: KeyboardEvent) => {
-      // A sheet, the alert box or the tour on top closes first.
       if (
         event.key !== "Escape" ||
         event.defaultPrevented ||

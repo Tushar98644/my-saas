@@ -19,15 +19,11 @@ export type DeckProps = {
   free: boolean;
   userId: string;
   labels: ReadonlyMap<string, DeckLabel>;
-  // The job the person just tailored a resume for: it's the one on top.
   returned?: string | null;
   tailoringId: string | null;
   loggingId: string | null;
-  // Pro: another page of matches follows this one.
   morePages: boolean;
-  // Free: how many more jobs match than the 5 shown, so the end of the deck can say so.
   hidden?: number;
-  // What the person's passes taught the ranking to leave out.
   learned?: LearnedSkips;
   onNext: () => void;
   onSave: (job: MatchedJob) => void;
@@ -36,26 +32,20 @@ export type DeckProps = {
   onOpenTailored: (job: MatchedJob) => void;
   onMarkApplied: (job: MatchedJob) => void;
   onOpen: (job: MatchedJob) => void;
-  // Free: a right swipe, kept in this browser but noted for the ranking.
   onPick?: (job: MatchedJob) => void;
 };
 
-// What the arrow keys need of a key press, from React or from the window.
 type DeckKey = Pick<
   KeyboardEvent,
   "key" | "altKey" | "ctrlKey" | "metaKey" | "target" | "preventDefault"
 >;
 
-// How far a card is dragged before letting go sends it.
 const THRESHOLD = 110;
-// A drag shorter than this is a tap, so links on the card still work.
 const SLOP = 8;
 export const LEAVE_MS = 200;
 const PICKS_KEPT = 100;
 
-// Free can't save jobs (a Pro tool), so a right swipe on Free is kept in this browser as a pick.
 const picksKey = (userId: string) => `otto-deck-picks-v1:${userId}`;
-// The "It's a fit" moment shows once, on the first strong match kept; after that the picks' own Tailor buttons do.
 const fitSeenKey = (userId: string) => `otto-deck-fit-seen-v1:${userId}`;
 
 function readPicks(userId: string): string[] {
@@ -67,7 +57,6 @@ function keepPicks(userId: string, ids: readonly string[]): void {
   writeItem(picksKey(userId), JSON.stringify(ids.slice(-PICKS_KEPT)));
 }
 
-// The parts of a job a person can like on its card, each with the words the letter gets.
 export function likeParts(job: MatchedJob, t: JobsMessages): JobLike[] {
   const place = placeParts(job, t)[0] ?? "";
   const skills = job.match.found.slice(0, 3).join(", ");
@@ -88,7 +77,6 @@ function stillMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-// One job at a time: what is on top, what was kept or passed, and every way to send a card (drag, arrow keys, buttons).
 export function useDeck({
   jobs,
   free,
@@ -103,7 +91,7 @@ export function useDeck({
   "jobs" | "free" | "userId" | "labels" | "returned" | "onSave" | "onPass" | "onPick"
 >) {
   const { deck: d } = useMessages("jobs");
-  // What this browser kept (picks, likes) is read only once on the client, so the server's HTML matches.
+  // Read once, on the client only, so the server's HTML matches.
   const mounted = useSyncExternalStore(noChange, onClient, onServer);
   const [pickState, setPicks] = useState<string[] | null>(null);
   const picks = pickState ?? (free && mounted ? readPicks(userId) : []);
@@ -114,9 +102,7 @@ export function useDeck({
   const [dragging, setDragging] = useState(false);
   const [status, setStatus] = useState("");
   const [likes, setLikes] = useState<Record<string, JobLike[]>>({});
-  // The last job kept, so one tap can take it back.
   const [kept, setKept] = useState<string | null>(null);
-  // A strong match just kept: the moment to offer its tailored resume.
   const [fit, setFit] = useState<MatchedJob | null>(null);
   const [first, setFirst] = useState<string | null>(null);
   const [shownJobs, setShownJobs] = useState(jobs);
@@ -151,7 +137,6 @@ export function useDeck({
     !job.closed &&
     !labels.get(job.id)?.applied &&
     job.id !== asking?.id;
-  // A job picked from what's next comes to the top; the others keep their order.
   const topOf = (list: readonly MatchedJob[]) => {
     for (const id of [first, held, returned]) {
       const top = list.find((job) => job.id === id);
@@ -205,7 +190,6 @@ export function useDeck({
     timer.current = setTimeout(finish, LEAVE_MS);
   }
 
-  // Takes a job out of what was kept: a pick in this browser on Free, the saved job on Pro.
   function unkeep(id: string) {
     if (kept === id) setKept(null);
     if (free) {
@@ -299,7 +283,6 @@ export function useDeck({
     bringUp: setFirst,
     likesOf,
     toggleLike,
-    // The top card's way across: how far it is, and how sure (-1 pass, 1 keep).
     offset,
     lean: Math.max(-1, Math.min(1, offset / THRESHOLD)),
     dragging,

@@ -78,7 +78,6 @@ export type PdfModel = {
   extras?: PdfExtraSection[];
   meta: { title: string; author: string; subject: string };
   changedCharacters: string[];
-  // The resume's language, which its headings and the document's language tag follow.
   lang?: ContentLang;
 };
 

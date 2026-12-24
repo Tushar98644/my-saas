@@ -74,7 +74,7 @@ function kindOf(
   return typeFrom(schedule.map((entry) => entry.Name).join("/"));
 }
 
-// The announcement's pay (US dollars): PA a year, PH an hour, PM a month...; bi-weekly and unpaid are left out.
+// PA a year, PH an hour, PM a month; bi-weekly and unpaid are left out.
 function usajobsPay(
   pay:
     | {

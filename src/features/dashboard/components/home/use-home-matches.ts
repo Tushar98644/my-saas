@@ -13,7 +13,6 @@ export type HomeMatches =
 
 type Loaded = { key: string; data: JobMatchesResponse | null } | { key: string; failed: true };
 
-// The Jobs code loads only once there's a resume to match, so Home stays light for a new account.
 export function useHomeMatches(resumes: readonly Resume[], own: readonly Resume[]): HomeMatches {
   const client = useAppQueryClient();
   const userId = useSessionUserId();

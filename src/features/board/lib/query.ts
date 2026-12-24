@@ -13,8 +13,7 @@ import {
 } from "@/features/jobs/lib/types";
 import { kindsNamed, namesOfKinds, WORK_KINDS, type WorkKind } from "./kinds";
 
-// The public job board's query (GET /api/board): read from the URL, checked, and written back in one canonical form
-// (sorted keys, sorted lists, no defaults, lowercased text) so equal queries share one CDN entry.
+// One canonical form (sorted keys and lists, no defaults), so equal queries share one CDN entry.
 
 export const BOARD_PAGE_SIZE = 20;
 export const BOARD_MAX_PAGE = 500;
@@ -31,7 +30,6 @@ export const SORTS = ["new", "pay"] as const;
 export type BoardQuery = {
   q: string;
   where: string;
-  // One company's jobs only: its slug (BoardJob.companySlug), "" for every company.
   company: string;
   posted: Posted;
   level: BoardLevel[];
@@ -41,15 +39,11 @@ export type BoardQuery = {
   visa: boolean;
   sort: (typeof SORTS)[number];
   page: number;
-  // The longer list of companies hiring (a city's page), in place of the top few.
   companies?: boolean;
-  // Job types (from the post's own field), startups' boards only, and countries (ISO codes, the job's one country).
   type?: EmploymentType[];
   startup?: boolean;
   country?: string[];
-  // Kinds of role (the family each job's title reads as).
   role?: WorkKind[];
-  // The job open on the page (its public id, ?job=): only the page reads it; the answer is the same without it.
   job?: string;
 };
 
@@ -74,7 +68,6 @@ const KNOWN = [
 ];
 
 const MAX_COUNTRIES = 30;
-// A public job id (codes.ts publicJobId): the UUID shape.
 const JOB_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const text = (max: number) =>
@@ -83,7 +76,6 @@ const text = (max: number) =>
     .max(max)
     .transform((value) => value.trim().toLowerCase());
 
-// A comma list of one enum's values, each once, sorted.
 const list = <T extends string>(
   values: readonly [T, ...T[]],
   named = (parts: string[]): string[] => parts,
@@ -148,7 +140,6 @@ export type ParsedQuery = Parsed<BoardQuery>;
 
 type Parsed<T> = { ok: true; query: T; canonical: string } | { ok: false; message: string };
 
-// Each known key at most once, checked by the schema; unknown keys are dropped (the canonical form leaves them out).
 function parseWith<T>(
   params: URLSearchParams,
   known: readonly string[],
@@ -178,7 +169,7 @@ const sortedParams = (out: [string, string][]) => {
   return new URLSearchParams(out).toString();
 };
 
-// The same string the board's client builds (src/features/board/components/data/types.ts queryParams).
+// Must match the string the board's client builds (components/data/types.ts queryParams).
 export function canonicalQuery(query: BoardQuery): string {
   const out: [string, string][] = [];
   if (query.q) out.push(["q", query.q]);
@@ -199,8 +190,6 @@ export function canonicalQuery(query: BoardQuery): string {
   if (query.role?.length) out.push(["role", namesOfKinds(query.role).join(",")]);
   return sortedParams(out);
 }
-
-// ---- GET /api/board/suggest: what a search box offers while typing.
 
 export const SUGGEST_FIELDS = ["what", "where"] as const;
 export type SuggestField = (typeof SUGGEST_FIELDS)[number];
@@ -226,18 +215,14 @@ export function parseSuggestQuery(params: URLSearchParams): Parsed<SuggestQuery>
   );
 }
 
-// ---- GET /api/board/companies: companies with open jobs, by name words and region.
-
 export const COMPANIES_PAGE_SIZE = 24;
 export const COMPANIES_MAX_PAGE = 2000;
 export const COMPANY_SORTS = ["jobs", "name", "new", "pay"] as const;
 export type CompanySort = (typeof COMPANY_SORTS)[number];
 
-// How many open jobs a company has, as ranges.
 export const COMPANY_SIZES = ["1-10", "11-50", "51-200", "201"] as const;
 export type CompanySize = (typeof COMPANY_SIZES)[number];
 
-// The board's own job filters, asked of companies: one is listed when a single open job of it passes them all.
 export type JobFilters = Required<
   Pick<
     BoardQuery,
@@ -320,8 +305,6 @@ export function canonicalCompaniesQuery(query: CompaniesQuery): string {
   return sortedParams(out);
 }
 
-// ---- GET /api/board/places: where the open jobs are, by the same words and filters (the Map page).
-
 export type PlacesQuery = JobFilters & { q: string };
 
 const PLACES_KEYS = {
@@ -347,16 +330,12 @@ export function parsePlacesQuery(params: URLSearchParams): Parsed<PlacesQuery> {
   );
 }
 
-// ---- GET /api/board/salaries: pay over the board's jobs, by the same words, place, region and level filters.
-
 export type SalariesQuery = {
   q: string;
   where: string;
   region: Region[];
   level: Seniority[];
-  // One currency's jobs ("" for the one most matching jobs use).
   currency: string;
-  // Every role and country, for an account.
   full: boolean;
 };
 

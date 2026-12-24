@@ -5,7 +5,6 @@ import { centsText } from "@/config/topup";
 import type { CreditNote } from "@/lib/api/types";
 import { refreshMe } from "../use-me";
 
-// The quiet note after an action paid from the balance.
 export function showCreditSpent({ cents, balanceCents }: CreditNote): void {
   toast({
     title: `${centsText(cents)} from your balance`,

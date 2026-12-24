@@ -20,9 +20,9 @@ export function safeNextPath(
   } catch {
     return fallback;
   }
-  // Catches tricks the checks above miss, e.g. "/\t/host": browsers drop the tab and see "//host".
+  // Browsers drop the tab in "/\t/host" and see "//host".
   if (url.origin !== BASE) return fallback;
-  // Dot segments can collapse to "//host" ("/.//host", "/x/..//host"), which browsers read as another site.
+  // Dot segments can collapse to "//host" ("/.//host"), which browsers read as another site.
   if (url.pathname.startsWith("//") || url.pathname.startsWith("/\\")) return fallback;
   if (url.pathname === "/login" || url.pathname.startsWith("/login/")) return fallback;
   return `${url.pathname}${url.search}${url.hash}`;
@@ -33,7 +33,6 @@ export function loginHref(next?: string): string {
   return path ? `/login?next=${encodeURIComponent(path)}` : "/login";
 }
 
-// The server never sees #section, so after a redirect to /login it lives only in the login page's own URL.
 export function withPageHash(path: string, hash: string): string {
   if (!hash || hash === "#" || path.includes("#")) return path;
   return safeNextPath(`${path}${hash}`, path);

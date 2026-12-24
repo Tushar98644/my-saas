@@ -11,7 +11,6 @@ export type TextRow = { baseline: number; size: number; items: LayoutItem[] };
 const SAME_LINE = 0.5;
 const WORD_GAP = 0.15;
 const WIDE_GAP = 1.5;
-// "Fake bold" PDFs paint the same text two or three times a fraction of a point apart.
 const DUPLICATE_OFFSET = 1.5;
 
 export function groupRows(items: readonly LayoutItem[]): TextRow[] {

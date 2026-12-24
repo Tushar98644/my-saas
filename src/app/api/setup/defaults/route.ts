@@ -12,7 +12,6 @@ export const dynamic = "force-dynamic";
 
 const SIGN_IN = "Sign in to keep your setup.";
 
-// Any plan: it only fills blank settings once, and Free's job matches never read work rights.
 export const POST = accountRoute(
   {
     signIn: SIGN_IN,

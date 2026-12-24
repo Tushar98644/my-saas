@@ -7,10 +7,8 @@ import { CONTENT_LANGS, isContentLang, type ContentLang } from "@/i18n/languages
 import { setResumeLang } from "@/features/resume/lib/lang";
 import { editResume, useResumeValue } from "./use-editor";
 
-// Hidden until the app's language setting ships; until then resumeLang() detects the language.
 export const SHOW_RESUME_LANGUAGE = false;
 
-// Each language in its own words, as language pickers usually show them.
 const NAMES: Record<ContentLang, string> = {
   en: "English",
   es: "Español",

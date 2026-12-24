@@ -1,13 +1,13 @@
 {
   "meta": {
-    "title": "ATS resume templates: {count} formats, {free} free",
-    "description": "{count} resume templates, each one column of real text, tested by reading the PDF back. {freeFormats} are free to download as PDFs; {proCount} more come with {pro}."
+    "title": "{count} ATS-friendly resume templates, {free} free as PDF",
+    "description": "{count} ATS-friendly resume templates: one column of real text, tested by reading the PDF back. {freeFormats} are free PDFs; {proCount} more and Word come with {pro}."
   },
   "crumb": "Resume templates",
   "eyebrow": "Resume templates",
-  "title": "{count} resume formats,",
+  "title": "{count} ATS-friendly resume templates,",
   "titleEm": "each one column of real text.",
-  "intro": "Each one copies a widely used layout, and each PDF is tested by reading it back.",
+  "intro": "ATS-friendly means hiring software can read every word in the right order. Each template copies a widely used layout, and we test each PDF by reading it back.",
   "planNote": "{freeFormats} are free PDFs. The other {proCount} come with {pro}, and you can try them first.",
   "formatsTitle": "Formats",
   "preview": "See the full {name} page",
@@ -60,9 +60,17 @@
     }
   },
   "faq": {
+    "friendly": {
+      "question": "What makes a resume template ATS-friendly?",
+      "answer": "Hiring software has to read your words in the right order. That takes text you can select and copy, one column, plain headings, and contact details in the main text. Greenhouse, for example, says columns, tables, and contact details in a header, footer or text box trip up its resume reader (<link>source in our Greenhouse guide</link>). No one hands out an official ATS stamp, and no template can add a skill the job asks for."
+    },
     "free": {
       "question": "Are these resume templates free?",
       "answer": "{freeFormats} are free, with no paywall at the download step and no account needed. The other {proCount} formats come with {pro}. On {free}, a resume set to a {pro} format downloads in {fallback}."
+    },
+    "files": {
+      "question": "Can I get a Word or Google Docs template?",
+      "answer": "The free download is a PDF of your own resume, in {freeFormats}. A Word (.docx) file comes with {pro}. There is no Google Docs version."
     },
     "ats": {
       "question": "Will hiring software read them?",

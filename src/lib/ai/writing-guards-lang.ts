@@ -1,7 +1,5 @@
 import type { ContentLang } from "@/i18n/languages";
 
-// Spanish, Portuguese, French and German phrases for the writing guards; English lives in writing-guards.ts.
-
 export type Phrase = { label: string; pattern: RegExp };
 type Foreign = Exclude<ContentLang, "en">;
 
@@ -84,7 +82,6 @@ export const FOREIGN_CLICHES: Record<Foreign, readonly Phrase[]> = {
   ],
 };
 
-// Lessons, reasons and time spans only the person can state.
 export const FOREIGN_UNBACKED: Record<Foreign, readonly Phrase[]> = {
   es: [
     phrase("me enseñó", "me ense[ñn][óo]"),

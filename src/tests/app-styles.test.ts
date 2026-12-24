@@ -13,7 +13,6 @@ const DRAWN =
 const IMPORT =
   /(?:^|\n)\s*(?:import|export)\s+(type\s)?[^;"'()]*?from\s*["']([^"']+)["']|\bimport\s*\(?\s*["']([^"']+)["']/g;
 
-// Every file the pages Next.js draws import, at once or later. A layout with no page.tsx below it is a light page's.
 function appFiles(): Set<string> {
   const files = readdirSync(APP, { recursive: true, encoding: "utf8" })
     .filter((file) => DRAWN.test(path.basename(file)))
@@ -41,7 +40,6 @@ it("the app's stylesheet reads every file the app draws from (globals.css, @sour
   const files = [...appFiles()];
   const named = (file: string) => path.relative(SRC, file);
   expect(files.map(named)).toContain("features/human-check/components/human-check.tsx");
-  // The .ts files of content and lean hold words and addresses, no classes.
   const plain = /^(content|lean)\/.*\.ts$/;
   expect(files.filter((file) => !read.has(file) && !plain.test(named(file))).map(named)).toEqual(
     [],

@@ -29,14 +29,12 @@ type LettersDialogProps = {
 
 const without = (list: readonly Writing[], id: string) => list.filter((item) => item.id !== id);
 
-// Every letter the account keeps, newest first: the ones the page has, then the older ones, a part at a time.
 export function LettersDialog({ open, onOpenChange, userId, items, total }: LettersDialogProps) {
   const { reader } = useMessages("letters");
   const t = useMessages("applications");
   const format = useFormat();
   const now = useNow();
   const client = useAppQueryClient();
-  // `rest`: how many are older still than the last one read, as the server counted.
   const [older, setOlder] = useState<{ items: Writing[]; rest: number } | null>(null);
   const [loading, setLoading] = useState(false);
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
@@ -60,7 +58,6 @@ export function LettersDialog({ open, onOpenChange, userId, items, total }: Lett
     }
   }
 
-  // Gone from the list at once, from the account when the Undo toast closes.
   function remove(letter: Writing) {
     const show = () => setGone((ids) => new Set([...ids].filter((id) => id !== letter.id)));
     setGone((ids) => new Set(ids).add(letter.id));

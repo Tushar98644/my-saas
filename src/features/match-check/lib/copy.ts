@@ -1,7 +1,6 @@
-import { fmt } from "@/i18n/format";
 import { formatFor, type Format } from "@/i18n/intl";
 import type matchCheckEn from "@/data/texts/en/match-check.json";
-import type { MatchCheck, MatchCount } from "./check";
+import type { MatchCheck } from "./check";
 
 export type MatchCheckMessages = typeof matchCheckEn;
 
@@ -14,20 +13,6 @@ export function matchHeadline(
 ): string {
   if (total === 0) return t.result.none;
   return format.plural(t.result.headline, total, { found: format.number(found) });
-}
-
-export function countLine(
-  label: string,
-  { found, total }: MatchCount,
-  t: MatchCheckMessages,
-  format: Format = english(),
-): string | null {
-  if (total === 0) return null;
-  return fmt(t.result.count, {
-    label,
-    found: format.number(found),
-    total: format.number(total),
-  });
 }
 
 export function listedNote(

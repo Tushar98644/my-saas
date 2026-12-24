@@ -1,13 +1,18 @@
 "use client";
 
-// The job's own description, in the open job's panel: all of it signed in, else its first two lines and the way to sign in.
+import { useEffect } from "react";
 import { refusedWith } from "../data/ask";
 import { useQuery } from "@tanstack/react-query";
+import { useMessages } from "@/i18n/client";
+import { isApiError } from "@/lib/api/account";
+import { track } from "@/lib/analytics/client";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { LockIcon } from "../ui/icons";
 import { postBlocks } from "./post-blocks";
 import { postQuery } from "../data/queries";
 import { asksPost, type BoardJob } from "../data/types";
+import { openProSheet } from "../pro/pro-sheet";
+import { btn } from "../ui/ui";
 import { useViewer } from "../search/use-viewer";
 import { useBoardWords } from "../ui/words";
 
@@ -31,13 +36,13 @@ export function FullPost({
   signInHref,
 }: {
   job: BoardJob;
-  // Not yet, while the arrow keys run past this job.
   mayRead: boolean;
   signInHref: string;
 }) {
   const { user, loading, pro } = useViewer();
   const { t: words } = useBoardWords();
   const t = words.panel;
+  const { getPro } = useMessages("boardFrame").nav;
   const { data, isError, error, refetch } = useQuery(
     {
       ...postQuery(job.id, user ? { id: user.id, pro } : null),
@@ -46,9 +51,24 @@ export function FullPost({
     useAppQueryClient(),
   );
   const kept = job.first && { text: job.first[0], cut: job.first[1] };
-  // An employer's page that gave no text leaves the lines that came with the list.
   const post = data?.text ? data : (kept ?? data);
-  const failed = (
+  // Free's descriptions of the day are read: asking again would not bring more.
+  const usedUp = isApiError(error, "rate_limited") && error.reason === "free_posts";
+  useEffect(() => {
+    if (usedUp) track("description_limit_reached");
+  }, [job.id, usedUp]);
+  const failed = usedUp ? (
+    <div className="grid justify-items-start gap-3">
+      <p className={TEXT}>{error.message}</p>
+      <button
+        type="button"
+        className={btn("light", "sm")}
+        onClick={() => openProSheet("descriptions", t.postsPro)}
+      >
+        {getPro}
+      </button>
+    </div>
+  ) : (
     <p className={TEXT}>
       {refusedWith(error) ?? t.postFailed}{" "}
       <button
@@ -70,7 +90,6 @@ export function FullPost({
             {post.text}
           </p>
           {user || loading ? (
-            // The list brought these lines; the rest is on its way.
             isError ? (
               failed
             ) : data ? (

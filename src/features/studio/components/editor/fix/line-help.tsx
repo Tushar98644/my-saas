@@ -17,7 +17,6 @@ import { useIssueText } from "../lint-notes";
 
 type Help = { why: string; example: { before: string | null; after: string } | null };
 
-// lint's help for an issue, in the page's language.
 function helpOf(lint: Messages["lint"], id: LintIssueId): Help {
   const words: { why: string; before?: string; after?: string } = lint.help[id];
   return {

@@ -10,10 +10,8 @@ export type Placement = {
 
 const GAP_PX = 12;
 const EDGE_PX = 16;
-// The step bar floats above the bottom edge (the phone's safe area), or rests higher at the page end.
 const BOTTOM_SLACK_PX = 80;
 
-// A sticky side column, or a bar beside the target, can't cover it.
 function covers(edge: Box, target: Pick<Box, "left" | "width">, viewHeight: number): boolean {
   return (
     edge.height < viewHeight / 2 &&
@@ -22,7 +20,6 @@ function covers(edge: Box, target: Pick<Box, "left" | "width">, viewHeight: numb
   );
 }
 
-// Only bars stuck to an edge count: one in the page flow can't cover what sits beside it.
 export function visibleBand(
   edges: readonly Box[],
   target: Pick<Box, "left" | "width">,
@@ -54,7 +51,6 @@ type PlaceOptions = {
   ringPadding: number;
 };
 
-// null while the target is mostly scrolled out of the band: a tip pointing at nothing gets in the way.
 export function placeTip({
   target,
   tip,

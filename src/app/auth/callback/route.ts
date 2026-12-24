@@ -19,12 +19,11 @@ export const GET = withApiLocale(async function GET(req: NextRequest) {
   const next = safeNextPath(params.get("next"));
   const code = params.get("code");
   try {
-    // Each try asks Supabase, whose own limit counts our server as one caller: a made-up code must not use it up.
+    // Supabase counts our server as one caller: made-up codes must not use up its limit.
     const mayTry = burstAllowed(`oauth:${clientNetwork(req)}`, TRIES_PER_HOUR, HOUR_MS);
     const user = code && mayTry ? await finishOAuthSignIn(code) : null;
     if (user) {
       const done = NextResponse.redirect(new URL(next, req.url));
-      // The page it lands on shows the person at once instead of guessing "signed out" (session-hint.ts).
       done.headers.append("Set-Cookie", sessionHintHeader(user.id));
       return noStore(done);
     }

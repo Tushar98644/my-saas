@@ -13,8 +13,7 @@ import {
   type RawJob,
 } from "./shared";
 
-// Teaching Vacancies (Department for Education, England): every open school job as schema.org JobPosting, 100 a page,
-// no key. Open Government Licence v3.0 (docs/job-sources.md, 2026-12-20).
+// Open Government Licence v3.0, credited on the terms page.
 
 export const teachingVacanciesUrl = (page: number) =>
   new URL(`https://teaching-vacancies.service.gov.uk/api/v1/jobs.json?page=${page}`);
@@ -41,10 +40,8 @@ const Vacancy = z.object({
   hiringOrganization: z.object({ name: nullishString }).nullish(),
 });
 
-// "FULL_TIME, PART_TIME": either.
 const typeOf = (kinds: readonly string[]) => typeFrom(kinds.join("/"));
 
-// "£31,290.00 - £32,655.00 Annually (FTE)": its two figures, or one figure alone.
 function payOf(text: string, unit: string | null | undefined) {
   const line = text.split(/[\r\n]/)[0] ?? "";
   const figures = [...line.matchAll(/£\s?(\d[\d,]*(?:\.\d+)?)/g)].map((match) =>

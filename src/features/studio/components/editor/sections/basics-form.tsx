@@ -20,7 +20,6 @@ export const BasicsForm = memo(function BasicsForm({ resumeId }: { resumeId: str
   const t = useMessages("studioSections").basics;
   if (!basics) return null;
 
-  // An email field drops a trailing space, so typing one can change nothing.
   const control = (key: BasicsKey) => ({
     value: basics[key],
     maxLength: CHAR_LIMITS[key],

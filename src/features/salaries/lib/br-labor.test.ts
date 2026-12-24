@@ -24,7 +24,6 @@ describe("dates", () => {
     expect(serviceYears(day("2024-03-01"), day("2026-03-01"))).toBe(2);
     expect(monthsFrom(day("2026-03-01"), day("2026-08-14"))).toBe(5);
     expect(monthsFrom(day("2026-03-01"), day("2026-08-15"))).toBe(6);
-    // Admitted on 10 March: March to December, 10/12 (Lei 4.090/1962, 15 days make a month).
     expect(calendarMonths(day("2026-03-10"), day("2026-12-31"))).toBe(10);
     expect(calendarMonths(day("2026-03-18"), day("2026-12-31"))).toBe(9);
     expect(parseDay("2026-13-01")).toBeNull();
@@ -59,7 +58,6 @@ describe("rescisão", () => {
       ferias: 1_500,
       terco: 500,
       discount: 0,
-      // INSS: 7,5% of R$ 1.500 on the saldo, R$ 155,69 on the 13º apart; no income tax on either.
       inss: 268.19,
       irrf: 0,
       gross: 9_100,
@@ -67,7 +65,6 @@ describe("rescisão", () => {
     });
     expect(r.projectedEnd.toISOString().slice(0, 10)).toBe("2026-08-20");
     expect(r.fgtsEstimated).toBe(true);
-    // 8% on the saldo, the notice and the 13º joins the balance before the 40% fine.
     expect(r.fgtsDeposit).toBe(568);
     expect(r.fine).toBe(Math.round((r.fgtsBalance + 568) * 40) / 100);
   });
@@ -108,7 +105,6 @@ describe("férias", () => {
   it("taxes the férias and the 1/3, never the abono", () => {
     const f = ferias2026({ salary: 3_000, days: 30, sell: false });
     expect(f).toMatchObject({ ferias: 3_000, terco: 1_000, abono: 0, inss: 368.6, net: 3_631.4 });
-    // The table's R$ 114,76 is zeroed by Lei 15.270/2025: R$ 4.000 is under R$ 5.000.
     expect(f.irrf).toMatchObject({ table: 114.76, tax: 0 });
     const sold = ferias2026({ salary: 3_000, days: 30, sell: true });
     expect(sold).toMatchObject({ days: 20, ferias: 2_000, abono: 1_000, abonoTerco: 333.33 });
@@ -138,7 +134,6 @@ describe("hora extra", () => {
       workdays: 26,
       restDays: 4,
     });
-    // 7 clock hours from 22h to 5h pay as 8, each at 20% more.
     expect(at210).toMatchObject({ hour: 14.29, at50: 214.29, at100: 57.14, night: 22.86 });
     expect(at210.nightHours).toBeCloseTo(8, 10);
   });
@@ -180,7 +175,6 @@ describe("13º salário", () => {
   });
 
   it("reproduces the Receita's R$ 6.000 example with the simplified discount", () => {
-    // gov.br/receitafederal, 2025-12: base R$ 5.392,80, table R$ 574,29, reduction R$ 179,75, tax R$ 394,54.
     expect(irrf2026(6_000, 0)).toMatchObject({
       base: 5_392.8,
       table: 574.29,

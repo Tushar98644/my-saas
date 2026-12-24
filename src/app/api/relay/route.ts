@@ -11,14 +11,13 @@ export const dynamic = "force-dynamic";
 const MAX_BYTES = 256 * 1024;
 const PER_MINUTE = 10;
 const UPSTREAM_TIMEOUT_MS = 5_000;
-// Sentry's own limits go back to the SDK, so it backs off as it would talking to Sentry directly.
+// Sentry's own limits go back to the SDK, so it backs off as it would talking to Sentry.
 const PASSED_HEADERS = ["retry-after", "x-sentry-rate-limits"];
 
 function empty(status: number, headers?: HeadersInit): Response {
   return new Response(null, { status, headers });
 }
 
-// The browser SDK's tunnel: error reports reach Sentry through our own address.
 export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {
   if (!sentryEnabled("browser")) return empty(404);
   const blocked = rejectCrossSite(req);

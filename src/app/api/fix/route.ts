@@ -21,7 +21,6 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     schema: FixRequestSchema,
     copy: COPY,
     run: (input, user, { ui }) => fixBullet(input, { ui }),
-    // Answering Otto's questions finishes the fix the first call paid for.
     followUp: {
       subject: ({ bullet, role }) => passSubject(bullet, role.title, role.company),
       isFollowUp: ({ answers }) => answers.length > 0,

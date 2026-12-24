@@ -2,12 +2,8 @@ import type { PutMeta } from "@/features/jobs/lib/files/sink";
 import { keepEmails } from "@/lean/served";
 import { DAY_PAGES, type DayPage } from "./day-pages";
 
-// Puts the day's pages into the public bucket (day-pages.ts): the build from the files next build left, and the site itself
-// after each daily run, with the new jobs.
-
 type Put = (key: string, bytes: Uint8Array, meta: PutMeta) => Promise<void>;
 
-// Browsers keep a page six hours, as they do the light pages (kept.ts). The CDN asks for the new one after half an hour.
 const PAGE = {
   type: "text/html; charset=utf-8",
   cache: "public, max-age=21600, s-maxage=1800, stale-while-revalidate=21600",
@@ -36,8 +32,7 @@ const HANDLERS: Record<string, () => Promise<{ GET: Handler }>> = {
   "(site)/pricing": () => import("@/app/[lang]/(site)/pricing/route"),
 };
 
-// One after the other: they share four reads of the job files, and the server has little memory to spare. Returns the
-// addresses that failed; each keeps the page it had.
+// One after the other: the server has little memory. A failed address keeps the page it had.
 export async function publishDayPages(
   put: Put,
   folder: string,

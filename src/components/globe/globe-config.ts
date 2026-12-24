@@ -4,9 +4,7 @@ import type { MapPin } from "@/features/jobs/lib/types";
 // OpenFreeMap: free vector tiles with no key (docs/third-party-notices.md, "Map").
 export const GLOBE_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 
-// The owner's storybook look (2026-12-18): paper-white land, a cold blue-grey watercolour sea, soft inky blacks and one
-// saturated accent, Otto's red pen (site-v2.css --fail), on the job bubbles only. MapLibre paints can't read CSS
-// variables. Light only, like the site.
+// MapLibre paints can't read CSS variables.
 export const GLOBE_COLORS = {
   ink: "#22292e",
   bubble: "#c2412d",
@@ -32,22 +30,16 @@ export const GLOBE_COLORS = {
 } as const;
 
 export const GLOBE_ZOOM = {
-  // Labels and roads wait until the globe is a country: at globe size they are only noise.
   labels: 3,
-  // Close cities share one bubble until here, then each city has its own.
   clusterMax: 7,
-  // A picked city fills the view; a picked job's city a little closer.
   city: 6,
   job: 9,
   max: 16,
-  // The globe spins on its own only while it is still a globe.
   spinMax: 3,
 } as const;
 
-// One turn in two minutes: quiet and slow, never busy. The globe stops spinning for good at the first touch, and after a minute.
 export const SPIN = { degreesPerSecond: 3, limitMs: 60_000 } as const;
 
-// Bubbles of 22 to 40 px across: "727" fits in the smallest, and the biggest cities read as the biggest.
 export const BUBBLE_RADIUS: ExpressionSpecification = [
   "interpolate",
   ["linear"],
@@ -62,7 +54,6 @@ export const BUBBLE_RADIUS: ExpressionSpecification = [
   20,
 ];
 
-// "1.2k" over 1,000, since the bubble's width is fixed.
 export const BUBBLE_COUNT: ExpressionSpecification = [
   "case",
   [">=", ["get", "roles"], 10000],
@@ -78,7 +69,6 @@ type Tint = { type: LayerSpecification["type"]; id: RegExp; paint: Record<string
 
 const C = GLOBE_COLORS;
 
-// Positron's calm layout in the globe's colours. First match wins, so the narrower patterns come first.
 const TINTS: readonly Tint[] = [
   { type: "background", id: /^background$/, paint: { "background-color": C.land } },
   { type: "fill", id: /^water/, paint: { "fill-color": C.sea } },
@@ -116,8 +106,6 @@ function tinted(layer: LayerSpecification): LayerSpecification {
   return painted.type === "symbol" ? { ...painted, minzoom: quiet(painted.minzoom) } : painted;
 }
 
-// For map.setStyle's transformStyle, so with no extra request: paper land, a watercolour sea, the globe, a soft sky,
-// no labels at globe size.
 export function globeStyle(
   _previous: StyleSpecification | undefined,
   next: StyleSpecification,
@@ -132,7 +120,6 @@ export function globeStyle(
       "sky-horizon-blend": 0.6,
       "horizon-fog-blend": 0.6,
       "fog-ground-blend": 0.9,
-      // No halo or glow round the globe (owner, 2026-12-18): a clean paper edge.
       "atmosphere-blend": 0,
     },
     layers: next.layers.map(tinted),
@@ -141,7 +128,6 @@ export function globeStyle(
 
 type GlobeCompany = { name: string; roles: number; hiring: boolean };
 
-// A city on the globe: its jobs, and the companies behind them.
 export type GlobeCity = {
   key: string;
   name: string;
@@ -155,7 +141,6 @@ export type GlobeCity = {
 export const cityKeyOf = (city: MapPin["city"]): string =>
   `${city.name}\u0000${city.admin}\u0000${city.country}`;
 
-// Every company pin of a city sits on the city's own point, so the globe shows one bubble per city instead.
 export function citiesFromPins(
   pins: readonly MapPin[],
   label: (city: MapPin["city"]) => string,
@@ -197,15 +182,14 @@ export function cityFeatures(cities: readonly GlobeCity[]) {
   };
 }
 
-// The globe's zoom that fills about 80% of the box's short side (a 512 px tile: the globe is 512 * 2^z / π across).
+// A 512 px tile: the globe is 512 * 2^z / π across.
 export function fitGlobeZoom(width: number, height: number): number {
   const side = Math.max(1, Math.min(width, height));
   const zoom = Math.log2((side * 0.8 * Math.PI) / 512);
   return Math.round(Math.min(2.4, Math.max(0, zoom)) * 100) / 100;
 }
 
-// Where the globe first faces: the jobs' weighted middle in longitude (a circular mean, so 170° and -170° meet at
-// 180°, not 0°), tipped a little north, where most cities are.
+// A circular mean, so 170° and -170° meet at 180°, not 0°.
 export function startCenter(cities: readonly Pick<GlobeCity, "lng" | "lat" | "roles">[]): {
   lng: number;
   lat: number;
@@ -228,7 +212,6 @@ export function startCenter(cities: readonly Pick<GlobeCity, "lng" | "lat" | "ro
   return { lng: Object.is(lng, -0) ? 0 : lng, lat: Math.round(middle * 100) / 100 };
 }
 
-// Points that span more than a region are shown as the whole globe; a region's are framed.
 export function spansWorld(points: readonly [number, number][]): boolean {
   if (points.length < 2) return false;
   const lngs = points.map(([lng]) => lng);
@@ -242,7 +225,6 @@ export function canSpin(state: SpinState): boolean {
   return !state.reduced && !state.touched && state.visible && state.zoom < GLOBE_ZOOM.spinMax;
 }
 
-// The next centre of a spin step that lasts `ms`, turning as the Earth does, wrapped into -180..180.
 export function spunLng(lng: number, ms: number): number {
   const next = lng - (SPIN.degreesPerSecond * ms) / 1000;
   return ((((next + 180) % 360) + 360) % 360) - 180;

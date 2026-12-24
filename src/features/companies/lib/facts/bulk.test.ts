@@ -145,7 +145,6 @@ describe("the first pass", () => {
       domain: "northwindtraders.com",
       about: { website: "https://northwindtraders.com", founded: 1950 },
     });
-    // Its address doesn't read like the name: a hint, and nothing shown.
     expect(state.get("unsure")).toEqual(record({ at: 0, hint: "redwoodcu.org" }));
     expect(state.has("none")).toBe(false);
   });

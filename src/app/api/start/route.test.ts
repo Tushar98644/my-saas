@@ -28,7 +28,6 @@ afterEach(() => vi.unstubAllEnvs());
 
 const PERSON =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
-// Without what signing up itself sends.
 async function signIn() {
   const user = await signInAs("ada@example.com");
   vi.clearAllMocks();
@@ -98,13 +97,11 @@ describe("POST /api/start", () => {
       { event: "$pageleave", age: 60_005, properties: { $session_id: session } },
     ]);
 
-    // Another browser on the same day, then this one again.
     vi.clearAllMocks();
     await ask({ ...said, search: "" });
     await ask({ ...said, search: "", day, visitor: { ...visitor, linked: true } });
     expect(events().map(([name]) => name)).toEqual(["dashboard_viewed", "dashboard_viewed"]);
 
-    // Looked at again, not opened: no visit, and no day either.
     vi.clearAllMocks();
     const back = await ask({ ...said, search: "", back: true, notes: undefined });
     expect((await back.json()).visit).toEqual({ day: null, identified: true });

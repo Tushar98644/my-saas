@@ -230,7 +230,6 @@ describe("lookupPromo", () => {
   });
 
   it("drops a remembered code once its expiry passes", async () => {
-    // The fake Dodo judges expiry by the real clock, so pin it to NOW or the test starts failing after that date.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW);
     try {

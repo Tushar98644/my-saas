@@ -9,10 +9,9 @@ import { linkRequired } from "../match/paywall";
 import { sourceCredit } from "../read/sources";
 import type { EmploymentType, Seniority } from "../types";
 
-// Shallow on purpose: a public search shows a few openings, not the whole pool the app ranks.
 export const PUBLIC_SEARCH_LIMITS = { limit: 10, offset: 100, timeout: "8s" } as const;
 
-// What anyone may see of a job: never its post text, which the feeds allow only inside the app.
+// Never the post text, which the feeds allow only inside the app.
 export type PublicJob = {
   id: string;
   title: string;
@@ -23,7 +22,7 @@ export type PublicJob = {
   seniority: Seniority | null;
   postedAt: string;
   skills: string[];
-  // The job's page on the board, where Pro opens the posting; the posting itself where its source's terms need that.
+  // The posting itself only where its source's terms need that, else the job's page on the board.
   applyUrl: string;
   sourceCredit: string;
   ottoUrl: string;
@@ -83,8 +82,6 @@ export async function searchPublicJobs(
     limit: clamp(page.limit, PUBLIC_SEARCH_LIMITS.limit, 1),
     offset: clamp(page.offset, PUBLIC_SEARCH_LIMITS.offset, 0),
   };
-  // From the search postings (packs.ts buildWords), built with the day's rebuild from the jobs fresh then: no scan
-  // of the jobs.
   const { ids, total } = await searchDocs(
     db,
     queryWords(filters.q),
@@ -101,7 +98,6 @@ export async function searchPublicJobs(
   };
 }
 
-// One open job by its public id, read from its own card; null for anything a search wouldn't show.
 export async function publicRow(db: Db, id: string, now: number): Promise<CandidateRow | null> {
   const listing = listingIdOf(id.trim());
   if (listing === null) return null;

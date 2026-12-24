@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { LeanAssets } from "./assets";
 import { headTags } from "./head";
-import { inPagePath } from "./paths";
+import { asCompanyView, inPagePath } from "./paths";
 import { IN_PAGE_PREFETCH_RULES, PREFETCH_RULES } from "./prefetch";
 
 // Node has the browser's URLPattern; lib.dom doesn't type it yet.
@@ -26,7 +26,6 @@ it("fetches ahead the site's own plain pages, the app too, never an API, sign-in
     "/es/startup-jobs/remote",
     "/pt-br",
     "/accountant-jobs",
-    // The same file for everyone, and it asks for nothing until it is opened.
     "/dashboard",
     "/dashboard/jobs",
     "/studio",
@@ -59,7 +58,6 @@ it("leaves the pages a light page shows itself to that page, and keeps the rest:
   expect([hover!.eagerness, press!.eagerness]).toEqual(["moderate", "conservative"]);
   const was = PREFETCH_RULES.prefetch;
   for (const [at, rule] of [hover!, press!].entries()) {
-    // The same rule, and one more thing it leaves out.
     expect(rule.where.and.slice(0, -1)).toEqual(was[at]!.where.and);
     const { not } = rule.where.and.at(-1) as { not: { href_matches: string[] } };
     const left = (href: string) => not.href_matches.some((one) => matches(one, href));
@@ -68,12 +66,19 @@ it("leaves the pages a light page shows itself to that page, and keeps the rest:
       const [, lang = "en"] = /^\/(es|pt-br)\b/.exec(href) ?? [];
       expect(inPagePath(href, lang), href).toBe(true);
     }
-    for (const href of ["/companies/stripe", "/blog/a", "/salary-to-hourly-calculator", "/login"]) {
+    for (const href of ["/companies/stripe", "/es/companies/stripe"])
+      expect(left(href), href).toBe(true);
+    for (const href of ["/companies/a-z/a", "/blog/a", "/salary-to-hourly-calculator", "/login"]) {
       expect(left(href), href).toBe(false);
       expect(inPagePath(href, "en"), href).toBe(false);
     }
   }
   expect(inPagePath("/es/map", "en")).toBe(false);
+  expect(asCompanyView("/companies/stripe", "en")).toBe("/company/stripe");
+  expect(asCompanyView("/companies/stripe", "pt-BR")).toBe("/pt-br/company/stripe");
+  expect(asCompanyView("/es/companies/stripe", "es")).toBe("/es/company/stripe");
+  for (const path of ["/companies", "/companies/a-z/a", "/es/companies", "/map/berlin"])
+    expect(asCompanyView(path, "en")).toBe(path);
   const html = String(headTags({ meta, assets, inPlace: true }));
   expect(html).toContain(JSON.stringify(JSON.stringify(IN_PAGE_PREFETCH_RULES)));
 });

@@ -1,15 +1,11 @@
 import type { WorkProfile, WorkRegion } from "@/features/eligibility/lib/profile";
 
-// The answers Fill with Otto puts into application forms. Pure, so the extension bundles it too.
-
 export const PAY_PERIODS = ["year", "month", "hour"] as const;
 type PayPeriod = (typeof PAY_PERIODS)[number];
 export type Pay = { amount: number; currency: string; period: PayPeriod };
 
-// Per country (ISO code) or "EU": whether they may work there now, and whether they'd need a visa sponsored.
 type WorkRightAnswer = { authorized: boolean | null; sponsorship: boolean | null };
 
-// A question a form asked that has no field of its own here, answered once in the panel.
 type CustomAnswer = { question: string; answer: string; at: number };
 
 export type ApplyAnswers = {
@@ -24,7 +20,6 @@ export type ApplyAnswers = {
 };
 
 export type ApplyAnswersPatch = Partial<Omit<ApplyAnswers, "custom">> & {
-  // Upserted by question; an empty answer forgets it.
   custom?: { question: string; answer: string }[];
 };
 
@@ -54,7 +49,7 @@ export function emptyAnswers(): ApplyAnswers {
   };
 }
 
-// Two wordings of one question share a key: case, punctuation and the "*" of a required field don't count.
+// Case, punctuation and the "*" of a required field don't count.
 export function questionKey(question: string): string {
   return question
     .toLowerCase()
@@ -72,7 +67,6 @@ export function customAnswer(answers: ApplyAnswers, question: string): string | 
 
 const REGION_KEYS: Record<WorkRegion, string> = { us: "US", uk: "GB", eu: "EU", ca: "CA" };
 
-// What the work profile already says fills any country the person hasn't answered for.
 export function withWorkProfile(answers: ApplyAnswers, profile: WorkProfile | null): ApplyAnswers {
   if (!profile) return answers;
   const rights: Record<string, WorkRightAnswer> = {};
@@ -114,7 +108,6 @@ export function mergeAnswers(
 
 const CURRENCY_SYMBOLS: Record<string, string> = { INR: "₹", USD: "$", EUR: "€", GBP: "£" };
 
-// "18 LPA" where a form counts in lakhs, the bare number where it wants digits, else "₹18,00,000 a year".
 export function payText(pay: Pay, hint: { lakhs?: boolean; digits?: boolean } = {}): string {
   if (hint.lakhs && pay.currency === "INR") {
     const yearly = pay.period === "month" ? pay.amount * 12 : pay.amount;

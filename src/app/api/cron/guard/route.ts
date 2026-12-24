@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
-// Its own secret, which opens nothing else: CRON_SECRET also starts every job and signs the links in our emails.
+// Its own secret: CRON_SECRET also starts every job and signs the links in our emails.
 function allowed(req: Request): boolean {
   const secret = process.env.GUARD_SECRET?.trim() ?? "";
   if (secret.length < MIN_CRON_SECRET_LENGTH) return false;
@@ -17,8 +17,7 @@ function allowed(req: Request): boolean {
   return timingSafeEqual(digest(asked), digest(`Bearer ${secret}`));
 }
 
-// Not a job (runCronRoute), as it answers with the numbers themselves and must not log them: the guard outside the site
-// asks for them every morning.
+// Not runCronRoute: it answers with the numbers themselves and must not log them.
 export async function GET(req: Request): Promise<Response> {
   if (!allowed(req)) return fail("unauthorized", "Not allowed.", 401, NO_STORE);
   try {

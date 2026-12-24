@@ -22,7 +22,6 @@ import { consumeUsage, refundUsage } from "./testing";
 const NOV = Date.UTC(2026, 10, 15, 12);
 const DEC = Date.UTC(2026, 11, 1, 0, 0, 1);
 const RENEWS_AT = Date.UTC(2026, 10, 19, 9, 30, 15, 123);
-// How weekly plans keyed their rows before they were removed.
 const OLD_WEEK_KEY = "week:2026-11-19T09:30:00.000Z";
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

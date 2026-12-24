@@ -4,7 +4,6 @@ import { TOOL_SETS } from "./tool-sets";
 
 type SetName = keyof typeof TOOL_SETS;
 
-// One small pen drawing out of a page's single picture of them all (scripts/assets/drawings/tool-sets.mjs). Give it a width.
 export function ToolDrawing<S extends SetName>({
   set,
   art,

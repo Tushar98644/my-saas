@@ -11,7 +11,6 @@ export type ButtonProps = ComponentProps<"button"> & {
   loading?: boolean;
 };
 
-// Defaults to type="button" so a button inside a form never submits it by accident.
 export function Button({
   variant = "primary",
   size = "md",

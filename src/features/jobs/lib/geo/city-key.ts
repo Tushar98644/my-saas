@@ -1,5 +1,4 @@
-// Lowercase ASCII words, so "Zürich", "Zurich" and "ZURICH" read alike; "St." and "Saint" too. Apart from the city
-// list, so the browser can read typed places the same way.
+// Apart from the city list, so the browser can read typed places the same way.
 export function cityKey(text: string): string {
   return text
     .normalize("NFD")

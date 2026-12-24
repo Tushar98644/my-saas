@@ -63,7 +63,6 @@ const ExtraItemEntry = memo(function ExtraItemEntry({
   if (!item) return null;
 
   const form = extraForms(t)[kind];
-  // A kind that doesn't ask for a date or details still shows the ones an import found.
   const date = form.date ?? (item.date.trim() ? { label: t.date, placeholder: "" } : null);
   const detail = form.detail ?? (item.detail.trim() ? { label: t.details, placeholder: "" } : null);
   const fields: EntryField<ExtraItem>[] = [

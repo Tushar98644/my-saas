@@ -18,7 +18,7 @@ import {
 } from "@/features/board/lib/member-pages";
 import { GROUP_NAMES, kindsIn } from "@/features/board/lib/kinds";
 import { citiesAround } from "@/features/board/lib/near";
-import { boardPlaces, cityOfSlug, type PlaceCity } from "@/features/board/lib/places";
+import { boardPlaces, type PlaceCity } from "@/features/board/lib/places";
 import {
   COMPANY_SIZES,
   parseBoardQuery,
@@ -45,39 +45,28 @@ import {
   type ReadyName,
 } from "@/features/board/lib/ready";
 import { salariesPage } from "@/features/board/lib/salaries";
-import { placeLabel, preparedFor } from "@/features/board/lib/search";
+import { preparedFor } from "@/features/board/lib/search";
 import { countNames, suggestFileOf, type NameCounts } from "@/features/board/lib/suggest";
 import type { SuggestFile } from "@/features/board/lib/suggest-match";
-import { decodeJson } from "@/features/jobs/lib/companies/company-page-files";
-import { LIST_COUNTRIES } from "@/features/jobs/lib/lists/countries";
-import { listOf } from "@/features/jobs/lib/lists/lists";
-import { KIND_SUBJECTS, REMOTE_PREFIX, ROLE_SUBJECTS } from "@/features/jobs/lib/lists/subjects";
+import { listAt } from "@/features/jobs/lib/lists/lists";
 import { brotliAside, jsonFile } from "./format";
-import { LISTS_MANIFEST } from "./job-lists";
+import { LISTS_MANIFEST, openLists } from "./job-lists";
 import { jobRun, privateObject } from "./read";
 import type { FileSink } from "./sink";
 
-// Writes the ready answers (src/features/board/lib/ready.ts, docs/job-files.md "Ready answers") for the newest job files: the
-// board, companies, map and salaries with no choice and with each single one, the pairs people pick most, the most
-// searched names and places, every company's own page, and the names the search boxes offer. Each is what the API
-// answers to the same question. Read from the job files only (JOBS_FROM_FILES=1), never from a database.
-
-// A run's answers never change, but a second writing of the same run may follow a fix to them.
 // no-transform: the CDN else packs them again its own way, a fifth larger.
 const CACHE = "public, max-age=3600, s-maxage=86400, no-transform";
-// Every visitor asks which run is the newest: as long as a browser goes by the answer (RUN_KEPT_MS in ask.ts), so that each
-// of Cloudflare's places reads the bucket 288 times a day at most.
+// As long as a browser goes by it, so a Cloudflare place reads the bucket 288 times a day at most.
 const NEWEST_CACHE = "public, max-age=300";
 const ROLES = 250;
 const PLACES = 200;
 const TOP_COUNTRIES = 12;
-// Questions answered at once: most of an answer is waiting for its jobs' files.
 const AT_ONCE = 16;
 const QUALITY = 9;
 
 export type ReadyStats = { answers: number; companies: number; bytes: number };
 
-// In files mode nothing here reads a database; a read that tries fails loudly instead of answering from nowhere.
+// In files mode nothing here reads a database: a read that tries fails loudly.
 const noDb = new Proxy({} as Db, {
   get() {
     throw new Error("ready answers read the job files only");
@@ -109,11 +98,9 @@ const params = (...parts: string[]) => {
 const times = <A, B>(first: readonly A[], second: readonly B[], join: (a: A, b: B) => string) =>
   first.flatMap((a) => second.map((b) => join(a, b)));
 
-// The questions, from what the board itself offers: its filters with jobs behind them, and the search boxes' names.
 export function commonQuestions(
   facets: Awaited<ReturnType<typeof boardPage>>["facets"],
   names: SuggestFile,
-  // The filters of each job list page (/jobs/<role>/<place>), whose every link opens the board on them.
   pages: readonly Filters[] = [],
 ): Record<ReadyName, string[]> {
   const on = (of: string, counts: Record<string, number | undefined>) =>
@@ -122,13 +109,11 @@ export function commonQuestions(
       .map((value) => `${of}=${value}`);
   const role = [
     ...on("role", facets.role),
-    // The filter's groups; a group of one kind is asked by that kind.
     ...GROUP_NAMES.filter(
       (group) => kindsIn(group).length > 1 && kindsIn(group).some((kind) => facets.role?.[kind]),
     ).map((group) => `role=${group}`),
   ];
   const level = on("level", facets.level);
-  // The companies and salaries pages have no "not stated".
   const stated = level.filter((asked) => asked !== "level=unstated");
   const workplace = on("workplace", facets.workplace);
   const type = on("type", facets.type);
@@ -181,7 +166,6 @@ export function commonQuestions(
     places: ["", ...single],
     salaries: ["", ...q, ...where.slice(0, 60), ...stated],
   };
-  // Only what the browser would look for, each once, in the API's own spelling.
   for (const name of Object.keys(lists) as ReadyName[])
     lists[name] = [...new Set(lists[name].map((asked) => params(asked)))].filter((asked) =>
       maybeReady(name, asked),
@@ -189,13 +173,10 @@ export function commonQuestions(
   return lists;
 }
 
-// One of several processes that write one run's answers, each its share: every `of`th file and name from `at`.
 export type AnswersPart = {
   at: number;
   of: number;
-  // Every process's counts of the names, once each has worked out its own.
   exchange: (mine: NameCounts) => Promise<readonly NameCounts[]>;
-  // The first process only: settles once the others have written their files.
   others: () => Promise<void>;
 };
 const ALONE: AnswersPart = {
@@ -239,8 +220,6 @@ export async function exportReadyAnswers(
 
   const stats: ReadyStats = { answers: 0, companies: 0, bytes: 0 };
   let waiting: Promise<void>[] = [];
-  // Brotli'd here once, not by the CDN for every reader: a sixth of the space and of the upload. Every browser takes
-  // it, and only browsers read these.
   const send = async (file: string, text: string) => {
     const bytes = await brotliAside(text, QUALITY, true);
     stats.bytes += bytes.length;
@@ -252,7 +231,6 @@ export async function exportReadyAnswers(
   };
   const put = async (file: string, value: unknown) => {
     waiting.push(send(file, JSON.stringify(value)));
-    // The sink uploads 32 at once; a longer queue would only hold their bytes in memory.
     if (waiting.length >= 32) {
       const batch = waiting;
       waiting = [];
@@ -260,7 +238,6 @@ export async function exportReadyAnswers(
     }
   };
 
-  // Every file with what goes in it, in one order for every process; each writes its own share.
   type Task = {
     file: string;
     name: ReadyName;
@@ -288,7 +265,6 @@ export async function exportReadyAnswers(
   const { cities } = (await ANSWER.places(new URLSearchParams(), now)) as { cities: PlaceCity[] };
   for (const city of cities) want("board", cityJobs(city.where)).cities.push(city);
   const answering = [...tasks.values()].filter((_, i) => i % part.of === part.at);
-  // About 20 KB a file, before any is made; a company's has its jobs in one beside it.
   const files = answering.length + answering.filter((task) => task.companies.length).length + 4;
   await sink.begin(files * 20_000, files);
   if (part.at === 0) await put(SUGGEST_FILE, names);
@@ -307,7 +283,7 @@ export async function exportReadyAnswers(
       );
     for (const asked of list)
       made.answers[readyKey(name, asked)] = await ANSWER[name](new URLSearchParams(asked), now);
-    // Anyone may download these files, so no job in them has its post's first lines: the page asks for them.
+    // Anyone may download these files, so no job in them has its post's first lines.
     if (name === "board")
       for (const { jobs } of Object.values(made.answers) as BoardResponse[])
         for (const job of jobs) delete job.first;
@@ -350,7 +326,6 @@ export async function exportReadyAnswers(
   return stats;
 }
 
-// Pages 2 to 10 of these searches, in one file (src/features/board/lib/member-pages.ts).
 export async function memberPages(searches: readonly string[], now: number) {
   const made = new Map<string, Buffer[]>();
   await eachAtOnce(searches, async (search) => {
@@ -374,35 +349,14 @@ export async function memberPages(searches: readonly string[], now: number) {
 
 type Filters = Readonly<Record<string, string>>;
 
-// The filters of the job list pages people can open, read from the lists' own manifest (scripts/jobs/job-lists.ts runs
-// first): choosing the lists again would be 280 searches. None without the read key.
+// From the lists' manifest (job-lists.ts runs first): choosing them again is 280 searches.
 async function listPages(): Promise<Filters[]> {
-  const bytes = await privateObject(LISTS_MANIFEST);
-  if (!bytes) return [];
-  const { pages } = decodeJson<{ pages: Record<string, string> }>(bytes);
-  return Object.keys(pages)
-    .filter((page) => pages[page] !== "moved")
+  return openLists(await privateObject(LISTS_MANIFEST))
     .map(filtersOf)
     .filter((filters) => filters !== null);
 }
 
-// The board's filters behind a list's address, as lists.ts listOf has them ("remote-registered-nurse/canada"); null for
-// a role or place no list has any more.
-export function filtersOf(page: string): Filters | null {
-  const [what = "", where] = page.split("/");
-  const named = (slug: string) =>
-    [...KIND_SUBJECTS, ...ROLE_SUBJECTS].find((subject) => subject.slug === slug);
-  const remote = !named(what) && what.startsWith(REMOTE_PREFIX);
-  const subject = named(remote ? what.slice(REMOTE_PREFIX.length) : what);
-  if (!subject) return null;
-  const { params: filters } = listOf(subject, remote, null, 0);
-  if (!where) return filters;
-  const country = LIST_COUNTRIES.find(({ slug }) => slug === where);
-  if (country) return { ...filters, country: country.code };
-  const city = cityOfSlug(where);
-  const label = city && placeLabel(city.id);
-  return label ? { ...filters, where: label.toLowerCase() } : null;
-}
+export const filtersOf = (page: string): Filters | null => listAt(page)?.params ?? null;
 
 async function eachAtOnce<T>(items: readonly T[], run: (item: T) => Promise<void>): Promise<void> {
   const left = items.values();

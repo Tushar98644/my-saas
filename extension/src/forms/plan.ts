@@ -18,13 +18,11 @@ import type { Question } from "./scan";
 
 export type Want =
   | { kind: "text"; value: string }
-  // Pick the option that reads like one of these, in order (a select, radios, a combobox, a list).
   | { kind: "choice"; values: string[] }
   | { kind: "yes"; value: boolean }
   | { kind: "check"; value: boolean }
   | { kind: "file" };
 
-// Where an answer typed in the panel is kept, so the next form gets it without asking.
 export type Store =
   | { kind: "answer"; field: AnswerField }
   | { kind: "rights"; place: string; need: "authorized" | "sponsorship" }
@@ -37,7 +35,6 @@ export type Planned =
   | { status: "ask"; question: Question; target: Target; store: Store; input: AskInput }
   | { status: "draft"; question: Question; target: Target }
   | { status: "protected"; question: Question; target: Target }
-  // Otto fills this from the resume, and the resume has nothing for it.
   | { status: "missing"; question: Question; target: Target }
   | { status: "skip"; question: Question; target: Target };
 
@@ -56,7 +53,6 @@ function norm(text: string): string {
     .trim();
 }
 
-// The option that answers: yes or no by its first word; otherwise the closest wording, tried in order.
 export function pickOption(options: readonly string[], want: Want): number {
   if (options.length === 0) return -1;
   if (want.kind === "yes") {
@@ -80,7 +76,6 @@ export function pickOption(options: readonly string[], want: Want): number {
     );
     if (within >= 0) return within;
   }
-  // Last, the shortest option holding every telling word ("University of Texas at Austin" in "University of Texas, Austin").
   for (const raw of values) {
     const words = significantWords(raw);
     if (words.length === 0) continue;
@@ -157,8 +152,6 @@ function yesNo(question: Question, value: boolean | null): Want | null {
   return { kind: "yes", value };
 }
 
-// A list of dialling codes beside the phone ("Country code": "United States (+1)"): the phone's own code,
-// the person's country first where several share it. Norm drops the "+", so the option is named whole.
 const DIAL_CODE_LABEL = /\b(?:country|dial(?:l?ing)?|calling|phone|area)\s*code\b/i;
 
 function dialCodeWant(question: Question, contact: FillContact): Want | null {
@@ -176,7 +169,6 @@ function dialCodeWant(question: Question, contact: FillContact): Want | null {
   return { kind: "choice", values: [home ?? usual ?? listed[0]!] };
 }
 
-// "Other" only where the form says to pick it for a school it doesn't list.
 function otherIfAsked(question: Question): string[] {
   return /\bother\b/i.test(question.label) ? ["other"] : [];
 }
@@ -236,14 +228,12 @@ function schoolWant(question: Question, fill: FillProfile, field: SchoolField): 
   }
 }
 
-// What a list of websites gets, one link per entry; LinkedIn and X have fields of their own.
 export function websiteLinks(contact: FillContact): string[] {
   return [
     ...new Set([contact.portfolio, contact.website, contact.github].map((link) => link.trim())),
   ].filter(Boolean);
 }
 
-// The one question a resume without a place is asked, whatever each form calls its city field.
 export const CITY_QUESTION = "Your city";
 
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
@@ -256,7 +246,6 @@ function countryName(code: string): string {
   }
 }
 
-// The country a work-rights question asks about: named in it, else where the job is, else home.
 export function placeKey(label: string, post: PostContext | null, home: string): string {
   const fromText = (text: string) => {
     for (const { place } of findPlaces(text)) {
@@ -268,7 +257,6 @@ export function placeKey(label: string, post: PostContext | null, home: string):
     }
     return null;
   };
-  // "Sponsorship to remain in your current location" asks about where the person lives.
   const here = /\b(?:your|current) (?:current )?(?:location|country)\b|\bwhere you (?:live|are)\b/i;
   const homeKey = home.toUpperCase() || "US";
   return (
@@ -303,7 +291,6 @@ function countryWord(text: string, code: string): boolean {
   );
 }
 
-// Whether the country the person lives in is the one (or among the ones) a question names; null when Otto can't tell.
 function locatedIn(label: string, home: string): boolean | null {
   const code = home.toUpperCase();
   if (!code) return null;
@@ -312,7 +299,6 @@ function locatedIn(label: string, home: string): boolean | null {
   let known = true;
   for (const { place, text } of places) {
     if (place.kind === "country") {
-      // "Austin" and "Texas" name a city and a state: only a country's own name says where in it they are.
       if (!countryWord(text, place.code)) known = false;
       else if (place.code === code) return true;
     } else if (place.group === "eu") {
@@ -363,7 +349,6 @@ function askInput(question: Question, store: Store): AskInput {
   if (question.kind === "checkbox") return "multi";
   if (question.kind === "yesno") return "yesno";
   if (question.options.length > 0) return "choice";
-  // A list Otto can't read before it opens, asking a yes or no question.
   if (
     (question.kind === "combobox" || question.kind === "dropdown") &&
     isYesNoQuestion(question.label)
@@ -429,12 +414,10 @@ function planField(question: Question, fill: FillProfile, post: PostContext | nu
             ? // Workday asks for the country code in a list of its own: the number goes in without it.
               value.replace(/^\+\d{1,3}[\s.-]+/, "")
             : value;
-      // A list of places that spells the state its own way ("Austin, Texas, United States") still has the city.
       const city = target.field === "location" && fill.contact.city ? [fill.contact.city] : [];
       const found = fillWith(asText(question, shown, city));
       if (found) return found;
       if (target.field !== "city" && target.field !== "location") return missing;
-      // A resume with no place: the city is asked once, then every form's city or location gets it.
       const saved = customAnswer(fill.answers, CITY_QUESTION)?.trim() ?? "";
       if (saved) {
         const country = countryName(fill.contact.country);
@@ -446,13 +429,11 @@ function planField(question: Question, fill: FillProfile, post: PostContext | nu
             : saved;
         return fillWith(asText(question, place, [saved])) ?? missing;
       }
-      // Asked even where optional: one answer serves every form after it.
       return ask({ kind: "custom", question: CITY_QUESTION });
     }
     case "current":
       return fillWith(asText(question, fill.current?.[target.field] ?? "")) ?? missing;
     case "work": {
-      // A current job has no end date to give.
       const ends = /^end/.test(target.field) && workEntry(question, fill)?.current;
       return fillWith(workWant(question, fill, target.field)) ?? (ends ? skip : missing);
     }
@@ -486,7 +467,6 @@ function planField(question: Question, fill: FillProfile, post: PostContext | nu
       const saved = customAnswer(fill.answers, question.label);
       if (saved !== null)
         return { status: "fill", question, target, want: customWant(question, saved) };
-      // Only a required question is asked; an optional one stays for the person.
       return question.required ? ask({ kind: "custom", question: question.label }) : skip;
     }
   }
@@ -516,10 +496,8 @@ const DATE_PARTS: Partial<Record<WorkField | SchoolField, string>> = {
   start: "Start date",
   end: "End date",
 };
-// Labels that only make sense beside their box: Workday's "Month" and "Year", a list's "URL".
 const BARE_LABEL = /^(?:month|year|mm|yyyy|from|to|date|url|link)?$/i;
 
-// A name for a field the person must fill, saying which job or school when the form lists several.
 export function fieldName(question: Question, target: Target, fill: FillProfile): string {
   const bare = BARE_LABEL.test(question.label.trim());
   if (target.kind === "link") return bare ? `Website ${question.index + 1}` : question.label;
@@ -531,7 +509,6 @@ export function fieldName(question: Question, target: Target, fill: FillProfile)
   return of ? `${name} (${of})` : name;
 }
 
-// Required fields the resume has nothing for and nobody has filled yet: the card lists them.
 export function leftEmpty(
   planned: readonly Planned[],
   fill: FillProfile,

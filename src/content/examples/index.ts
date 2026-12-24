@@ -5,8 +5,6 @@ import type { RoleExample } from "./types";
 
 export type { RoleExample } from "./types";
 
-// A new role is one entry in en.json and its words in the four translations beside it (es, pt-BR, fr, de, by slug);
-// examples.test.ts holds them all to the same bar.
 export const ROLE_EXAMPLES = english as unknown as readonly RoleExample[];
 
 export function exampleBySlug(slug: string): RoleExample | undefined {

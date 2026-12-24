@@ -52,45 +52,31 @@ import {
   type JobSourceId,
 } from "../types";
 
-// The daily workflow's own job database (JOB_DB_DIR, set only when the repository variable JOB_DB_IN_CI is 1;
-// docs/job-files.md): the jobs no longer count against Supabase's 500 MB, so the caps are sized for the owner's 2.5
-// million jobs worldwide (2026-12-22). The limit there is R2's: the job database's 2 archives plus 2 runs of job
-// files under the 5 GB bucket guard (sink.ts R2_MAX_BYTES).
+// Here the limit is R2's: 2 archives and 2 runs of job files under the 5 GB guard (sink.ts).
 const IN_CI_JOB_DB = Boolean(process.env.JOB_DB_DIR?.trim());
 
 const CI_JOB_DB_LIMITS = {
   perBoard: 20_000,
   perOtherBoard: 20_000,
   maxRows: 3_000_000,
-  // A Workday list entry adds a job (title, place, date, link) before its post is read; the post fills it in on a
-  // later run (WORKDAY_LIMITS.postsPerRead) or live when someone opens the job (full-post.ts).
   listOnlyRows: true,
-  // The worldwide round's sources and boards (JazzHR, Zoho, the registers, the new Workday sites): CI only, so the
-  // Supabase path keeps today's boards and its 175 MB guard.
+  // CI only: the Supabase path keeps its own boards and its 175 MB guard.
   worldwide: true,
-  // 1.3M jobs were 599 MB after a vacuum (2026-12-21), so 2.5M are about 1,150 MB; the rest is a day's rewrites.
   maxDatabaseBytes: 1_500 * 1024 * 1024,
 } as const;
 
 export const STORE_LIMITS = {
   perBoard: 1_000,
-  // Other company boards keep fewer, so startup jobs are most of the list (owner decision 2026-12-10: 200; raised to
-  // 1,000 on 2026-12-18 with the packed store, when the owner asked for 500K jobs in 200 MB).
+  // Other company boards keep fewer, so startup jobs are most of the list.
   perOtherBoard: 1_000,
   missedRunsToClose: 2,
   notFoundToClose: 2,
   feedMaxAgeMs: 30 * DAY_MS,
-  // 2026-12-18: the owner wants 500K jobs with the whole database under 200 MB. A job costs about 250 bytes in the
-  // packed store (job_packs, job_words, job_posts and a share of titles); the guard below
-  // holds the real limit.
   maxRows: 550_000,
-  // The guard (jobRoom): a run adds jobs only while the whole database stays under this, of Supabase Free's 500 MB:
-  // 175 MB keeps 25 MB of the owner's 200 MB free for everything else to grow.
+  // Of Supabase Free's 500 MB: a run adds jobs only while the whole database stays under this.
   maxDatabaseBytes: 175 * 1024 * 1024,
-  // The least a job is counted at when the tables are too small to measure it.
   minJobBytes: 250,
   writeChunk: 200,
-  // A register (JobTech, MPSV) is one board holding a whole country's list; Russia's has about 460,000 jobs.
   perRegister: 600_000,
   listOnlyRows: false,
   worldwide: false,
@@ -127,7 +113,7 @@ const SOURCE_PRIORITY: Record<JobSourceId, number> = {
   jobicy: 1,
   remoteok: 2,
   usajobs: 0,
-  // Registers repeat posts employers also put on their own boards (Teamtailor, Varbi): the board's copy wins.
+  // Registers repeat posts employers also put on their own boards: the board's copy wins.
   jobtech: 1,
   mpsv: 1,
   teachingvacancies: 1,
@@ -140,8 +126,7 @@ const SOURCE_PRIORITY: Record<JobSourceId, number> = {
 
 export const FEED_TOKEN = "feed";
 const RUSSIAN_REGIONS = Array.from({ length: 100 }, (_, i) => String(i).padStart(2, "0"));
-// A feed's or register's boards: one, but one a region for Russia's register, whose 460,000 jobs are too many to
-// write, parse and merge as one list. Its regions are read and saved together, so the first one's dates are all's.
+// One a region for Russia's register: its 460,000 jobs are too many to write and merge as one list.
 export const feedTokens = (source: JobSourceId): readonly string[] =>
   source === "trudvsem" ? RUSSIAN_REGIONS : [FEED_TOKEN];
 
@@ -151,13 +136,10 @@ export type SaveStats = {
   seen: number;
   duplicates: number;
   closed: number;
-  // New jobs left out because the run's room (jobRoom) was used up; a later run adds them once jobs close.
   skipped: number;
 };
 
-// How many more jobs one run may add: up to STORE_LIMITS.maxRows, and only as many as fit under maxDatabaseBytes at
-// what a job costs now (the job tables with their indexes and free space, per job). Each add
-// takes one, each close gives one back, so the jobs never grow past it mid-run. 0 once the database is full.
+// Each add takes one and each close gives one back, so the jobs never pass the limit mid-run.
 export type JobRoom = { left: number; cap: number };
 
 export type RoomFacts = { rows: number; databaseBytes: number; jobTablesBytes: number };
@@ -166,12 +148,11 @@ export function roomFor({ rows, databaseBytes, jobTablesBytes }: RoomFacts): Job
   const perJob = Math.max(STORE_LIMITS.minJobBytes, rows > 0 ? jobTablesBytes / rows : 0);
   const spare = STORE_LIMITS.maxDatabaseBytes - databaseBytes;
   const fits = spare > 0 ? Math.floor(spare / perJob) : 0;
-  // Never below today's jobs (a full database keeps them, it just stops growing) unless they pass maxRows.
+  // Never below today's jobs unless they pass maxRows: a full database only stops growing.
   const cap = Math.min(STORE_LIMITS.maxRows, rows + fits);
   return { left: Math.max(0, cap - rows), cap };
 }
 
-// Every table the jobs fill, with indexes, TOAST and free space.
 const JOB_TABLES_BYTES = sql.raw(
   ["job_packs", "job_words", "job_words_next", "job_posts", "titles", "job_history_packs"]
     .map((table) => `pg_total_relation_size('public.${table}'::regclass)`)
@@ -216,7 +197,6 @@ const BOARD_COLUMNS = {
   startup: jobBoards.startup,
 };
 
-// The board's row, made when a read comes before the seed list has it.
 export async function boardOf(db: Db | Tx, source: JobSourceId, token: string): Promise<Board> {
   const [found] = await db
     .select(BOARD_COLUMNS)
@@ -240,14 +220,8 @@ export async function boardOf(db: Db | Tx, source: JobSourceId, token: string): 
 }
 
 const BOARD_ID_TRIES = 5;
-// Board numbers run 1 to MAX_BOARD_ID (65,534, codes.ts), and a job's id carries its board, so a board keeps its number
-// for life.
 
-// Numbers no board holds, from the one after the last number given out, wrapping round at the end:
-// a dropped board's number isn't given again until the rest have been, since a listing's id (and
-// what people saved or dismissed by it) carries its board. The sequence only remembers the last
-// number given: boards never draw from it, because an upsert draws for every row it writes, even
-// rows that already exist, and the daily sync ran it dry (2026-12-10).
+// Never from the sequence: an upsert draws for every row, which ran it dry. Dropped numbers wait.
 async function freeBoardIds(db: Db | Tx, wanted: number): Promise<number[]> {
   if (wanted === 0) return [];
   const result = await db.execute(sql`
@@ -264,7 +238,7 @@ async function freeBoardIds(db: Db | Tx, wanted: number): Promise<number[]> {
   return ids;
 }
 
-// A Workday id is "{tenant}/{site}{path}", and its board is that site: the listing keeps the path.
+// A Workday id is "{tenant}/{site}{path}": its board is the site, and the listing keeps the path.
 export function listingExt(source: JobSourceId, token: string, externalId: string): string {
   if (source !== "workday") return externalId;
   const [host = "", site = ""] = token.split("/");
@@ -272,7 +246,6 @@ export function listingExt(source: JobSourceId, token: string, externalId: strin
   return externalId.startsWith(prefix) ? externalId.slice(prefix.length) : externalId;
 }
 
-// The board's links as one pattern, kept once found, so a listing stores its link only when it differs.
 function templateOf(board: Board, pairs: readonly { ext: string; url: string }[]): string {
   if (board.urlTemplate) return board.urlTemplate;
   const counts = new Map<string, number>();
@@ -289,7 +262,7 @@ function templateOf(board: Board, pairs: readonly { ext: string; url: string }[]
   return best.length <= 2_048 ? best : "";
 }
 
-// Ids stay small (ranking sends one weight per id) and never change, since the packs' skills hold them.
+// Ids stay small (ranking sends a weight per id) and never change (the packs' skills hold them).
 export async function skillIds(
   db: Db,
   named: Iterable<string>,
@@ -328,7 +301,6 @@ export async function skillIds(
   });
 }
 
-// The open duplicate keys, read once a run and kept in memory: an index over them would cost ~25 bytes a job.
 export type DedupeKeys = Map<number, { id: number; priority: number }>;
 
 export async function openDedupeKeys(db: Db, keys?: readonly number[]): Promise<DedupeKeys> {
@@ -347,9 +319,7 @@ export async function openDedupeKeys(db: Db, keys?: readonly number[]): Promise<
   return out;
 }
 
-// Every open key, packed by the database as 16 bytes a job (its key and id) in base64: about 21 bytes a job sent,
-// not the 60 three text columns a row took (at 600K jobs, 13 MB a run instead of 36). The board, and so the
-// source's priority, is the id's top bits (codes.ts listingId).
+// 16 bytes a job (its key and id) in base64: about 21 bytes sent, not 60 as text columns.
 async function allDedupeKeys(db: Db): Promise<DedupeKeys> {
   const sources = new Map(
     (await db.select({ id: jobBoards.id, source: jobBoards.source }).from(jobBoards)).map(
@@ -371,7 +341,6 @@ async function allDedupeKeys(db: Db): Promise<DedupeKeys> {
   const bytes = Buffer.from(row.packed, "base64");
   for (let at = 0; at + 16 <= bytes.length; at += 16) {
     const id = Number(bytes.readBigInt64BE(at + 8));
-    // As the join to the boards did: a job whose board is gone is no one's duplicate.
     const source = sources.get(boardOfId(id));
     if (source)
       out.set(Number(bytes.readBigInt64BE(at)), { id, priority: SOURCE_PRIORITY[source] });
@@ -381,7 +350,6 @@ async function allDedupeKeys(db: Db): Promise<DedupeKeys> {
 
 type Prepared = { id: number; ext: string; job: NonNullable<ReadyJob["done"]> };
 
-// A job's fields from its post; the store adds its id, ext, times seen and missed, and the build its opening's.
 type Row = Omit<PackJob, "id" | "ext" | "seen" | "missed" | "oplaces" | "search"> & {
   postBr: Buffer;
 };
@@ -481,7 +449,7 @@ export async function syncBoards(
     changed += written.length;
     touched.push(...written.map((board) => board.id));
   }
-  // A renamed board's jobs carry its name in their search words: the next index build settles them again.
+  // A renamed board's jobs hold its name in their search words: the next build settles them again.
   if (touched.length > 0)
     await db
       .update(jobPacks)
@@ -506,7 +474,6 @@ export async function syncBoards(
   return { dropped, changed };
 }
 
-// How many jobs the store holds, shown or not.
 export async function jobRows(db: Db): Promise<number> {
   const [total] = await db
     .select({ n: sql<number>`coalesce(sum(${jobPacks.n}), 0)::int` })
@@ -529,7 +496,6 @@ async function closeBoard(db: Db, board: number): Promise<number> {
   });
 }
 
-// These jobs closed (any boards): each board's parts written again without them, its jobs settled again.
 export async function removeJobs(db: Db, ids: readonly number[], now: number): Promise<number> {
   const byBoard = new Map<number, Set<number>>();
   for (const id of ids) {
@@ -562,37 +528,28 @@ export async function removeJobs(db: Db, ids: readonly number[], now: number): P
   }
   return removed;
 }
-// Boards written again in one transaction by removeJobs.
 const REMOVE_BOARDS = 40;
 
 export type SaveOptions = {
   snapshot: boolean;
   dedupe?: DedupeKeys;
   room?: JobRoom;
-  // The read listed only the board's newest jobs (a Workday day read): what it lists is seen or added, and nothing
-  // it left out is missed or over the cap. The weekly full read closes jobs as a snapshot does.
+  // Only the newest jobs were listed, so nothing it left out is missed or over the cap.
   incremental?: boolean;
-  // The read listed every job posted between these two times (Himalayas): one we hold from then that it left out has
-  // closed.
+  // Every job posted between these two times was listed: one we hold that it left out has closed.
   within?: readonly [number, number];
-  // A merge's buffer (collect.ts applyCollected): the jobs this save added go here, and the merge writes their history
-  // once a file. Without it the save writes them itself.
   history?: NewPost[];
 };
 
 const isRegister = (source: JobSourceId) =>
   (REGISTER_SOURCES as readonly string[]).includes(source);
 
-// A read job whose fields a collector already worked out (collect.ts), so the merge, one process for every collector's
-// jobs, doesn't: reading a post's words is most of what saving it costs.
-// post: what is kept of its text, packed (post-bytes.ts), in base64.
 export type ReadyJob = RawJob & { done?: NormalizedJob & { post?: string } };
 
-// How many characters of a post are kept: all a feed's readers need, none where the app reads the post live.
 export const postChars = (source: JobSourceId) =>
   SOURCE_INFO[source].liveText ? 0 : JOB_LIMITS.feedDescriptionChars;
 
-// A list entry stored without its post has a hash no read can give, so the next read of its board fetches the post.
+// A hash no read can give, so the next read of its board fetches the post.
 export const listedOnlyHash = (raw: RawJob): number => (contentHash(raw) ^ 0x5a5a5a5a) | 0;
 
 export async function saveJobs(
@@ -622,8 +579,7 @@ export async function saveJobs(
       : STORE_LIMITS.perOtherBoard;
   const newest = [...byId.values()];
   const batch = newest.slice(0, snapshot ? cap : newest.length);
-  // Jobs the board still lists but the cap leaves out: deleted at once, never counted as missed.
-  // Counting them rewrote hundreds of rows a board a run, and the daily read timed out (2026-12-11).
+  // Deleted, never counted as missed: counting rewrote hundreds of rows a board, and reads timed out.
   const overCap = (snapshot && !incremental ? newest.slice(cap) : []).map((raw) =>
     listingId(board.id, listingExt(scope.source, board.token, raw.externalId)),
   );
@@ -634,7 +590,6 @@ export async function saveJobs(
       cap,
       leftOut: overCap.length,
     });
-  // Himalayas keeps a job up to 60 days, and says when it ends.
   const feedCutoff = now - (scope.source === "himalayas" ? 90 * DAY_MS : STORE_LIMITS.feedMaxAgeMs);
   const fresh = (
     snapshot
@@ -666,7 +621,6 @@ export async function saveJobs(
   for (const { raw, ext, id } of fresh) {
     const stored = hashes.get(id);
     if (stored === undefined) {
-      // Too old to show. A Workday job is kept all the same (tidyJobs says why).
       if (scope.source !== "workday" && raw.postedAt !== null && raw.postedAt < now - SHOWN_FOR_MS)
         continue;
       if (!raw.listingOnly) {
@@ -689,7 +643,6 @@ export async function saveJobs(
   );
   const codes = await noteJobTitles(db, written, now);
 
-  // Earlier boards and feeds win a tie; a feed's copy of a board's job is dropped either way.
   const keys =
     dedupe ?? (await openDedupeKeys(db, [...new Set(additions.map(({ job }) => job.dedupeKey))]));
   const mine = SOURCE_PRIORITY[scope.source];
@@ -701,7 +654,7 @@ export async function saveJobs(
       stats.duplicates += 1;
       continue;
     }
-    // Taken in this synchronous loop, so boards saving at once never share the same room. Newest first.
+    // Taken in this synchronous loop, so boards saving at once never share the same room.
     if (room) {
       if (room.left <= 0) {
         stats.skipped += 1;
@@ -723,7 +676,6 @@ export async function saveJobs(
   // A source without a day of posting: a changed text doesn't make the job new again.
   const undated = new Set(fresh.flatMap(({ raw, id }) => (raw.postedAt === null ? id : [])));
 
-  // Whether the board's parts change at all: most boards most days only confirm what they hold.
   const [held] = rowsOf<{ n: number; missed: number }>(
     await db.execute(sql`
       select coalesce(sum(n), 0)::int as n, coalesce(sum(missed), 0)::int as missed
@@ -848,7 +800,6 @@ export async function saveJobs(
   return stats;
 }
 
-// Each title is noted once (title-vectors.ts embeds it); the jobs keep its vector code once it has one.
 async function noteJobTitles(
   db: Db,
   jobs: readonly Prepared[],
@@ -879,7 +830,6 @@ async function noteJobTitles(
   return codes;
 }
 
-// The content hashes of a board's stored jobs, by the ids its list gives.
 export async function storedHashes(
   db: Db,
   scope: { source: JobSourceId; board: string },
@@ -934,11 +884,9 @@ export type TidyStats = {
   aged: number;
   trimmed: number;
   history: number;
-  // Posts dropped from jobs too old to show.
   texts: number;
 };
 
-// cap: the run's jobRoom cap, so a database at its size limit trims back to it; STORE_LIMITS.maxRows by default.
 export async function tidyJobs(
   db: Db,
   now: number,
@@ -953,7 +901,6 @@ export async function tidyJobs(
         .orderBy(packedJobs.posted)
         .limit(limit ?? Math.max(1_000_000, STORE_LIMITS.maxRows))
     ).map((row) => row.id);
-  // Valid-through is in cold: only the parts whose soonest one has passed are read.
   const due = await db
     .select({ board: jobPacks.board, part: jobPacks.part, sig: jobPacks.sig })
     .from(jobPacks)
@@ -990,11 +937,8 @@ export async function tidyJobs(
           ),
           now,
         );
-  // Jobs nobody is shown any more go. Two kinds stay, without their post and out of the job files (export.ts), because
-  // deleting them would bring them back as new on the next read: Workday's, whose list says only "30+ days ago", and
-  // the undated, which count from the day they were first seen (posted = seen).
+  // Workday's and undated jobs stay, without their post: deleted, they would come back as new.
   const old = toMinutes(now - OLD_AFTER_MS);
-  // packed_jobs holds only the earlier of the two dates, so the parts with an old job are read whole.
   const parts = await db
     .select({ board: jobPacks.board, part: jobPacks.part, sig: jobPacks.sig })
     .from(jobPacks)
@@ -1029,8 +973,6 @@ export async function tidyJobs(
 export type JobsFileStats = {
   jobsFileMb: number;
   jobsDeadRows: number;
-  // Everything a job costs (the job tables with their indexes and TOAST), per job, and the whole database: jobRoom
-  // counts jobs by it. jobsFileMb and jobsDeadRows are job_packs'.
   jobBytes: number;
   databaseMb: number;
   historyRows: number;
@@ -1044,7 +986,6 @@ const NO_STATS: JobsFileStats = {
   historyRows: -1,
 };
 
-// Rewritten rows leave space the file keeps until a vacuum full, and the 500 MB database cap counts it.
 export async function jobsFileStats(db: Db): Promise<JobsFileStats> {
   try {
     const [row] = rowsOf<{ mb: number; dead: number; bytes: number; db: number; history: number }>(
@@ -1071,8 +1012,7 @@ export async function jobsFileStats(db: Db): Promise<JobsFileStats> {
 const MIN_SKILL_WEIGHT = 0.05;
 
 export async function refreshSkillWeights(db: Db, now: number): Promise<number> {
-  // Two full reads of the table; right after a big import (2026-12-16: 33K added, 30K trimmed) the count alone ran
-  // past the connection's statement timeout, so they get two minutes, like the match index build.
+  // Two full reads: after a big import they ran past the statement timeout, so they get two minutes.
   const { counts, open } = await db.transaction(async (tx) => {
     await tx.execute(sql`set local statement_timeout = '120s'`);
     const counts = await tx
@@ -1106,7 +1046,6 @@ export async function refreshSkillWeights(db: Db, now: number): Promise<number> 
   });
   await db.transaction(async (tx) => {
     await lockSkills(tx);
-    // A skill no open post names keeps its id and loses its weight.
     await tx
       .update(skills)
       .set({ openJobs: 0, weight: null, updatedAt: now })

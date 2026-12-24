@@ -38,7 +38,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// Svix's published Standard Webhooks example; Dodo signs the same way.
 const VECTOR = {
   secret: "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
   id: "msg_p5jXN8AQM9LWM0D4loKWxJek",
@@ -73,7 +72,6 @@ const PLANS: Record<string, { plan: PaidPlanId; interval: BillingInterval }> = {
   [DODO_TEST_PRODUCTS.proWeek]: { plan: "pro", interval: "week" },
   [DODO_TEST_PRODUCTS.proMonth]: { plan: "pro", interval: "month" },
   [DODO_TEST_PRODUCTS.pro3Month]: { plan: "pro", interval: "3month" },
-  // How src/features/billing/lib/intervals.ts reads the old products.
   [DODO_TEST_PRODUCTS.legacyMaxMonthly]: { plan: "pro", interval: "month" },
   [DODO_TEST_PRODUCTS.legacyMaxYearly]: { plan: "pro", interval: "3month" },
 };
@@ -408,7 +406,6 @@ describe("toState", () => {
     });
   });
 
-  // The statuses are internalStatus's, in dodo-status.test.ts.
   const { proWeek, pro3Month, legacyMaxYearly } = DODO_TEST_PRODUCTS;
   const cancels = { cancel_at_next_billing_date: true };
   const { start, monthEnd, yearEnd } = TEST_DATES;
@@ -421,7 +418,6 @@ describe("toState", () => {
     plan: "paid" | "free" | null,
   ];
   it.each<Case>([
-    // Only a full charge gives Pro, whatever Dodo calls the days before it.
     ...["active", "past_due"].map((status): Case => [
       `gives ${status} inside trial days a status no plan maps to`,
       "subscription.updated",

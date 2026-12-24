@@ -12,8 +12,6 @@ import { PAINT } from "@/features/dashboard/components/paint";
 import { needsAction, type BoardCard } from "../board";
 import { stageTime } from "./when";
 
-// How long the card has been at its stage, and a bell when a reminder is set. The whole sentence is there on hover and
-// for screen readers; the card shows only the short of it.
 export function CardWhen({ card, now }: { card: BoardCard; now: number }) {
   const t = useMessages("applications");
   const format = useFormat();
@@ -66,7 +64,6 @@ function Mark({
   );
 }
 
-// What the card needs now: a follow-up, a long silence, a closed post.
 export function CardMarks({
   card,
   now,

@@ -10,7 +10,6 @@ export type DownloadMenuInput = {
   onPreview: (url: string) => void;
 };
 
-// Pro marks show on Free only, never while the plan is still loading.
 export type DownloadMenuCopy = {
   word: string;
   wordBuilding: string;

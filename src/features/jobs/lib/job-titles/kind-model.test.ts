@@ -27,7 +27,6 @@ describe("the title model", () => {
     ["Customer Center Specialist", "support"],
     ["Nätverksspecialist till Keepoint", "engineering"],
     ["Filialleiterstellvertreter (m/w/d)", "retail"],
-    // Says nothing of the work.
     ["Initiativbewerbung", "none"],
     ["General Application", "none"],
     ["Intern", "none"],

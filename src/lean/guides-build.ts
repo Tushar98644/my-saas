@@ -1,6 +1,3 @@
-// Writes the guide pages (waves 4-6 of docs/page-weight/REPORT.md): resume examples, the blog, comparisons and ATS
-// guides with their hubs, in every language that publishes each one. A language or item with no file is the 404,
-// as dynamicParams = false and requirePublished made it on the App Router pages.
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { ENABLED_LOCALES, type Locale } from "@/i18n/config";
@@ -33,7 +30,6 @@ import {
 type Published = (locale: Locale, path: string) => Promise<boolean>;
 type Entry = { path: string; file: string; render: () => Promise<string> };
 
-// Every guide page of one language, hubs first.
 async function entriesIn(locale: Locale, assets: LeanAssets): Promise<Entry[]> {
   const [examples, competitors, articles] = await Promise.all([
     examplesIn(locale),
@@ -92,7 +88,6 @@ async function entriesIn(locale: Locale, assets: LeanAssets): Promise<Entry[]> {
       file: blogIndexFile(locale),
       render: () => renderBlogIndex(locale, assets),
     },
-    // The language's own articles: every English one, or those translated (docs/blog-translation.md).
     ...articles.map((article) => ({
       path: blogPath(article.slug),
       file: blogArticleFile(locale, article.slug),

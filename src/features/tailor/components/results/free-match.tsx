@@ -23,8 +23,6 @@ import { CARD_TITLE, NOTE_LIST, PADDED_CARD, RESULTS, RESULTS_MAIN } from "../pa
 import { ResultSection } from "./result-section";
 import { ScoreCard } from "./score-card";
 
-// `onSignIn`: for a signed-out visitor, who may already have an account (and its tailored versions).
-// `job`: the post's own title and place, when it was read from a link.
 export type FreeMatchProps = {
   source: Resume;
   jobText: string;
@@ -34,7 +32,6 @@ export type FreeMatchProps = {
 
 const STATE: Record<MatchStatus, FitState> = { shown: "on", listed: "listed", missing: "off" };
 
-// With no tailored version to spend: the same look at the fit, from the post's own words, and what Otto would add.
 export function FreeMatch({ source, jobText, job, onSignIn }: FreeMatchProps) {
   const words = useMessages("matchCheck");
   const format = useFormat();
@@ -46,7 +43,6 @@ export function FreeMatch({ source, jobText, job, onSignIn }: FreeMatchProps) {
   );
   const [openId, setOpenId] = useState<string | null>(null);
   const opened = check.rows.find(({ id }) => id === openId) ?? null;
-  // With both kinds named, the ring holds the must-haves; with one, all of it.
   const must = check.must.total > 0;
   const nice = !must && check.nice.total > 0;
   return (
@@ -92,7 +88,6 @@ export function FreeMatch({ source, jobText, job, onSignIn }: FreeMatchProps) {
   );
 }
 
-// Where the resume names the skill; a missing one, or one only in a list, gets the way to show it.
 function Where({ row, hint }: { row: MatchRow; hint: string }) {
   return (
     <FitDetail>
@@ -107,7 +102,6 @@ function Where({ row, hint }: { row: MatchRow; hint: string }) {
   );
 }
 
-// What Otto would change, and why he hasn't: the month's free tailored versions are used, or there's no account yet.
 function Offer({ onSignIn }: { onSignIn?: () => void }) {
   const { copy, free: t } = useMessages("studioTailor");
   const { usage: usageWords } = useMessages("studio");

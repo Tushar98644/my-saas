@@ -72,6 +72,24 @@
           "label": "Lever help center",
           "url": "https://help.lever.co/s/article/Understanding-Resume-Parsing"
         }
+      },
+      {
+        "topic": "screening",
+        "fact": "Employers can add knockout questions, and your answers can archive you automatically or move you on.",
+        "todo": "Answer these truthfully, and the same way every time.",
+        "source": {
+          "label": "Lever blog",
+          "url": "https://www.lever.co/blog/pros-of-automated-talent-acquisition-process"
+        }
+      },
+      {
+        "topic": "review",
+        "fact": "Lever says people still judge the resumes by hand: recruiters skip, advance or archive each applicant.",
+        "todo": "Put your best match for the job near the top.",
+        "source": {
+          "label": "Lever blog",
+          "url": "https://www.lever.co/blog/applicant-tracking-system-myths-debunked"
+        }
       }
     ]
   },
@@ -124,7 +142,7 @@
     "notes": [
       {
         "topic": "file",
-        "fact": "Workday's resume reader never fills in the Skills or Languages fields.",
+        "fact": "Workday's admin guide says reading your resume doesn't fill in the Skills or Languages fields.",
         "todo": "Type your skills and languages into those fields yourself.",
         "source": {
           "label": "Workday docs",
@@ -158,6 +176,51 @@
           "url": "https://doc.workday.com/hiredscore/en-us/workday-hiredscore/hiredscore-release-notes/2026/august/wednesday--5th-august.html"
         },
         "optIn": true
+      },
+      {
+        "topic": "file",
+        "fact": "Employers can turn off the “Autofill with Resume” button, so some forms start empty.",
+        "todo": "Keep a plain list of your jobs and dates ready to paste in.",
+        "source": {
+          "label": "Workday docs",
+          "url": "https://doc.workday.com/admin-guide/en-us/human-capital-management/recruiting/job-applications/ijz1499291475964.html"
+        }
+      },
+      {
+        "topic": "file",
+        "fact": "Workday suggests skills from your resume and application, and you choose which to keep.",
+        "todo": "Remove any you can't back up, and add what's missing.",
+        "source": {
+          "label": "Workday training manual",
+          "url": "https://doc.workday.com/workday-education/en-us/course-manuals/recruiting-for-administrators/prospects-and-candidates.html"
+        }
+      },
+      {
+        "topic": "file",
+        "fact": "When you apply again, Workday asks whether to use your last application or upload a new resume.",
+        "todo": "Upload the resume you wrote for this job.",
+        "source": {
+          "label": "Workday training manual",
+          "url": "https://doc.workday.com/workday-education/en-us/course-manuals/recruiting-for-administrators/prospects-and-candidates.html"
+        }
+      },
+      {
+        "topic": "review",
+        "fact": "Applications move through steps such as Review, Screen, Interview, Offer and Ready for Hire. New ones start in Review.",
+        "todo": "Don't read a quiet first week as a no.",
+        "source": {
+          "label": "Workday docs",
+          "url": "https://doc.workday.com/admin-guide/en-us/human-capital-management/recruiting/recruiting-setup/san1412355600558.html"
+        }
+      },
+      {
+        "topic": "review",
+        "fact": "You may see a plainer label than the real step: Workday's manual shows “In Progress” in place of Review, Screen or Interview.",
+        "todo": "Trust an email from a person over the label.",
+        "source": {
+          "label": "Workday training manual",
+          "url": "https://doc.workday.com/workday-education/en-us/course-manuals/recruiting-for-administrators/the-job-application-business-process.html"
+        }
       }
     ]
   },
@@ -400,6 +463,33 @@
         "source": {
           "label": "Jobvite",
           "url": "https://www.jobvite.com/commitment-to-transparency/"
+        }
+      },
+      {
+        "topic": "file",
+        "fact": "Jobvite can't take scanned or locked PDFs.",
+        "todo": "Send a Word file or an unlocked PDF.",
+        "source": {
+          "label": "Jobvite help center",
+          "url": "https://help.jobvite.com/articles/Knowledge/Job-Seeker-Application"
+        }
+      },
+      {
+        "topic": "review",
+        "fact": "The preview you see after uploading is text only. Recruiters get your resume in its original format.",
+        "todo": "Don't worry if the preview loses your layout.",
+        "source": {
+          "label": "Jobvite help center",
+          "url": "https://help.jobvite.com/articles/Knowledge/Job-Seeker-Application"
+        }
+      },
+      {
+        "topic": "review",
+        "fact": "Its default statuses are New, In Process, Not Selected, Hired and Closed, and some companies use their own.",
+        "todo": "Follow the link in your confirmation email, if it has one, to see yours.",
+        "source": {
+          "label": "Jobvite help center",
+          "url": "https://help.jobvite.com/articles/Knowledge/Job-Seeker-Application"
         }
       }
     ]

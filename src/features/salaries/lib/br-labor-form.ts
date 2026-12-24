@@ -1,7 +1,3 @@
-// The five Brazilian labour calculators' forms (src/lean/pages/salary-br-labor.tsx) read the same way on the server,
-// which prints each page's example, and in the browser (src/lean/client/br-labor.ts): a form's fields as text in,
-// the result's rows and the sentence under them out. The sums are src/features/salaries/lib/br-labor.ts; only the notes' short
-// templates live here, so the script carries no page copy.
 import { fmt } from "@/i18n/fmt";
 import {
   decimo2026,
@@ -21,7 +17,6 @@ import { parseAmount } from "./parse-amount";
 export const LABOR_KINDS = ["rescisao", "ferias", "hora-extra", "fgts", "decimo-terceiro"] as const;
 export type LaborKind = (typeof LABOR_KINDS)[number];
 
-// Each form's id on its page, which the script reads to know its calculator.
 export const LABOR_FORM_ID: Record<LaborKind, string> = {
   rescisao: "rc",
   ferias: "fe",
@@ -30,7 +25,6 @@ export const LABOR_FORM_ID: Record<LaborKind, string> = {
   "decimo-terceiro": "dt",
 };
 
-// The result rows, in order, by calculator.
 export const LABOR_ROWS = {
   rescisao: [
     "saldo",
@@ -63,7 +57,6 @@ const num = (value: number) =>
   new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(value);
 const pct = (rate: number) => `${num(rate * 100)}%`;
 
-// The sentences under each result. {placeholders} are filled from the result.
 const LABOR_NOTES = {
   exit: {
     s: "Dispensa sem justa causa: você saca o FGTS com a multa de 40% e pode pedir o seguro-desemprego.",
@@ -109,13 +102,11 @@ const count = (text: string | undefined, fallback = 0) => {
 };
 const amount = (text: string | undefined) => parseAmount(text ?? "", ",");
 
-// A result's rows by their keys, as numbers.
 function rowsOf(kind: LaborKind, values: object): Record<string, number> {
   const all = values as Record<string, unknown>;
   return Object.fromEntries(LABOR_ROWS[kind].map((key) => [key, Number(all[key]) || 0]));
 }
 
-// One calculator's result from its fields as typed, or null while the salary (or a date) is missing.
 export function laborResult(kind: LaborKind, field: Record<string, string>): LaborResult | null {
   const salary = amount(field.b);
   if (salary === null) return null;

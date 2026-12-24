@@ -42,7 +42,6 @@ export function writeBody(
   };
 }
 
-// What the list shows for a letter the server didn't keep, so it can still be read and copied.
 export function unsavedEntry(body: WriteBody, now: number): LetterEntry {
   return { ...body, key: `new:${newId()}`, createdAt: now, writingId: null, copyId: null };
 }

@@ -115,7 +115,6 @@ describe("POST /api/fix", () => {
       "Free accounts have used all of today's AI",
     );
     await db.update(rateLimits).set({ count: 0 }).where(eq(rateLimits.key, "free:ai"));
-    // One account's tries, refused ones too, are a small part of that.
     for (let i = 0; i < 20; i++) {
       resetBurstLimitsForTests();
       await db.delete(rateLimits).where(like(rateLimits.key, "fix:user:%"));

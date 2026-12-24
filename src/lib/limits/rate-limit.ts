@@ -19,13 +19,9 @@ export type RateLimitResult = {
   retryAfterMs: number;
 };
 
-// cost: how much one call takes, 1 unless said.
 export type Limit = { key: string; max: number; windowMs: number; cost?: number };
-// Counted in the statement that reads an account. whole: the key isn't the account's own; when: only then counted;
-// once: what the call asks for, which this limit and those after it count only the first time in a window.
 export type AnyonesLimit = Limit & { whole?: boolean; when?: SQL; once?: string };
 
-// Old windows go in the daily cleanup (src/lib/cron/cleanup.ts), never in a request.
 // Keys embed caller-controlled text (emails, forwarded IPs), so cap them to keep rows small.
 const MAX_KEY_LENGTH = 512;
 
@@ -40,8 +36,6 @@ export async function rateLimit(
   return limitResult(asked, count[0]?.count ?? 0, now);
 }
 
-// One call counted against a limit, as a part of a larger statement; `from` decides whether it is counted at all.
-// `owner` ends the key when only the statement itself knows whose it is.
 export function limitPart(
   { key, windowMs, cost = 1 }: Pick<Limit, "key" | "windowMs" | "cost">,
   now: number,
@@ -81,8 +75,6 @@ export function limitResult(
   };
 }
 
-// Several limits in one statement, each counted only when the one before it allowed the call. The first that
-// refuses, or null when all allow it.
 export async function rateLimitsInTurn(
   limits: readonly Limit[],
   now = Date.now(),
@@ -90,7 +82,6 @@ export async function rateLimitsInTurn(
   return (await limitsBeside(limits, {}, now)).refused;
 }
 
-// One account's use, against its plan's number; `reads` come from the same trip. An account without a row yet is new.
 export async function rateLimitForPlan(
   key: string,
   userId: string,
@@ -112,7 +103,6 @@ export async function rateLimitForPlan(
 
 export type Refusal = { index: number; result: RateLimitResult };
 
-// The same, with rows the caller wants from the same trip.
 export async function limitsBeside<P extends Parts>(
   limits: readonly Limit[],
   reads: P,
@@ -125,7 +115,6 @@ export async function limitsBeside<P extends Parts>(
   return { refused: firstRefused(limits, rows, now), rows };
 }
 
-// The same, each counted whatever the others say.
 export async function rateLimitsAtOnce(
   limits: readonly Limit[],
   now = Date.now(),
@@ -149,8 +138,6 @@ const notYet = (limit: AnyonesLimit, now: number, owner?: SQL) =>
       )})`
     : undefined;
 
-// The parts rateLimitsInTurn counts with, for a statement that does more; `from` gates the first of them, and
-// `owner` ends every key that isn't whole.
 export function limitParts(
   limits: readonly AnyonesLimit[],
   now: number,
@@ -196,8 +183,7 @@ export function firstRefused(
   return null;
 }
 
-// Use the `now` the call was counted with, so a late give-back can't credit the next window. False when `cap`, itself
-// counted by the try, allows no more give-backs.
+// Use the `now` the call was counted with, so a late give-back can't credit the next window.
 export async function giveBackRateLimit(
   key: string,
   windowMs: number,
@@ -220,8 +206,7 @@ export async function giveBackRateLimit(
   return !cap || limitResult(cap, tries?.[0]?.count ?? 0, now).allowed;
 }
 
-// A visitor's own limits, for a call that came to nothing. Given back only as often as each limit itself allows, so
-// that nobody can ask without end.
+// Given back only as often as each limit allows, so that nobody can ask without end.
 export const giveBackOwn = (own: readonly Limit[], why: string, now: number): Promise<unknown> =>
   Promise.all(
     own.map((limit) =>
@@ -234,5 +219,4 @@ function windowStartOf(now: number, windowMs: number): number {
   return Math.floor(now / windowMs) * windowMs;
 }
 
-// They live in @/lib/time so light routes can name them without loading the database.
 export { retryAfterHeader, waitLong, waitText };

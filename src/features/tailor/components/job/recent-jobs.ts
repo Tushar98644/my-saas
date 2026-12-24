@@ -73,7 +73,6 @@ export function recentJobs(
   return shown;
 }
 
-// The same hand-off as Tailor on a Jobs card: the saved post's text, else a live read of its link.
 export function savedJobQueued(
   job: SavedJob,
   post: Pick<JobPostResponse, "text" | "posting"> | null,

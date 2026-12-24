@@ -35,7 +35,6 @@ function useEnv(values: Record<string, string | undefined>) {
   resetEnvForTests();
 }
 
-// A paid month that started yesterday, so the allowance period is the plan's own.
 async function paidUser(email: string, plan: "pro" | "max" = "pro"): Promise<SessionUser> {
   const user = await setPlan(await createUser(email), plan);
   const db = await getDb();
@@ -140,7 +139,6 @@ describe("buying credit", () => {
     );
     expect(second).toEqual({ outcome: "already_paid" });
     expect(await balanceOf(pro.id)).toBe(1000);
-    // "This month" is counted from the clock.
     vi.spyOn(Date, "now").mockReturnValue(NOW);
     onTestFinished(() => void vi.restoreAllMocks());
     expect((await mePayload(pro)).billing.credit?.monthCents).toBe(1000);
@@ -201,7 +199,6 @@ describe("taking credit back", () => {
   it("takes a partial refund's share, and never more than was credited", async () => {
     const pro = await paidUser("pro@example.com");
     await paidTopup(pro, 10, "pay_TopupPayment00000001");
-    // Half of the 1,050 charged with tax is half the credit.
     const half = await takeBackTopup(
       {
         paymentId: "pay_TopupPayment00000001",

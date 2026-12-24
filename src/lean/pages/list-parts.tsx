@@ -1,48 +1,15 @@
 /** @jsxImportSource @/lean */
-// The parts the lean job list pages share (startup jobs and their facets, the hiring report)
-// that the guide pages' parts (guide-parts.tsx: crumbs, link cards, the check panel, related links) don't have:
-// startup-jobs job-parts.tsx as plain HTML, in the company page's column (.co in site.css). Output depends only on
-// the arguments, so the same data prints the same bytes.
 import { fmt } from "@/i18n/fmt";
+import { picture } from "@/lib/assets/pictures";
 import type { Format } from "@/i18n/intl";
 import type { Localize } from "@/i18n/pages";
 import { SEO_PATHS } from "@/content/paths";
-import { Fragment, type Child, type Html } from "../jsx-runtime";
+import type { Child, Html } from "../jsx-runtime";
 import type { RelatedLink } from "@/content/pages";
 import type { JobWords } from "./job-rows";
 
-// The centred title (PageIntro): eyebrow, the title (its stressed phrase in the hero's green line), then lines.
-export function Intro({
-  eyebrow,
-  title,
-  em,
-  children,
-}: {
-  eyebrow: string;
-  title: string;
-  em?: Child;
-  children?: Child;
-}): Html {
-  return (
-    <header class="ph">
-      <p>{eyebrow}</p>
-      <h1>
-        {em === undefined ? (
-          title
-        ) : (
-          <Fragment>
-            {title} <em class="display-em">{em}</em>
-          </Fragment>
-        )}
-      </h1>
-      {children ? <div>{children}</div> : null}
-    </header>
-  );
-}
-
 export type Stat = { label: string; value: string };
 
-// A page's numbers in hairline cells (StatCells).
 export function Stats({ label, stats }: { label: string; stats: readonly Stat[] }): Html {
   return (
     <dl aria-label={label} class="st">
@@ -56,7 +23,56 @@ export function Stats({ label, stats }: { label: string; stats: readonly Stat[] 
   );
 }
 
-// A titled section (job-parts Section), with an optional intro line under the title.
+export function Numbers({ label, stats }: { label: string; stats: readonly Stat[] }): Html {
+  return (
+    <dl aria-label={label} class="nu">
+      {stats.map((stat) => (
+        <div>
+          <dt>{stat.label}</dt>
+          <dd>{stat.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function Card({
+  id,
+  title,
+  paint,
+  children,
+}: {
+  id: string;
+  title: string;
+  paint: "blue" | "coral" | "iris" | "pink" | "sky";
+  children?: Child;
+}): Html {
+  return (
+    <section aria-labelledby={id} class="sg" data-paint={paint}>
+      <h2 id={id}>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export function Bars({
+  rows,
+}: {
+  rows: readonly { label: string; meta: string; n: number }[];
+}): Html {
+  const most = Math.max(1, ...rows.map(({ n }) => n));
+  return (
+    <ul role="list" class="br">
+      {rows.map(({ label, meta, n }) => (
+        <li style={`--n:${Math.round((n / most) * 100)}%`}>
+          {label}
+          <span>{meta}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function Section({
   id,
   title,
@@ -77,40 +93,51 @@ export function Section({
   );
 }
 
-export type RowLink = { label: Child; meta: string };
-
-// Counts in hairline rows (TallyRows), each name a link when it has a page.
-export function Tallies({ rows }: { rows: readonly RowLink[] }): Html {
-  return (
-    <ul role="list" class="tl">
-      {rows.map((row) => (
-        <li>
-          {row.label}
-          <span>{row.meta}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-const RELATED_PATHS = {
-  startupJobs: SEO_PATHS.startupJobs,
-  companies: SEO_PATHS.companies,
-  ats: SEO_PATHS.ats,
-  jobMatch: SEO_PATHS.jobMatch,
+const RELATED_PAGES = {
+  startupJobs: { path: SEO_PATHS.startupJobs, drawing: "/board/startups.avif" },
+  companies: { path: SEO_PATHS.companies, drawing: "/board/tools/who-is-hiring.avif" },
+  ats: { path: SEO_PATHS.ats, drawing: "/board/tools/resume-checker.avif" },
+  jobMatch: { path: SEO_PATHS.jobMatch, drawing: "/board/tools/job-match.avif" },
 } as const;
 
-// The job pages' related links (startup-jobs/_components/copy.ts jobRelated).
 export function jobRelated(
   t: JobWords,
   href: Localize,
-  keys: readonly (keyof typeof RELATED_PATHS)[],
-): RelatedLink[] {
+  keys: readonly (keyof typeof RELATED_PAGES)[],
+): (RelatedLink & { image: string })[] {
   return keys.map((key) => ({
-    href: href(RELATED_PATHS[key]),
+    href: href(RELATED_PAGES[key].path),
     title: t.related[key].title,
     text: t.related[key].text,
+    image: picture(RELATED_PAGES[key].drawing),
   }));
+}
+
+export function NextPages({
+  title,
+  links,
+}: {
+  title: string;
+  links: ReturnType<typeof jobRelated>;
+}): Html {
+  return (
+    <section aria-labelledby="related-title" class="sg np" data-paint="iris">
+      <h2 id="related-title">{title}</h2>
+      <ul role="list">
+        {links.map((link) => (
+          <li>
+            <a href={link.href}>
+              <img src={link.image} alt="" width={48} height={55} loading="lazy" />
+              <span>
+                <b>{link.title}</b>
+                {link.text}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 export const shareText = (t: JobWords, format: Format, part: number, whole: number) =>

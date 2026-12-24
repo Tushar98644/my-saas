@@ -24,17 +24,12 @@ export const dynamic = "force-dynamic";
 
 const PER_MINUTE = 30;
 
-// ?me=1: the page also asks who is looking (GET /api/me), so both come in one answer, from one statement.
 const wantsMe = (req: Request) => new URL(req.url).searchParams.get("me") === "1";
 const wantsBest = (req: Request) => new URL(req.url).searchParams.get("best") === "1";
 type Rows = RowsOf<ReturnType<typeof fitReads>>;
 type MeRows = RowsOf<ReturnType<typeof meterReads>>;
 
-// How well board jobs fit the signed-in person's own resume (fit.ts), never cached: GET ?ids=<public id>,<...> for at
-// most 20 jobs, or ?best=1 (&page=2) for their best matches; on Pro, best=1 with the board's own search params
-// (query.ts) ranks that whole search. &tz= is the device's time zone, which starts Free's day.
-// Free gets scores for its matches of the day only (locked: true); hasResume false when there is no resume yet.
-// &founders=<company>: on Pro, that company's founders beside them, for its page.
+// Never cached: it is about one person's resume. &tz= is where Free's day starts.
 export const GET = accountRoute(
   {
     signIn: "Sign in to see how jobs fit your resume.",
@@ -42,7 +37,6 @@ export const GET = accountRoute(
     failed: "Couldn't read the fit right now. Please try again.",
     readsFor: async (req: Request) => (id: AccountId, now: number) =>
       ({ ...fitReads(id), ...(wantsMe(req) ? meterReads(id, now) : {}) }) as Parts,
-    // A page of best matches is a page of the job list.
     limit: (req: Request) => (wantsBest(req) ? dailyJobs("pages") : null),
     tooMany: tooManyJobs,
   },
@@ -82,7 +76,6 @@ export const GET = accountRoute(
       rows,
       defer: (write: Write) => writes.push(write),
     };
-    // The statement has read them already: the page's bookmarks need no question of their own.
     const pro = seesFullJobs(user);
     const saved = rows.saved.map(({ jobId }) => jobId);
     const slug = params.get("founders");
@@ -100,7 +93,6 @@ export const GET = accountRoute(
       await afterResponse(writes);
       return ok({ ...answer, saved, founders }, { headers: NO_STORE });
     }
-    // Who they are is answered even when the job files can't be read.
     const [fit, me] = await Promise.all([
       boardFit(db, user, ids, ask).catch((error: unknown) => {
         log.error("board.fit_failed", error);

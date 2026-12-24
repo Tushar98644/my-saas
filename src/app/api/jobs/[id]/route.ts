@@ -83,15 +83,13 @@ async function readPost(id: string, userId: string): Promise<Post | null> {
     if (error instanceof BoardMissed) return error.post;
     throw error;
   }
-  // A closed job is gone from the board's rows: the account's saved job or application kept it.
   const kept = await keptJob(await getDb(), userId, id);
   if (!kept) return null;
   const { description, ...job } = kept;
   return { job, text: description, posting: null };
 }
 
-// Free: the job and its whole description, without its link or the read post (src/features/jobs/lib/match/paywall.ts).
-// Its board and number there, which the read above needs, reach nobody: together they are the link.
+// Free never gets the link, nor the board and its number: together they are the link.
 function forPlan(post: Post, full: boolean): Post {
   const job = toFeedJob(post.job);
   return full ? { ...post, job } : { job: lockJob(job), text: post.text, posting: null };
@@ -102,8 +100,7 @@ export const GET = accountRoute<NoParts, [Request, { params: Promise<{ id: strin
     signIn: "Sign in to tailor your resume to this job.",
     name: "jobs.read",
     failed: "Couldn't open that job. Please try again.",
-    // The link comes with the post, so it counts as one: Free, which gets none, opens too few to reach that limit.
-    // On Free the same job again that day costs nothing more, as when a resume is tailored to a job just read.
+    // On Free the same job again that day costs nothing more.
     limit: async (_req, { params }) => {
       const once = JobIdSchema.safeParse((await params).id).data;
       const posts = dailyJobs("posts").map((limit) =>
@@ -119,6 +116,7 @@ export const GET = accountRoute<NoParts, [Request, { params: Promise<{ id: strin
           `You've read today's ${FREE_DAILY_JOBS.posts} full descriptions. Pro opens ${DAILY_JOBS.posts} a day. Or try again in ${waitLong(retryAfterMs)}.`,
           429,
           { ...NO_STORE, ...retryAfterHeader(retryAfterMs) },
+          "free_posts",
         );
       if (shared || retryAfterMs > HOUR_MS) return tooManyJobs(limit, shared);
       return fail(

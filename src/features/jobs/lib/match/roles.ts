@@ -9,8 +9,6 @@ import {
 import { englishTitle } from "../job-titles/translate";
 import type { RoleFamily } from "../types";
 
-// The role is the title's first part with a named kind ("Software Engineer, Compliance" is engineering). Software and
-// IT are told from other engineers in job-titles/software.ts.
 const FAMILY_RULES: readonly (readonly [RoleFamily, RegExp])[] = [
   [
     "design",
@@ -51,7 +49,6 @@ const FAMILY_RULES: readonly (readonly [RoleFamily, RegExp])[] = [
   ["operations", /\b(?:chief of staff|office manager|executive assistant)\b/g],
 ];
 
-// Words that name a kind only when nothing more specific does ("Recruiting Coordinator" is people).
 const GENERIC_RULES: readonly (readonly [RoleFamily, RegExp])[] = [
   [
     "operations",
@@ -73,7 +70,7 @@ type Rules = readonly (readonly [RoleFamily, RegExp])[];
 
 type Named = { family: RoleFamily; end: number };
 
-// Within a part the head noun wins ("Python Finance Developer" is engineering); a tie goes to the earlier rule.
+// The head noun wins ("Python Finance Developer" is engineering); a tie goes to the earlier rule.
 function lastNamed(text: string, rules: Rules): Named | null {
   let best: Named | null = null;
   for (const [family, rule] of rules) {
@@ -87,18 +84,14 @@ function lastNamed(text: string, rules: Rules): Named | null {
 
 export type TitleRole = {
   family: RoleFamily | null;
-  // An engineer the title doesn't call a software one: of something else, or of what it leaves unsaid.
   engineer?: "other" | "unsaid";
-  // A later part of the title says software: the job, unless the first names another.
   late?: true;
 };
-// "Cyber Security - Account Executive"
 const SELLS_OR_HIRES =
   /\b(?:account (?:executive|manager)|sales (?:manager|executive|representative|director)|recruiter)\b/;
 const DATA_WORDS = /\bdata\b|\banalytics\b|\bmachine learning\b/;
 const NO_ROLE: TitleRole = { family: null };
 
-// A title in another language is read in its English words first ("Gerente de Ventas").
 export function titleRole(title: string): TitleRole {
   const english = englishTitle(title);
   const read = english === title ? NO_ROLE : roleOf(english);
@@ -120,7 +113,6 @@ function roleOf(title: string): TitleRole {
   for (const [i, part] of parts.entries()) {
     const tech = other ? null : technical(part);
     const named = lastNamed(part, FAMILY_RULES);
-    // "Technical Writer - Cybersecurity" names its job first.
     if (tech?.about && !generic) late ||= (vague && i < parts.length - asides.length) || undefined;
     else if (tech?.about && parts.slice(i + 1).some((later) => SELLS_OR_HIRES.test(later)))
       continue;
@@ -131,7 +123,6 @@ function roleOf(title: string): TitleRole {
           : tech.hard
             ? "hard"
             : (aboutWhat(parts.join(" ")) ?? (tech.founding ? "soft" : null));
-      // "Data Scientist Engineer"
       if (!of && named?.family === "data" && DATA_WORDS.test(part)) return { family: "data" };
       return of === "soft"
         ? { family: "engineering" }
@@ -142,7 +133,6 @@ function roleOf(title: string): TitleRole {
     other ||= namesOther(part);
     vague &&= !namesHard(part) && !GENERIC_RULES.some(([, rule]) => part.search(rule) !== -1);
   }
-  // "Manager, IT Operations"
   if (parts[1] && isGeneric(parts[0]!) && technical(`${parts[0]} ${parts[1]}`)?.kind === "software")
     return { family: "engineering" };
   if (parts[0] && isProduct(parts[0])) return { family: "engineering" };
@@ -180,7 +170,6 @@ const FAMILY_OCCUPATIONS: Record<RoleFamily, readonly string[]> = {
   legal: OFFICE,
 };
 
-// Skills that point at one kind of role; the rest (Python, SQL, Excel, Jira) are shared by many.
 export const SKILL_FAMILIES: Partial<Record<RoleFamily, readonly string[]>> = {
   engineering: [
     "Java",
@@ -365,7 +354,6 @@ const FAMILY_OF_SKILL = new Map(
 
 const SKILLS_GUESS = { least: 3, lead: 2 } as const;
 
-// Only a clear lead counts: three or more skills of one kind, at least twice the next kind's.
 export function skillsFamily(skills: readonly string[]): RoleFamily | null {
   const counts = new Map<RoleFamily, number>();
   for (const skill of new Set(skills)) {
@@ -377,10 +365,8 @@ export function skillsFamily(skills: readonly string[]): RoleFamily | null {
   return !second || first[1] >= SKILLS_GUESS.lead * second[1] ? first[0] : null;
 }
 
-// How far a skill says that a job makes software (or works with data). Python and SQL are said in every lab too, so
-// together they count for two at most.
+// Python and SQL are said in every lab too, so together they count for two at most.
 const MOST_COMMON = 2;
-// One of these is as good as all: a sales post names every cloud, a lender's both phones.
 const ALIKE = [
   ["AWS", "Azure", "Google Cloud"],
   ["iOS", "Android"],
@@ -415,7 +401,6 @@ for (const [kind, points, skills] of [
 ] as const)
   for (const skill of skills.split(",")) SKILL_POINTS.set(skill, [kind, points]);
 
-// The points a post's skills must have where its title says too little: an engineer's of anything, and any other's.
 export const ENGINEER_POINTS = 4;
 export const ANY_POINTS = 8;
 
@@ -481,7 +466,7 @@ export function familyOfOccupation(occupation: string): RoleFamily | null {
   );
 }
 
-// A job's kind of role from its occupation alone, by the longest code it starts with: "15-1232" is support, not engineering's "15-1".
+// The longest code it starts with wins: "15-1232" is support, not engineering's "15-1".
 export function narrowestFamily(occupation: string): RoleFamily | null {
   let best: RoleFamily | null = null;
   let length = 0;

@@ -3,7 +3,6 @@ import { cn } from "@/lib/utils";
 
 export type MarkTone = "forest" | "green" | "sepia" | "amber" | "sky" | "mist";
 
-// The same soft tiles as the dashboard's Up next steps, so Account reads as part of the app.
 const TONES: Record<MarkTone, string> = {
   forest: "bg-primary/8 text-primary",
   green: "bg-pass-soft text-pass-ink",
@@ -13,7 +12,6 @@ const TONES: Record<MarkTone, string> = {
   mist: "bg-surface-muted text-ink",
 };
 
-// A card title's icon tile; decorative, the title beside it names the card.
 export function CardMark({ icon: Icon, tone }: { icon: LucideIcon; tone: MarkTone }) {
   return (
     <span

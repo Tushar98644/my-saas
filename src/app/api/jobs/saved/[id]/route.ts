@@ -22,8 +22,7 @@ async function jobId(context: Context): Promise<string | null> {
   return parsed.success ? parsed.data : null;
 }
 
-// On Pro the saved list hands over the links of its jobs, so a save takes one of the day's. Free gets no links, so its
-// saves take none.
+// On Pro the saved list hands over the links of its jobs, so a save takes one of the day's.
 export const PUT = accountRoute(
   {
     signIn: SIGN_IN,

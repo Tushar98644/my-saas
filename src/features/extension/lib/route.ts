@@ -15,7 +15,6 @@ import { bearerToken, hashToken, verifyExtensionToken } from "./tokens";
 
 // The unpacked dev build's id, fixed by the public key in extension/manifest.ts.
 export const DEV_EXTENSION_ID = "noofbknlfdjpiihgeghjeoalkjlfafeb";
-// Otto for Chrome's Chrome Web Store id (more can come from OTTO_EXTENSION_IDS).
 export const STORE_EXTENSION_IDS: readonly string[] = ["mbndcajinpcaohjpphabgkmadkhccoeo"];
 
 const EXTENSION_ID = /^[a-p]{32}$/;
@@ -56,8 +55,7 @@ export function extensionPreflight(req: Request): Response {
 
 export type ExtensionLimit = { name: string; limit: number; windowMs: number };
 
-// Tokens that don't work one network may try in an hour, each a question to the database. One this server has seen work
-// is always let through.
+// Each bad token costs a database question; one already seen to work is always let through.
 const BAD_TOKENS_PER_HOUR = 60;
 
 export const SIGNED_OUT = "Connect the Otto extension to your account again.";
@@ -70,12 +68,10 @@ export async function extensionRoute<P extends Parts = Record<never, never>>(
     auth: NonNullable<Awaited<ReturnType<typeof verifyExtensionToken<P>>>>,
     headers: Record<string, string>,
   ) => Promise<Response>,
-  // More of the account's rows, read with the token, and limits counted once this route's own allows the call.
   { reads, limits = [] }: { reads?: Ask<P>["reads"]; limits?: readonly AccountLimit[] } = {},
 ): Promise<Response> {
   const headers = extensionHeaders(req);
   const origin = req.headers.get("origin");
-  // The extension sends its own origin; any web page's is refused before the token is looked at.
   if (origin !== null && !allowed(origin)) {
     return fail(
       "forbidden",
@@ -99,7 +95,7 @@ export async function extensionRoute<P extends Parts = Record<never, never>>(
       ...headers,
       ...retryAfterHeader(retryAfterMs),
     });
-  // Past its limit it isn't counted again: one token shared by many addresses would keep the database busy.
+  // Not counted again past its limit: one shared token would keep the database busy.
   if (burstSpent(full, 1, limit.windowMs))
     return tooMany(limit.windowMs - (Date.now() % limit.windowMs));
   // Never a 401, which makes the extension forget its account.
@@ -129,7 +125,6 @@ export async function extensionRoute<P extends Parts = Record<never, never>>(
   }
 }
 
-// Fill with Otto and its drafts follow the plan rule in plan.ts: Pro.
 export function fillRequired(user: SessionUser, headers: Record<string, string>): Response | null {
   if (extensionAccess(user.plan).fill) return null;
   log.info("extension.fill_upgrade_required", { plan: user.plan });
@@ -141,7 +136,6 @@ export function fillRequired(user: SessionUser, headers: Record<string, string>)
   );
 }
 
-// A response built elsewhere (the metered answer flow), with the extension's CORS headers added.
 export function withExtensionHeaders(res: Response, headers: Record<string, string>): Response {
   const merged = new Headers(res.headers);
   for (const [name, value] of Object.entries(headers)) merged.set(name, value);

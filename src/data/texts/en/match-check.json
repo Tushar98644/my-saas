@@ -100,7 +100,6 @@
     "none": "No skills or tools Otto knows in this post",
     "noneBody": "Otto looks for the skills, tools, licences and languages he knows, and this post names none of them. Paste the whole post, with its requirements, and check again.",
     "body": "Otto looked for each skill, tool and licence the post names, word for word, the way keyword filters do.",
-    "count": "{label}: {found} of {total} found",
     "listed": {
       "one": "One only appears in a list, such as your skills. Recruiters look for a line that says where you used it.",
       "other": "{count} only appear in a list, such as your skills. Recruiters look for a line that says where you used them."
@@ -129,7 +128,7 @@
     "label": "Match score: {score} out of 100. {band}",
     "bands": {
       "strong": "Strong match",
-      "close": "Close: fix the list below",
+      "close": "Close: fix a few things",
       "gaps": "Big gaps"
     },
     "how": "{got} of {max} points from the parts that apply, scaled to 100.",

@@ -48,7 +48,6 @@ function emptyJob(): JobForm {
   return { company: "", title: "", startDate: "", endDate: "", current: false, notes: ["", ""] };
 }
 
-// The name stays in the browser; only the role and the jobs go to the server.
 export function GuidedDraft({ onDrafted, onCancel }: GuidedDraftProps) {
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
@@ -274,7 +273,7 @@ function JobFields({ job, errors, onChange, t }: JobFieldsProps) {
           type="checkbox"
           checked={job.current}
           onChange={(e) => onChange({ current: e.target.checked })}
-          className="size-5 shrink-0 cursor-pointer accent-(--paint-blue)"
+          className="size-5 field-tick shrink-0 cursor-pointer"
         />
         {t.current}
       </label>

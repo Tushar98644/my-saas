@@ -13,7 +13,6 @@ import { expect, test } from "./fixtures";
 import { NURSE_BERLIN } from "./fixtures/board-jobs";
 import { signIn, subscribe, uniqueEmail } from "./helpers";
 
-// Dates are shown in the browser's time zone, so both sides use UTC.
 test.use({ timezoneId: "UTC" });
 
 const landing = (plan: PaidPlanId) => `/account?checkout=success&plan=${plan}`;
@@ -29,12 +28,10 @@ const switchedTo = (plan: PaidPlanId) =>
   `You're on ${PLANS[plan].name} now. Your new limits apply straight away.`;
 const UPGRADE = "Upgrade to Pro";
 const SAVED = `$${threeMonthSavingsUsd("pro")}`;
-// The account page's offer of the 3-month length, shown on a monthly plan.
 const LONGER = `Pay every 3 months instead: ${planPrice("pro", "3month")}, ${SAVED} less than paying monthly.`;
 
 type CheckoutRequest = { plan: PaidPlanId; interval: BillingInterval; next?: string };
 
-// Every checkout the page asks for, in order, so a test can tell a confirmation step from a charge.
 function watchCheckouts(page: Page): CheckoutRequest[] {
   const seen: CheckoutRequest[] = [];
   page.on("request", (request) => {
@@ -48,7 +45,6 @@ function watchCheckouts(page: Page): CheckoutRequest[] {
   return seen;
 }
 
-// Checkout ends with a full page load of this address; the page then tidies its query away.
 async function landsOn(page: Page, path: string, act: () => Promise<void>) {
   const target = new URL(path, "http://localhost");
   await Promise.all([
@@ -59,7 +55,6 @@ async function landsOn(page: Page, path: string, act: () => Promise<void>) {
   ]);
 }
 
-// A fresh account on Pro for that long, the way mock checkout leaves it.
 async function signedInOnPro(page: Page, interval: BillingInterval) {
   await signIn(page);
   expect(await subscribe(page, "pro", interval)).toBe(landing("pro"));
@@ -70,20 +65,17 @@ const panelTitles = (page: Page) => planPanel(page).getByRole("heading", { level
 const planSummary = (page: Page) => page.getByRole("region", { name: /^Your plan: / });
 const yourPlan = (page: Page, plan: PlanId) =>
   page.getByRole("heading", { level: 2, name: `Your plan: ${PLANS[plan].name}`, exact: true });
-// Everything that opens the billing portal, which mock billing turns into a cancel.
 const portalButtons = (page: Page) =>
   planPanel(page).getByRole("button", {
     name: /^(Cancel plan|Resume plan|Update card)$/,
   });
 const TEST_MODE_PAID = "Cancelling or updating your card switches you back to Free.";
 
-// Sales pages trust a hint the app leaves once it has read the account, as after a real sign-in.
 async function openAccount(page: Page, plan: PlanId) {
   await page.goto("/account");
   await expect(yourPlan(page, plan)).toBeVisible();
 }
 
-// The radios are visually hidden inside their labels, so a person clicks the label.
 async function pick(scope: Page | Locator, name: string | RegExp) {
   const radio = scope.getByRole("radio", { name });
   await radio.locator("..").click();
@@ -92,7 +84,6 @@ async function pick(scope: Page | Locator, name: string | RegExp) {
 
 const proSheet = (page: Page) => page.getByRole("dialog", { name: "Get Pro" });
 
-// The sign-in form of the page it is on, with the code dev mode shows.
 async function signInHere(page: Page, email: string) {
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByRole("button", { name: "Email me a code" }).click();
@@ -122,14 +113,12 @@ test.describe("pricing page", () => {
     await expect(lengths.getByRole("radio", { name: /^1 month/ })).toBeChecked();
     await expect(lengths.getByText(`Save ${SAVED}`)).toBeVisible();
     for (const interval of ["3month", "week", "month"] as const) {
-      // A press before the page's script runs is tried again.
       await expect(async () => {
         await pick(lengths, new RegExp(`^${PERIODS[interval]}`));
         await expect(
           main.getByRole("button", { name: `Get Pro for ${price(interval)}`, exact: true }),
         ).toBeVisible({ timeout: 1_000 });
       }).toPass();
-      // Price, period and renewal, beside the button.
       const now = price(interval);
       await expect(main.getByText(`${now} now, then ${now} every`)).toBeVisible();
     }
@@ -138,7 +127,6 @@ test.describe("pricing page", () => {
   test("a ?code= link shows what the code takes off, and an unknown code shows nothing", async ({
     page,
   }) => {
-    // The offer comes from the payment provider, which e2e can't reach, so its answer is written here.
     const promo: NonNullable<PromoResponse["promo"]> = {
       code: "SAVE20",
       off: { kind: "percent", percent: 20, capCents: null },
@@ -155,7 +143,6 @@ test.describe("pricing page", () => {
     const line = page.getByText("Code SAVE20: 20% off Pro for your first month.");
     await page.goto("/pricing?code=save20");
     await expect(line).toBeVisible();
-    // The cookie the link left keeps the line on the next visit, with no code in the address.
     await page.goto("/pricing");
     await expect(line).toBeVisible();
 
@@ -175,12 +162,10 @@ test.describe("pricing page", () => {
     await pick(page.getByRole("main"), /^3 months/);
     await page.getByRole("button", { name: `Get Pro for ${price("3month")}`, exact: true }).click();
 
-    // No sheet on the way: straight to sign-in, and from there straight to checkout.
     await expect(page).toHaveURL((url) => url.pathname === "/login");
     expect(checkouts).toEqual([]);
     await signInHere(page, uniqueEmail("pricing"));
 
-    // Mock billing needs no card. The pricing page has nothing to go back to, so it ends on the account page.
     await expect(yourPlan(page, "pro")).toBeVisible();
     await expect(page.getByText(switchedTo("pro"))).toBeVisible();
     await expect(planSummary(page).getByText("/3 months", { exact: true })).toBeVisible();
@@ -189,7 +174,6 @@ test.describe("pricing page", () => {
 
   test("someone on Pro has nothing more to buy", async ({ page }) => {
     await signedInOnPro(page, "3month");
-    // A sales page asks who is signed in only in a browser that has opened the app signed in.
     await openAccount(page, "pro");
     const checkouts = watchCheckouts(page);
     await page.goto("/pricing");
@@ -206,6 +190,19 @@ test.describe("pricing page", () => {
 });
 
 test.describe("Pro on the job board", () => {
+  test("a link with ?pro= opens the offer, and never the checkout by itself", async ({ page }) => {
+    const checkouts = watchCheckouts(page);
+    await page.goto("/company/harbour-clinic?pro=month");
+    await expect(proSheet(page).getByRole("radio", { name: /^1 month/ })).toBeChecked();
+    await expect(page).toHaveURL((url) => !url.searchParams.has("pro"));
+
+    await signIn(page);
+    await page.goto("/dashboard");
+    await page.goto("/company/harbour-clinic?pro=month");
+    await expect(proSheet(page).getByRole("radio", { name: /^1 month/ })).toBeChecked();
+    expect(checkouts).toEqual([]);
+  });
+
   test("a visitor who signs in for an apply link comes back to that job, and Pro opens it", async ({
     page,
   }) => {
@@ -221,6 +218,9 @@ test.describe("Pro on the job board", () => {
     await expect(page).toHaveURL((url) => url.pathname === "/login");
     await signInHere(page, uniqueEmail("apply"));
 
+    await expect(
+      panel.getByRole("button", { name: "Apply on Harbour Clinic's site" }),
+    ).toBeVisible();
     await expect(page).toHaveURL(
       (url) =>
         url.pathname === "/" &&
@@ -228,18 +228,9 @@ test.describe("Pro on the job board", () => {
         url.searchParams.has("job") &&
         !url.searchParams.has("pro"),
     );
-    // The sheet is open again, as it was before signing in.
-    await expect(proSheet(page).getByRole("radio", { name: /^1 month/ })).toBeChecked();
-    await proSheet(page)
-      .getByRole("button", { name: `Get Pro for ${price("month")}`, exact: true })
-      .click();
-    await expect(
-      panel.getByRole("button", { name: "Apply on Harbour Clinic's site" }),
-    ).toBeVisible();
     expect(checkouts).toHaveLength(1);
     expect(checkouts[0]).toMatchObject({ plan: "pro", interval: "month" });
 
-    // Saving is on Pro too.
     const save = page.waitForResponse(
       (response) =>
         response.request().method() === "PUT" && response.url().includes("/api/jobs/saved/"),

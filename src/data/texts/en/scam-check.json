@@ -15,8 +15,7 @@
     "privacy": "Checked in your browser. The text never leaves it.",
     "submit": "Check for red flags",
     "sample": {
-      "try": "Try an example",
-      "clear": "Clear"
+      "try": "Try an example"
     },
     "empty": "Paste a job post or message to check.",
     "result": {
@@ -25,9 +24,7 @@
         "one": "{count} red flag.",
         "other": "{count} red flags."
       },
-      "clean": "None of the common red flags. That doesn't prove the job is real, so still do the checks below.",
-      "found": "Found: {found}",
-      "quote": "“{words}”"
+      "clean": "None of the common red flags. That doesn't prove the job is real, so still do the checks below."
     },
     "flags": {
       "money": {

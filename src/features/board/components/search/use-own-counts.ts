@@ -6,10 +6,7 @@ import { searchQuery, type Search } from "../data/queries";
 import { queryParams, type BoardFacets, type BoardQuery, type BoardResponse } from "../data/types";
 import { CLEAR_FILTERS } from "./filter-chips";
 
-// The number beside each filter: how many jobs it has by itself, of the words and the place searched for. It stays as it
-// is while other filters go on and off, as the list's heading already says how many jobs all of them leave together
-// (owner, 2026-12-24). They are the counts of the same search without filters, mostly on the page already: it opened
-// with them, or the words were searched for first. Until they come, the counts of the search as it is.
+// Counted without the other filters; the list's heading says how many all of them leave.
 export function useOwnCounts(
   { applied, data, ready }: { applied: BoardQuery; data: BoardResponse | null; ready: boolean },
   initial: BoardResponse | null,

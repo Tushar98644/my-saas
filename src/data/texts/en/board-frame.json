@@ -84,7 +84,7 @@
     "popular": "Popular",
     "save": "Save {amount}",
     "get": "Get Pro for {price}",
-    "comeBack": "You sign in first, then come back to this page",
+    "comeBack": "You sign in first, then go on to payment",
     "first": {
       "tag": "First month",
       "then": "Then {price} a month",

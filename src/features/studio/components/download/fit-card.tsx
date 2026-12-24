@@ -59,7 +59,7 @@ function ReviewList({
               type="checkbox"
               checked={picked.has(line.bulletId)}
               onChange={() => onToggle(line.bulletId)}
-              className="mt-1 size-4 shrink-0 accent-(--paint-blue)"
+              className="mt-1 size-4 field-tick shrink-0"
             />
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="line-clamp-2 text-sm/6 text-pretty text-ink">{line.text}</span>
@@ -129,7 +129,6 @@ export function FitCard({ resume, pdf, pageSize, standDown }: FitCardProps) {
     }
     setPhase({ kind: "planning" });
     try {
-      // Cached by content, so the preview after "Hide" reuses the probe that fit.
       const plan = await planFit(
         resume,
         lines,

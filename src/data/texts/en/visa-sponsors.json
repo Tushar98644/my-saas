@@ -1,0 +1,102 @@
+{
+  "crumb": "Visa sponsors",
+  "title": "Does {company} sponsor visas?",
+  "meta": {
+    "us": "Does {company} sponsor visas? H-1B record and jobs",
+    "uk": "Does {company} sponsor visas? UK licence and jobs",
+    "both": "Does {company} sponsor visas? US and UK record",
+    "description": "{said} See what its open jobs say about sponsorship and which ones could be sponsored."
+  },
+  "answer": {
+    "us": "Yes, {company} has sponsored H-1B visas before: USCIS approved {count} of its petitions in fiscal {year}, according to the H-1B Employer Data Hub, read on {date}.",
+    "uk": "Yes, {company} has a licence to sponsor Skilled Worker visas in the UK: {name} is on the Home Office register of licensed sponsors, read on {date}.",
+    "both": "Yes, {company} has sponsored H-1B visas before and holds a UK sponsor licence: USCIS approved {count} of its petitions in fiscal {year}, and {name} is on the Home Office register for Skilled Worker visas, both read on {date}."
+  },
+  "said": {
+    "us": {
+      "one": "USCIS approved {count} H-1B petition by {company} in fiscal {year}.",
+      "other": "USCIS approved {count} H-1B petitions by {company} in fiscal {year}."
+    },
+    "uk": "{company} is on the UK register of licensed visa sponsors."
+  },
+  "promise": "A past petition or a licence is not a promise for one job. The employer decides each time, so ask early.",
+  "see": {
+    "one": "See the job that could be sponsored",
+    "other": "See the {count} jobs that could be sponsored"
+  },
+  "seeLists": "See visa sponsorship jobs in {place}",
+  "record": {
+    "us": "H-1B visas in the United States",
+    "petitions": {
+      "one": "petition approved",
+      "other": "petitions approved"
+    },
+    "year": "fiscal year",
+    "uk": "Skilled Worker visas in the United Kingdom",
+    "licensed": "Licensed",
+    "register": "on the Home Office register"
+  },
+  "jobs": {
+    "title": "Newest jobs that could be sponsored",
+    "none": "None of its open jobs in {places} could be sponsored, as far as the posts say.",
+    "all": "See these jobs on the board"
+  },
+  "posts": {
+    "title": "What its open jobs say",
+    "short": "What the posts say",
+    "open": "Open in {place}",
+    "offers": "Offer sponsorship",
+    "refuses": "Rule it out",
+    "silent": "Say nothing"
+  },
+  "says": {
+    "open": {
+      "one": "On {date}, {company} has {count} open job in {place} on Otto Sensei.",
+      "other": "On {date}, {company} has {count} open jobs in {place} on Otto Sensei."
+    },
+    "offers": {
+      "one": "{count} post offers visa sponsorship.",
+      "other": "{count} posts offer visa sponsorship."
+    },
+    "noOffers": "No post offers visa sponsorship.",
+    "refuses": {
+      "one": "{count} rules it out: no sponsorship, citizens only, or a security clearance.",
+      "other": "{count} rule it out: no sponsorship, citizens only, or a security clearance."
+    },
+    "silent": "In the other {count} we found nothing about it.",
+    "could": {
+      "one": "{count} could be sponsored: the post offers it, or the work usually needs a degree and the post rules nothing out.",
+      "other": "{count} could be sponsored: the post offers it, or the work usually needs a degree and the post rules nothing out."
+    }
+  },
+  "source": {
+    "title": "Where this comes from",
+    "us": "The H-1B number is from the <link>H-1B Employer Data Hub</link> of U.S. Citizenship and Immigration Services (USCIS). It counts approved petitions filed as {names}, for new and continuing work. Fiscal {year} ran from October {before} to September {year}.",
+    "uk": "The UK licence is from the Home Office <link>register of licensed sponsors</link>, under the name {names}, on the Skilled Worker route. Contains public sector information licensed under the <link>Open Government Licence v3.0</link>.",
+    "jobs": "The job counts are ours, from the company's own job posts."
+  },
+  "more": {
+    "title": "More places to look",
+    "company": "See <link>every open job at {company}</link>.",
+    "lists": "See <link>visa sponsorship jobs in {place}</link>.",
+    "hub": "See <link>all the visa sponsors that are hiring</link>."
+  },
+  "or": "or",
+  "and": "and",
+  "places": {
+    "us": "the United States",
+    "uk": "the United Kingdom"
+  },
+  "hub": {
+    "title": "Visa sponsors that are hiring now",
+    "metaTitle": "Companies that sponsor visas and are hiring (US, UK)",
+    "description": "{us} companies with approved H-1B petitions and {uk} with a UK sponsor licence, each with open jobs. See which jobs could be sponsored.",
+    "intro": "{us} companies with approved H-1B petitions in the United States and {uk} with a licence to sponsor Skilled Workers in the United Kingdom have open jobs there today.",
+    "number": "The number beside a company is how many of its open jobs could be sponsored.",
+    "us": "United States: approved H-1B petitions",
+    "uk": "United Kingdom: licensed sponsors",
+    "missing": "A company that is not here may sponsor visas too. This list has only those with 5 or more open jobs and a name in the register that we are sure of.",
+    "sourceUs": "H-1B petitions are from the <link>H-1B Employer Data Hub</link> of U.S. Citizenship and Immigration Services (USCIS), read on {date}.",
+    "sourceUk": "UK licences are from the Home Office <link>register of licensed sponsors</link>, read on {date}. Contains public sector information licensed under the <link>Open Government Licence v3.0</link>."
+  }
+}

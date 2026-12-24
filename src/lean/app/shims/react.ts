@@ -1,5 +1,4 @@
 /* eslint-disable react-hooks/refs -- these are the hooks themselves, which keep their last value in a ref */
-// React for the light pages: Preact, plus the parts of React 19 this site uses that Preact 10 lacks.
 import { options, type VNode } from "preact";
 import React, {
   useCallback,
@@ -18,7 +17,7 @@ export default React;
 type AnyRef = { current: unknown } | ((value: unknown) => void) | null | undefined;
 type Fn = (...args: never[]) => unknown;
 
-// Whether the page's own HTML is being taken over: until it is, a store must read as it did when the HTML was printed.
+// Until the printed HTML is taken over, a store must read as it did when it was printed.
 let adopting = false;
 const printing = typeof window === "undefined";
 export function whileAdopting(run: () => void): void {
@@ -30,7 +29,6 @@ export function whileAdopting(run: () => void): void {
   }
 }
 
-// React 19 hands a function component its ref as a prop, and focuses an autoFocus field that appears later.
 type Handed = {
   ref?: AnyRef;
   autoFocus?: boolean;
@@ -63,13 +61,11 @@ options.vnode = (vnode: VNode) => {
   before?.(vnode);
 };
 
-// Effects run in the next task, as React's do. Preact waits for a frame, so a key pressed right after a menu opened
-// came before the menu listened for it.
+// In the next task, as React's: Preact waits for a frame, so a key pressed at once was missed.
 let held: (() => void)[] | null = null;
 options.requestAnimationFrame = (run) => void (held ? held.push(run) : setTimeout(run));
 
-// Runs `start` and then the effects and redraws it asks for, so the first picture is already the settled one: signed in
-// or out, and the search in the address.
+// Effects and redraws run at once, so the first picture is already the settled one.
 const ROUNDS = 6;
 export function settling(start: () => void): void {
   const later = options.debounceRendering;

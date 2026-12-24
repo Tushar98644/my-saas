@@ -1,7 +1,6 @@
 import type { ExtensionProfile } from "@/features/extension/lib/types";
 import { chrome } from "./chrome";
 
-// Everything Otto keeps in chrome.storage.local, under these keys only.
 export type Stored = {
   token: string | null;
   tokenExpiresAt: number | null;
@@ -10,7 +9,6 @@ export type Stored = {
   resumeId: string | null;
   collapsed: boolean;
   saveCount: number;
-  // Mirrors the optional every-site permission, so open pages hear when it changes.
   allSites: boolean;
 };
 
@@ -43,7 +41,7 @@ export function writeStored(patch: Partial<Stored>): Promise<void> {
   return chrome.storage.local.set(patch);
 }
 
-// One more job saved from the badge; the new total, which never leaves the device.
+// The total never leaves the device.
 export async function countSave(): Promise<number> {
   const { saveCount } = await chrome.storage.local.get("saveCount");
   const next = (typeof saveCount === "number" ? saveCount : 0) + 1;
@@ -61,7 +59,6 @@ export function clearAccount(): Promise<void> {
   ]);
 }
 
-// The resume picked in the panel if it's still there, else the newest.
 export function chosenResume(profile: ExtensionProfile | null, resumeId: string | null) {
   if (!profile) return null;
   return profile.resumes.find((resume) => resume.id === resumeId) ?? profile.resumes[0] ?? null;

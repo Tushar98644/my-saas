@@ -20,12 +20,6 @@ import { SHOWN_FOR_MS, type PackJob } from "./packs";
 import { familyFits } from "../match/roles";
 import { kindOf } from "@/features/board/lib/kind-of";
 
-// What the match index build sets on a board's jobs, worked out with every write of the board (store.ts saveJobs)
-// and by the daily build for boards it marks (match-index.ts): which copy leads each opening and carries every copy's
-// places, each job's kind from its title, its city and its search words. A general application
-// leads and follows nothing.
-
-// Past this the title's nearest occupation names it, for titles the rules can't read.
 export const OCCUPATION_FROM_VECTOR = 0.7;
 
 export function nearestOccupation(occ: number | null, sim: number | null): string | null {
@@ -35,12 +29,10 @@ export function nearestOccupation(occ: number | null, sim: number | null): strin
     : null;
 }
 
-// The title model, read by the script that builds the day's list (its file never reaches a server). Without it a title
-// nothing reads leaves its job without a kind.
+// Set only by the script that builds the day's list: the model's file never reaches a server.
 let model: KindModel | null = null;
 export const setKindModel = (next: KindModel | null) => void (model = next);
 
-// The registers that state each job's kind of work (official-kinds.ts).
 const STATES_KIND: ReadonlySet<string> = new Set<RegisterSource>([
   "jobtech",
   "mpsv",
@@ -50,11 +42,9 @@ const STATES_KIND: ReadonlySet<string> = new Set<RegisterSource>([
 
 export type SettleContext = {
   boardCompany: ReadonlyMap<number, string>;
-  // Boards of the registers that state each job's kind.
   statesKind: ReadonlySet<number>;
   skillName: ReadonlyMap<number, string>;
-  // titles' nearest occupation by key; a title titles no longer keeps leaves its jobs' kind as it was.
-  // and its vector code, for a job packed before its title had one.
+  // A title that titles no longer keeps leaves its jobs' kind as it was.
   titleKinds: ReadonlyMap<
     number,
     { occ: number | null; sim: number | null; code: Uint8Array | null }
@@ -98,7 +88,6 @@ export async function settleContext(db: Db | Tx, jobs: readonly PackJob[]): Prom
   return { boardCompany, statesKind, skillName, titleKinds };
 }
 
-// Every skill name, for a build that settles many boards.
 export async function allSkillNames(db: Db): Promise<Map<number, string>> {
   return new Map(
     (
@@ -117,7 +106,6 @@ export function isShown(job: Pick<PackJob, "flags" | "posted" | "seen">, now: nu
   );
 }
 
-// The kinds of the titles nothing above read, from the title model and the employer's other jobs on the board.
 function guessKinds(jobs: readonly PackJob[], model: KindModel): void {
   const unread = jobs.filter((job) => !job.occ && !job.family);
   if (unread.length === 0) return;
@@ -137,7 +125,6 @@ function guessKinds(jobs: readonly PackJob[], model: KindModel): void {
   }
 }
 
-// One board's jobs (copies the caller may change) settled in place; how many changed.
 export function settleBoard(jobs: PackJob[], ctx: SettleContext, now: number): number {
   // Search words are hot only (a read part has none), so they can't tell a change.
   const before = jobs.map(
@@ -156,9 +143,7 @@ export function settleBoard(jobs: PackJob[], ctx: SettleContext, now: number): n
     const list = groups.get(job.grp);
     if (list) list.push(job);
     else groups.set(job.grp, [job]);
-    // The kind its register states, kept without an occupation (normalize.ts kindOfJob).
     if (job.family && !job.occ && ctx.statesKind.has(boardOfId(job.id))) continue;
-    // Its skills tell what an engineer works on when the title doesn't.
     const key = readTitle(job.title).unsaid ? `${job.title}|${job.skills}` : job.title;
     let kind = kinds.get(key);
     if (kind === undefined) {
@@ -172,7 +157,6 @@ export function settleBoard(jobs: PackJob[], ctx: SettleContext, now: number): n
       const sure = read.occupation !== null || stored !== undefined;
       kinds.set(key, (kind = { occ: packOccupation(occ), family: familyCode(family), sure }));
     }
-    // An occupation read from a title that titles no longer keeps stays as it was.
     if (kind.sure || !job.occ) {
       job.occ = kind.occ;
       job.family = kind.family;
@@ -180,7 +164,6 @@ export function settleBoard(jobs: PackJob[], ctx: SettleContext, now: number): n
   }
   if (model) guessKinds(shown, model);
 
-  // The newest copy leads its opening and carries every copy's places; the rest are found through it.
   const next = new Map<number, { flags: number; oplaces: string; copyPlaces: string[] }>();
   for (const list of groups.values()) {
     list.sort((a, b) => b.posted - a.posted || b.id - a.id);
@@ -203,7 +186,6 @@ export function settleBoard(jobs: PackJob[], ctx: SettleContext, now: number): n
   for (const job of jobs) {
     const target = next.get(job.id);
     if (!target) {
-      // Not shown: it leads and follows nothing and no search finds it.
       job.flags &= ~unset;
       job.oplaces = "";
       job.search = "";
@@ -211,8 +193,7 @@ export function settleBoard(jobs: PackJob[], ctx: SettleContext, now: number): n
     }
     job.flags = (job.flags & ~unset) | target.flags;
     job.oplaces = target.oplaces;
-    // An opening is found by its copies' places too (public-search.ts). Copies and general applications are never
-    // searched, so they keep no words.
+    // Copies and general applications are never searched, so they keep no words.
     job.search =
       (job.flags & (FLAG.copy | FLAG.evergreen)) !== 0
         ? ""

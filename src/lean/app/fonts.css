@@ -1,5 +1,4 @@
-/* The light pages' faces (src/lean/app): the same files next/font serves elsewhere (components/site/text-font.ts and
-   title-font.ts), under the classes shims/fonts.ts gives. ./build.ts puts in each file's hashed address. */
+/* The same files next/font serves elsewhere; ./build.ts puts in each file's hashed address. */
 @font-face {
   font-family: Geist;
   font-weight: 400 700;

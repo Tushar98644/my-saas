@@ -96,19 +96,19 @@
     "faq": {
       "from": {
         "q": "Where do the jobs come from?",
-        "a": "From companies' own career pages and from public job boards. Otto reads them again every day."
+        "a": "Otto Sensei reads open jobs from companies' own career pages and from public job boards, and checks them again every day."
       },
       "age": {
         "q": "How old can a job be?",
-        "a": "{days} days at most. A job leaves the list when the company closes it, or {days} days after it was posted."
+        "a": "A job stays on Otto Sensei for as long as the company lists it, with the date it was posted. Once the company closes it, it leaves the list at the next daily check."
       },
       "free": {
-        "q": "Is Otto Sensei free?",
-        "a": "Anyone can open the first page of every search, with each job's title, company, place, pay and first lines. A free account opens the first 120 pages and the full descriptions, up to 20 a day, for as long as you like. Pro opens all pages and the apply link, tailors your resume and fills in the forms."
+        "q": "Is Otto Sensei free, and what does Pro cost?",
+        "a": "Searching on Otto Sensei is free. Anyone can open the first page of every search. A free account opens the first 120 pages and 20 full job descriptions a day, for as long as you like. Pro costs $6 a week, $20 a month or $40 for 3 months (December 2026). It opens all pages and the apply link, tailors your resume and fills in the forms."
       },
       "fit": {
-        "q": "How does Otto find the jobs that fit me?",
-        "a": "Add your resume. Otto compares it with every open job, puts the closest first and says why each one fits. Free shows your {count} closest each day."
+        "q": "Does Otto Sensei find jobs that match my resume every day?",
+        "a": "Yes. Add your resume, and every day Otto Sensei compares it with every open job, puts the closest first and says why each one fits. Free shows your {count} closest jobs a day, and Pro shows every match."
       }
     }
   }

@@ -1,5 +1,3 @@
-// Which "use client" modules a page's server components draw, and which of their exports: a page's script holds
-// those and what they import, nothing else.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 

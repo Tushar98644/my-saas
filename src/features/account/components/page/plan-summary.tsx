@@ -59,7 +59,6 @@ function PlanPill({ pill }: { pill: Pill }) {
 
 type Redirect = ReturnType<typeof useBillingRedirect>;
 
-// Otto beside the plan, as on the dashboard's Up next card: a tint and a pose for where the plan stands.
 const ART: Record<PlanView["kind"], { tint: string; pose: OttoPose }> = {
   free: { tint: "tint-sand", pose: "wave" },
   paid: { tint: "tint-mint", pose: "cheer" },
@@ -236,7 +235,6 @@ function PlanActions({
     if (billingOff) return <div className={row}>{compare}</div>;
     return (
       <div className={row}>
-        {/* The kit's key has a slight gradient; here it's one flat colour. */}
         <SiteButton onClick={onChangePlan} className="w-full [background:var(--brand)] sm:w-auto">
           {fmt(words.upgradeTo, { plan: PLANS.pro.name })}
         </SiteButton>
@@ -265,7 +263,6 @@ function PlanActions({
 
   return (
     <div className={row}>
-      {/* Pro is the only paid plan: nothing to move up to, so this compares plans instead. */}
       {compare}
       <SiteButton
         variant="quiet"

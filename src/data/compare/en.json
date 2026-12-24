@@ -153,7 +153,48 @@
           "url": "https://www.jobscan.co/blog/jobscan-vs-huntr/"
         }
       ],
-      "checked": "2026-11-18"
+      "checked": "2026-11-18",
+      "search": {
+        "title": "Is Jobscan worth it? Price, free scans and refunds (2026)",
+        "description": "Jobscan Premium was $49.95 a month in December 2026, and the free plan gives 5 scans a month. When it pays off, how to cancel and the 2-day refund rule."
+      },
+      "worth": {
+        "checked": "2026-12-24",
+        "title": "Is Jobscan worth it?",
+        "lead": "Jobscan Premium was $49.95 a month when we read its plan page on {date:2026-12-17}. The free plan gives 5 resume scans a month, so Premium makes sense only if you check more than 5 applications a month and want a match rate for each.",
+        "rival": "We make Otto Sensei, a rival of Jobscan, so read this with that in mind. What we say about Jobscan comes from its own pages, listed under Sources.",
+        "heading": "Before you pay",
+        "notes": [
+          {
+            "title": "What does Jobscan cost?",
+            "text": "$49.95 for one month, or a 3-month plan. The 3-month plan can start with a trial; it takes your card first and charges it when the trial ends."
+          },
+          {
+            "title": "What is free?",
+            "text": "5 resume scans a month, according to Jobscan's blog, and the resume builder."
+          },
+          {
+            "title": "How do you cancel or get a refund?",
+            "text": "Use Cancel Membership on your account page and Premium runs to the end of the billing period. For a refund, email within 2 days of the start of that period, before using it. Jobscan keeps 3.5%."
+          },
+          {
+            "title": "Who should not pick Otto?",
+            "text": "Anyone who wants help with a LinkedIn profile, or applications sent for them. Jobscan has both and Otto has neither."
+          }
+        ],
+        "sources": [
+          {
+            "label": "Jobscan plan page",
+            "url": "https://app.jobscan.co/plan",
+            "checked": "2026-12-17"
+          },
+          {
+            "label": "Jobscan cancellation policy",
+            "url": "https://www.jobscan.co/cancellation-policy",
+            "checked": "2026-12-24"
+          }
+        ]
+      }
     },
     "rezi": {
       "name": "Rezi",
@@ -243,7 +284,53 @@
           "url": "https://www.rezi.ai/"
         }
       ],
-      "checked": "2026-11-22"
+      "checked": "2026-11-22",
+      "search": {
+        "title": "Is Rezi worth it? Price, free plan and refunds (2026)",
+        "description": "Rezi Pro is $29 a month or $57 for 3 months, and Lifetime is $149 once. What the free plan includes, when Lifetime pays off, and how to get a refund."
+      },
+      "worth": {
+        "checked": "2026-12-24",
+        "title": "Is Rezi worth it?",
+        "lead": "Rezi Pro costs $29 a month or $57 for 3 months, and Lifetime is $149 once ({date:2026-12-24}). The free plan covers one resume and 3 PDF downloads, so start there. Lifetime costs less than 6 months of Pro paid by the month.",
+        "rival": "We make Otto Sensei, a rival of Rezi, so read this with that in mind. What we say about Rezi comes from its own pages, listed under Sources.",
+        "heading": "Before you pay",
+        "notes": [
+          {
+            "title": "What does Rezi cost?",
+            "text": "$29 a month, $57 for 3 months, which is $19 a month, or $149 once for Lifetime."
+          },
+          {
+            "title": "What is free?",
+            "text": "One resume, 3 PDF downloads, 1 AI interview and the Standard format. The AI writer, cover letters and the full Rezi Score are paid."
+          },
+          {
+            "title": "How do you cancel or get a refund?",
+            "text": "Press Cancel Subscription at the bottom of your account settings. Pro runs to the end of the paid period, then one resume stays open. You can ask for a full refund within 30 days of the first payment; Rezi says that asking doesn't guarantee one."
+          },
+          {
+            "title": "Who should not pick Otto?",
+            "text": "Anyone who would rather pay once. Rezi's Lifetime plan is $149, and Otto has no lifetime plan."
+          }
+        ],
+        "sources": [
+          {
+            "label": "Rezi pricing page",
+            "url": "https://www.rezi.ai/pricing",
+            "checked": "2026-12-24"
+          },
+          {
+            "label": "Rezi guide, “How to cancel your subscription”",
+            "url": "https://www.rezi.ai/docs/how-to-cancel-your-subscription",
+            "checked": "2026-12-24"
+          },
+          {
+            "label": "Rezi help center, “Cancellation policy”",
+            "url": "https://intercom.help/rezihelp/en/articles/11967126-cancellation-policy",
+            "checked": "2026-12-24"
+          }
+        ]
+      }
     },
     "kickresume": {
       "name": "Kickresume",
@@ -658,7 +745,43 @@
         }
       ],
       "checked": "2026-11-22",
-      "asListed": true
+      "asListed": true,
+      "search": {
+        "title": "Is Teal+ worth it? Prices by week, month and quarter (2026)",
+        "description": "Teal+ is $13 a week, $29 every 30 days or $79 every 90 days. Which plan costs least for your search, what to check before you pay, and who it suits."
+      },
+      "worth": {
+        "checked": "2026-12-24",
+        "title": "Is Teal+ worth it?",
+        "lead": "Teal+ was $13 a week, $29 every 30 days or $79 every 90 days when we read Teal's help center in November 2026. The weekly plan costs least for a search of up to two weeks, the 30-day plan for one or two months, and the 90-day plan for three.",
+        "rival": "We make Otto Sensei, a rival of Teal, so read this with that in mind. What we say about Teal comes from its own pages, listed under Sources.",
+        "heading": "Before you pay",
+        "notes": [
+          {
+            "title": "Which Teal+ plan costs least?",
+            "text": "Two weeks: $26 on the weekly plan. One month: $29. Three months: $79 on the 90-day plan, against $87 for three 30-day ones."
+          },
+          {
+            "title": "What is free?",
+            "text": "Teal has a free plan. Its help center lists what comes with it and what needs Teal+."
+          },
+          {
+            "title": "How do you cancel or get a refund?",
+            "text": "Teal has a help article with the steps, linked under Sources. We couldn't open its refund terms to check them, so read them before you pay."
+          },
+          {
+            "title": "Who should not pick Otto?",
+            "text": "Anyone happy on Teal's free plan. Otto's Free has {freeResumes}, {fixes} line fixes a month and your {freeJobMatches} closest job matches; the rest needs Pro, {proMonthly} a month."
+          }
+        ],
+        "sources": [
+          {
+            "label": "Teal help center, “Changing & Canceling Your Teal+ Subscription”",
+            "url": "https://help.tealhq.com/en/articles/9457672-changing-canceling-your-teal-subscription",
+            "checked": "2026-12-24"
+          }
+        ]
+      }
     },
     "canva": {
       "name": "Canva",
@@ -711,7 +834,48 @@
         }
       ],
       "checked": "2026-11-22",
-      "asListed": true
+      "asListed": true,
+      "search": {
+        "title": "Are Canva resumes ATS friendly? What Canva says (2026)",
+        "description": "Some Canva resumes are ATS friendly and some aren't, and Canva says so itself. Which layouts to avoid, which file to download, and how to test yours free."
+      },
+      "worth": {
+        "checked": "2026-12-24",
+        "title": "Are Canva resumes ATS friendly?",
+        "lead": "Some are and some aren't, and Canva says so itself: modern resumes with complex layouts or photos may not be ATS friendly ({date:2026-12-24}). A simple layout with clear headings, saved as a PDF, is the safe choice. Test your own file before you send it.",
+        "rival": "We make Otto Sensei, a rival of Canva, so read this with that in mind. What we say about Canva comes from its own pages, listed under Sources.",
+        "heading": "What to check before you send it",
+        "notes": [
+          {
+            "title": "What does Canva advise?",
+            "text": "Clear headings and a simple layout, without text boxes, tables or images. If a template has one of these, pick another."
+          },
+          {
+            "title": "Which file should you download?",
+            "text": "PDF. Canva also offers JPG and PNG, but those are pictures, so there is no text in them for hiring software to read."
+          },
+          {
+            "title": "How do you test a Canva resume?",
+            "text": "Open the PDF, select all the text and paste it into a plain note. If words are missing or out of order, hiring software can meet the same problem."
+          },
+          {
+            "title": "Who should not pick Otto?",
+            "text": "Anyone who wants to design freely. Otto's {templateCount} formats are all one column of plain text."
+          }
+        ],
+        "sources": [
+          {
+            "label": "Canva resume templates page",
+            "url": "https://www.canva.com/resumes/templates/",
+            "checked": "2026-12-24"
+          },
+          {
+            "label": "Canva modern resume templates page",
+            "url": "https://www.canva.com/resumes/templates/modern/",
+            "checked": "2026-12-24"
+          }
+        ]
+      }
     },
     "simplify": {
       "name": "Simplify",
@@ -788,7 +952,48 @@
           "url": "https://simplify.jobs/faq"
         }
       ],
-      "checked": "2026-12-10"
+      "checked": "2026-12-10",
+      "search": {
+        "title": "Is Simplify+ worth it? Price, free plan and limits (2026)",
+        "description": "Simplify+ is $39.99 a month, $19.99 a week or $89.99 for 3 months. Autofill and the tracker stay free. What you pay for, the limits and how to cancel."
+      },
+      "worth": {
+        "checked": "2026-12-24",
+        "title": "Is Simplify+ worth it?",
+        "lead": "Simplify+ costs $39.99 a month, $19.99 a week or $89.99 for 3 months ({date:2026-12-24}). Autofill, the job tracker and the resume builder are free, so pay only if you want AI-tailored resumes, AI cover letters or Autopilot sending applications for you.",
+        "rival": "We make Otto Sensei, a rival of Simplify, so read this with that in mind. What we say about Simplify comes from its own pages, listed under Sources.",
+        "heading": "Before you pay",
+        "notes": [
+          {
+            "title": "What does Simplify+ cost?",
+            "text": "$19.99 for 1 week, $39.99 for 1 month or $89.99 for 3 months, before sales tax. Each plan renews until you cancel, and prices in the App Store can differ."
+          },
+          {
+            "title": "What is free?",
+            "text": "Copilot autofill, which you check before you send, the resume builder, and the job tracker with Gmail. Without Simplify+ you keep one uploaded resume."
+          },
+          {
+            "title": "How do you cancel or get a refund?",
+            "text": "In Settings, open Manage Subscription on the Simplify+ card and press Cancel Subscription. It stays on until the paid period ends. Simplify calls its plans generally non-refundable; for a renewal you didn't mean, write to support within 24 hours."
+          },
+          {
+            "title": "Who should not pick Otto?",
+            "text": "Anyone who wants autofill for free. Simplify's Copilot costs nothing, while Fill with Otto comes with Pro, {proMonthly} a month."
+          }
+        ],
+        "sources": [
+          {
+            "label": "Simplify help center, “Manage or cancel your subscription”",
+            "url": "https://help.simplify.jobs/articles/8410005-manage-or-cancel-your-subscription",
+            "checked": "2026-12-24"
+          },
+          {
+            "label": "Simplify help center, “What's included in Simplify+”",
+            "url": "https://help.simplify.jobs/articles/5623502-whats-included-in-simplify-features-and-pricing",
+            "checked": "2026-12-24"
+          }
+        ]
+      }
     },
     "huntr": {
       "name": "Huntr",
@@ -852,7 +1057,43 @@
           "url": "https://huntr.co/pricing"
         }
       ],
-      "checked": "2026-12-10"
+      "checked": "2026-12-10",
+      "search": {
+        "title": "Is Huntr Pro worth it? Price, free plan and limits (2026)",
+        "description": "Huntr Pro is $40 a month, $90 for 3 months or $160 for 6. Free tracks 100 jobs and has 2 tailored resumes. What Pro adds, and how to cancel it yourself."
+      },
+      "worth": {
+        "checked": "2026-12-24",
+        "title": "Is Huntr Pro worth it?",
+        "lead": "Huntr Pro costs $40 a month, $90 for 3 months or $160 for 6 months ({date:2026-12-24}). The free plan already tracks 100 jobs and exports resumes as PDFs, so Pro is for people who need more than 2 tailored resumes, AI cover letters or a longer list.",
+        "rival": "We make Otto Sensei, a rival of Huntr, so read this with that in mind. What we say about Huntr comes from its own pages, listed under Sources.",
+        "heading": "Before you pay",
+        "notes": [
+          {
+            "title": "What does Huntr Pro cost?",
+            "text": "$40 paid by the month, $30 a month when you pay $90 for 3 months, or about $26.66 a month when you pay $160 for 6."
+          },
+          {
+            "title": "What is free?",
+            "text": "Unlimited base resumes with PDF export, 2 job-tailored resumes, up to 100 tracked jobs and a small number of AI credits."
+          },
+          {
+            "title": "How do you cancel or get a refund?",
+            "text": "In Personal Account Settings, under Plan & Usage. Pro stays on until the paid period ends and your data stays. The pricing page names no refund policy, so ask before you pay for 6 months."
+          },
+          {
+            "title": "Who should not pick Otto?",
+            "text": "Anyone who tracks a lot of jobs for free. Huntr's free plan holds 100; Otto's holds {freeApplications}."
+          }
+        ],
+        "sources": [
+          {
+            "label": "Huntr pricing page",
+            "url": "https://huntr.co/pricing",
+            "checked": "2026-12-24"
+          }
+        ]
+      }
     },
     "jobright": {
       "name": "Jobright",
@@ -872,15 +1113,15 @@
           "otto": "free",
           "them": {
             "answer": "Free to start",
-            "detail": "Its pages invite you to try it for free; which features and limits you get depends on your plan."
+            "detail": "Browsing jobs, match scores and application tracking are free. Paid tools are marked inside the app."
           }
         },
         {
           "label": "Paid plans",
           "otto": "paid",
           "them": {
-            "answer": "Shown in your account",
-            "detail": "Its pages say it offers different plans, and ask you to check the plan details, price and renewal terms there."
+            "answer": "Shown at checkout",
+            "detail": "Turbo is sold by the week, month, quarter or 6 months. The terms say the price is shown at checkout."
           }
         },
         {
@@ -931,9 +1172,65 @@
         {
           "label": "Jobright remote jobs page",
           "url": "https://jobright.ai/remote-jobs"
+        },
+        {
+          "label": "Jobright in the App Store",
+          "url": "https://apps.apple.com/us/app/id6738236788",
+          "checked": "2026-12-24"
+        },
+        {
+          "label": "Jobright refund and cancellation policy (July 29, 2026)",
+          "url": "https://jobright.ai/legal/refund",
+          "checked": "2026-12-24"
         }
       ],
-      "checked": "2026-12-10"
+      "checked": "2026-12-10",
+      "search": {
+        "title": "Is Jobright worth it? Free plan and refund rules (2026)",
+        "description": "Browsing jobs, match scores and tracking are free on Jobright. What its paid plan Turbo is, where its price shows, how to cancel and the refund rules."
+      },
+      "worth": {
+        "checked": "2026-12-24",
+        "title": "Is Jobright worth it?",
+        "lead": "Try Jobright's free side first: its App Store page says browsing jobs, match scores and tracking applications cost nothing. The paid plan, Turbo, is sold by the week, month, quarter or 6 months. Jobright's terms say the price shows at checkout, and we found no public price list for job seekers on {date:2026-12-24}.",
+        "rival": "We make Otto Sensei, a rival of Jobright, so read this with that in mind. What we say about Jobright comes from its own pages, listed under Sources.",
+        "heading": "Before you pay",
+        "notes": [
+          {
+            "title": "What does Jobright Turbo cost?",
+            "text": "Jobright shows the price, the currency and any tax at checkout, so read that screen before you enter a card. Each plan renews until you cancel."
+          },
+          {
+            "title": "What is free?",
+            "text": "Browsing jobs, match scores and application tracking. Paid tools are marked inside the app."
+          },
+          {
+            "title": "How do you cancel or get a refund?",
+            "text": "Cancel in your Jobright account and Turbo runs to the end of the paid period. You can ask for a full refund of a first payment within 7 days, or within 24 hours on a weekly plan. For a renewal you didn't want, write within 3 days and before you use Turbo again."
+          },
+          {
+            "title": "Who should not pick Otto?",
+            "text": "Anyone who wants help finding people to refer them. Jobright has that and Otto doesn't. On Otto's job board, the link to apply comes with Pro, {proMonthly} a month."
+          }
+        ],
+        "sources": [
+          {
+            "label": "Jobright refund and cancellation policy (July 29, 2026)",
+            "url": "https://jobright.ai/legal/refund",
+            "checked": "2026-12-24"
+          },
+          {
+            "label": "Jobright terms of service",
+            "url": "https://jobright.ai/legal/service",
+            "checked": "2026-12-24"
+          },
+          {
+            "label": "Jobright in the App Store",
+            "url": "https://apps.apple.com/us/app/id6738236788",
+            "checked": "2026-12-24"
+          }
+        ]
+      }
     },
     "lazyapply": {
       "name": "LazyApply",
@@ -961,7 +1258,7 @@
           "otto": "paid",
           "them": {
             "answer": "From $99 a year",
-            "detail": "Basic: $99 a year for 15 applications a day. Premium: $149 for 150 a day. Ultimate: $999 for 1,500 a day. A 30-day refund policy."
+            "detail": "Basic: $99 a year for 15 applications a day. Premium: $149 for 150 a day. Ultimate: $999 for 1,500 a day. Refunds within 30 days, for a first subscription with fewer than 100 applications sent."
           }
         },
         {
@@ -996,9 +1293,60 @@
         {
           "label": "LazyApply pricing page",
           "url": "https://lazyapply.com/pricing"
+        },
+        {
+          "label": "LazyApply refund policy",
+          "url": "https://lazyapply.com/refundpolicy",
+          "checked": "2026-12-24"
         }
       ],
-      "checked": "2026-12-10"
+      "checked": "2026-12-10",
+      "search": {
+        "title": "Is LazyApply worth it? Price, limits and refunds (2026)",
+        "description": "LazyApply costs $99, $149 or $999 a year, with no free plan and no monthly one. How many applications each plan sends a day, and when it refunds you."
+      },
+      "worth": {
+        "checked": "2026-12-24",
+        "title": "Is LazyApply worth it?",
+        "lead": "LazyApply costs $99, $149 or $999 for a year, with no free plan, no free trial and no monthly plan ({date:2026-12-24}). Read the refund rules first: they cover a first subscription only, within 30 days, with fewer than 100 applications sent, and only when the product doesn't work as advertised.",
+        "rival": "We make Otto Sensei, a rival of LazyApply, so read this with that in mind. What we say about LazyApply comes from its own pages, listed under Sources.",
+        "heading": "Before you pay",
+        "notes": [
+          {
+            "title": "What does LazyApply cost?",
+            "text": "Basic is $99 a year for 15 applications a day, Premium is $149 for 150 a day and Ultimate is $999 for 1,500 a day."
+          },
+          {
+            "title": "What is free?",
+            "text": "Only its search of remote jobs. Its FAQ says there is no free trial."
+          },
+          {
+            "title": "How do you cancel or get a refund?",
+            "text": "Its pricing, FAQ and refund pages don't say how to cancel. Ask support how to stop the next yearly payment before you buy, and keep the answer. A refund has to be asked for within 30 days."
+          },
+          {
+            "title": "Who should not pick Otto?",
+            "text": "Anyone who wants applications sent without looking at them. On Pro, Otto fills in the form and leaves the last check and Submit to you."
+          }
+        ],
+        "sources": [
+          {
+            "label": "LazyApply pricing page",
+            "url": "https://lazyapply.com/pricing",
+            "checked": "2026-12-24"
+          },
+          {
+            "label": "LazyApply refund policy",
+            "url": "https://lazyapply.com/refundpolicy",
+            "checked": "2026-12-24"
+          },
+          {
+            "label": "LazyApply FAQ",
+            "url": "https://lazyapply.com/faq",
+            "checked": "2026-12-24"
+          }
+        ]
+      }
     },
     "careerflow": {
       "name": "Careerflow",
@@ -1029,8 +1377,8 @@
           "label": "Free plan",
           "otto": "free",
           "them": {
-            "answer": "Basic, with limits",
-            "detail": "The Chrome extension, recruiter search and guides, with limited job tracking, autofill, resume builder and skill gap analysis, and basic LinkedIn and resume analysis."
+            "answer": "One resume and trackers",
+            "detail": "One resume, basic LinkedIn and resume checks, a job tracker, a networking tracker and autofill. The plans page says the last three will be limited soon."
           }
         },
         {
@@ -1061,9 +1409,60 @@
         {
           "label": "Careerflow home page, with plans and prices",
           "url": "https://www.careerflow.ai/"
+        },
+        {
+          "label": "Careerflow plans page",
+          "url": "https://www.careerflow.ai/pricing-page",
+          "checked": "2026-12-24"
         }
       ],
-      "checked": "2026-12-10"
+      "checked": "2026-12-10",
+      "search": {
+        "title": "Is Careerflow worth it? Price, free plan and limits (2026)",
+        "description": "Careerflow Premium is $23.99 a month or $8.99 a week. What the free plan has today, what will be limited soon, how to cancel, and the refund deadline."
+      },
+      "worth": {
+        "checked": "2026-12-24",
+        "title": "Is Careerflow worth it?",
+        "lead": "Careerflow Premium costs $23.99 a month or $8.99 a week ({date:2026-12-24}). The free plan has one resume, a job tracker and autofill, though Careerflow says the last two will be limited soon. Pay if you want its AI cover letters, LinkedIn posts or mock interviews.",
+        "rival": "We make Otto Sensei, a rival of Careerflow, so read this with that in mind. What we say about Careerflow comes from its own pages, listed under Sources.",
+        "heading": "Before you pay",
+        "notes": [
+          {
+            "title": "What does Careerflow cost?",
+            "text": "Premium: $8.99 a week, $23.99 a month, $54.99 for 3 months or $172.99 a year. Premium Plus, with AI mock interviews: $19.99, $44.99, $119.99 or $299.99."
+          },
+          {
+            "title": "What is free?",
+            "text": "One resume, basic LinkedIn and resume checks, a job tracker, a networking tracker and autofill."
+          },
+          {
+            "title": "How do you cancel or get a refund?",
+            "text": "Press Manage Subscription on your profile page and cancel in the billing page it opens, at least 24 hours before the renewal. Weekly plans are never refunded. For the others, ask within 7 days: one Careerflow page says 7 and another says 30."
+          },
+          {
+            "title": "Who should not pick Otto?",
+            "text": "Anyone who wants LinkedIn help, a networking tracker or AI mock interviews. Otto has none of these."
+          }
+        ],
+        "sources": [
+          {
+            "label": "Careerflow plans page",
+            "url": "https://www.careerflow.ai/pricing-page",
+            "checked": "2026-12-24"
+          },
+          {
+            "label": "Careerflow help center, “Cancel or pause your Careerflow Premium subscription”",
+            "url": "https://help.careerflow.ai/en/articles/8965369-cancel-or-pause-your-careerflow-premium-subscription",
+            "checked": "2026-12-24"
+          },
+          {
+            "label": "Careerflow help center, “Refund and cancelation policy”",
+            "url": "https://help.careerflow.ai/en/articles/10581224-refund-and-cancelation-policy",
+            "checked": "2026-12-24"
+          }
+        ]
+      }
     },
     "flowcv": {
       "name": "FlowCV",
@@ -1188,6 +1587,206 @@
         "title": "Reactive Resume alternative: Otto Sensei compared",
         "description": "Reactive Resume is free and open source, with AI on your own key. Otto Sensei includes AI help in its plans and matches open jobs to your resume daily."
       }
+    },
+    "jobcopilot": {
+      "name": "JobCopilot",
+      "site": "https://jobcopilot.com/",
+      "search": {
+        "title": "Is JobCopilot worth it? Price, limits and refunds (2026)",
+        "description": "JobCopilot starts at $0.93 a day and lists no free plan. What Premium and Elite include, how refunds work, and what to ask before you pay for a plan."
+      },
+      "worth": {
+        "checked": "2026-12-24",
+        "title": "Is JobCopilot worth it?",
+        "lead": "JobCopilot starts at $0.93 a day for Premium and $1.05 a day for Elite, about $28 and $32 for 30 days ({date:2026-12-24}). Its pricing page lists no free plan, and refunds cover only technical problems reported in the first 7 days.",
+        "rival": "We make Otto Sensei, a rival of JobCopilot, so read this with that in mind. What we say about JobCopilot comes from its own pages, listed under Sources.",
+        "heading": "Before you pay",
+        "notes": [
+          {
+            "title": "What does JobCopilot cost?",
+            "text": "The page shows a price per day, “starts from” $0.93 or $1.05, for plans sold by the week, month or quarter. It doesn't print the full amounts, so read the total at checkout."
+          },
+          {
+            "title": "What do Premium and Elite include?",
+            "text": "Premium has 1 copilot and up to 20 job matches a day. Elite has 3 copilots, up to 50 matches a day and credits to contact hiring managers."
+          },
+          {
+            "title": "How do you cancel or get a refund?",
+            "text": "JobCopilot's terms explain how to close an account but not how to stop a subscription, so ask support before you pay and keep the answer. A refund needs a technical problem that you report within 7 days."
+          },
+          {
+            "title": "Who should not pick Otto?",
+            "text": "Anyone who wants applications sent without looking at them. On Pro, Otto fills in the form and leaves the last check and Submit to you."
+          }
+        ],
+        "sources": []
+      },
+      "summary": "JobCopilot is an auto-apply tool: it looks for jobs every day and sends applications on companies' career pages, with a tracker, an AI resume and cover letter builder and AI mock interviews.",
+      "rows": [
+        {
+          "label": "What it is",
+          "otto": "what",
+          "them": {
+            "answer": "An auto-apply tool",
+            "detail": "It looks for jobs every day and applies for you on companies' career pages, with an application tracker, an AI resume and cover letter builder and AI mock interviews."
+          }
+        },
+        {
+          "label": "Free plan",
+          "otto": "free",
+          "them": {
+            "answer": "None listed",
+            "detail": "The pricing page shows two paid plans and no free one."
+          }
+        },
+        {
+          "label": "Paid plans",
+          "otto": "paid",
+          "them": {
+            "answer": "From $0.93 a day",
+            "detail": "Premium: up to 20 job matches a day. Elite, from $1.05 a day: up to 50. Both are sold by the week, month or quarter."
+          }
+        },
+        {
+          "label": "Applying",
+          "otto": "apply",
+          "them": {
+            "answer": "Applies for you",
+            "detail": "It sends up to 50 applications a day."
+          }
+        }
+      ],
+      "strengths": [
+        "Sends up to 50 applications a day on companies' own career pages.",
+        "A tracker for the applications it sends, plus AI mock interviews.",
+        "Contact details for hiring managers on Elite."
+      ],
+      "differences": [
+        {
+          "title": "A free plan",
+          "text": "Otto's Free plan checks, fixes and downloads a resume at no cost. JobCopilot's pricing page lists only paid plans."
+        },
+        {
+          "title": "You send each application",
+          "text": "Otto fills in the form and leaves the final check and Submit to you. JobCopilot sends applications for you."
+        }
+      ],
+      "extras": ["employerJobs", "shownScore"],
+      "pickThem": "you want applications sent for you every day without checking each one.",
+      "pickOtto": "you want a free plan, and to check each application and press Submit yourself.",
+      "sources": [
+        {
+          "label": "JobCopilot pricing page",
+          "url": "https://jobcopilot.com/pricing/"
+        },
+        {
+          "label": "JobCopilot home page",
+          "url": "https://jobcopilot.com/"
+        },
+        {
+          "label": "JobCopilot terms",
+          "url": "https://jobcopilot.com/terms/"
+        }
+      ],
+      "checked": "2026-12-24"
+    },
+    "aiapply": {
+      "name": "AIApply",
+      "site": "https://aiapply.co/",
+      "search": {
+        "title": "Is AIApply worth it? Plans, refunds and canceling (2026)",
+        "description": "AIApply is free to start, then a monthly or yearly subscription plus credits for Auto Apply. What isn't refundable, and how to cancel before it renews."
+      },
+      "worth": {
+        "checked": "2026-12-24",
+        "title": "Is AIApply worth it?",
+        "lead": "AIApply is free to start. Full access is a monthly or yearly subscription, and Auto Apply runs on credits you buy on top ({date:2026-12-24}). Read the refund rules before you pay: its terms call Auto Apply non-refundable, and other refunds are for a few narrow cases.",
+        "rival": "We make Otto Sensei, a rival of AIApply, so read this with that in mind. What we say about AIApply comes from its own pages, listed under Sources.",
+        "heading": "Before you pay",
+        "notes": [
+          {
+            "title": "What does AIApply cost?",
+            "text": "Its terms say the price that applies is the one shown at checkout, along with the price it renews at. Add the Auto Apply credits to that, since they are sold apart from the subscription."
+          },
+          {
+            "title": "What is free?",
+            "text": "You can start free, and the home page lists more than 40 free tools. It doesn't say how much of the main product the free side includes."
+          },
+          {
+            "title": "How do you cancel or get a refund?",
+            "text": "Cancel at least 24 hours before the period ends, or it renews. A purchase made by accident can be refunded if you report it within 30 minutes and haven't used it. New terms start on {date:2027-01-14}, so check the current ones."
+          },
+          {
+            "title": "Who should not pick Otto?",
+            "text": "Anyone who wants applications sent for them or answers suggested during a live interview. Otto does neither."
+          }
+        ],
+        "sources": []
+      },
+      "summary": "AIApply is an AI career agent: it finds jobs, tailors your resume to each one and sends applications, with cover letters, practice interviews and help during live interviews.",
+      "rows": [
+        {
+          "label": "What it is",
+          "otto": "what",
+          "them": {
+            "answer": "An AI career agent",
+            "detail": "It finds jobs, tailors your resume to each one and applies for you, with a cover letter generator, practice interviews and Interview Buddy, which suggests answers during an interview."
+          }
+        },
+        {
+          "label": "Free plan",
+          "otto": "free",
+          "them": {
+            "answer": "Free to start",
+            "detail": "Its home page lists more than 40 free tools."
+          }
+        },
+        {
+          "label": "Paid plans",
+          "otto": "paid",
+          "them": {
+            "answer": "Shown at checkout",
+            "detail": "Full access is a monthly or yearly subscription. Auto Apply runs on credits you buy in bundles."
+          }
+        },
+        {
+          "label": "Applying",
+          "otto": "apply",
+          "them": {
+            "answer": "Applies for you",
+            "detail": "Auto Apply finds matching jobs and sends the applications."
+          }
+        }
+      ],
+      "strengths": [
+        "Free to start, with more than 40 free tools.",
+        "Sends applications for you with Auto Apply.",
+        "Interview Buddy suggests answers during an interview, and practice interviews are scored."
+      ],
+      "differences": [
+        {
+          "title": "Prices on the page",
+          "text": "Otto's prices are public: Pro is {proMonthly} a month, {proWeek} for 1 week or {proThreeMonths} for 3 months. AIApply's terms point to the price shown at checkout."
+        },
+        {
+          "title": "You send each application",
+          "text": "Otto fills in the form and leaves the final check and Submit to you. AIApply sends applications for you."
+        }
+      ],
+      "extras": ["freePdfs", "shownScore"],
+      "pickThem": "you want applications sent for you, or suggested answers during a live interview.",
+      "pickOtto": "you want to see every price before you sign up, and to press Submit yourself.",
+      "sources": [
+        {
+          "label": "AIApply home page",
+          "url": "https://aiapply.co/"
+        },
+        {
+          "label": "AIApply terms of service (version 2.3, October 26, 2026)",
+          "url": "https://aiapply.co/terms-of-service"
+        }
+      ],
+      "checked": "2026-12-24"
     }
   }
 }

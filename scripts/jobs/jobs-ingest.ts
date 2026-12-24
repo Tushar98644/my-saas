@@ -45,7 +45,6 @@ async function devServerRunning(): Promise<boolean> {
 async function main() {
   const limit = Number(flag("--limit") ?? 10);
   const minutes = Number(flag("--minutes") ?? 10);
-  // Workday sites are each their own host, so a local first read can take more at once.
   const workers = Number(flag("--workers") ?? 4);
   if (
     !Number.isInteger(limit) ||

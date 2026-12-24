@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { jobscoreCompanyName, jobscoreFeedUrl, parseJobscore } from "./jobscore";
 import { FeedShapeError } from "./shared";
 
-// Shaped like careers.jobscore.com/jobs/maqsoftware/feed.json on 2026-12-21 (trimmed).
 const FEED = {
   publisher: "JobScore",
   title: "MAQ Software Careers",
@@ -53,7 +52,6 @@ describe("parseJobscore", () => {
       externalId: "c3km2TX6DfEAmDz9s96dpy",
       company: "MAQ Software",
       title: "Communications Specialist",
-      // A US state already names the country.
       location: "Plano, TX",
       remote: false,
       employmentType: "full_time",

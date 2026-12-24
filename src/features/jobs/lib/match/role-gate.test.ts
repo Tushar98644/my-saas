@@ -89,7 +89,6 @@ describe("the role gate", () => {
     const engineering = roleGate({ occupation: null, family: "engineering" });
     expect(allowed(engineering, "Director of IT")).toBe(true);
     expect(gateAllows(engineering, { family: null, occupation: "15-1252.00" })).toBe(true);
-    // Support's own code, not engineering's wider "15-1".
     expect(gateAllows(engineering, { family: null, occupation: "15-1232.00" })).toBe(false);
     expect(gateAllows(engineering, { family: null, occupation: "41-3091.00" })).toBe(false);
     expect(gateAllows(engineering, { family: null, occupation: null })).toBe(false);
@@ -158,7 +157,6 @@ describe("matches for a developer", () => {
       titles: ["Full Stack Developer"],
       years: 1,
     };
-    // Entry level, remote or on-site in EMEA, as the owner's Jobs tab read on 2026-11-22.
     const lookingFor = lookingForOf(profile, null, {
       ...NO_CHOICE,
       level: "junior",

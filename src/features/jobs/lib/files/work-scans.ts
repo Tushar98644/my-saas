@@ -5,11 +5,8 @@ import { narrowestFamily } from "../match/roles";
 import type { ScanData } from "./format";
 import { subsetScan } from "./regions";
 
-// The scan's openings by kind of work (docs/job-files.md, "Work scans"), so Matches for a role reads tens of thousands
-// of jobs and not every one of 2 million: a server that has just started spent 3 seconds on that. An opening is in one
-// cell alone: its kind of role, with the kind its occupation is listed under where that is another ("data~engineering").
+// For one role: reading all 2 million jobs took a server that has just started 3 seconds.
 
-// The kind an occupation is listed under, or its major group ("o29") where no kind of role has it.
 const homes = new Map<number, string>();
 function homeOf(occ: number): string {
   let home = homes.get(occ);
@@ -28,7 +25,7 @@ function cellOf(family: string | null, occ: number): string | null {
   return home && home !== family ? `${family}~${home}` : family;
 }
 
-// Each cell's rows, with every copy of its openings, which a page may show in their place.
+// With every copy of its openings, which a page may show in their place.
 export function splitByWork(scan: ScanData): Map<string, ScanData> {
   const rows = new Map<string, Set<number>>();
   const cellsOf = new Map<string, Set<string>>();
@@ -64,7 +61,6 @@ export function splitByWork(scan: ScanData): Map<string, ScanData> {
   );
 }
 
-// The cells with every opening a role's gate lets in (match-index.ts fileScored has the gate itself).
 export function workCellsFor(gate: RoleGate, cells: readonly string[]): string[] {
   const homesWanted = new Set(gate.codes.map((code) => homeOf(packOccupation(code))));
   return cells.filter((cell) => {

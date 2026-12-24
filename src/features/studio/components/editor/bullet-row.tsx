@@ -40,7 +40,6 @@ import { RowKeys, RowMenu } from "./row-menu";
 import { useTouchLayout } from "./touch";
 import { editLines, getResume, useBulletIssues, useIsLinted } from "./use-editor";
 
-// The tour points at a line's tools, so it shows them the same way (run-tour.tsx).
 const SHOWN_ON_FOCUS =
   "sr-only group-data-focused/line:not-sr-only data-otto-tour-reveal:not-sr-only";
 
@@ -54,7 +53,6 @@ export type BulletRowProps = {
   count: number;
 };
 
-// Tools are sr-only, not hidden, so Tab still reaches them; touch screens get one ⋯ menu instead.
 export const BulletRow = memo(function BulletRow({
   resumeId,
   section,
@@ -94,7 +92,6 @@ export const BulletRow = memo(function BulletRow({
   }
 
   function setText(text: string) {
-    // A line break typed after a space becomes that same space, so nothing changed.
     editLines(resumeId, section, (resume) =>
       bulletsOf(resume, { section, parentId })?.find((line) => line.id === bullet.id)?.text === text
         ? resume

@@ -14,13 +14,13 @@ import type { ErrorWords } from "./global-error-words";
 import "./globals.css";
 import "@/components/site/site.css";
 
-// No next/font here (site-fonts.test): the public pages' faces come from the ones globals.css declares.
+// No next/font here: the faces come from the ones globals.css declares.
 const FACES = {
   "--font-site-sans": `"Not Found Sans", "Not Found Sans Fallback"`,
   "--font-site-mono": "ui-monospace",
 } as CSSProperties;
 
-// The app's layout and its messages are what broke, so this page carries its few words itself.
+// The app's layout and its messages are what broke, so this page carries its own words.
 const ENGLISH: ErrorWords = {
   heading: "Something went wrong",
   body: `${OTTO_ERRORS.generic} Your work is saved in this browser.`,
@@ -30,16 +30,14 @@ const ENGLISH: ErrorWords = {
   otto: "Otto the otter, looking worried",
 };
 
-// The languages ./global-error-words has; every page carries only the English above.
 const OTHERS: Record<Exclude<Locale, "en">, true> = { es: true, "pt-BR": true, fr: true, de: true };
 
 const known = (tag: string | undefined): tag is Locale =>
   tag === "en" || (!!tag && Object.hasOwn(OTHERS, tag));
 
-// LOCALE_COOKIE in i18n/routing, which this page can't import: it reads server settings.
+// Must match LOCALE_COOKIE in i18n/routing, which can't be imported: it reads server settings.
 const COOKIE = /(?:^|;\s*)otto_lang=([^;]*)/;
 
-// The otto_lang cookie when the browser can read it, else the language the broken page was in (its <html lang>).
 function pageLocale(): Locale {
   const cookie = COOKIE.exec(document.cookie)?.[1];
   if (known(cookie)) return cookie;
@@ -72,7 +70,6 @@ export default function GlobalError({
   useEffect(() => {
     if (locale === "en") return;
     let live = true;
-    // Shown once they arrive; English if they can't (offline, or the build that broke is gone).
     import("./global-error-words").then(
       ({ OTHER_WORDS }) => {
         if (live) setOther(OTHER_WORDS[locale]);

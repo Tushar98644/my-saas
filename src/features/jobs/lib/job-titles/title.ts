@@ -1,6 +1,6 @@
 import { foldCase } from "@/features/tailor/lib/tokens";
 
-// scripts/matching/occupations-build.ts builds src/data/job-titles/occupations.json's keys with these rules: re-run it after edits.
+// Re-run scripts/matching/occupations-build.ts after edits: occupations.json uses these rules.
 
 const SPELLING: Record<string, string> = {
   labour: "labor",

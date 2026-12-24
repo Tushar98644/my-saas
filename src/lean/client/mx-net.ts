@@ -1,6 +1,4 @@
-// Mexico's sueldo neto calculator on its lean page (src/lean/pages/salary-mx-net.tsx), bundled by
-// scripts/site-build/lean-build.ts. The sums are src/features/salaries/lib/mx-net.ts; the note's sentences come from the form's data- attributes: data-e (no salary), data-m (minimum wage), data-b (the SBC) and data-s (the
-// subsidio, when it applies).
+// data-e: no salary; data-m: minimum wage; data-b: the SBC; data-s: the subsidio, when it applies.
 import { fmt } from "@/i18n/fmt";
 import { mxNet2026 } from "@/features/salaries/lib/mx-net";
 import { parseAmount } from "@/features/salaries/lib/parse-amount";

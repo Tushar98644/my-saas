@@ -9,7 +9,6 @@ const twMerge = extendTailwindMerge({
   extend: { theme: { shadow: ["line", "button", "button-hover", "edge", "lift", "pop"] } },
 });
 
-// Every word in the site's code that reads as a class, once per shape ("p-4" stands for "p-5", one long value for all).
 function classes(): string[] {
   const found = new Map<string, string>();
   for (const file of readdirSync("src", { recursive: true, encoding: "utf8" })) {

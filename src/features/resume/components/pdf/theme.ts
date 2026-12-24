@@ -72,7 +72,6 @@ export type TemplateTheme = {
   contactSeparator: string;
   bullet: BulletSpec;
   drawBullet?: boolean;
-  // PDF only: react-pdf sets a smaller or larger glyph off the text's middle; browsers centre it.
   bulletOffset?: number;
   rows: Record<EntryKind, readonly EntryRow[]>;
   companyRow?: EntryRow;
@@ -88,8 +87,6 @@ export type TemplateTheme = {
   accentSlots: readonly AccentSlot[];
 };
 
-// What every format starts from. A template lists only what differs, so a change here reaches every
-// format that does not set the same thing itself.
 const BASE_STYLES: ThemeStyles = {
   page: {
     paddingTop: inch(0.5),

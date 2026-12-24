@@ -60,7 +60,6 @@ export function Textarea({
   );
 }
 
-// Callers are controlled, so this runs once per change, after React commits it and before paint.
 function useAutoResize(
   ref: RefObject<HTMLTextAreaElement | null>,
   enabled: boolean,

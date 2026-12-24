@@ -44,7 +44,6 @@ function subscribe(listener: () => void) {
   };
 }
 
-// The server has no memory, so hydration starts from none and the browser's arrives right after.
 export function useFilterMemory(userId: string | null): FilterMemory {
   return useSyncExternalStore(
     subscribe,

@@ -14,7 +14,6 @@ import { Group, Option } from "./filters";
 
 type Counts<K extends string> = Partial<Record<K, number>>;
 
-// The kinds of work: a few groups first, and the arrow beside each opens the kinds inside.
 export function KindFilter({
   title,
   on,
@@ -25,7 +24,6 @@ export function KindFilter({
   title: string;
   on: readonly WorkKind[];
   counts: Counts<WorkKind>;
-  // How many each group finds, where that isn't its kinds added up: a company hires for several.
   groups: Counts<KindGroup> | null;
   onChange: (role: WorkKind[]) => void;
 }) {
@@ -43,7 +41,6 @@ export function KindFilter({
       label={words.kind(kind)}
       count={counts[kind] ?? 0}
       onClick={() => {
-        // Stays open when its last kind goes off again.
         if (group) setOpened({ ...opened, [group]: true });
         put([kind], !on.includes(kind));
       }}

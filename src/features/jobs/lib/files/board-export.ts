@@ -16,9 +16,6 @@ import { placeTextOf, type Prepared } from "@/features/board/lib/search";
 import { companyText, spellings } from "@/features/board/lib/suggest-index";
 import { jsonFile, jsonFileAside, type Bundles } from "./format";
 
-// Writes the board's own files of a run (src/features/board/lib/board-file.ts) from the whole scan as search.ts
-// prepareBoard reads it: the rows it shows, in its order, with everything it worked out.
-
 // Zstandard: four times as fast to open as Brotli, for a tenth more bytes.
 const zstd = promisify(zlib.zstdCompress);
 const pack = (bytes: Uint8Array) =>
@@ -30,7 +27,6 @@ const pick = <T extends Column>(column: T, order: Int32Array): T => {
   return out;
 };
 
-// Numbers from 1 for the distinct values, 0 for null.
 function numbered<T>(order: Int32Array, valueOf: (row: number) => T | null): Int32Array {
   const numbers = new Map<T, number>();
   return Int32Array.from(order, (row) => {
@@ -43,13 +39,11 @@ function numbered<T>(order: Int32Array, valueOf: (row: number) => T | null): Int
 
 export async function boardFiles(
   prep: Prepared,
-  // Each scan row's card, each search doc's scan row (data.ts rowsOfDocs), and where the word files lie.
   from: {
     cardOf: (row: number) => Required<Omit<BoardCard, "facts">>;
     docRows: Int32Array;
     words: Bundles["words"];
   },
-  // Compresses a few at a time (export.ts inOrder).
   inOrder: <T>(count: number, make: (at: number) => Promise<T>) => Promise<T[]>,
 ): Promise<[name: string, bytes: Uint8Array][]> {
   const { order, data } = prep;
@@ -115,7 +109,6 @@ export async function boardFiles(
     country: pick(prep.country, order),
     companyOf: pick(prep.companyOf, order),
     payOdd: pick(prep.payOdd, order),
-    // Only repeats are asked where they are.
     spots: numbered(order, (row) => (rep?.[row] ? prep.spotOf(row) : null)),
     companyList: prep.companyList.map(({ name }) => name),
     slugOf: prep.slugOf,
@@ -138,7 +131,6 @@ export async function boardFiles(
       known ? 1 : 0,
     ]),
     id: pick(scan.id, order),
-    // The scan is in id order.
     byId: rowAt.filter((at) => at >= 0),
     board: pick(scan.board, order),
     sources: Object.fromEntries([...boards].map((board) => [board, data.boardSource(board)])),

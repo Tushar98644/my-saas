@@ -18,7 +18,6 @@ export type PostTerm = {
 export type PostRead = {
   terms: PostTerm[];
   asks: string[];
-  // Every years or degree ask not marked nice-to-have, whole, for the score (asks.ts).
   required: string[];
   sorted: boolean;
 };
@@ -44,7 +43,6 @@ const CLOSING_HEADING =
 const INTRO_HEADING =
   /\b(?:about|who we are|our (?:values|culture|mission|story|team)|location|the team)\b/i;
 
-// Without a colon, capitals or markdown, a line is a heading only when all of it is a heading phrase.
 const QUALIFIER =
   "(?:the|our|your|key|core|main|basic|minimum|required|preferred|desired|desirable|additional|essential|ideal|job|role|technical|tech|general)";
 const NOUN =
@@ -79,7 +77,6 @@ const PHRASES = [
 const JOIN = "(?:\\s*[,&/]\\s*|\\s+and\\s+)";
 const NOUNS = `(?:${QUALIFIER}\\s+)*${NOUN}(?:${JOIN}(?:${QUALIFIER}\\s+)*${NOUN})*`;
 const TITLE = new RegExp(`^(?:${QUALIFIER}\\s+)*(?:${NOUNS}|${PHRASES})$`, "i");
-// The rest of these is usually the company's name: "About Acme", "Why Acme", "Life at Acme".
 const NAMED_HEADING = /^(?:about|why|life at|working at)\b/i;
 
 const NICE_WORDING =
@@ -108,26 +105,22 @@ function classify(text: string): Section | undefined {
   return undefined;
 }
 
-// A colon at the end, capitals or markdown make a line a heading, whatever its words.
 function isMarked(line: string, text: string): boolean {
   if (/:\s*$/u.test(line) || /^#|^\*\*.+\*\*$|^__.+__$/u.test(line)) return true;
   return /\p{Lu}/u.test(text) && !/\p{Ll}/u.test(text);
 }
 
-// A short line that names a skill or a number ("Experience with AWS", "5+ years of SQL") is a requirement, not a heading.
+// "Experience with AWS" or "5+ years of SQL" is a requirement, not a heading.
 function headingSection(line: string, current: Section): Section | undefined {
   const text = headingText(line);
   if (text === null || /\d/.test(text)) return undefined;
   if (findSkills(text).length > 0 || findCandidates(text).length > 0) return undefined;
   if (isMarked(line, text) || TITLE.test(text) || NAMED_HEADING.test(text)) {
-    // A heading Otto doesn't know starts a section that says nothing about importance.
     return classify(text) ?? null;
   }
-  // A company intro ends at its first short line that isn't a sentence, often a heading Otto doesn't know.
   return current === "intro" ? null : undefined;
 }
 
-// Under the title, a short line in title case that names more than skills is the company or the place.
 function namesCompany(line: string): boolean {
   const text = headingText(line);
   if (text === null || /(?:^|\s)\p{Ll}/u.test(text)) return false;
@@ -164,7 +157,6 @@ function importanceOf(clause: string, section: Section): Importance {
   return section === "must" || section === "nice" ? section : null;
 }
 
-// Where a vocabulary skill came from another spelling (Tailwind for Tailwind CSS), keep the post's own words too.
 function surfaceOf(clause: string, label: string): string | null {
   if (findTerm(clause, label).found) return null;
   const tokens = textTokens(clause);
@@ -189,7 +181,6 @@ export function readPost(jobText: string): PostRead {
   const required: string[] = [];
   let section: Section = null;
   let order = 0;
-  // The post's top lines, until a heading or a sentence: its title, then the company and the place.
   let header = true;
   let title = true;
 

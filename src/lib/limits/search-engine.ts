@@ -1,8 +1,7 @@
 import { clientIp } from "@/lib/http";
 
 const NAMED = /Googlebot|Google-InspectionTool|bingbot/;
-// The only names Google and Microsoft give their search crawlers' addresses. Never googleusercontent.com or
-// google.com: anybody can send visits from those.
+// Never googleusercontent.com or google.com: anybody can send visits from those.
 const HOSTS = /\.(?:googlebot\.com|search\.msn\.com)$/;
 const ANSWER_MS = 500;
 const MAX_KEPT = 5_000;
@@ -13,15 +12,13 @@ const checked = new Map<string, Promise<boolean>>();
 export const saysSearchEngine = (req: Request): boolean =>
   NAMED.test(req.headers.get("user-agent") ?? "");
 
-// Whether the address really is a search engine's, the way both companies say to check it: the address's name is theirs,
-// and that name leads back to the address. Asked once for each address.
+// The address's name must be theirs, and that name must lead back to the address.
 export function isSearchEngine(req: Request): Promise<boolean> {
   const address = clientIp(req);
   const known = checked.get(address);
   if (known) return known;
   if (checked.size >= MAX_KEPT) checked.clear();
   const answer = check(address).catch((error: { code?: string }) => {
-    // No such name is an answer; no answer in time isn't one, and is asked for again.
     if (!NO_NAME.has(error.code ?? "")) checked.delete(address);
     return false;
   });

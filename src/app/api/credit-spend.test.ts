@@ -174,7 +174,6 @@ describe("a call that delivered nothing", () => {
   it("always gives its credit back, while allowance units keep the 3-a-day cap", async () => {
     vi.stubEnv("OPENROUTER_API_KEY", "sk-or-test");
     resetEnvForTests();
-    // Cut off before the answer was complete: billed by the provider, with nothing to show.
     const truncated = {
       choices: [{ finish_reason: "length", message: { content: "{" } }],
       usage: { prompt_tokens: 900, completion_tokens: 4_000 },

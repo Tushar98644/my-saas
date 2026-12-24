@@ -1,6 +1,3 @@
-// A small, forgiving HTML reader: enough of a tree to tell which text sits in the same card. Scripts and styles are
-// dropped, except JSON-LD, which is kept apart.
-
 export type El = { tag: string; attrs: string; parent: El | null; kids: (El | Text)[] };
 export type Text = { text: string; parent: El };
 export type Doc = {
@@ -55,15 +52,11 @@ export function attr(attrs: string, name: string): string {
   return decode(match?.[1] ?? match?.[2] ?? match?.[3] ?? "").trim();
 }
 
-// Elements whose content is not the page's text: skipped whole, when they are closed.
 const RAW = new Set(["script", "style", "noscript", "template", "svg"]);
-// A tag from its "<". No "<" outside quotes, so a tag that never closes ends at the next one.
 const TAG = /<(\/?)([a-z][a-z0-9-]*)((?:"[^"]*"|'[^']*'|[^"'<>])*)>/iy;
-// As deep as browsers nest: deeper elements stay beside each other.
 const MAX_DEPTH = 512;
 
-// Every step goes on from where the last one ended, so a broken page (comments, drawings or tags never closed) costs
-// no more than a good one: the refresh reads thousands of sites in one thread, and one slow page would stop them all.
+// A broken page must cost no more than a good one: one thread reads thousands of sites.
 export function parseHtml(html: string): Doc {
   const root: El = { tag: "#root", attrs: "", parent: null, kids: [] };
   const doc: Doc = { root, texts: [], links: [], jsonLd: [], head: html.slice(0, 200_000) };
@@ -74,9 +67,7 @@ export function parseHtml(html: string): Doc {
     const el = open.pop()!;
     openTags.set(el.tag, openTags.get(el.tag)! - 1);
   };
-  // Ends that no later search can find either.
   const never = new Set<string>();
-  // Where the element or comment that starts before `from` ends: [its content's end, what follows it].
   const endOf = (name: string, from: number): [number, number] | null => {
     if (never.has(name)) return null;
     const end = name === "!--" ? /-->/g : new RegExp(`</${name}\\s*>`, "gi");

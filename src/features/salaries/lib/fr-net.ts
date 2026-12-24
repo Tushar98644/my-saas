@@ -1,26 +1,4 @@
-// France: a month's gross pay (brut) to net for a full-time private-sector employee, on the 2026 rates, the way
-// the Urssaf's own simulator works it out (mon-entreprise.urssaf.fr, "Salaire brut / net"). Checked on
-// 2026-12-14: these sums give its "net à payer avant impôt" to the cent for 1 500 € to 10 000 € brut, cadre or not.
-//
-// Employee rates and bases, 2026 (Service-public, "Cotisations salariales - Salarié du secteur privé", checked
-// 01/01/2026: https://entreprendre.service-public.gouv.fr/vosdroits/F2302):
-// - plafond mensuel de la Sécurité sociale (PMSS) 4 005 €; tranche 1 up to it, tranche 2 from 1 to 8 PMSS
-// - assurance vieillesse 6,90 % up to the PMSS, 0,40 % on all pay
-// - Agirc-Arrco 3,15 % (T1), 8,64 % (T2); CEG 0,86 % (T1), 1,08 % (T2); CET 0,14 % on all pay above the PMSS
-// - APEC (cadres) 0,024 % up to 4 PMSS
-// - CSG 9,2 % (6,8 % deductible, 2,4 % not) and CRDS 0,5 %, on 98,25 % of pay up to 4 PMSS, plus the employer's
-//   health and prévoyance contributions in full (art. L136-1-1 CSS)
-// Assumptions, as the Urssaf simulator's defaults (https://mon-entreprise.urssaf.fr/simulateurs/salaire-brut-net):
-// - a company health plan (mutuelle) of 40 € a month, half paid by the employer (the legal minimum share)
-// - for a cadre, the employer's 1,50 % prévoyance on tranche 1 (ANI du 17 novembre 2017 relatif à la prévoyance des cadres)
-//
-// Income tax withheld at source on the "taux neutre" (non-personalised rate), on the net taxable pay: net, plus the
-// non-deductible CSG and the CRDS, plus the employer's health contribution (art. 83 CGI; the employer's
-// prévoyance for death and disability stays deductible within its limits, so it is left out, where the Urssaf
-// simulator adds it). Grid for mainland France from 1 May 2026, loi de finances 2026 (BOFiP BOI-BAREME-000037,
-// https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20260407).
-//
-// Update every January: the PMSS, the rates above and the taux neutre grid.
+// Urssaf simulator's method and defaults. Update every January: PMSS, rates, taux neutre grid.
 
 export type FrStatus = "nonCadre" | "cadre";
 
@@ -31,7 +9,7 @@ export const FR_NET_2026 = {
   cadrePrevoyance: 0.015,
 } as const;
 
-// [lower bound of the monthly taxable pay, rate]: 0 % below 1 635 €, 43 % from 55 558 €.
+// BOFiP BOI-BAREME-000037, mainland France: [lower bound of the monthly taxable pay, rate].
 const TAUX_NEUTRE_2026: readonly (readonly [number, number])[] = [
   [0, 0],
   [1_635, 0.005],
@@ -62,12 +40,9 @@ export function tauxNeutre(taxable: number): number {
 }
 
 export type FrNet = {
-  // Employee contributions, € a month, and their share of the gross.
   contributions: number;
   rate: number;
-  // Net pay before income tax, € a month.
   net: number;
-  // Net taxable pay, the taux neutre that applies to it and the net after it, € a month.
   taxable: number;
   tauxNeutre: number;
   afterTax: number;

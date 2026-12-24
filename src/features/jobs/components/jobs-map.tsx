@@ -26,7 +26,6 @@ import { cityLabel, MAP_PANEL_HEIGHT } from "./view";
 export type { MapJob } from "./map-rank";
 
 const LISTED = 12;
-// Flat off-white paper with a still grain over it, then MapLibre's own parts, whose sheet loads outside the layers.
 const GLOBE = cn(
   "relative size-full bg-[#f4f3ef] after:pointer-events-none after:absolute after:inset-0 after:z-1 after:bg-paper-grain after:opacity-35 after:mix-blend-multiply",
   "[&_.maplibregl-canvas]:focus-visible:outline-2! [&_.maplibregl-canvas]:focus-visible:-outline-offset-2! [&_.maplibregl-canvas]:focus-visible:outline-[#c2412d]!",
@@ -44,11 +43,8 @@ const MAP_STALE_MS = 5 * 60_000;
 type JobsMapProps = {
   userId: string;
   body: Omit<JobMatchesRequestBody, "view" | "page"> | null;
-  // No company panel on the Free plan: its companies open nothing.
   onCompany?: (name: string) => void;
-  // The Free plan's pins, sent with its 5 matches (map.ts pinsForJobs): the map asks for no others.
   pins?: readonly MapPin[];
-  // The list's jobs in order, the first at rank `firstRank`; their cities get numbered badges.
   jobs?: readonly MapJob[];
   firstRank?: number;
   focus?: JobFocus;
@@ -123,7 +119,6 @@ export default function JobsMap({
   const city = cities.find((item) => item.key === cityKey) ?? null;
   const words = t.map.controls;
   const pickedJob = jobs.find((job) => job.id === pointed.picked) ?? null;
-  // A picked job with no pin keeps the globe where it is and says why.
   const pinNote =
     pickedJob && data && !ranks.pinOfJob.has(pickedJob.id)
       ? pickedJob.remote
@@ -180,7 +175,6 @@ export default function JobsMap({
     const globe = globeRef.current;
     if (!ready || !globe) return;
     globe.setCities(cities);
-    // Matches all over the world keep the spinning globe; a region's are framed.
     const points = cities.map((item) => [item.lng, item.lat] as [number, number]);
     if (points.length > 0 && !spansWorld(points)) globe.showAll(600);
   }, [ready, cities]);
@@ -189,12 +183,10 @@ export default function JobsMap({
     if (ready) globeRef.current?.select(city?.key ?? null);
   }, [ready, city]);
 
-  // The panel takes focus when it opens, so a keyboard lands in its list; Esc closes it.
   useEffect(() => {
     if (cityKey) panelRef.current?.focus({ preventScroll: true });
   }, [cityKey]);
 
-  // A picked row flies the globe to its city, close enough to see it; a row with no pin leaves it be.
   useEffect(() => {
     const globe = globeRef.current;
     const { pointed: now, ranks: placed } = flight.current;
@@ -238,7 +230,6 @@ export default function JobsMap({
     };
   }, [ready, ranks, format]);
 
-  // The tip names the row being pointed at, over its city.
   useEffect(() => {
     const map = globeRef.current?.map;
     const tip = tipRef.current;
@@ -468,7 +459,6 @@ export default function JobsMap({
           {t.filters.locationOff}
         </p>
       ) : null}
-      {/* The globe's cities as a list too: a keyboard or a screen reader opens a city from here. */}
       {top.length > 0 ? (
         <section className="flex flex-col gap-2">
           <h3 className="text-sm font-semibold text-ink">{t.map.most}</h3>

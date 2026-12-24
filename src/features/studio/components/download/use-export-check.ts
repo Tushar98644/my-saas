@@ -17,15 +17,13 @@ export type ExportCheck = {
   original: RecruiterReport | null;
   checking: boolean;
   error: string | null;
-  // A check will start on its own once the PDF settles.
   queued: boolean;
   run: () => Promise<void>;
 };
 
 // Waits out quick format and color flips, so only the PDF someone settles on is sent.
 const AUTO_CHECK_PAUSE_MS = 2_000;
-// Checks have a daily limit (FREE_TOOLS), so a long run of small changes stops checking on its own: after one signed
-// out, which leaves the rest of the day's few to the person.
+// Checks have a daily limit (FREE_TOOLS), so a run of small changes stops checking by itself.
 const AUTO_CHECKS = { signedOut: 1, account: 3 } as const;
 
 function errorMessage(error: unknown, fallback: string, errors: OttoLines["errors"]): string {
@@ -76,7 +74,6 @@ export function useExportCheck(
 
   async function run() {
     if (!file || checking) return;
-    // Browser time, like resume.updatedAt, so the freshness test below never mixes two clocks.
     const startedAt = Date.now();
     setChecking(true);
     setError(null);

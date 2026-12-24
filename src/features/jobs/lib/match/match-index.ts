@@ -124,7 +124,6 @@ type SkillTable = {
 
 let builtCache: { builtAt: number; table: SkillTable } | null = null;
 
-// What every ranking of one build reads the same: skill ids and weights, and the visa registers.
 async function buildTables(db: Db, builtAt: number): Promise<SkillTable> {
   if (builtCache?.builtAt === builtAt) return builtCache.table;
   const [{ ids, weights }, visa] = jobFilesOn()
@@ -158,19 +157,12 @@ async function readVisaFacts(db: Db): Promise<Map<string, VisaFacts>> {
 }
 
 const LEGACY = "\u0001";
-// Boards settled in one transaction by the build.
 const BUILD_BOARDS = 40;
 
-// The finishing passes a rebuild runs before the index itself, so a call ends in time; the next carries on.
 export const REBUILD_LIMITS = { finishMs: 60_000 } as const;
-// Most days a build reads only the openings with a job written since the last one (FLAG.dirty, about 270 bytes a
-// job sent): every job, about 166 MB at 600K jobs, was most of a day's egress (Supabase Free: 5 GB a month). On
-// this day of the month (UTC), on a first build, or when asked, it reads every job again, so a change to the title
-// rules, the city readings or the skill names reaches every job within a month. Monthly, not weekly (2026-12-18): a
-// full build sends 200-400 MB, and the month's egress was on pace for 6.5-7.5 GB of Supabase Free's 5 GB.
+// Monthly: reading every job daily was most of the 5 GB a month that Supabase Free sends.
 export const FULL_REBUILD_DATE = 1;
-// Bump when a stored job's own fields give another answer than before (titles to fields, level and type, remote, visa
-// marks): the next build then settles every job again, whatever the date. 2: 2026-12-23, level and type are stored.
+// Bump when a stored job's own fields read differently: the next build settles every job again.
 export const RULES_VERSION = 3;
 
 export async function builtByTheseRules(db: Db): Promise<boolean> {
@@ -180,10 +172,8 @@ export async function builtByTheseRules(db: Db): Promise<boolean> {
 
 export type RebuildStats = {
   full: boolean;
-  // Jobs read for the build and the company tallies' rows.
   read: number;
   written: number;
-  // Jobs a whole build gave another level or type: the older ones once after a new RULES_VERSION, else about none.
   relabelled: number;
   matchable: number;
 };
@@ -213,7 +203,6 @@ export async function rebuildMatchIndex(
   const recoded = await recodeTitles(db, until);
   const { slots, ...built } = await buildMatchIndex(db, now, whole);
   const companiesWritten = await rebuildCompanies(db, slots);
-  // The public search's postings, from the jobs as the build left them (a minute or so at 500K).
   const words = await buildWords(db, now);
   const stats: RebuildStats = { full: whole, ...built };
   log.info("jobs.rebuilt", {
@@ -227,7 +216,6 @@ export async function rebuildMatchIndex(
   return built.matchable;
 }
 
-// The companies table follows the index; a database without it yet (before its migration) is skipped.
 async function rebuildCompanies(db: Db, slots: readonly CompanySlot[]): Promise<number | null> {
   try {
     const boards = await db
@@ -241,8 +229,6 @@ async function rebuildCompanies(db: Db, slots: readonly CompanySlot[]): Promise<
   }
 }
 
-// Each board's open jobs under each stored name, tallied by the database after the build's writes: one row a
-// company (about 85 bytes), so the companies table and the counts need no read of every job.
 async function companySlots(db: Db, now: number): Promise<CompanySlot[]> {
   const rows = noteRead(
     rowsOf<{
@@ -295,7 +281,6 @@ async function companySlots(db: Db, now: number): Promise<CompanySlot[]> {
   }));
 }
 
-// A company's most common city is read from each of its boards' few most common.
 const COMPANY_CITIES = 3;
 
 async function buildMatchIndex(
@@ -304,10 +289,6 @@ async function buildMatchIndex(
   whole: boolean,
 ): Promise<Omit<RebuildStats, "full"> & { slots: CompanySlot[] }> {
   builtCache = null;
-  // Every board, or most days only those the build would set differently now: a part marked dirty (a title's
-  // occupation newly read, a board renamed, every part the migration that made the packs wrote), or a job too
-  // old to show still marked. A board's every write settles it (store.ts saveJobs, removeJobs), so a lead or copy that
-  // closed needs nothing here.
   const unshown = REBUILD_FLAGS | FLAG.dirty;
   const boards = whole
     ? (await db.selectDistinct({ board: jobPacks.board }).from(jobPacks)).map((row) => row.board)
@@ -334,8 +315,7 @@ async function buildMatchIndex(
       const held = await boardJobs(tx, batch);
       const all = [...held.values()].flat().map((job) => ({ ...job }));
       jobsRead += all.length;
-      // Rows the compact-jobs migration copied keep the old rules text in facts: read it into compact facts and
-      // their own places.
+      // Rows the compact-jobs migration copied keep the old rules text in facts: it is read here.
       for (const job of all)
         if (job.facts.startsWith(LEGACY)) {
           const rules = job.facts.slice(1);
@@ -357,7 +337,6 @@ async function buildMatchIndex(
     });
   }
 
-  // The counts and the companies table come from the tallies, so a build that read a few openings counts them all.
   const slots = await companySlots(db, now);
   const openJobs = slots.reduce((n, slot) => n + slot.jobs, 0);
   const matchable = slots.reduce((n, slot) => n + slot.roles, 0);
@@ -377,7 +356,6 @@ async function buildMatchIndex(
   return { matchable, slots, read: jobsRead + slots.length, written, relabelled };
 }
 
-// A call that changed no job keeps the index and its build time (so cached Matches stay), and only notes its read.
 export async function noteBoardsRead(db: Db): Promise<number | null> {
   const [read] = await db.select({ at: max(jobBoards.lastFetchedAt) }).from(jobBoards);
   const [row] = await db
@@ -407,7 +385,6 @@ export type PooledOpening = {
     family: RoleFamily | null;
     occupation: string | null;
     zone: number | null;
-    // The meaning code of its title (title-code.ts), once embedded.
     code: TitleCode | null;
   } | null;
 };
@@ -433,15 +410,10 @@ export type PoolQuery = {
     majors: ReadonlyMap<string, number>;
     byFamily: boolean;
   };
-  // The kinds of work the person's role may be matched with (role-gate.ts); null lets skills decide.
   gate?: RoleGate | null;
-  // The post languages the person reads (job-langs.ts); null or left out shows every language.
   langs?: readonly ContentLang[] | null;
-  // Internships are shown only to someone looking for one.
   interns?: boolean;
-  // The cities within the distance asked (filters.near), as GeoNames ids; null asks no distance.
   near?: readonly number[] | null;
-  // A state asked on its own: its jobs that name no city but name it (near.ts).
   area?: AreaText | null;
 };
 
@@ -451,7 +423,6 @@ const floatArray = (values: readonly number[]) =>
 const textArrayLiteral = (values: readonly string[]) =>
   `{${values.map((value) => `"${value.replace(/["\\]/g, "")}"`).join(",")}}`;
 
-// The part of the job files a query needs. The kinds of work hold the openings a build marked, and nothing else.
 const wantedOf = ({ places, gate }: PoolQuery, built: boolean): Wanted => ({
   places,
   gate: built ? gate : null,
@@ -459,19 +430,13 @@ const wantedOf = ({ places, gate }: PoolQuery, built: boolean): Wanted => ({
 
 type Scored = { id: number; score: number; near: boolean; posted: number; groups: number };
 
-// What the match scan reads: each job unnested from its part's hot arrays (packs.ts), only the arrays this scan
-// needs past the five every scan does (each array unnested costs about as much as the next; packed_jobs would unnest
-// all of them, the search words too). One unnest per array in the select list: they run in step, as a multi-array
-// unnest in FROM does, at about half its cost (2026-12-18). An opening carries its copies'
-// cities.
-// codes.ts matchLevel: a job with no stated level is read as mid.
+// One unnest per array in the select list, only those needed: half the cost of one in FROM.
 const LEVEL_SQL = `(array[${[0, 1, 2, 3, 4, 5, 6, 7].map(matchLevel).join(",")}])[((facts >> ${FACTS_SHIFT.level}) & 7) + 1]`;
 type ScanColumn = "places" | "city" | "copy_cities" | "location" | "company";
 function scanSource(extra: ReadonlySet<ScanColumn>, leadsOnly: boolean): SQL {
   const more = (["places", "city", "copy_cities", "location", "company"] as const).filter(
     (column) => extra.has(column),
   );
-  // Once built, a part's leads come first (packs.ts packBoard): only they are unnested.
   const take = (column: string) => (leadsOnly ? `p.${column}[1:p.leads]` : `p.${column}`);
   return sql.raw(`(select board, id, posted, occ, facts & 16383 as flags,
       (facts >> ${FACTS_SHIFT.family}) & 31 as family, ${LEVEL_SQL} as level,
@@ -485,7 +450,6 @@ function scanSource(extra: ReadonlySet<ScanColumn>, leadsOnly: boolean): SQL {
 
 const hybridIn = (location: string) => /\bhybrid\b/i.test(location);
 
-// A copy is kept as a page shows it: open to the same filters as the opening.
 function copyFits(
   row: CandidateRow,
   filters: JobFilters,
@@ -534,13 +498,11 @@ async function scoredOpenings(
   ).map((row) => ({ ...row, id: Number(row.id) }));
 }
 
-// Every opening a query fits, with its score: the body of scoredOpenings' "scored" table. Null when it fits none.
 function scoredSource(
   query: PoolQuery,
   table: SkillTable,
   now: number,
   built: boolean,
-  // The map tallies companies by city: their columns come out too.
   companies = false,
 ): SQL | null {
   const { filters } = query;
@@ -624,7 +586,6 @@ function scoredSource(
   if (query.near) {
     const cities = sql`${intArray(query.near)}::int[]`;
     const area = query.area;
-    // A row with no city that names the state, in that state's country.
     const named = (row: "l" | "c") => {
       if (!area) return sql``;
       const t = sql.raw(row);
@@ -632,7 +593,6 @@ function scoredSource(
       return sql` or (${t}.city = 0 and (' ' || ${t}.places || ' ') like ${`% ${area.country} %`}
         and (${t}.location ~* ${area.names}${codes}))`;
     };
-    // An opening carries its copies' cities (packs.ts packBoard).
     conditions.push(
       sql`(l.city = any(${cities})${named("l")} or ((l.flags & ${FLAG.hasCopies}) <> 0
         and string_to_array(l.copy_cities, ' ')::int[] && ${cities}))`,
@@ -649,7 +609,6 @@ function scoredSource(
     );
   const accepted = query.places;
   const acceptedSql = sql`${textArrayLiteral(accepted ?? [])}::text[]`;
-  // A chosen place keeps openings anyone there can take, plus those that name no place.
   if (accepted !== null)
     conditions.push(sql`(p.pl = '' or p.pl = any(${acceptedSql})
       or (strpos(p.pl, ' ') > 0 and string_to_array(p.pl, ' ') && ${acceptedSql}))`);
@@ -677,7 +636,6 @@ function scoredSource(
         where ${and(...conditions)}`;
 }
 
-// The most years a post may ask for at each level; past it the post isn't that level, whatever its title says.
 export const LEVEL_MAX_YEARS: Record<Seniority, number | null> = {
   intern: 1,
   junior: 2,
@@ -692,8 +650,7 @@ const order = (a: Omit<Scored, "groups">, b: Omit<Scored, "groups">) =>
 
 type FileRow = Omit<Scored, "groups"> & { row: number };
 
-// scoredSource's scan over the job files' scan (src/features/jobs/lib/files), for JOBS_FROM_FILES: the same conditions and
-// score, in the same order (near, score, posted, id). Keep the two in step.
+// Keep in step with scoredSource: the same conditions and score, in the same order.
 function fileScored(
   run: JobFiles,
   query: PoolQuery,
@@ -859,7 +816,6 @@ function fileScored(
   return out.sort(order);
 }
 
-// The openings to rank, in the index's own order. From the job files their rows come without links or posts (poolRows).
 export async function poolOpenings(
   db: Db,
   query: PoolQuery,
@@ -898,7 +854,6 @@ export async function poolOpenings(
   for (const item of scored) {
     const lead = byId.get(item.id);
     if (!lead) continue;
-    // The copies a page could show under these filters; the lead, else the newest of them.
     const list = [lead, ...(byGroup.get(`${lead.board}:${lead.grp}`) ?? [])]
       .filter((copy) => copyFits(copy, query.filters, now, query.langs ?? null, near, inArea))
       .sort((a, b) => b.postedAt - a.postedAt || b.listing - a.listing);
@@ -920,7 +875,6 @@ export async function poolOpenings(
   return { openings, groups };
 }
 
-// The search box matches an opening when any copy has every word: every match's words are read, whole rows only for the page.
 async function searchMatches(
   db: Db,
   query: PoolQuery,
@@ -955,11 +909,9 @@ async function searchMatches(
   return all.filter((item) => hit.has(item.id)).sort(order);
 }
 
-// The map reads a list's first openings this far down.
 const MAP_POOL = 5_000;
 type PooledCompany = { board: number; company: string; city: number; roles: number };
 
-// How many of a list's openings each company has in each city (0: none named).
 export async function poolCompanies(
   db: Db,
   query: PoolQuery,
@@ -984,8 +936,7 @@ export async function poolCompanies(
     return { companies: [...tally.values()], openings: Math.min(all.length, MAP_POOL) };
   }
   if (!searching) {
-    // Tallied where the jobs are: each request gets a few hundred company rows, not 5,000 openings and then their
-    // companies (about 250 KB a map at 600K jobs).
+    // Tallied in the database: a request gets a few hundred company rows, not 5,000 openings.
     const scored = scoredSource(query, table, now, counts !== null, true);
     if (!scored) return { companies: [], openings: 0 };
     const rows = rowsOf<PooledCompany & { groups: number }>(
@@ -1045,7 +996,6 @@ export async function poolCompanies(
         roles: sql<number>`count(*)::int`,
       })
       .from(packedJobs)
-      // The boards too, so only their parts are unnested.
       .where(
         and(
           inArray(packedJobs.board, [...new Set(part.map(boardOfId))]),

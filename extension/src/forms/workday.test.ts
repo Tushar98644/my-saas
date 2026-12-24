@@ -24,7 +24,6 @@ const NAMES: Record<PanelKind, { prefix: string; name: string }> = {
   websites: { prefix: "webAddress", name: "Websites" },
 };
 
-// A panel as Workday draws it, from the step saved after one Add in each list.
 function template(kind: PanelKind): string {
   const { prefix, name } = NAMES[kind];
   const start = ONE_EACH.indexOf(`<div data-automation-id="${prefix}-1">`);
@@ -36,7 +35,6 @@ function template(kind: PanelKind): string {
   return ONE_EACH.slice(start, end);
 }
 
-// A stand-in for Workday: each Add draws the list's next panel and turns into Add Another.
 function fakeWorkday(html: string, renders = true) {
   const pressed: string[] = [];
   const form = () => formRoot("workday", pageFromHtml(html, WORKDAY).root);
@@ -71,7 +69,6 @@ function fakeWorkday(html: string, renders = true) {
   return { pressed, lists, run, plan };
 }
 
-// What each panel's field gets, in page order.
 function values(items: Planned[], label: string): string[] {
   return items
     .filter((item) => item.question.label === label)
@@ -173,17 +170,14 @@ describe("Workday's Add buttons", () => {
     ]);
     expect(values(items, "Field of Study")).toEqual(["Statistics", "Business Analytics"]);
     expect(values(items, "URL")).toEqual(["https://anasouza.dev", "https://github.com/anasouza"]);
-    // The second job ended, so its To dates fill; the current one's stay empty.
     const months = values(items, "Month");
     expect(months).toEqual(["03", "skip", "06", "02"]);
-    // A second run finds every list full and presses nothing.
     expect(await workday.run(fill)).toBe(0);
     expect(workday.pressed).toHaveLength(6);
   });
 
   it("stops at the resume's entries and leaves panels already there alone", async () => {
     const workday = fakeWorkday(ONE_EACH);
-    // One job and one school, already drawn; two links, one panel for them so far.
     expect(await workday.run(profile())).toBe(1);
     expect(workday.pressed).toEqual(["Add Another Websites"]);
     expect(values(workday.plan(profile()), "URL")).toEqual([

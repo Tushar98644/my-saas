@@ -1,4 +1,3 @@
-// Kept apart from the server so pages can name it without loading the MCP SDK.
 export const OTTO_JOBS_SERVER = {
   name: "otto-jobs",
   title: "Otto Jobs",
@@ -11,7 +10,6 @@ export const OTTO_JOBS_PATH = "/api/mcp";
 
 export const COMPANIES_HIRING_TOOL = "companies_hiring";
 
-// The command that adds the server to Claude Code.
 export function claudeCodeCommand(url: string): string {
   return `claude mcp add --transport http ${OTTO_JOBS_SERVER.name} ${url}`;
 }

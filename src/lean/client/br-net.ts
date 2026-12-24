@@ -1,6 +1,4 @@
-// Brazil's salário líquido calculator on its lean page (src/lean/pages/salary-net.tsx), bundled by
-// scripts/site-build/lean-build.ts. The sums are src/features/salaries/lib/br-net.ts; the note's sentences come from the form's data- attributes: data-e (no salary), data-s and data-l (which deduction the tax used), data-z
-// and data-r (the 2026 reduction, when it zeroed or cut the tax).
+// data-e no salary, data-s/-l the deduction used, data-z/-r the reduction zeroed or cut the tax.
 import { fmt } from "@/i18n/fmt";
 import { brNet2026 } from "@/features/salaries/lib/br-net";
 import { parseComma, runForm, written } from "./answer";

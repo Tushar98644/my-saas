@@ -26,8 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return localizedMetadata({ title: meta.title, description: meta.description, path: PATH });
 }
 
-// What the checker reads in the browser: of the studio's and the file box's words only its own, and the checks' words
-// only where a report, which comes in English, has to be translated. All of them would be a third of this page.
+// Only the words the checker reads: all of them would be a third of this page.
 async function ReportWords({ children }: { children: ReactNode }) {
   const locale = await getLocale();
   const { checks, counts, readText, review } = await getMessages("studio");
@@ -69,7 +68,7 @@ export default async function ResumeCheckerPage() {
         <ResumeCheckerTool
           t={t.tool}
           example={{
-            found: { id: "columns", ...results.columnsPdf, fix: fixes.oneColumn },
+            found: { id: "columns", title: results.columnsPdf.title, fix: fixes.oneColumn },
             passed: CHECK_IDS.filter((id) => id !== "columns").map(
               (id) => results[CHECK_NAMES[id]].title,
             ),

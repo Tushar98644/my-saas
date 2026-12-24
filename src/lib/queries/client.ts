@@ -27,7 +27,7 @@ export function makeQueryClient(): QueryClient {
   });
 }
 
-// On the window, not in this module: each light page's script has a copy of the module, and they share one document.
+// On the window: each light page's script has a copy of this module, and they share one document.
 const shared = globalThis as { ottoQueries?: QueryClient };
 
 // A module-level client on the server would outlive the request and collect every visitor's keys.
@@ -35,7 +35,6 @@ export function getQueryClient(): QueryClient {
   if (isServer) return makeQueryClient();
   if (!shared.ottoQueries) {
     const client = makeQueryClient();
-    // What a provider would do: from here the client hears that the connection or the tab is back.
     client.mount();
     clearOnAccountChange(client);
     shared.ottoQueries = client;

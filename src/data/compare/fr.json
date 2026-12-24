@@ -691,15 +691,15 @@
           "otto": "free",
           "them": {
             "answer": "Gratuit pour commencer",
-            "detail": "Ses pages t'invitent à l'essayer gratuitement ; les fonctions et limites dépendent de ton forfait."
+            "detail": "Parcourir les offres, les scores de correspondance et le suivi des candidatures sont gratuits. Les outils payants sont signalés dans l'application."
           }
         },
         {
           "label": "Forfaits payants",
           "otto": "paid",
           "them": {
-            "answer": "Affichés dans ton compte",
-            "detail": "Ses pages indiquent plusieurs forfaits et te demandent d'y vérifier le détail, le prix et les conditions de renouvellement."
+            "answer": "Affiché au paiement",
+            "detail": "Turbo se vend à la semaine, au mois, au trimestre ou pour 6 mois. Selon les conditions, le prix s'affiche au paiement."
           }
         },
         {
@@ -736,6 +736,12 @@
         },
         {
           "label": "Page des offres en télétravail de Jobright"
+        },
+        {
+          "label": "Jobright sur l'App Store"
+        },
+        {
+          "label": "Politique de remboursement et de résiliation de Jobright (29 juillet 2026)"
         }
       ]
     },
@@ -762,7 +768,7 @@
           "otto": "paid",
           "them": {
             "answer": "Dès {usd:99} par an",
-            "detail": "Basic : {usd:99} par an pour {number:15} candidatures par jour. Premium : {usd:149} pour {number:150} par jour. Ultimate : {usd:999} pour {number:1500} par jour. Remboursement possible sous 30 jours."
+            "detail": "Basic : {usd:99} par an pour {number:15} candidatures par jour. Premium : {usd:149} pour {number:150} par jour. Ultimate : {usd:999} pour {number:1500} par jour. Remboursement sous 30 jours, pour un premier abonnement et moins de {number:100} candidatures envoyées."
           }
         },
         {
@@ -788,6 +794,9 @@
       "sources": [
         {
           "label": "Page des tarifs de LazyApply"
+        },
+        {
+          "label": "Politique de remboursement de LazyApply"
         }
       ]
     },
@@ -813,8 +822,8 @@
           "label": "Forfait gratuit",
           "otto": "free",
           "them": {
-            "answer": "Basic, avec des limites",
-            "detail": "L'extension Chrome, la recherche de recruteurs et des guides, avec suivi des candidatures, remplissage, créateur de CV et analyse des compétences manquantes limités, et une analyse de base du profil LinkedIn et du CV."
+            "answer": "Un CV et des suivis",
+            "detail": "Un CV, une analyse de base du profil LinkedIn et du CV, un suivi des candidatures, un suivi des contacts et le remplissage. La page des forfaits annonce des limites prochaines pour ces trois derniers."
           }
         },
         {
@@ -836,6 +845,9 @@
       "sources": [
         {
           "label": "Page d'accueil de Careerflow, avec forfaits et prix"
+        },
+        {
+          "label": "Page des forfaits de Careerflow"
         }
       ]
     },
@@ -927,6 +939,119 @@
       "sources": [
         {
           "label": "Page d'accueil de Reactive Resume"
+        }
+      ]
+    },
+    "jobcopilot": {
+      "rows": [
+        {
+          "label": "Ce que c'est",
+          "otto": "what",
+          "them": {
+            "answer": "Candidature automatique",
+            "detail": "Il cherche des offres chaque jour et postule à ta place sur les pages carrières des entreprises, avec un suivi des candidatures, un CV et une lettre de motivation par IA et des simulations d'entretien par IA."
+          }
+        },
+        {
+          "label": "Forfait gratuit",
+          "otto": "free",
+          "them": {
+            "answer": "Aucun affiché",
+            "detail": "La page des prix montre deux forfaits payants et aucun gratuit."
+          }
+        },
+        {
+          "label": "Forfaits payants",
+          "otto": "paid",
+          "them": {
+            "answer": "Dès {usd:0.93} par jour",
+            "detail": "Premium : jusqu'à {number:20} offres compatibles par jour. Elite, dès {usd:1.05} par jour : jusqu'à {number:50}. Les deux se vendent à la semaine, au mois ou au trimestre."
+          }
+        },
+        {
+          "label": "Candidature",
+          "otto": "apply",
+          "them": {
+            "answer": "Postule à ta place",
+            "detail": "Il envoie jusqu'à {number:50} candidatures par jour."
+          }
+        }
+      ],
+      "differences": [
+        {
+          "title": "Un forfait gratuit",
+          "text": "Le forfait Free d'Otto vérifie, corrige et télécharge un CV sans frais. La page des prix de JobCopilot n'affiche que des forfaits payants."
+        },
+        {
+          "title": "Tu envoies chaque candidature",
+          "text": "Otto remplit le formulaire et te laisse la vérification finale et le bouton Envoyer. JobCopilot envoie les candidatures à ta place."
+        }
+      ],
+      "extras": ["employerJobs", "shownScore"],
+      "sources": [
+        {
+          "label": "Page des prix de JobCopilot"
+        },
+        {
+          "label": "Page d'accueil de JobCopilot"
+        },
+        {
+          "label": "Conditions de JobCopilot"
+        }
+      ]
+    },
+    "aiapply": {
+      "rows": [
+        {
+          "label": "Ce que c'est",
+          "otto": "what",
+          "them": {
+            "answer": "Un agent de carrière IA",
+            "detail": "Il trouve des offres, adapte ton CV à chacune et postule à ta place, avec des lettres de motivation par IA, des simulations d'entretien et Interview Buddy, qui propose des réponses pendant l'entretien."
+          }
+        },
+        {
+          "label": "Forfait gratuit",
+          "otto": "free",
+          "them": {
+            "answer": "Gratuit pour commencer",
+            "detail": "Sa page d'accueil annonce plus de {number:40} outils gratuits."
+          }
+        },
+        {
+          "label": "Forfaits payants",
+          "otto": "paid",
+          "them": {
+            "answer": "Affiché au paiement",
+            "detail": "L'accès complet est un abonnement mensuel ou annuel. Auto Apply fonctionne avec des crédits achetés par lots."
+          }
+        },
+        {
+          "label": "Candidature",
+          "otto": "apply",
+          "them": {
+            "answer": "Postule à ta place",
+            "detail": "Auto Apply trouve des offres compatibles et envoie les candidatures."
+          }
+        }
+      ],
+      "differences": [
+        {
+          "title": "Des prix affichés",
+          "text": "Les prix d'Otto sont publics : Pro coûte {proMonthly} par mois, {proWeek} pour 1 semaine ou {proThreeMonths} pour 3 mois. Les conditions d'AIApply renvoient au prix affiché au paiement."
+        },
+        {
+          "title": "Tu envoies chaque candidature",
+          "text": "Otto remplit le formulaire et te laisse la vérification finale et le bouton Envoyer. AIApply envoie les candidatures à ta place."
+        }
+      ],
+      "extras": ["freePdfs", "shownScore"],
+      "sources": [
+        {
+          "label": "Page d'accueil d'AIApply"
+        },
+        {
+          "label": "Conditions d'utilisation d'AIApply (version 2.3, 26 octobre 2026)"
         }
       ]
     }

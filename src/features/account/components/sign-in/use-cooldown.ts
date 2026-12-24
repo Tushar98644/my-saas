@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-// Counts against a deadline, not by decrementing, so a throttled background tab wakes up right.
 export function useCooldown(seconds: number): [remaining: number, start: () => void] {
   const [deadline, setDeadline] = useState(0);
   const [now, setNow] = useState(0);

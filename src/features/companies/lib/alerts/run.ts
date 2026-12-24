@@ -17,16 +17,10 @@ import {
 import { digestEmail, type CompanyJobs } from "./emails";
 import { alertLocale, COMPANY_ALERTS, prunePending } from "./records";
 
-// Once a day (.github/workflows/daily.yml, after the company pages are rebuilt): each confirmed address gets one email
-// listing the jobs its companies' pages show that Otto first read since that company was last emailed (or since it
-// was confirmed), at most COMPANY_ALERTS.jobsPerEmail of them. Nothing new, no email. An address emailed in the last
-// 20 hours waits for tomorrow. Unconfirmed sign-ups older than a week are deleted first.
-
 type Row = typeof companyAlerts.$inferSelect;
 
 const httpUrl = (url: string) => /^https?:\/\//.test(url);
 
-// The jobs among these pages' lists that were first read after each one's time, by public job id.
 async function firstSeen(db: Db, ids: readonly string[]): Promise<Map<string, number>> {
   const listingIds = [...new Set(ids)].flatMap((id) => listingIdOf(id) ?? []);
   if (listingIds.length === 0) return new Map();
@@ -36,7 +30,6 @@ async function firstSeen(db: Db, ids: readonly string[]): Promise<Map<string, nu
 
 type AddressDigest = { email: string; rows: Row[]; companies: CompanyJobs[] };
 
-// One address's new jobs, company by company in the order it signed up, capped across companies.
 function newJobsFor(
   rows: readonly Row[],
   pages: ReadonlyMap<string, CompanyPageData | null>,
@@ -74,7 +67,6 @@ function newJobsFor(
 const due = (rows: readonly Row[], now: number) =>
   rows.every((row) => row.sentAt === null || row.sentAt <= now - COMPANY_ALERTS.everyMs);
 
-// What the run reads and sends through; tests pass their own.
 export type CompanyAlertDeps = {
   sender: EmailSender | null;
   postalAddress: string | null;
@@ -93,7 +85,6 @@ export async function runCompanyAlerts(
   const sender = "sender" in deps ? (deps.sender ?? null) : emailSender();
   const postalAddress =
     "postalAddress" in deps ? (deps.postalAddress ?? null) : mailPostalAddress();
-  // The deployment's own company page files: no database read per company.
   const readPage = deps.readPage ?? ((_db: Db, slug: string) => deployedCompanyPage(slug));
   const seenOf = deps.firstSeen ?? firstSeen;
   // No email service or no postal address for the footer: digests stay off, as optional emails do.
@@ -107,8 +98,7 @@ export async function runCompanyAlerts(
     .from(companyAlerts)
     .where(isNotNull(companyAlerts.confirmedAt))
     .groupBy(companyAlerts.email)
-    // Due only (due() below says the same of one address): those emailed today never use up the run's room. Whoever
-    // waited longest comes first, so the day's few emails go round.
+    // Those emailed today never use up the run's room; whoever waited longest comes first.
     .having(sql`${lastSent} <= ${now - COMPANY_ALERTS.everyMs}`)
     .orderBy(lastSent, asc(companyAlerts.email))
     .limit(COMPANY_ALERTS.maxAddressesPerRun);
@@ -169,8 +159,6 @@ export async function runCompanyAlerts(
         (sum, digest) => sum + digest.companies.reduce((n, company) => n + company.jobs.length, 0),
         0,
       );
-      // Every row of an emailed address moves on, which keeps it to one email a day. Jobs past the cap of 10 are
-      // not carried to tomorrow: the button links the company's page with all of them.
       await db
         .update(companyAlerts)
         .set({ sentAt: now })

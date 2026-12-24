@@ -355,7 +355,6 @@ function acceptedResume(parsed: ParsedResume, text: string, now: number): Resume
 
 type StructureOptions = {
   ai?: boolean;
-  // When the AI read must be done by (ms since epoch), so it fits the request's own time limit.
   deadline?: number;
 };
 
@@ -372,7 +371,6 @@ export async function structureResume(
   }
   const fallback = heuristicParse(text, now);
   const deadlineMs = deadline === undefined ? undefined : deadline - Date.now();
-  // A call cut off at the deadline is still billed, so a read that can't finish isn't started.
   if (deadlineMs !== undefined && deadlineMs < MIN_ATTEMPT_MS) {
     log.warn("ai.structure_fallback", { reason: "no_time" });
     return { resume: fallback, usedAI: false };

@@ -14,19 +14,17 @@ import {
   type PageNode,
 } from "./dom";
 
-// Is this page a job post or a job application? Runs on every site once the person allows it, so it stays cheap and says no when unsure.
+// Runs on every site once allowed, so it stays cheap and says no when unsure.
 
 export type Detected =
   | { kind: "post"; via: "jsonld" | "microdata" | "ats" | "heuristic" | "board" }
   | { kind: "form" }
-  // The post sits in a hiring system's frame; Otto shows up inside that frame instead.
   | { kind: "frame" };
 
 type Ats = { host: RegExp; job: RegExp };
 
-// Hiring systems' own job pages: the host, and what a single job's address looks like there.
 const ATS_PAGES: readonly Ats[] = [
-  // An embed names its job ("token=123"); one without (Airbnb's "validityToken") is a form the page around it describes.
+  // An embed names its job ("token=123"); one without it is described by the page around it.
   {
     host: /(?:^|\.)greenhouse\.io$/,
     job: /\/jobs\/\d+|\/embed\/job_app\?(?:.*&)?(?:token|gh_jid)=\d+/,
@@ -61,7 +59,6 @@ const ATS_PAGES: readonly Ats[] = [
   { host: /(?:^|\.)eightfold\.ai$/, job: /\/careers\/job\/\d+|[?&]pid=\d+/ },
 ];
 
-// One job's text as hiring systems print it on a company's own careers site.
 const ATS_MARKUP = [
   "[data-automation-id='jobPostingDescription']",
   ".iCIMS_JobContent",
@@ -122,7 +119,6 @@ function parse(url: string): URL | null {
   }
 }
 
-// An apply step on a hiring system's job address is a form, never the post itself.
 const APPLY_STEP = /\/(?:apply|applications?(?:\/new)?)\/?$/i;
 
 function atsJob(url: URL): boolean {
@@ -135,7 +131,6 @@ function jsonLdBlocks(root: PageNode): string[] {
   return all(root, 'script[type="application/ld+json"]').map((node) => node.textContent ?? "");
 }
 
-// One JobPosting: a page declaring many is a list of jobs, not a job.
 function declaredJobs(blocks: readonly string[]): number {
   return blocks.reduce((sum, block) => sum + (block.match(JOB_POSTING)?.length ?? 0), 0);
 }
@@ -152,7 +147,6 @@ const HINTS = [
   "label",
 ];
 
-// A control inside a web component also goes by its component's name ("first-name-input").
 function controlHints(node: PageNode): string {
   const own = HINTS.map((name) => node.getAttribute(name) ?? "").join(" ");
   const host = hostOf(node);
@@ -166,7 +160,6 @@ function nearText(node: PageNode, depth = 3): string {
   return oneLine(hostOf(node) ? composedText(up) : up.textContent).slice(0, 400);
 }
 
-// Its label: ids are looked up in the shadow root the control sits in.
 function labelFor(root: PageNode, node: PageNode): string {
   const id = node.getAttribute("id");
   if (!id) return "";
@@ -178,10 +171,8 @@ function looksLike(root: PageNode, node: PageNode, pattern: RegExp): boolean {
   return pattern.test(controlHints(node)) || pattern.test(labelFor(root, node));
 }
 
-// A job application: a resume upload with name and email fields, and no password (sign-in pages aren't applications).
-// Fields inside web components' open shadow roots count (SmartRecruiters' apply form).
+// No password field: sign-in pages aren't applications.
 export function applicationForm(root: PageNode): PageNode | null {
-  // Only a page with web components pays for looking inside them.
   const find = hasShadowRoots(root) ? deepAll : all;
   const scopes = find(root, "form");
   const body = root.querySelector("body") ?? root;
@@ -207,7 +198,6 @@ export function applicationForm(root: PageNode): PageNode | null {
   return null;
 }
 
-// An embedded hiring-system frame showing one job (or its form).
 function atsFrame(root: PageNode, base: URL): boolean {
   return all(root, "iframe[src]").some((frame) => {
     const src = frame.getAttribute("src") ?? "";
@@ -224,7 +214,6 @@ function jobAddress(url: URL): boolean {
   for (const key of url.searchParams.keys()) if (JOB_QUERY.test(key)) return true;
   const parts = url.pathname.split("/").filter(Boolean);
   const at = parts.findIndex((part) => JOB_SEGMENT.test(part));
-  // "/careers" alone is the list; a job has its own part after it.
   return at >= 0 && at < parts.length - 1;
 }
 
@@ -253,7 +242,6 @@ function jobLinks(root: PageNode, base: URL): number {
   return seen.size;
 }
 
-// The careful last resort: a job's address, one Apply, a title, and the words job posts are made of.
 function heuristicPost(root: PageNode, url: URL, blocks: readonly string[]): boolean {
   if (!jobAddress(url)) return false;
   if (blocks.some((block) => NOT_A_JOB.test(block))) return false;
@@ -261,14 +249,12 @@ function heuristicPost(root: PageNode, url: URL, blocks: readonly string[]): boo
     .toLowerCase()
     .trim();
   if (/^(?:product|video|music|book|profile)/.test(ogType)) return false;
-  // WordPress careers sites call every page an article: a post there needs more of a job's sections.
   const wanted = ogType.startsWith("article") ? MIN_JOB_WORDS + 2 : MIN_JOB_WORDS;
   const title = oneLine(root.querySelector("h1")?.textContent);
   if (title.length < 3 || title.length > 150) return false;
   const applies = applyButtons(root);
   if (applies < 1 || applies > MAX_APPLY) return false;
   const body = root.querySelector("body") ?? root;
-  // The words a person reads: a page's inline scripts can be most of its text.
   const text = oneLine(blockText(body)).slice(0, MAX_TEXT);
   if (text.length < MIN_TEXT) return false;
   if (JOB_WORDS.filter((word) => word.test(text)).length < wanted) return false;
@@ -286,9 +272,7 @@ export function detectJobPage(page: Page, framed = false): Detected | null {
   const url = parse(page.url);
   if (!url || (url.protocol !== "https:" && url.protocol !== "http:")) return null;
   const root = page.root;
-  // A board's search page showing the picked job beside the list (foundit).
   if (!framed && readBoardPost(page)) return { kind: "post", via: "board" };
-  // A company page around a hiring system's frame: the frame shows Otto, so the page doesn't twice.
   if (!framed && atsFrame(root, url)) return { kind: "frame" };
   const blocks = jsonLdBlocks(root);
   const declared = declaredJobs(blocks);
@@ -297,7 +281,6 @@ export function detectJobPage(page: Page, framed = false): Detected | null {
   if (applicationForm(root)) return { kind: "form" };
   if (declared > 1) return null;
   if (atsJob(url) || hasAtsMarkup(root)) return { kind: "post", via: "ats" };
-  // Frames (ads, widgets) only count with the signs above.
   if (framed) return null;
   return heuristicPost(root, url, blocks) ? { kind: "post", via: "heuristic" } : null;
 }

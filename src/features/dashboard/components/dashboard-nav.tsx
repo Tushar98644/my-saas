@@ -10,7 +10,6 @@ import { canOpen, openView, useAddress } from "./open-view";
 import { preloadPageCode } from "./page-code";
 import { prefetchPageData } from "./prefetch";
 
-// My jobs holds the matches deck and the tracker; Resumes its own page; the rest light no link.
 function activeSection(pathname: string): NavPage {
   const path = pathname.replace(/^\/[a-z]{2}(?:-[A-Z]{2})?(?=\/dashboard)/, "");
   const under = (href: string) => path === href || path.startsWith(`${href}/`);
@@ -19,13 +18,11 @@ function activeSection(pathname: string): NavPage {
   return "none";
 }
 
-// The board's nav on every app page, so the board and the app read as one site.
 export function DashboardNav() {
   const { user } = useMe();
   const { path } = useAddress(usePathname());
   const [feedback, setFeedback] = useState(false);
   return (
-    // The board's tokens without a box of its own, so the nav still sticks to the window.
     <div className="board b-nav-host contents min-h-0">
       <SiteNav
         active={activeSection(path)}

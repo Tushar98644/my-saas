@@ -22,7 +22,6 @@ export type BillingErrorDetails = {
   providerStatus?: number;
   providerCode?: string;
   reason?: BillingRefusalReason;
-  // How much more credit the balance can take, for credit_full.
   roomCents?: number;
 };
 

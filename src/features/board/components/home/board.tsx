@@ -21,17 +21,13 @@ import { useHome } from "./use-home";
 
 const jobAlert = lazyComponent(() => import("./job-alert").then((m) => m.JobAlert));
 
-// The home page: search, filters, the list, and the open job or the side column.
 export function JobBoard({
   initial,
   startups = null,
   emailsOn = true,
 }: {
-  // The newest jobs, written into the page; a search in the address loads its own.
   initial: BoardResponse | null;
-  // The startup jobs pages, linked under the list.
   startups?: StartupLinks | null;
-  // Whether this server sends the weekly jobs email (the job alert says so when it doesn't).
   emailsOn?: boolean;
 }) {
   const list = useRef<HTMLDivElement>(null);
@@ -102,7 +98,6 @@ export function JobBoard({
                   onFit={() => home.sortBy("fit")}
                 />
               }
-              companyHref={(slug) => linkTo(`${BOARD_PATHS.company}/${slug}`)}
               companiesHref={linkTo(BOARD_PATHS.companies)}
             />
           )}

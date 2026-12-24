@@ -1,4 +1,3 @@
-// A one-page Helvetica PDF for test-mode invoices; ASCII only, so string offsets are byte offsets.
 function pdfText(text: string): string {
   return text.replace(/[^\x20-\x7e]/g, "?").replace(/([\\()])/g, "\\$1");
 }

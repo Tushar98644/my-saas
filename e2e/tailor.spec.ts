@@ -12,7 +12,6 @@ const COPY_TITLE = `${JOB_TITLE} at ${COMPANY}`;
 const MARKETO_LINE = "Ran Marketo nurture campaigns for trial users";
 const HEADLINE = "This job has 7 must-haves. Your work proves 3.";
 
-// The demo tailor reads this as 7 must-haves (3 proven by the sample resume's lines, Marketo missing) and Tableau as a nice-to-have.
 const JOB_POST = `Senior Product Marketing Manager
 
 About the role
@@ -42,7 +41,6 @@ function currentStep(page: Page) {
   return page.getByRole("navigation", { name: "Studio steps" }).locator('[aria-current="step"]');
 }
 
-// Opens the studio, waits for the account's resume to load, then picks the Tailor step.
 async function openTailorStep(page: Page, resume: Resume): Promise<void> {
   await page.goto("/studio");
   await expect(switcher(page, resume.title)).toBeVisible({ timeout: 30_000 });
@@ -53,7 +51,6 @@ async function openTailorStep(page: Page, resume: Resume): Promise<void> {
   await expect(currentStep(page)).toHaveAccessibleName("Tailor");
 }
 
-// A second browser signed in to the same account, with the same guards as the fixtures.
 async function otherDevice(browser: Browser, email: string) {
   const context = await browser.newContext({
     baseURL: E2E_BASE_URL,
@@ -82,7 +79,6 @@ async function pasteJobPost(page: Page, text: string, job?: { title: string; com
   await page.getByRole("textbox", { name: "Job post", exact: true }).fill(text);
 }
 
-// The job on top of the step, named with its company.
 function jobBar(page: Page): Locator {
   return page.getByRole("region", { name: "The job you're tailoring for" });
 }
@@ -127,7 +123,6 @@ test("a Pro account tailors a pasted job post, picks the changes and gets a save
   await expect(jobBar(page)).toContainText(COMPANY);
   await expect(page.getByRole("textbox", { name: "Job post", exact: true })).toBeHidden();
 
-  // One question at a time. Pressing a missing must-have asks about it: say yes and add a line in your own words.
   await expect(results.getByText(/^Question 1 of \d+$/)).toBeVisible();
   await results.getByRole("button", { name: "Marketo", exact: true }).click();
   await expect(results.getByRole("heading", { name: "Have you used Marketo?" })).toBeVisible();
@@ -143,7 +138,6 @@ test("a Pro account tailors a pasted job post, picks the changes and gets a save
     results.getByText("This job has 7 must-haves. Your work proves 4.", { exact: true }),
   ).toBeVisible();
 
-  // A nice-to-have the user doesn't have stays off the resume.
   const tableau = results.getByRole("button", { name: "Tableau", exact: true });
   await tableau.click();
   await expect(results.getByRole("heading", { name: "Have you used Tableau?" })).toBeVisible();
@@ -151,19 +145,16 @@ test("a Pro account tailors a pasted job post, picks the changes and gets a save
   await tableau.click();
   await expect(results.getByText("It stays off your resume.")).toBeVisible();
 
-  // The resume being made lists every change, each with its own tick.
   const panel = results.getByRole("region", { name: "Your resume for this job" });
   await expect(panel.getByText(MARKETO_LINE)).toBeVisible();
   await expect(panel.getByText("Adds 1 skill to your Skills section")).toBeVisible();
   await expect(panel.getByRole("checkbox", { name: "Best lines first" })).toBeChecked();
   await panel.getByRole("button", { name: "Use this resume" }).click();
 
-  // It opens where you take it and apply, named for the job.
   await expect(currentStep(page)).toHaveAccessibleName("Apply");
   await expect(page.getByText("Your resume is ready", { exact: true })).toBeVisible();
   await expect(switcher(page, COPY_TITLE)).toBeVisible();
 
-  // The copy reaches the account with exactly the picked changes, and the original is untouched.
   let copy: Resume | undefined;
   await expect
     .poll(
@@ -181,7 +172,6 @@ test("a Pro account tailors a pasted job post, picks the changes and gets a save
     MARKETO_LINE,
     "Responsible for creating sales enablement materials for the sales team.",
   ]);
-  // Best lines first only moves lines: the same ones, in another order.
   const moved = bulletTexts(copy!, "Northwind Analytics")!;
   const before = bulletTexts(base, "Northwind Analytics")!;
   expect(moved).not.toEqual(before);
@@ -195,12 +185,10 @@ test("a Pro account tailors a pasted job post, picks the changes and gets a save
   expect(original?.experience).toEqual(base.experience);
   expect(original?.skills).toEqual(base.skills);
 
-  // Signed in on another browser, the studio lists the copy, labelled for the job, beside the original.
   const device = await otherDevice(browser, user.email);
   await device.page.goto("/studio");
   const trigger = device.page.getByRole("button", { name: /^Current resume: .+\. Switch resume$/ });
   const list = device.page.getByRole("group", { name: "Your resumes" });
-  // The switcher only opens once the page has hydrated, so a click that came too early is retried.
   await expect(async () => {
     if (!(await list.isVisible())) await trigger.click();
     await expect(list).toBeVisible({ timeout: 1_000 });
@@ -232,7 +220,6 @@ test("tailoring results come back after a reload and leave once the job changes"
   await expect(headline).toBeVisible();
   await expect(jobBar(page)).toContainText(COMPANY);
 
-  // Another job starts on a clean form with no sign of the last one; one press brings its results back.
   await jobBar(page).getByRole("button", { name: "Change job" }).click();
   const link = page.getByRole("textbox", { name: "Job link" });
   await expect(link).toHaveValue("");

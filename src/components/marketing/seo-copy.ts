@@ -32,7 +32,6 @@ import { atsPath, comparePath, examplePath } from "@/content/paths";
 import { SEO_LIMITS } from "@/lib/seo/limits";
 import { PLAN_NAMES, freeFormats, relatedLinks, type ProductMessages } from "./product-copy";
 
-// The guide pages' words in a page's language; English matches src/content/pages.ts word for word (seo-copy.test.ts).
 export type SeoMessages = Messages["seo"];
 export type CompareMessages = Messages["compare"];
 export type AtsPageMessages = Messages["ats"];
@@ -55,7 +54,6 @@ export function compareIndexMeta(t: CompareMessages, format: Format): Meta {
   };
 }
 
-// A translated competitor carries no English search wording, so other languages keep the pattern.
 export function compareMeta(t: CompareMessages, competitor: Competitor): Meta {
   const values = { name: competitor.name, compare: compareTitleIn(t, competitor) };
   return {
@@ -117,7 +115,7 @@ export function templatesMeta(t: TemplatesMessages, format: Format): Meta {
   };
   return {
     path: RESUME_TEMPLATES_PAGE.path,
-    title: fmt(t.meta.title, values),
+    ...fitTitle(fmt(t.meta.title, values)),
     description: fmt(t.meta.description, values),
   };
 }
@@ -127,7 +125,6 @@ export type SeoRelatedKey = OwnRelated | keyof ProductMessages["related"];
 
 const isOwn = (key: SeoRelatedKey): key is OwnRelated => key === "builder" || key === "pricing";
 
-// RELATED in this language, without pages this language doesn't publish.
 export async function seoRelated(
   product: ProductMessages,
   seo: SeoMessages,

@@ -49,7 +49,6 @@ export async function createCheckoutUrl(
   next: string | null = null,
   promoCode: string | null = null,
   billing?: KnownBilling,
-  // The page showed the first-month price: this checkout charges it, or is refused.
   firstMonth = false,
 ): Promise<string> {
   const mode = billingMode();
@@ -108,7 +107,7 @@ async function firstMonthCheckout(input: CheckoutInput): Promise<string> {
   }
 }
 
-// A code Dodo turns down (a cart under its minimum, say) never blocks the sale: the checkout opens without it.
+// A code Dodo turns down never blocks the sale: the checkout opens without it.
 async function checkoutWithPromo(input: CheckoutInput, code: string | null): Promise<string> {
   if (!code) return (await createCheckout(input)).url;
   try {
@@ -123,7 +122,7 @@ async function checkoutWithPromo(input: CheckoutInput, code: string | null): Pro
   }
 }
 
-// The amount is checked here and stored with the account before Dodo hears of it; the webhook credits only that.
+// Checked and stored before Dodo hears of it; the webhook credits only the stored amount.
 export async function createTopupUrl(
   user: SessionUser,
   usd: number,
@@ -203,7 +202,6 @@ async function existingSubscription(
   }
 }
 
-// The stored subscription, or any on one of our products, under the stored or the same-email customer.
 async function ourLiveSubscriptions(
   user: SessionUser,
   record: BillingRecord | null,
@@ -222,7 +220,6 @@ async function ourLiveSubscriptions(
     .map((subscription) => ({
       subscriptionId: subscription.subscription_id,
       customerId: subscription.customer.customer_id,
-      // Pending has no status word of ours; it routes to the portal like any other.
       status: internalStatus(subscription) ?? subscription.status,
     }));
 }
@@ -259,11 +256,10 @@ export async function cancelSubscriptionForDeletion(
     return record.plan !== "free" && (await mockCancel(user.id, now)) ? "cancelled" : "none";
   }
   const chargeable = chargeableSubscriptionId(record);
-  // Old Paddle ids never go to Dodo; a checkout paid before its webhook stores nothing, so the lookup always runs.
+  // A checkout paid before its webhook stores nothing, so the lookup always runs.
   const stored = isDodoId("sub", chargeable) ? chargeable : null;
   if (!env().DODO_API_KEY) {
     if (!stored) return "none";
-    // Only production gets here (billing is mocked elsewhere); deleting would leave Dodo charging.
     throw new BillingError("unavailable", "DODO_API_KEY is not set");
   }
   const subscriptionIds = new Set(stored ? [stored] : []);
@@ -310,7 +306,6 @@ export async function handleWebhook(
     productIds: paidProductIds(),
     planForProduct,
     topupProductId: topupProductId() ?? null,
-    // Only while credit has a product: a refund of anything else needs no lookup.
     ...(topupProductId()
       ? { isTopupPayment: (id: string) => isTopupPayment(id, topupProductId() ?? null) }
       : {}),

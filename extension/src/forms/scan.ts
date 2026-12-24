@@ -18,26 +18,20 @@ type ControlKind =
   | "radio"
   | "checkbox"
   | "file"
-  // Type to filter, then pick (Greenhouse's react-select, Workday's prompts).
   | "combobox"
-  // Ashby's Yes and No buttons.
   | "yesno"
-  // A button that opens a list (Workday).
   | "dropdown";
 
 export type Question = {
   key: string;
   kind: ControlKind;
   label: string;
-  // The control's name, id and automation id, for hints the label doesn't give.
   hints: string;
   inputType: string;
   autocomplete: string;
   required: boolean;
   options: string[];
-  // Ancestor ids and classes, to tell a self-identification section from the rest.
   section: string;
-  // The nth entry of a repeated block (work history, education), from ids like "school--1".
   index: number;
   nodes: PageNode[];
 };
@@ -53,7 +47,6 @@ function byId(root: PageNode | PageScope, id: string): PageNode | null {
   return id ? root.querySelector(`[id="${id.replace(/"/g, '\\"')}"]`) : null;
 }
 
-// Where a control's ids are looked up: the shadow root it sits in (a web component's), else the page.
 function idScope(root: PageNode, node: PageNode): PageNode | PageScope {
   return scopeOf(node) ?? root;
 }
@@ -63,7 +56,6 @@ function forLabel(root: PageNode, node: PageNode): PageNode | null {
   return id ? idScope(root, node).querySelector(`label[for="${id.replace(/"/g, '\\"')}"]`) : null;
 }
 
-// Label text without the "*" or "✱" of a required field.
 function cleanLabel(text: string): string {
   return oneLine(text)
     .replace(/\s*[*✱]+\s*$/u, "")
@@ -71,7 +63,6 @@ function cleanLabel(text: string): string {
     .trim();
 }
 
-// Up through the page, stepping out of a web component's shadow root to the component.
 function ancestors(node: PageNode, depth = 12): PageNode[] {
   const out: PageNode[] = [];
   for (let up = parentOf(node); up && out.length < depth; up = parentOf(up)) out.push(up);
@@ -82,13 +73,11 @@ function container(platform: FormPlatform, node: PageNode): PageNode | null {
   return ancestors(node).find((up) => PLATFORMS[platform].isContainer(up)) ?? null;
 }
 
-// The question's own label element in its container; for a group of options, its legend comes first.
 function labelNode(platform: FormPlatform, box: PageNode | null, grouped = false): PageNode | null {
   if (!box) return null;
   const selectors = grouped ? ["legend", ...PLATFORMS[platform].label] : PLATFORMS[platform].label;
   for (const selector of selectors) {
     for (const found of all(box, selector)) {
-      // A label tied to one option ("Yes"), or wrapped around it, names the option, not the question.
       const target = found.getAttribute("for");
       const ofOption =
         (target && box.querySelector(`[id="${target}"]`)) || found.querySelector("input");
@@ -99,7 +88,6 @@ function labelNode(platform: FormPlatform, box: PageNode | null, grouped = false
   return null;
 }
 
-// A group of options named by its fieldset or radiogroup ("aria-labelledby"), as Workable's are.
 function groupName(root: PageNode, node: PageNode): string {
   const group = ancestors(node, 5).find(
     (up) => up.tagName === "FIELDSET" || attr(up, "role") === "radiogroup",
@@ -128,8 +116,6 @@ function ownLabel(root: PageNode, node: PageNode, depth = 0): string {
   return cleanLabel(attr(node, "aria-label")) || componentLabel(root, node, depth);
 }
 
-// A control inside a web component: the component's one label (a slot often carries the words), else what the
-// page names the component by: its label, aria-label or "label" attribute.
 function componentLabel(root: PageNode, node: PageNode, depth: number): string {
   const scope = scopeOf(node);
   const host = hostOf(node);
@@ -170,7 +156,7 @@ function isRequired(node: PageNode, label: PageNode | null): boolean {
   );
 }
 
-// Greenhouse counts repeated blocks from 0 ("school--0"), Workday from 1 ("workExperience-1", "webAddress-1").
+// Greenhouse counts repeated blocks from 0 ("school--0"), Workday from 1 ("workExperience-1").
 function indexOf(hints: string, section: string): number {
   const workday = /(?:workexperience|education|webaddress)-(\d+)/i.exec(`${hints} ${section}`);
   if (workday) return Math.max(0, Number(workday[1]) - 1);
@@ -203,19 +189,17 @@ function kindOf(node: PageNode): ControlKind | null {
   return "text";
 }
 
-// Controls a person never answers: react-select's hidden "required" twins, captchas, phone-country search boxes.
+// Never answered by a person: react-select's hidden twins, captchas, phone-country search boxes.
 function ignored(node: PageNode): boolean {
   const hints = `${attr(node, "id")} ${attr(node, "name")} ${attr(node, "class")}`.toLowerCase();
   if (/recaptcha|captcha|honeypot|iti__search/.test(hints)) return true;
   if (attr(node, "aria-hidden") === "true" && attr(node, "tabindex") === "-1") {
-    // Styled radios and checkboxes hide the real input behind their own look (Workable's Yes and No).
     const kind = kindOf(node);
     return kind !== "file" && kind !== "checkbox" && kind !== "radio";
   }
   return false;
 }
 
-// Controls inside web components' open shadow roots count too (SmartRecruiters' apply form).
 export function scanQuestions(platform: FormPlatform, root: PageNode, form: PageNode): Question[] {
   const controls = deepAll(
     form,
@@ -228,12 +212,10 @@ export function scanQuestions(platform: FormPlatform, root: PageNode, form: Page
     const kind = kindOf(node);
     if (!kind || ignored(node)) continue;
     const box = container(platform, node);
-    // Ashby keeps a hidden checkbox behind its Yes and No buttons.
     if (kind === "checkbox" && box?.querySelector("button[data-option]")) continue;
     const name = attr(node, "name");
     const automation = attr(node, "data-automation-id");
-    // Ashby names a system field on its wrapper ("_systemfield_location") and not on the input.
-    // A web component's inner control goes by the component's id and name ("first-name-input").
+    // Ashby names a system field on its wrapper ("_systemfield_location"), not on the input.
     const host = hostOf(node);
     const hints = [
       name,
@@ -280,7 +262,6 @@ export function scanQuestions(platform: FormPlatform, root: PageNode, form: Page
     }
     const named = ownLabel(root, node);
     const hint = cleanLabel(attr(node, "placeholder"));
-    // City, State and Postal under one "Address" label (JazzHR): each box is named by its own placeholder.
     const shared =
       !named &&
       hint.length > 0 &&

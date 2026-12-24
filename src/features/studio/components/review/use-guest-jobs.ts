@@ -11,16 +11,12 @@ import { DAY_MS } from "@/lib/time";
 export type GuestJobsData = Omit<GuestJobsResponse, "ok"> & { at: number };
 
 export type GuestJobsState =
-  | { status: "loading" }
-  | { status: "ready"; data: GuestJobsData }
-  // Nothing to match on (no title, no skills), or the request failed: the plain save card shows.
-  | { status: "none" };
+  { status: "loading" } | { status: "ready"; data: GuestJobsData } | { status: "none" };
 
-// One answer per set of signals for the page's life, so moving between steps never asks again.
 const answers = new Map<string, Promise<GuestJobsData>>();
 const shown = new Set<string>();
 
-// Only skills, titles, years and a country leave the browser (matchProfileOf, guessCountry); the skills list loads here.
+// Only skills, titles, years and a country leave the browser.
 async function guestJobsBody(resume: Resume, now: number): Promise<GuestJobsRequestBody | null> {
   const [{ matchProfileOf }, { guessCountry }] = await Promise.all([
     import("@/features/jobs/lib/match/profile"),
@@ -47,7 +43,6 @@ function answerFor(body: GuestJobsRequestBody): { key: string; answer: Promise<G
       widened,
       at: Date.now(),
     }));
-    // A failed ask may be tried again on the next visit to the step.
     answer.catch(() => answers.delete(key));
     answers.set(key, answer);
   }

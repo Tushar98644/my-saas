@@ -14,7 +14,6 @@ export const EDIT_LABELS = {
   format: "Changed the format",
 } as const;
 
-// Labels the store writes itself; the history controls show each in the studio's language.
 export const RENAMED_LABEL = "Renamed the resume";
 export const restoredLabel = (name: string) => `Restored “${name}”`;
 
@@ -97,7 +96,6 @@ export function adoptState(
   return { ...state, id: current.id, createdAt: current.createdAt, title, updatedAt: now };
 }
 
-// The most of one resume a browser holds: Pro's number, and room for the ones kept for the person beside them.
 export const VERSION_LIMIT = SAVED_VERSIONS.pro + 5;
 export const VERSION_NAME_MAX = 60;
 
@@ -120,12 +118,10 @@ export function newVersion(resume: Resume, name: string, now: number, auto = fal
 
 let planLimit = SAVED_VERSIONS.pro;
 
-// Null while the plan isn't known: Pro's number, so nothing goes that the plan would have kept.
 export function setVersionPlan(plan: PlanId | null): void {
   planLimit = SAVED_VERSIONS[plan ?? "pro"];
 }
 
-// Someone holding more than their plan's number keeps them all: past it, one goes for each one added.
 export function addVersion(
   versions: readonly ResumeVersion[],
   version: ResumeVersion,
@@ -134,7 +130,6 @@ export function addVersion(
   return capVersions([version, ...versions.filter((v) => v !== dropped)]);
 }
 
-// One the person named goes last, and never the newest.
 export function capVersions(versions: ResumeVersion[]): ResumeVersion[] {
   while (versions.length > VERSION_LIMIT) {
     const oldest = [isSpare, (v: ResumeVersion) => v.auto === true]
@@ -145,14 +140,12 @@ export function capVersions(versions: ResumeVersion[]): ResumeVersion[] {
   return versions;
 }
 
-// The copy that lost when a resume changed on two devices before they synced.
 export const CONFLICT_VERSION_NAMES = {
   here: "Edits on this device",
   elsewhere: "Edits from another device",
 } as const;
 
-// Kept for the person, not by them, so the first to make room. The copy that lost a conflict isn't: those edits are
-// nowhere else.
+// The copy that lost a conflict isn't spare: those edits are nowhere else.
 function isSpare({ auto, name }: ResumeVersion): boolean {
   return auto === true && !Object.values<string>(CONFLICT_VERSION_NAMES).includes(name);
 }
@@ -161,8 +154,7 @@ function spareToDrop(versions: readonly ResumeVersion[]): ResumeVersion | null {
   return versions.length < planLimit ? null : (versions.findLast(isSpare) ?? null);
 }
 
-// What saving one more by name takes away, which the form says first: the oldest named one once the plan's number of
-// those is reached. One kept for the person never pushes out one they named.
+// An automatic version never pushes out one the person named.
 export function versionToDrop(versions: readonly ResumeVersion[]): ResumeVersion | null {
   const named = versions.filter((v) => !v.auto);
   return named.length < planLimit ? spareToDrop(versions) : (named.at(-1) ?? null);

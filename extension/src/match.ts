@@ -28,7 +28,6 @@ type EligibilityLine = {
 export type BadgeMatch = { skills: SkillsSummary | null; eligibility: EligibilityLine };
 
 const MISSING_SHOWN = 3;
-// A work-rights rule says more than where the job is, so it leads when both block.
 const BLOCKED_FIRST = [
   "authorization",
   "sponsorship",
@@ -41,7 +40,6 @@ export function importanceRank(row: Pick<MatchRow, "importance">): number {
   return row.importance === "must" ? 0 : row.importance === "nice" ? 2 : 1;
 }
 
-// Must-haves first, nice-to-haves last: a recruiter screens on the first.
 function skillsSummary(check: MatchCheck): SkillsSummary {
   const missing = check.rows
     .filter((row) => row.status === "missing")
@@ -98,7 +96,6 @@ const PLACE_GROUPS: Record<string, MessageKey> = {
   anz: "placeAnz",
 };
 
-// Where the person looks for jobs, in the extension's words; English keeps the app's own labels.
 function placeName(choice: PlaceChoice): string {
   const lang = wordsLang();
   if (lang === "en") return placeLabel(choice);
@@ -120,7 +117,6 @@ function firstSentence(note: string): string {
   return (/^.*?[.!?](?=\s|$)/.exec(note)?.[0] ?? note).replace(/[.!?]$/, "");
 }
 
-// The blocked finding, in the few words a badge has room for.
 function blockedText(finding: EligibilityFinding): string {
   const region = WORK_REGIONS.find((code) => finding.note.includes(REGION_NAMES[code]));
   const needs = region ? NEEDS_RIGHTS[region] : undefined;
@@ -191,7 +187,6 @@ function eligibilityLine(
   return { tone: "none", text, findings };
 }
 
-// "Remote · New York City, NY, USA" reads better as "New York City, NY, USA (remote)".
 function postedFor(location: string): string {
   const place = location.replace(/^remote\s*[·,|-]\s*/i, "");
   return place === location ? location : t("remotePlace", place);

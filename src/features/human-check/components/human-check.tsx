@@ -8,10 +8,8 @@ import type { HumanCheck } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import { drawCheck } from "./turnstile";
 
-// A page may ask two tools at once: their checks come one after the other.
 let last: Promise<unknown> = Promise.resolve();
 
-// Shows the check over whatever page asked. The proof to send along, or null when the visitor closed it.
 export function passCheck(check: HumanCheck): Promise<string | null> {
   const proof = last.then(
     () =>
@@ -42,7 +40,6 @@ export function HumanCheckDialog({
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    // The browser's Back is the one way off the page from under a dialog.
     const leave = () => onEnd(null);
     window.addEventListener("popstate", leave);
     const erase = drawCheck(box.current!, check, onEnd, () => setFailed(true));
@@ -72,8 +69,7 @@ export function HumanCheckDialog({
           {words.failed}
         </p>
       ) : null}
-      {/* The widget's own height, so that nothing moves when it arrives; a line's height would add a gap under it. On a
-          phone it reaches into the edges for the 300px of the low one: only the narrowest get the tall one. */}
+      {/* The widget's own height, so nothing moves when it arrives. */}
       <div
         ref={box}
         className={cn(

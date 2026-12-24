@@ -191,7 +191,7 @@
     "description": "Can hiring software read a PDF, a Canva design or a two-column resume? What Greenhouse, Workday, Lever and others say, and how to test your own file free.",
     "topic": "Resumes",
     "published": "2026-12-09",
-    "updated": "2026-12-09",
+    "updated": "2026-12-24",
     "lead": "Yes, the big hiring systems read PDFs, as long as the text is real text. The trouble comes from layout: images, text boxes, sidebars and some columns. Here's what each system's maker says, and how to test your own file in a minute.",
     "top": {
       "kind": "tool",
@@ -266,6 +266,11 @@
                 "[Recruitee](/ats/recruitee)",
                 "Columns, graphics, text in images, or an email only in the header or footer often trip it up.",
                 "[Recruitee help](https://support.recruitee.com/articles/4752121)"
+              ],
+              [
+                "[Jobvite](/ats/jobvite)",
+                "Can't take scanned or locked PDFs. It asks for a Word file or an unlocked PDF.",
+                "[Jobvite help](https://help.jobvite.com/articles/Knowledge/Job-Seeker-Application)"
               ]
             ]
           },
@@ -831,10 +836,10 @@
     "slug": "greenhouse-icims-taleo-application-status",
     "title": "Greenhouse, iCIMS and Taleo Status Meanings, Decoded",
     "crumb": "Application status meanings",
-    "description": "What Greenhouse, iCIMS, Taleo, SuccessFactors, Lever and Ashby application statuses mean, from each maker's own docs, and what to do at each one.",
+    "description": "What Greenhouse, iCIMS, Taleo, SuccessFactors, Lever, Ashby and Jobvite application statuses mean, from each maker's docs, and what to do at each one.",
     "topic": "Applications",
     "published": "2026-12-09",
-    "updated": "2026-12-09",
+    "updated": "2026-12-24",
     "lead": "Most application statuses tell you where your application sits, not what anyone decided. Each employer names its own steps, so the same label can mean different things at two companies. Here's what each system's own documentation says, and what to do next.",
     "top": {
       "kind": "checklist",
@@ -844,6 +849,7 @@
         "boards.greenhouse.io or job-boards.greenhouse.io: Greenhouse",
         "jobs.lever.co: Lever",
         "jobs.ashbyhq.com: Ashby",
+        "jobs.jobvite.com: Jobvite",
         "myworkdayjobs.com: Workday",
         "icims.com anywhere in the address: iCIMS",
         "taleo.net: Oracle Taleo",
@@ -924,6 +930,20 @@
                 "Each status has a candidate label the employer writes, separate from the one recruiters see.",
                 "Treat it like iCIMS: a step, not a decision"
               ],
+              ["Jobvite", "New", "Your application arrived.", "Note the date and wait"],
+              [
+                "Jobvite",
+                "In Process",
+                "The company is reviewing the application.",
+                "Follow up after about two weeks"
+              ],
+              ["Jobvite", "Not Selected", "The company didn't choose you for this job.", "Move on"],
+              [
+                "Jobvite",
+                "Hired, Closed",
+                "Someone was chosen, or the job was closed.",
+                "Treat it as over, unless it's you"
+              ],
               [
                 "Lever, Ashby",
                 "Usually none",
@@ -934,7 +954,7 @@
           },
           {
             "type": "p",
-            "text": "Sources: [MyGreenhouse application tracking](https://support.greenhouse.io/hc/en-us/articles/35745912017435-MyGreenhouse-Application-Tracking), [Oracle Taleo job submission statuses](https://docs.oracle.com/en/cloud/saas/taleo-enterprise/otcug/c-jobsubmissionstatus.html), [Oracle: what's a completed submission](https://docs.oracle.com/en/cloud/saas/taleo-enterprise/otfru/c-completedcandidatesubmission.html)."
+            "text": "Sources: [MyGreenhouse application tracking](https://support.greenhouse.io/hc/en-us/articles/35745912017435-MyGreenhouse-Application-Tracking), [Oracle Taleo job submission statuses](https://docs.oracle.com/en/cloud/saas/taleo-enterprise/otcug/c-jobsubmissionstatus.html), [Oracle: what's a completed submission](https://docs.oracle.com/en/cloud/saas/taleo-enterprise/otfru/c-completedcandidatesubmission.html), [Jobvite job seeker help](https://help.jobvite.com/articles/Knowledge/Job-Seeker-Application)."
           }
         ]
       },
@@ -998,14 +1018,15 @@
       },
       {
         "id": "successfactors-lever-ashby",
-        "title": "SuccessFactors, Lever and Ashby",
+        "title": "SuccessFactors, Lever, Ashby and Jobvite",
         "blocks": [
           {
             "type": "ul",
             "items": [
               "**SAP SuccessFactors:** the status you see is the candidate label the employer wrote. A wrong answer to a disqualifier question rejects you automatically, and employers can set a minimum score on rated questions ([SAP note](https://userapps.support.sap.com/sap/support/knowledge/en/2204476)). See the [SuccessFactors guide](/ats/successfactors).",
               "**Lever:** recruiters may see a Talent Fit percentage for how closely your skills match, and Lever says recruiters make the final call ([Lever](https://www.lever.co/ai-features)). See the [Lever guide](/ats/lever).",
-              "**Ashby:** employers can set rules that reject an application automatically when it's sent, based on its form answers, and the email can be held back for days ([Ashby docs](https://docs.ashbyhq.com/auto-reject-applications)). See the [Ashby guide](/ats/ashby)."
+              "**Ashby:** employers can set rules that reject an application automatically when it's sent, based on its form answers, and the email can be held back for days ([Ashby docs](https://docs.ashbyhq.com/auto-reject-applications)). See the [Ashby guide](/ats/ashby).",
+              "**Jobvite:** New, In Process, Not Selected, Hired and Closed are its default statuses, and Jobvite says some companies use their own. If your confirmation email has a link, follow it to see your status; if not, ask the company ([Jobvite help](https://help.jobvite.com/articles/Knowledge/Job-Seeker-Application)). See the [Jobvite guide](/ats/jobvite)."
             ]
           },
           {
@@ -1069,6 +1090,10 @@
         "answer": "No. Oracle's docs define a completed submission as one where you finished the application and clicked Submit. It says nothing about a review or a decision."
       },
       {
+        "question": "What does “In Process” mean on Jobvite?",
+        "answer": "By default it means the company is reviewing your application. It doesn't say how far along you are, and some companies use their own words. New means it arrived, Not Selected means no for this job, and Closed means the job itself was closed."
+      },
+      {
         "question": "Can Greenhouse tell me my application status?",
         "answer": "No. Greenhouse says it processes applications for employers and won't share the status of any application, so contact the company. If you applied on a Greenhouse job board, MyGreenhouse shows whether each application is active or inactive."
       },
@@ -1095,7 +1120,7 @@
     "description": "Where startups really post jobs: their own Ashby, Greenhouse and Lever boards, YC's Work at a Startup, Hacker News, investor boards. Plus how to judge one.",
     "topic": "Startups",
     "published": "2026-12-09",
-    "updated": "2026-12-09",
+    "updated": "2026-12-24",
     "lead": "Startups often post a job on their own careers page first, and many never pay to list it anywhere else. To find them, search the hiring software they use (Ashby, Greenhouse, Lever), YC's Work at a Startup, the monthly Hacker News hiring thread and investors' job boards, then filter by stage before you apply.",
     "top": {
       "kind": "checklist",
@@ -1162,7 +1187,7 @@
           },
           {
             "type": "p",
-            "text": "For how YC companies hire and how to stand out, read [how to get a job at a YC startup](/blog/how-to-get-a-job-at-a-yc-startup)."
+            "text": "For how YC companies hire and how to stand out, read [how to get a job at a YC startup](/blog/how-to-get-a-job-at-a-yc-startup). Otto also has one page of open [YC startup jobs](/startup-jobs/yc), read every day from the startups' own job pages."
           }
         ]
       },
@@ -1340,7 +1365,7 @@
     "description": "How Y Combinator startups hire, how to use YC's Work at a Startup, what founders look for in early hires, and a short outreach note to send a YC founder.",
     "topic": "Startups",
     "published": "2026-12-09",
-    "updated": "2026-12-09",
+    "updated": "2026-12-24",
     "lead": "Most YC startups are small, and the founders do the hiring themselves. The surest routes in are YC's own job board, Work at a Startup, where founders can find you, and a short, specific note to a founder about their product. Show that you've built or done the thing they need, and that you'd be easy to work with.",
     "top": {
       "kind": "template",
@@ -1404,6 +1429,10 @@
           {
             "type": "p",
             "text": "YC's public company directory also has a filter for companies that are hiring ([YC blog](https://www.ycombinator.com/blog/the-yc-directory)). Use it to read about a company before you apply."
+          },
+          {
+            "type": "p",
+            "text": "Want to look before you make a profile? Otto lists the open [Y Combinator jobs](/startup-jobs/yc) it finds on the startups' own job pages, and counts them by role and city."
           }
         ]
       },
@@ -1509,6 +1538,10 @@
       {
         "question": "Is Work at a Startup free for job seekers?",
         "answer": "We found no fee for job seekers on YC's job pages; you sign up with a YC account and apply. Check the site itself for current terms."
+      },
+      {
+        "question": "Do YC startups hire interns?",
+        "answer": "Yes, some do. YC's [job board](https://www.ycombinator.com/jobs) has a separate page for internships. Small teams don't always post an internship, so a short note to a founder with something you've built is worth sending too."
       },
       {
         "question": "Should I message a YC founder directly?",
@@ -1737,7 +1770,7 @@
     "description": "Rejected minutes after you applied? It's usually a knockout question on the form. See how each hiring system handles them and what to check first.",
     "topic": "Applications",
     "published": "2026-12-09",
-    "updated": "2026-12-09",
+    "updated": "2026-12-24",
     "lead": "A rejection email that lands ten minutes after you apply feels like a robot read your resume and binned it. Usually it's simpler than that: one of your answers on the application form matched a rule the employer set up in advance.",
     "top": {
       "kind": "checklist",
@@ -1812,6 +1845,11 @@
                 "[Greenhouse](/ats/greenhouse)",
                 "Employers can reject automatically on some answers to yes/no and pick-from-a-list questions.",
                 "[Greenhouse help](https://support.greenhouse.io/hc/en-us/articles/360000653472-Auto-reject)"
+              ],
+              [
+                "[Lever](/ats/lever)",
+                "In many cases, answers to knockout questions help decide whether a candidate is archived automatically or moves on.",
+                "[Lever blog](https://www.lever.co/blog/pros-of-automated-talent-acquisition-process)"
               ],
               [
                 "[Workday](/ats/workday)",
@@ -2589,7 +2627,7 @@
           },
           {
             "type": "p",
-            "text": "To see how this looks on a full page, browse the [resume examples](/resume-examples), such as the [customer support](/resume-examples/customer-support) and [administrative assistant](/resume-examples/administrative-assistant) ones."
+            "text": "To see how this looks on a full page, browse the [resume examples](/resume-examples), such as the [customer support](/resume-examples/customer-support), [administrative assistant](/resume-examples/administrative-assistant) and [financial analyst](/resume-examples/financial-analyst) ones."
           }
         ]
       },
@@ -3792,7 +3830,7 @@
     "description": "What Workday statuses like Submitted, In Process and No Longer Under Consideration mean, with employer sources, and what to do while you wait at each one.",
     "topic": "Applications",
     "published": "2026-12-09",
-    "updated": "2026-12-09",
+    "updated": "2026-12-24",
     "lead": "A Workday status shows where your application sits in one employer's process. It rarely tells you a decision, and each employer picks the words you see. Here's how to read them, with two employers' own guides side by side.",
     "top": {
       "kind": "checklist",
@@ -3816,6 +3854,10 @@
           {
             "type": "p",
             "text": "Workday is software that each employer sets up its own way. Each one decides which steps a job goes through and what label you see at each step. So “In Process” at one company and “In Progress” at another can mean the same thing, and one label can cover several steps."
+          },
+          {
+            "type": "p",
+            "text": "Workday lets an employer show you a plainer label than the real step. Its own training manual gives this example: “instead of Review, Screen, or Interview, ‘In Progress’ displays for candidates” ([Workday manual](https://doc.workday.com/workday-education/en-us/course-manuals/recruiting-for-administrators/the-job-application-business-process.html)). So “In Progress” alone can't tell you whether you're in the first check or between interviews."
           },
           {
             "type": "p",
@@ -3919,6 +3961,96 @@
           {
             "type": "note",
             "text": "Large employers often publish a short status guide for applicants, like the two above. Search the company name plus “application status” before you guess."
+          }
+        ]
+      },
+      {
+        "id": "workday-steps",
+        "title": "The nine Workday steps behind the label",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Whatever label you see, an employer works with steps like these. Workday's admin guide names nine ([Workday docs](https://doc.workday.com/admin-guide/en-us/human-capital-management/recruiting/recruiting-setup/san1412355600558.html)). New applications land in Review on their own, and an employer can repeat Screen and Interview. Not every job uses every step."
+          },
+          {
+            "type": "table",
+            "caption": "Workday's nine recruiting steps, in plain words",
+            "head": ["Step", "What happens", "What it means for you"],
+            "rows": [
+              [
+                "Review",
+                "The first step. Every new application starts here.",
+                "It arrived. Nothing is decided."
+              ],
+              [
+                "Screen",
+                "A first check, or a short call, before interviews.",
+                "You're past the first step."
+              ],
+              [
+                "Assessment",
+                "A test or task, where the job has one.",
+                "Look for it in your email and in Candidate Home."
+              ],
+              ["Interview", "One round or several.", "Dates often come by email, not in Workday."],
+              [
+                "Reference Check",
+                "The employer asks your references about you.",
+                "Tell them to expect a message."
+              ],
+              [
+                "Offer",
+                "The employer prepares or sends the offer.",
+                "Keep your phone and email close."
+              ],
+              [
+                "Employment Agreement",
+                "A contract, where the employer uses one.",
+                "Read it before you sign."
+              ],
+              [
+                "Background Check",
+                "A check of your history before you start.",
+                "Fill in the forms quickly."
+              ],
+              [
+                "Ready for Hire",
+                "The last step. The hiring paperwork starts.",
+                "The job is close to yours."
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "edit-withdraw-inactive",
+        "title": "Can you edit or withdraw a Workday application?",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "You can withdraw it, and you can update your contact details. Workday's manual lists what candidates can do once they sign in to Candidate Home: see active and inactive applications, finish open tasks, withdraw and update contact information. Editing an application you already sent isn't on that list ([Workday manual](https://doc.workday.com/workday-education/en-us/course-manuals/recruiting-for-administrators/prospects-and-candidates.html))."
+          },
+          {
+            "type": "table",
+            "caption": "Edit, withdraw and inactive in Workday",
+            "head": ["You want to", "What Workday lets you do", "Good to know"],
+            "rows": [
+              [
+                "Edit a sent application",
+                "The manual doesn't list it. You can change your contact details and finish open tasks.",
+                "Email the recruiter with the job number and what should change."
+              ],
+              [
+                "Withdraw an application",
+                "Sign in to Candidate Home and withdraw it there, if the employer has that switched on.",
+                "Ask first whether you can apply again. Each employer decides that."
+              ],
+              [
+                "Understand “Inactive”",
+                "An application moves there when it ends: withdrawn, declined or the job was canceled.",
+                "Read the email that came with it, then treat it as finished."
+              ]
+            ]
           }
         ]
       },
@@ -4072,7 +4204,7 @@
     "description": "Workday's resume autofill skipped your skills or split your jobs? Seven fixes based on Workday's own docs, plus a checklist to run before you press Next.",
     "topic": "Applications",
     "published": "2026-12-09",
-    "updated": "2026-12-09",
+    "updated": "2026-12-24",
     "lead": "You uploaded your resume, and Workday filled in half the form wrong: jobs merged, dates missing, skills empty. Some of that is by design, and most of the rest comes from the file's layout. Here are seven fixes, starting with what Workday's own documentation says.",
     "top": {
       "kind": "checklist",
@@ -4219,7 +4351,7 @@
       },
       {
         "id": "fix-7-extension",
-        "title": "Fix 7: Use an autofill tool that knows Workday",
+        "title": "Fix 7: Use a Workday autofill extension",
         "blocks": [
           {
             "type": "p",
@@ -4227,7 +4359,7 @@
           },
           {
             "type": "p",
-            "text": "Otto for Chrome is built for these forms. On {pro}, Fill with Otto fills Workday, Greenhouse, Lever and Ashby applications from your resume and saved answers. Anything it isn't sure about waits for you, it leaves self-identification and consent questions to you, and it never presses Submit ([see plans](/pricing)). The badge and skills match in Otto for Chrome are free ([free tools](/free-tools))."
+            "text": "[Otto for Chrome](/chrome-extension) is a Workday autofill extension, built for these forms. On {pro}, Fill with Otto fills Workday, Greenhouse, Lever and Ashby applications from your resume and saved answers. Anything it isn't sure about waits for you, it leaves self-identification and consent questions to you, and it never presses Submit ([see plans](/pricing)). The badge and skills match in Otto for Chrome are free ([free tools](/free-tools))."
           }
         ]
       },
@@ -4276,6 +4408,10 @@
       {
         "question": "Does a bad autofill hurt my application?",
         "answer": "It can if you leave mistakes in, since recruiters often read the filled-in form. Check every page before you press Next and fix what came out wrong."
+      },
+      {
+        "question": "Is there a Chrome extension that autofills Workday applications?",
+        "answer": "Yes. Otto for Chrome fills Workday, Greenhouse, Lever and Ashby forms from your resume and the answers you saved. That part comes with {pro}; the match on each job post is free. It never presses Submit, so check every page first."
       }
     ],
     "tools": ["resumeChecker", "jobMatch"],
@@ -4451,7 +4587,7 @@
           },
           {
             "type": "p",
-            "text": "See full examples for a [software engineer](/resume-examples/software-engineer) and a [data analyst](/resume-examples/data-analyst)."
+            "text": "See full examples for a [software engineer](/resume-examples/software-engineer), a [backend developer](/resume-examples/backend-developer), a [data analyst](/resume-examples/data-analyst) and a [data scientist](/resume-examples/data-scientist)."
           }
         ]
       },

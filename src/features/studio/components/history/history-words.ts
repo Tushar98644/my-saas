@@ -11,7 +11,6 @@ import {
 type Studio = Translation<Pick<Messages["studio"], "history" | "versions">>;
 type LabelKey = keyof Messages["studio"]["history"]["labels"];
 
-// The store writes these labels and version names in English; the studio shows them in its language.
 const LABELS = new Map<string, Exclude<LabelKey, "restored">>([
   [EDIT_LABELS.fix, "fix"],
   [EDIT_LABELS.summary, "summary"],

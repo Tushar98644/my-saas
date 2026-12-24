@@ -9,7 +9,6 @@ export type OttoFrameProps = {
   children: ReactNode;
 };
 
-// The picture's box and its name, around whichever pose is drawn inside.
 export function OttoFrame({
   title,
   size,

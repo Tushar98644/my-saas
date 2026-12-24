@@ -28,7 +28,6 @@ export type SendCheckContext = {
   now: number;
   jobText?: string;
   otherCompanies?: readonly string[];
-  // The reader's words and formats; English when left out.
   words?: SendCheckWords;
   format?: Format;
 };

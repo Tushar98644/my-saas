@@ -1,12 +1,3 @@
-// Writes the ready answers (src/features/jobs/lib/files/ready-answers.ts, docs/job-files.md "Ready answers") for the newest job
-// files: the daily workflow runs it after them, and Actions > Company pages runs it alone.
-//   bun scripts/jobs/ready-answers.ts              to R2 (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and the
-//                                             read names R2_READ_ACCESS_KEY_ID, R2_READ_SECRET_ACCESS_KEY)
-//   bun scripts/jobs/ready-answers.ts --dir <out>  to a folder; JOB_FILES_DIR=.jobs-data reads a local run
-//   bun scripts/jobs/ready-answers.ts --processes 3  the work split between so many processes at most: fewer when their
-//                                             copies of the run would not fit the runner's memory (fitting)
-//   bun scripts/jobs/ready-answers.ts --missing    only when the live run has none yet: for a day whose own job files failed,
-//                                             after one whose answers did
 import { fork, type ChildProcess } from "node:child_process";
 import type { AnswersPart } from "@/features/jobs/lib/files/ready-answers";
 import type { NameCounts } from "@/features/board/lib/suggest";
@@ -39,7 +30,6 @@ function target() {
 type Done = { answers: number; companies: number; bytes: number };
 type FromHelper = { counts: NameCounts } | { done: Done };
 
-// The next message of a kind from a process; it fails when the process ends without one.
 function next<K extends string>(from: ChildProcess | NodeJS.Process, kind: K): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const onMessage = (message: unknown) => {
@@ -55,8 +45,7 @@ function next<K extends string>(from: ChildProcess | NodeJS.Process, kind: K): P
   });
 }
 
-// A process holds about 3 GB at 800,000 jobs (2026-12-20); together they may take 12 of a runner's 16 GB: 3 processes to
-// 1 million jobs, 2 to 1.6 million, then 1.
+// About 3 GB a process at 800,000 jobs; together they may take 12 of a runner's 16 GB.
 const BYTES_A_JOB = 3_750;
 const MEMORY = 12e9;
 async function fitting(of: number): Promise<number> {
@@ -65,7 +54,6 @@ async function fitting(of: number): Promise<number> {
   return Math.max(1, Math.min(of, Math.floor(MEMORY / (BYTES_A_JOB * meta.counts.openJobs))));
 }
 
-// This process and `of` - 1 helpers, each with its own copy of the run, each writing its share of the files.
 async function together(of: number, now: number): Promise<Done> {
   // Its own count first: option() takes the first of a name.
   const args = ["--processes", String(of), ...process.argv.slice(2)];
@@ -146,7 +134,7 @@ async function main() {
 }
 
 main().catch((error: unknown) => {
-  // A connection that failed on every address has no message of its own (2026-12-23), only a code.
+  // A connection that failed on every address has no message of its own, only a code.
   const { code } = error as { code?: string };
   const message = (error instanceof Error && error.message) || `${String(error)} ${code ?? ""}`;
   console.error(`::error::ready answers: ${message.slice(0, 300)}`);

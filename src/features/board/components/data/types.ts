@@ -3,7 +3,7 @@ import { type KindGroup, namesOfKinds, type WorkKind } from "@/features/board/li
 import type { BoardLevel, EmploymentType, Seniority } from "@/features/jobs/lib/types";
 import type { Region } from "@/features/jobs/lib/files/regions";
 
-// The public board's shapes, as GET /api/board returns them. Apply links and whole posts are never here.
+// As GET /api/board returns them. Apply links and whole posts are never here.
 export type Workplace = "remote" | "hybrid" | "onsite";
 export type Posted = "any" | "24h" | "7d" | "30d";
 
@@ -14,7 +14,6 @@ export type BoardPay = {
   currency: string;
   period: string;
   ote?: boolean;
-  // Only the least is known: "From $20 an hour".
   from?: boolean;
 };
 
@@ -23,7 +22,7 @@ export type BoardJob = {
   title: string;
   company: string;
   companySlug: string | null;
-  // The address of its company's logo, when its website gives one.
+  companyPage?: true;
   logo: string | null;
   place: string;
   country: string | null;
@@ -35,22 +34,16 @@ export type BoardJob = {
   skills: string[];
   isNew: boolean;
   visa: boolean;
-  // The same job posted in this many other places, shown as this one row ("+3 places").
   places?: number;
-  // Posted `posts` times (7+ days apart) since `since`, or (posts 1) open since `since` for 30+ days.
   history?: { posts: number; since: string };
-  // Its pay against the median for its role, level and currency (pct: +12 is 12% above), from n jobs.
   usual?: { pct: number; role: string; n: number };
-  // Its description's first lines, as anyone may read them, and whether there is more (openingLines). Empty and not cut:
-  // it has no description. Absent: ask for them.
+  // Empty and not cut: it has no description. Absent: ask for them.
   first?: [text: string, cut: boolean];
 };
 
-// Whether opening a job asks for its description: not when it has none, nor for a visitor whose lines came with it.
 export const asksPost = ({ first }: BoardJob, signedIn: boolean) =>
   !first || (signedIn && (first[0] !== "" || first[1]));
 
-// GET /api/board/fit: how well the jobs on a page fit the signed-in person's resume.
 export type BoardFit = {
   id: string;
   score: number;
@@ -65,20 +58,15 @@ export type BoardFitResponse = {
   hasResume: boolean;
   locked: boolean;
   fits: BoardFit[];
-  // The ids of the jobs they saved.
   saved?: string[];
-  // Pro, asked with &founders=<company>: its founders.
   founders?: CompanyFounders;
 };
-// The same with GET /api/me's answer beside it.
 export type BoardFitAndMe = { fit: BoardFitResponse | null; me: MeResponse };
-// ?best=1: the person's best matches over every open job. more: how many further ones Pro shows.
 export type BoardBestResponse = BoardFitResponse & {
   jobs: BoardJob[];
   page: number;
   pages: number;
   more: number;
-  // A Pro search by fit: the jobs in it, and how many of them (the closest) are listed in order.
   search?: { total: number; ranked: number };
 };
 
@@ -92,12 +80,10 @@ export type BoardFacets = {
   // Optional: answers cached before these facets existed lack them.
   type?: Partial<Record<EmploymentType, number>>;
   startup?: number;
-  // Up to 30 countries, most jobs first (ISO codes).
   country?: { code: string; n: number }[];
   role?: Partial<Record<WorkKind, number>>;
 };
 
-// The filters an empty answer may offer to remove (BoardResponse.relax).
 type RelaxFilter =
   | "where"
   | "posted"
@@ -120,22 +106,21 @@ export type BoardResponse = {
   countries: number;
   companies: number;
   facets: BoardFacets;
-  topCompanies?: { name: string; slug: string | null; logo: string | null; count: number }[];
+  topCompanies?: {
+    name: string;
+    slug: string | null;
+    page?: true;
+    logo: string | null;
+    count: number;
+  }[];
   payByLevel?: Partial<Record<Seniority, { median: number; currency: string; n: number }>>;
   jobs: BoardJob[];
-  // Few jobs for a role query: jobs in roles close to it; `role` is the occupation the query reads as.
   related?: { role: string; jobs: BoardJob[] };
-  // Few or no jobs and a word that looks misspelled: the search with it corrected, which has jobs.
   didYouMean?: string;
-  // `q` named a role and a place ("nurse london") and no `where` was given: what it was read as. `where` goes into
-  // the `where` param as it is ("London, UK", "Remote"); to drop the place, search q = `what` alone.
   understood?: { what: string; where: string };
-  // No jobs: the single filters whose removal gives some, most jobs first, at most 3.
   relax?: { filter: RelaxFilter; count: number }[];
 };
 
-// GET /api/board/suggest: what a search box offers while typing. `value` goes into `q` (field "what") or `where`
-// (field "where") as it is, and `count` is how many jobs that search gives. An empty `q` gives the popular ones.
 export type SuggestField = "what" | "where";
 export type SuggestKind = "role" | "company" | "city" | "country" | "remote";
 export type SuggestItem = {
@@ -143,20 +128,18 @@ export type SuggestItem = {
   label: string;
   value: string;
   count: number;
-  // Roles only: the typical yearly pay the salaries page gives for this search, when enough of its jobs post pay.
   pay?: { median: number; currency: string; n: number };
 };
 export type SuggestResponse = { items: SuggestItem[] };
 const SUGGEST_MAX_Q = 60;
 
-// The address of one suggestion request, in the form the CDN keeps (any other form costs a redirect).
+// In the form the CDN keeps: any other form costs a redirect.
 export function suggestUrl(field: SuggestField, q: string): string {
   const typed = q.toLowerCase().replace(/\s+/g, " ").trim().slice(0, SUGGEST_MAX_Q).trim();
   const params = new URLSearchParams(typed ? { field, q: typed } : { field });
   return `/api/board/suggest?${params}`;
 }
 
-// GET /api/board/[id]/more: at most 4 each, never the job itself.
 export type BoardMore = { similar: BoardJob[]; company: BoardJob[] };
 
 export type BoardQuery = {
@@ -170,17 +153,12 @@ export type BoardQuery = {
   visa: boolean;
   sort: "new" | "pay";
   page: number;
-  // One company's jobs (its slug), from a company page.
   company: string;
-  // A city's page asks for the longer list of companies hiring.
   companies?: boolean;
-  // Job types, startups only, and countries (ISO codes, e.g. "US").
   type?: EmploymentType[];
   startup?: boolean;
   country?: string[];
-  // Kinds of role (WORK_KINDS).
   role?: WorkKind[];
-  // The job open on the page (its public id), for a link to it.
   job?: string;
 };
 
@@ -198,7 +176,6 @@ export const EMPTY_QUERY: BoardQuery = {
   company: "",
 };
 
-// Every name queryParams() may write but the job's own: what a page's address holds besides is not the search's.
 export const SEARCH_KEYS = [
   "q",
   "where",
@@ -218,7 +195,6 @@ export const SEARCH_KEYS = [
   "country",
 ] as const;
 
-// The query as URL params, sorted and without defaults, so equal queries share one CDN entry.
 export function queryParams(query: BoardQuery): string {
   const out: [string, string][] = [];
   if (query.q.trim()) out.push(["q", query.q.trim().toLowerCase()]);
@@ -247,6 +223,7 @@ export function queryParams(query: BoardQuery): string {
 
 export type CompanySummary = {
   slug: string;
+  page?: true;
   name: string;
   logo?: string | null;
   jobs: number;
@@ -261,7 +238,6 @@ export type CompanySummary = {
   startup?: boolean;
 };
 
-// The Companies page's search (GET /api/board/companies): a company is listed when one open job of it passes all.
 export type CompanySize = "1-10" | "11-50" | "51-200" | "201";
 export type CompaniesQuery = {
   q: string;
@@ -279,7 +255,6 @@ export type CompaniesQuery = {
 };
 export type CompanyFacets = {
   role: Partial<Record<WorkKind, number>>;
-  // Left out by an answer written before 24 December 2026.
   roleGroup?: Record<KindGroup, number>;
   workplace: Record<Workplace, number>;
   country: { code: string; n: number }[];
@@ -302,6 +277,7 @@ export type CompaniesResponse = {
 
 export type CompanyDetail = {
   slug: string;
+  page?: true;
   name: string;
   logo?: string | null;
   jobs: number;
@@ -311,8 +287,7 @@ export type CompanyDetail = {
   levels: Partial<Record<Seniority, number>>;
   workplaces: Partial<Record<Workplace, number>>;
   postedByDay: number[];
-  similar: { slug: string; name: string; logo?: string | null; jobs: number }[];
-  // Optional: answers cached before these existed lack them.
+  similar: { slug: string; page?: true; name: string; logo?: string | null; jobs: number }[];
   new30?: number;
   placesAre?: "cities" | "countries";
   remoteShare?: number;
@@ -325,7 +300,6 @@ export type CompanyDetail = {
     industry?: string;
     size?: string;
   };
-  // How many founders we know; their names come from /founders, for Pro only.
   founders?: { locked: true; count: number };
 };
 
@@ -333,8 +307,6 @@ export type CompanyFounders =
   | { locked: true; count: number }
   | { locked: false; people: { name: string; role: string; profile?: string }[] };
 
-// GET /api/board/salaries: what the matching jobs pay (the Salaries page).
 export type { SalariesResponse } from "@/features/board/lib/salaries";
 
-// GET /api/board/places: where the matching jobs are, city by city (the Map page).
 export type { PlaceCity, PlaceCountry, PlacesResponse } from "@/features/board/lib/places";

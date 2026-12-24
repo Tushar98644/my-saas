@@ -8,7 +8,6 @@ import { extensionConnectionQuery, noteExtension } from "@/lib/queries/options";
 
 export type ExtensionStatus = "loading" | "connected" | "missing" | "error";
 
-// Otto for Chrome's link to this account, as the server knows it: null when there is none.
 export function useExtensionConnection() {
   const userId = useSessionUserId();
   const client = useAppQueryClient();

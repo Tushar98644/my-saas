@@ -118,8 +118,6 @@ function clip(text: string): string {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), MAX_QUOTE - 20)).trimEnd()}…`;
 }
 
-// What the rules read from a post, before any profile: checkEligibility judges it, and the jobs
-// index keeps a compact copy (facts.ts) so a stored job is judged without its text.
 export type ParsedUnit = {
   quote: string;
   time: TimeRule | null;
@@ -236,8 +234,7 @@ export function parsePost(post: PostInput): ParsedPost {
     onSite:
       notRemote ||
       ON_SITE.test(location) ||
-      // A post its own place line calls remote stays remote past a bare "hybrid" in its text
-      // (a perk, a team note): only a rule about the office outweighs the label.
+      // Past its own "remote" label, only a rule about the office outweighs it, never a bare "hybrid".
       units.some((unit) => (labelledRemote ? saysOfficeRule(unit.text) : saysOnSite(unit.text))),
     homeRights: units.some((unit) => HOME_COUNTRY.test(unit.text) && AUTHORIZATION.test(unit.text)),
     restricted,

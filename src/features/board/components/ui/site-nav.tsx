@@ -17,19 +17,16 @@ import { CloseIcon, Sheet } from "./sheet";
 import { useViewer } from "../search/use-viewer";
 import { btn, ICON_BUTTON } from "./ui";
 
-// One line of the phone's menu, and of the account menu.
 const ROW = "cursor-pointer py-2.5 text-left text-[15px] text-neutral-950";
 const ITEM =
   "block w-full cursor-pointer rounded-[9px] px-2.5 py-2.25 text-left text-[14px] text-neutral-950 hover:bg-pen-50";
 
 export { APP_PATHS, BOARD_PATHS, boardHref, useBoardHref } from "./links";
 
-// Board pages plus the signed-in app's own sections; "none" marks no link (account, trash, dashboard home).
 export type NavPage = keyof typeof BOARD_PATHS | "myJobs" | "resumes" | "none";
 
 type NavLink = { page: NavPage; icon: IconName; text: string; href: string; app?: boolean };
 
-// One list for the bar and the phone menu: My jobs and Resumes when signed in.
 function navLinks(
   t: Messages["boardFrame"]["nav"],
   signedIn: boolean | null,
@@ -67,11 +64,8 @@ export function SiteNav({
   held,
 }: {
   active: NavPage;
-  // Inside the app: opens the feedback dialog from the account menu.
   onFeedback?: () => void;
-  // Inside the app: warms a section's code and data when the pointer rests on its link.
   onIntent?: (href: string) => void;
-  // Inside the app: shows a page the browser already has. False leaves the click to the link.
   onOpen?: (href: string) => boolean;
   held?: (href: string) => boolean;
 }) {
@@ -90,7 +84,6 @@ export function SiteNav({
   const addResume = linkTo(BOARD_PATHS.signIn, { next: ROUTES.dashboard });
   const saved = linkTo(BOARD_PATHS.jobs, { saved: "1" });
   const links = navLinks(t, viewer.user ? true : viewer.loading ? null : false, linkTo);
-  // The extension's page lives under Tools.
   const here = (page: NavPage) =>
     active === page || (page === "tools" && active === "extension") ? "page" : undefined;
   const pricing: NavLink = {
@@ -161,7 +154,6 @@ export function SiteNav({
           {viewer.user ? (
             <>
               {viewer.pro ? (
-                // On the Jobs page the list has its own Saved button.
                 active === "jobs" ? null : (
                   <a
                     className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap hover:text-neutral-950 max-wide:h-11 max-wide:w-10 max-wide:justify-center max-wide:text-neutral-950 max-sm:hidden max-wide:[&_svg]:size-4.5"
@@ -176,7 +168,7 @@ export function SiteNav({
                 <button
                   type="button"
                   className={btn("ink", "md", "max-sm:hidden")}
-                  onClick={() => openProSheet()}
+                  onClick={() => openProSheet("nav")}
                 >
                   {t.getPro}
                 </button>
@@ -193,7 +185,7 @@ export function SiteNav({
           ) : (
             <>
               <a
-                className="font-medium whitespace-nowrap text-neutral-950 hover:underline hover:underline-offset-4 max-sm:hidden"
+                className="font-medium whitespace-nowrap text-neutral-950 max-sm:hidden"
                 href={pricing.href}
                 aria-current={here("pricing")}
               >
@@ -285,7 +277,7 @@ export function SiteNav({
                     className={btn("ink", "lg", "mt-3 w-full")}
                     onClick={() => {
                       setMenu(false);
-                      openProSheet();
+                      openProSheet("nav");
                     }}
                   >
                     {t.getPro}
@@ -310,8 +302,6 @@ export function SiteNav({
   );
 }
 
-// The signed-in person's round initial: their email and plan, Account and billing, Get Pro on Free,
-// Recently deleted, Send feedback (inside the app) and Sign out.
 function AccountMenu({
   email,
   pro,
@@ -375,7 +365,7 @@ function AccountMenu({
               type="button"
               onClick={() => {
                 setOpen(false);
-                openProSheet();
+                openProSheet("nav");
               }}
             >
               {t.getPro}

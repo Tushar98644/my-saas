@@ -16,7 +16,6 @@ export const maxDuration = 30;
 
 const LIMIT = { name: "resume_file", limit: 60, windowMs: HOUR_MS };
 
-// The resume's PDF for a form's file field, drawn by the same renderer and template as a download from Otto.
 export async function GET(req: Request): Promise<Response> {
   const params = new URL(req.url).searchParams;
   const asked = ResumeIdSchema.safeParse(params.get("id"));

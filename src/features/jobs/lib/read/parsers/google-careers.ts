@@ -3,9 +3,7 @@ import { decodeEntities, htmlToText } from "@/features/jobs/lib/posting/html";
 import { toTime } from "@/features/jobs/lib/posting/posting";
 import { FeedShapeError, httpsLink, joinLocation, typeFrom, type RawJob } from "./shared";
 
-// Google's own careers feed: every open job at Google, YouTube and DeepMind with its text, in one file. robots.txt allows
-// it (only the paged search results are closed), and Google's terms ask automated readers to follow that file
-// (docs/job-sources.md, 2026-12-22).
+// robots.txt allows this file, and Google's terms ask automated readers to follow it.
 export const GOOGLE_FEED_URL = new URL(
   "https://www.google.com/about/careers/applications/jobs/feed.xml",
 );
@@ -19,9 +17,8 @@ const place = (name: string) =>
     isCountryCode(code) ? `, ${countryName(code)}` : all,
   );
 
-// The places a post offers for work from home; the others it lists are offices.
 const REMOTE_PLACES = /^(?:Remote location|À distance)[^:\n]*:\s*(.+?)\.?$/m;
-// Some are marked remote for being far from an office: cable stations, days at a client's, its pilots.
+// Some are marked remote only for being far from an office.
 const ON_SITE =
   /\b100% on-?site\b|\bon-?site (?:role|presence)\b|\bdays? (?:a|per) week in\b|\bhours of flight time\b/i;
 

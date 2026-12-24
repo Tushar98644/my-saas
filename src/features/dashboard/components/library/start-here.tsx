@@ -9,14 +9,12 @@ import { ResumeDrop } from "./resume-drop";
 
 const TITLE = "text-[24px] leading-[1.2] text-(--ink)";
 
-// Its picture from the Tools page, so each step looks like the tool it opens.
 const NEXT = [
   { id: "read", art: "resume-checker" },
   { id: "fix", art: "line-checker" },
   { id: "jobs", art: "job-match" },
 ] as const;
 
-// For someone with no resume of their own yet: the place to add one, what happens then, and the other ways in.
 export function StartHere({ actions, hasSample }: { actions: StudioActions; hasSample: boolean }) {
   const { start, newResume } = useMessages("dashboard");
   const pro = useProTools();

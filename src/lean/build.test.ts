@@ -8,7 +8,6 @@ import { TEST_ASSETS } from "./assets";
 import { ONE_LANGUAGE_PAGES, writeSalaryHubs, writeSalaryPages } from "./build";
 import { hintTarget } from "./client/a";
 
-// Every company and amount has its page here (kept.test.ts checks the real list).
 vi.mock("@/content/kept", () => import("@/content/kept-all"));
 vi.mock("@/features/salaries/lib/kept-amounts", () => ({ keptAmount: () => true }));
 
@@ -21,17 +20,13 @@ describe("the lean build", () => {
   it("writes a page only where the language publishes the calculator, so the rest are 404s", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "lean-"));
     dirs.push(dir);
-    // As if German hadn't translated the calculator yet.
     const pages = await writeSalaryPages(dir, TEST_ASSETS, async (locale) => locale !== "de");
-    // Every hour and year in four languages, Brazil's and France's months, Brazil's 42-hour week guide and net pay
-    // calculator and its five labour calculators, and the other one-language pages.
     const months = monthlyAmountsFor("pt-BR").length + monthlyAmountsFor("fr").length;
     expect(pages).toHaveLength(PAY_AMOUNTS.length * 4 + months + ONE_LANGUAGE_PAGES.length);
     expect(existsSync(path.join(dir, "_l/p/en/salary/48000-a-year.html"))).toBe(true);
     expect(existsSync(path.join(dir, "_l/p/pt-br/salary/25-an-hour.html"))).toBe(true);
     expect(existsSync(path.join(dir, "_l/p/pt-br/salary/1621-a-month.html"))).toBe(true);
     expect(existsSync(path.join(dir, "_l/p/pt-br/salary/jornada-42-horas.html"))).toBe(true);
-    // Brazil's five labour calculators (src/lean/pages/salary-br-labor.tsx).
     expect(existsSync(path.join(dir, "_l/p/pt-br/salary/calculadora-rescisao.html"))).toBe(true);
     expect(existsSync(path.join(dir, "_l/p/pt-br/salary/calculadora-decimo-terceiro.html"))).toBe(
       true,

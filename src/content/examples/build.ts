@@ -41,13 +41,12 @@ export type ResumeInput = {
   certifications?: readonly Omit<Certification, "id">[];
   sectionOrder?: readonly SectionKey[];
   template: TemplateId;
-  // Set on a translated example; an English one is detected as English, as before.
   lang?: ContentLang;
 };
 
 const bullets = (lines: readonly string[] = []) => lines.map((text) => newBullet(text));
 
-// Every call makes fresh ids, so each copy opened in the studio is its own resume.
+// Fresh ids on every call, so each copy opened in the studio is its own resume.
 export function buildResume(input: ResumeInput, now = Date.now()): Resume {
   const { links = [], ...basics } = input.basics;
   return {

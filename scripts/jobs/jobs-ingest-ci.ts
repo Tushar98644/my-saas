@@ -59,12 +59,6 @@ async function dropSiteCache(): Promise<void> {
   console.log(res.ok ? "Site cache cleared." : `Site cache not cleared: HTTP ${res.status}.`);
 }
 
-// --collect N --out FILE: one collector of the daily matrix (collect.ts) on a read-only copy of the job database; its
-// reads go to FILE, not the database; --workday-all reads every Workday site's whole list, not a seventh of them;
-// --every-board reads every board, read lately or not (a one-off catch-up).
-// --merge DIR: every collector's file in DIR saved into the job database, then the run's tidy and skill weights (the
-// Match index step rebuilds the index); with --wait N the files come from R2 into DIR, each as its collector is done, for
-// N minutes at most; --titles DIR trades titles with title-vectors.py follow meanwhile. Both need JOB_DB_DIR (JOB_DB_IN_CI).
 async function collect(id: number, out: string, minutes: number, workers: number) {
   if (!(COLLECTORS as readonly number[]).includes(id)) {
     console.error(`--collect takes ${COLLECTORS.join(", ")}`);
@@ -101,7 +95,6 @@ async function collect(id: number, out: string, minutes: number, workers: number
     },
   );
   endRecord(out, id, outcome.stats);
-  // The copy is thrown away: nothing to save.
   await closeJobDb();
   console.log(
     `Collector ${id} done in ${Math.round((Date.now() - started) / 1000)}s: ${outcome.stats.boards} boards, ` +
@@ -159,7 +152,6 @@ async function merge(dir: string, minutes: number, wait: number, titlesDir: stri
     await closeJobDb();
     process.exit(1);
   });
-  // Every collector read and was saved, for the run's summary.
   if (config && process.env.GITHUB_OUTPUT)
     appendFileSync(process.env.GITHUB_OUTPUT, `collect=${whole ? "success" : "failure"}\n`);
   if (stats.files === 0) console.log("::warning::No collector files: nothing read today.");
@@ -179,7 +171,6 @@ async function merge(dir: string, minutes: number, wait: number, titlesDir: stri
 }
 
 async function main() {
-  // JOB_DB_DIR: the daily workflow's own job database (src/db/job-db.ts, docs/job-files.md).
   if (!jobDbConfigured()) {
     console.error(
       "Set POSTGRES_URL (Supabase's pooled connection string) to the production database, or JOB_DB_DIR.",
@@ -187,7 +178,6 @@ async function main() {
     process.exit(1);
   }
   const minutes = Number(flag("--minutes") ?? 45);
-  // A first read of the Workday sites waits on their own hosts, so it may take more at once.
   const workers = Number(flag("--workers") ?? 4);
   if (!(minutes > 0) || !Number.isInteger(workers) || workers < 1) {
     console.error("--minutes takes a number, e.g. --minutes 20; --workers a whole number, e.g. 8");
@@ -210,7 +200,6 @@ async function main() {
   }
   if (mergeDir) return merge(mergeDir, minutes, Number(flag("--wait") ?? 0), flag("--titles"));
 
-  // The daily workflow rebuilds the index once, after the new titles' codes are in.
   const rebuild = !process.argv.includes("--defer-rebuild");
   const db = await openJobDb(ingestConnections(workers));
   const started = Date.now();
@@ -219,7 +208,6 @@ async function main() {
     last = line;
     console.log(`[${Math.round((Date.now() - started) / 1000)}s] ${line}`);
   };
-  // Ends a stuck run with its last step named, inside the workflow's own step limit.
   setTimeout(
     () => {
       console.log(`::error::Still running 10 minutes past the time limit. Last step: ${last}`);
@@ -233,7 +221,7 @@ async function main() {
     { db, workers, finishMs: 3 * 60_000, rebuild, progress },
   );
   const { openJobs } = await jobStats(db);
-  // PGlite writes its last pages only on a clean shutdown; everything below is logging and a site call.
+  // PGlite writes its last pages only on a clean shutdown.
   await closeJobDb();
   const { stats } = outcome;
   console.log(
@@ -243,7 +231,6 @@ async function main() {
         ? "Every board was read."
         : "Stopped at the time limit; the next run continues."),
   );
-  // What the jobs cost on disk, so the log answers "how big is the database" without a connection to it.
   if ((stats.jobBytes ?? -1) >= 0)
     console.log(
       `Size: jobs ${stats.jobsFileMb} MB (${stats.jobsDeadRows} dead rows), ` +
@@ -251,7 +238,6 @@ async function main() {
         `database ${stats.databaseMb} MB of the ${STORE_LIMITS.maxDatabaseBytes / 1048576} MB guard` +
         ((stats.skipped ?? 0) > 0 ? `; ${stats.skipped} new jobs left out for room.` : "."),
     );
-  // The step's egress, counted at its big reads (each board's new and changed jobs, the duplicate keys).
   console.log(`Job read: ${egressLine()}.`);
   if (rebuild)
     await dropSiteCache().catch((error: unknown) =>

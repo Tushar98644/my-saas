@@ -4,8 +4,7 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 import { whenUsed } from "./lazy";
 
-// A browser fetches a loading="lazy" picture 1,250px before it shows, so a page's first load has those of two screens
-// below. These wait until they are in view, and once the page is used until they are nearly.
+// A browser fetches a lazy picture 1,250px before it shows, so these wait until they are in view.
 const AHEAD = "800px";
 const WAITING = "img[data-src]:not([src])";
 let used = false;
@@ -25,8 +24,7 @@ const watching = (margin: string) =>
     { rootMargin: margin, scrollMargin: margin },
   );
 
-// Returns nothing to undo: Preact keeps one such function for all who share a ref, and an observer lets go of a picture
-// that has left the page by itself.
+// Returns nothing to undo: Preact keeps one such function for all who share a ref.
 function whenNear(image: HTMLImageElement | null) {
   if (!image) return;
   if (!watch) {
@@ -52,7 +50,6 @@ export function LateImage({
   ...props
 }: Omit<ComponentProps<"img">, "ref" | "src" | "loading"> & {
   src: string;
-  // The same picture in full, in place of `src` once the page is used.
   sharp?: string;
   alt: string;
 }) {
@@ -66,7 +63,6 @@ export function LateImage({
       data-sharp={sharp === src ? undefined : sharp}
       alt={alt}
       decoding="async"
-      // Without an address yet it would show as an empty frame.
       className={cn("not-[[src]]:invisible", className)}
       {...props}
     />

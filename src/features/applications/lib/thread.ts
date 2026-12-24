@@ -47,7 +47,6 @@ type ApplicationIndex = {
 
 type CopyIndex = { byJob: Map<string, CopyRef>; byUrl: Map<string, CopyRef> };
 
-// Built once per list, so labelling many jobs reads each link once instead of once per job.
 const applicationIndexes = new WeakMap<readonly Application[], ApplicationIndex>();
 const copyIndexes = new WeakMap<readonly CopyRef[], CopyIndex>();
 

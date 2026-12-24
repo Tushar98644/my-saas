@@ -8,24 +8,19 @@ import type { TourBoard } from "./tour-script";
 import { btn } from "../ui/ui";
 import { useMessages } from "@/i18n/client";
 
-// Someone typing, or with a sheet open, is not interrupted: the welcome waits for another visit.
 const busy = () =>
   !!document.querySelector("dialog[open]") ||
   !!document.activeElement?.matches("input, textarea, select");
 
-// The tour itself comes when someone starts it: most visits never do.
 const director = lazyComponent(() => import("./otto-director").then((m) => m.OttoDirector));
 
 const START = "otto-board-tour:start";
 const ASKED_MS = 900;
-// The page is seen first, then the welcome.
 const WELCOME_MS = 1_200;
 export const startTour = () => void window.dispatchEvent(new Event(START));
 
-// Otto's welcome on a first visit, and the tour of the real board behind it.
 export function Tour({ board }: { board: TourBoard }) {
   const [welcome, setWelcome] = useState(false);
-  // Which tour is on, from 1: starting again begins a new one.
   const [run, setRun] = useState(0);
   const { ready, setSample } = board;
 
@@ -38,7 +33,6 @@ export function Tour({ board }: { board: TourBoard }) {
     markTourSeen();
     setWelcome(false);
     setRun(0);
-    // Closed halfway, the sample resume's scores go with it.
     setSample(false);
   }, [setSample]);
 
@@ -47,13 +41,12 @@ export function Tour({ board }: { board: TourBoard }) {
     return () => window.removeEventListener(START, start);
   }, [start]);
 
-  // The welcome opens by itself only on a first visit to the plain board (tour-seen.ts); a ?tour=1 link starts the tour.
   useEffect(() => {
     if (!ready) return;
     const { search } = window.location;
     const asked = new URLSearchParams(search).get("tour") === "1";
     if (!asked && !welcomesNow(search)) return;
-    // Asked again when the time comes: by then they may have searched, opened a job or started the tour.
+    // Asked again when the time comes: by then they may have searched or opened a job.
     const greet = () => {
       if (welcomesNow(window.location.search) && !busy()) setWelcome(true);
     };
@@ -62,7 +55,6 @@ export function Tour({ board }: { board: TourBoard }) {
   }, [ready, start]);
 
   const on = welcome || run > 0;
-  // Escape ends the welcome or the tour, and nothing behind it.
   useEffect(() => {
     if (!on) return;
     const onKey = (event: KeyboardEvent) => {
@@ -87,7 +79,6 @@ export function Tour({ board }: { board: TourBoard }) {
 function Welcome({ onStart, onSkip }: { onStart: () => void; onSkip: () => void }) {
   const t = useMessages("boardHome").tour;
   const ref = useRef<HTMLDialogElement>(null);
-  // Focus goes in, stays inside, and comes back when it closes.
   useLayoutEffect(() => {
     const el = ref.current;
     el?.showModal();

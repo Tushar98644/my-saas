@@ -1,10 +1,6 @@
 import { SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/server";
 import registry from "../../../docs/mcp/server.json";
 
-// The Otto Jobs Server Card (MCP SEP-2127, https://modelcontextprotocol.io/seps/2127-mcp-server-cards), served at
-// /api/mcp/server-card, the place the extension reserves beside a streamable HTTP endpoint. Built from the registry
-// entry (docs/mcp/server.json), so the two never disagree. A card names who the server is and how to connect, never
-// its tools: the extension leaves those to tools/list on a live connection.
 export const SERVER_CARD_SCHEMA =
   "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json";
 
@@ -33,7 +29,6 @@ export function serverCard(): ServerCard {
     remotes: registry.remotes.map((remote) => ({
       type: "streamable-http" as const,
       url: remote.url,
-      // What the SDK behind /api/mcp accepts.
       supportedProtocolVersions: [...SUPPORTED_PROTOCOL_VERSIONS],
     })),
   };

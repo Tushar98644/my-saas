@@ -26,7 +26,6 @@ const SAMPLE_JOB: BoardJob = {
   visa: false,
 };
 
-// Otto filling in a company's form once it comes into view, and a way to see it again.
 export function ExtensionDemo({
   sample,
   again,
@@ -34,7 +33,6 @@ export function ExtensionDemo({
   sample: Messages["board"]["sample"];
   again: string;
 }) {
-  // 0 until it has come into view.
   const [round, setRound] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {

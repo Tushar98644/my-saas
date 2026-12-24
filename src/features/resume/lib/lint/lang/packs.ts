@@ -6,9 +6,7 @@ import PT from "@/data/resume/lint/pt.json";
 import type { ContentLang } from "@/i18n/languages";
 import { fold, indexPhrases, vagueOf, wordSet, type LintLanguage } from "./types";
 
-// The word lists are src/data/resume/lint/<lang>.json: a string is a set of words, a list holds phrases. CVs in the
-// other four languages often lead with a noun ("Gestión de…", "Leitung von…"), which reads as strong, not weak. Pronouns
-// that belong to verbs ("me especialicé", "je m'occupe") stay out of firstPerson.
+// Pronouns that belong to verbs ("me especialicé", "je m'occupe") stay out of firstPerson.
 type Words = Omit<typeof EN, "tense" | "passive" | "romanNumeralContext" | "result" | "method"> & {
   result: { words: string; phrases: string[]; suffixes: string[]; openers: string };
   method: { words: string; phrases: string[] };
@@ -41,7 +39,6 @@ function pack(
   };
 }
 
-// "build:built" is a verb and its past; a verb alone is regular.
 function indexTenses(list: string): ReadonlyMap<string, string> {
   const map = new Map<string, string>();
   for (const entry of list.trim().split(/\s+/)) {

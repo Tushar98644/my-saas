@@ -59,7 +59,6 @@ vi.mock("node:dns/promises", () => {
 const NOW = Date.UTC(2026, 10, 7, 12, 30, 0);
 const NETWORK = "203.0.113.7";
 
-// As if other servers had already counted a full hour, then this one hears of it.
 async function shut(door: Door, now = NOW): Promise<void> {
   const cost = CEILINGS[door].hour;
   await rateLimitsAtOnce([{ key: `ceiling:${door}:hour`, max: 1, windowMs: HOUR_MS, cost }], now);
@@ -124,7 +123,6 @@ describe("a door's ceiling", () => {
     cookieJar.clear();
     await pastCeiling("board", "198.51.100.1", { now: NOW });
     expect(session.checks).toBe(3);
-    // A crowd of them, each new, stops being looked at too; a member this server knows still gets in.
     signIn(USER);
     expect(await pastCeiling("board", NETWORK, { now: NOW })).toBeNull();
     session.id = null;
@@ -180,7 +178,6 @@ describe("a flood", () => {
       ["flood", "flood:own"].forEach((key) => forgetBurst(`${key}:${NETWORK}`));
     let passed = 0;
     for (let i = 0; i < SIGNED_OUT.hour * 2; i++) {
-      // As if spread over the hour.
       if (i % SIGNED_OUT.minute === 0) aMinuteLater();
       if ((await call("/api/test")).status === 200) passed++;
     }
@@ -188,7 +185,6 @@ describe("a flood", () => {
     expect(CEILINGS.api.hour).toBeGreaterThanOrEqual(SIGNED_OUT.hour * 15);
     expect((await call("/api/test", "198.51.100.1")).status).toBe(200);
     aMinuteLater();
-    // A made-up session's cookie buys nothing.
     signIn(null);
     expect((await call("/api/test")).status).toBe(429);
     signIn(USER);
@@ -230,7 +226,6 @@ describe("a flood", () => {
     expect(refused?.headers.get("cache-control")).toBe("no-store");
     const googlebot = "Mozilla/5.0 (compatible; Googlebot/2.1)";
     expect(await visit(googlebot, GOOGLE)).toBeNull();
-    // The name alone, and an address whose owner only claims to be Google.
     expect((await visit(googlebot))?.status).toBe(429);
     expect((await visit(googlebot, LIAR))?.status).toBe(429);
   });

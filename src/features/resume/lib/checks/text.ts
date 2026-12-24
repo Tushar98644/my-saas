@@ -47,7 +47,6 @@ export function localizeCheck(
   t: FileCheckMessages,
   locale: Locale,
 ): RecruiterCheck {
-  // A check saved without its copy, or with a result since dropped, keeps its English.
   return locale === "en" || !check.copy || !t.results[check.copy.key]
     ? check
     : { ...check, ...checkText(check.copy, t, locale) };

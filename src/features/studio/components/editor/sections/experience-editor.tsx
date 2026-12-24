@@ -64,7 +64,6 @@ export const ExperienceEditor = memo(function ExperienceEditor({ resumeId }: { r
 
 const companyHeadingId = (firstRoleId: string) => entryFieldId(firstRoleId, "company");
 
-// Jobs in a row at one company share its header; index and count are the company's place in the list.
 type ExperienceEntryProps = EntryProps & {
   rolePosition: number;
   roleCount: number;

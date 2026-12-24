@@ -1,10 +1,7 @@
 import { decodeEntities } from "@/features/jobs/lib/posting/html";
 import { FeedShapeError, joinLocation, placed, type RawJob } from "./shared";
 
-// An employer's softgarden career board, `{company}.softgarden.io/de/vacancies`: every open job on one page, no paging,
-// with title, day, place and link. robots.txt allows the board and the job pages (not /api/, /rest/ or /apply/), which
-// ask to be indexed; softgarden's terms bind the companies that buy it (docs/job-sources.md, 2026-12-21). The post, with
-// its JobPosting block, is one more request, so the list carries no text.
+// robots.txt allows the board and the job pages, not /api/, /rest/ or /apply/.
 
 export const softgardenListUrl = (company: string) =>
   `https://${company}.softgarden.io/de/vacancies`;
@@ -22,7 +19,7 @@ export function softgardenCompanyName(html: string): string | null {
   return /^[^|]*\|\s*(.+)$/.exec(title)?.[1]?.trim() || null;
 }
 
-// "21.12.26": the German board always writes day, month, year.
+// The German board always writes day, month, year.
 function dayOf(written: string | undefined): number | null {
   const parts = /^\s*(\d{1,2})\.(\d{1,2})\.(\d{2})\s*$/.exec(written ?? "");
   if (!parts) return null;
@@ -31,7 +28,6 @@ function dayOf(written: string | undefined): number | null {
   return new Date(at).getUTCMonth() === month - 1 ? at : null;
 }
 
-// Germany's word for home office, beside the shared English ones.
 const HOME = /\b(?:home ?-?office|mobiles arbeiten)\b/i;
 
 export function parseSoftgarden(html: string, company: string, host: string): RawJob[] {
@@ -48,7 +44,6 @@ export function parseSoftgarden(html: string, company: string, host: string): Ra
       const title = clean(name);
       if (!title || seen.has(id)) return [];
       seen.add(id);
-      // "Heimsheim," and "Deutschland" are two items of one place.
       const places = [...block.matchAll(PLACE)].map((place) => clean(place[1]!)).filter(Boolean);
       const location = places.some((place) => place.endsWith(","))
         ? places.join(" ").replace(/,$/, "")

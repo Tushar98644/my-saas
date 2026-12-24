@@ -25,13 +25,11 @@ export type QuestionsProps = {
   choices: Choices;
   targets: LineTarget[];
   writing: Writing;
-  // The one picked from the skills below; null takes them in order.
   asked: string | null;
   onAsk: (rowId: string | null) => void;
   onChoice: (rowId: string, choice: RequirementChoice) => void;
 };
 
-// What the post asks for and the resume doesn't show, one short question at a time, must-haves first.
 export function Questions({
   rows,
   choices,
@@ -43,7 +41,6 @@ export function Questions({
 }: QuestionsProps) {
   const t = useMessages("studioTailor").questions;
   const format = useFormat();
-  // Fixed when the step opens, so the count never jumps while answering.
   const [ids] = useState(() =>
     (["must", "nice"] as const).flatMap((importance) =>
       rows
@@ -61,7 +58,6 @@ export function Questions({
   const row = (asked ? open(asked) : null) ?? (waiting[0] ? open(waiting[0]) : null);
   const left = ids.filter((id) => skipped.has(id) && open(id)).length;
 
-  // An answered question leaves with the focus on it, so the next one takes it.
   const heading = useRef<HTMLHeadingElement>(null);
   const shown = row?.id ?? null;
   const seen = useRef(shown);

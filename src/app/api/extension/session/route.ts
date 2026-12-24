@@ -8,7 +8,6 @@ export const dynamic = "force-dynamic";
 
 const LIMIT = { name: "disconnect", limit: 30, windowMs: HOUR_MS };
 
-// Disconnect from inside the extension: only this browser's token goes.
 export async function DELETE(req: Request): Promise<Response> {
   return extensionRoute(req, LIMIT, async ({ user, tokenId }, headers) => {
     await revokeExtensionToken(user.id, tokenId);

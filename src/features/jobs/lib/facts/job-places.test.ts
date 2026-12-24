@@ -21,7 +21,6 @@ describe("jobPlaceTokens", () => {
       expect([place, jobPlaceTokens(place)]).toEqual([place, ["US"]]);
     for (const place of ["London, ON", "Nanaimo, BC, CA", "Regina, SK, CA"])
       expect([place, jobPlaceTokens(place)]).toEqual([place, ["CA"]]);
-    // The same letters name a country, or a region of the city's own.
     for (const [place, code] of [
       ["Mumbai, IN", "IN"],
       ["Chennai, TN", "IN"],

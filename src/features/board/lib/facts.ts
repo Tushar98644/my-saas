@@ -8,15 +8,10 @@ import { PARTS, type BoardPart } from "./board-file";
 import { boardData } from "./data";
 import { preparedFor } from "./search";
 
-// What a card on My jobs adds to a job it already has: the pay as posted, the place, where the work is done and its
-// company's logo. The same public facts the board shows, read from the scan alone (no card, link or post).
-
 export const FACTS_MAX = 40;
-// How often one account may ask for them (GET /api/jobs/facts, POST /api/start).
 export const factsLimit = (userId: string): Response | null =>
   limitPerMinute(`jobs-facts:user:${userId}`, 30);
 
-// What a row of the board reads when no card says it (board.ts rowFacts).
 const FACTS_PARTS: BoardPart[] = [
   ...PARTS.list,
   ...(["id", "byId", "occ", "city", "places", "placeTokens"] as const),
@@ -25,9 +20,7 @@ const FACTS_PARTS: BoardPart[] = [
 
 export type JobFacts = Pick<BoardJob, "pay" | "workplace" | "logo" | "place">;
 export type JobFactsResponse = {
-  // By public job id; a job the board no longer lists is left out.
   jobs: Record<string, JobFacts>;
-  // By company name as it was asked; null when it has no logo.
   logos: Record<string, string | null>;
 };
 
@@ -37,7 +30,6 @@ export async function jobFacts(
   companies: readonly string[],
   now = Date.now(),
 ): Promise<JobFactsResponse> {
-  // The companies' logos come with it.
   const data = await boardData(db, ids.length > 0 ? FACTS_PARTS : []);
   const jobs: Record<string, JobFacts> = {};
   if (ids.length > 0) {

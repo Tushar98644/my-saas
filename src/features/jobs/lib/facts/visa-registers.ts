@@ -7,14 +7,11 @@ import { DAY_MS } from "@/lib/time";
 import { companyKey } from "./visa";
 import { VISA_REGISTER_NAMES, type RegisterNames } from "../match/visa-matches";
 
-// Which of our employers the two registers name: the hand-checked names in visa-matches.ts, then every employer whose
-// name is a register's own (visa.ts companyKey) and that hires where the register says it is. UK data: Open Government
-// Licence v3.0.
+// UK data: Open Government Licence v3.0.
 
 const UK_PAGE =
   "https://www.gov.uk/api/content/government/publications/register-of-licensed-sponsors-workers";
 const USCIS_FILES = "https://www.uscis.gov/archive/h-1b-employer-data-hub-files";
-// By the company alone these names would also mark its shop and driver jobs: the board asks sponsorsJob (visa.ts).
 export const VISA_REFRESH_AFTER_MS = 30 * DAY_MS;
 const TIMEOUT_MS = 60_000;
 
@@ -62,7 +59,6 @@ export function parseCsv(text: string): Record<string, string>[] {
     .map((cells) => Object.fromEntries(names.map((name, i) => [name, (cells[i] ?? "").trim()])));
 }
 
-// A register's names, each with its places: UK towns and counties in lower case, US state codes.
 export type UkRegister = Map<string, { places: string[] }>;
 export type H1bYear = { year: number; approvals: Map<string, { places: string[]; count: number }> };
 
@@ -98,7 +94,6 @@ export function h1bApprovals(csv: string): H1bYear {
   return { year, approvals };
 }
 
-// An employer of ours, by its name's key: the UK towns and US states its jobs are in.
 export type Hiring = ReadonlyMap<string, { uk: ReadonlySet<string>; us: ReadonlySet<string> }>;
 
 async function employersHiring(db: Db): Promise<Hiring> {
@@ -122,12 +117,11 @@ async function employersHiring(db: Db): Promise<Hiring> {
   return hiring;
 }
 
-// A short name of one word ("Tide", "Chime") is many companies': those wait for a hand check (visa-registers.json).
+// A short name of one word ("Tide") is many companies': those wait for a hand check.
 const isClearName = (key: string) => key.length >= 8 || key.includes(" ");
 // One or two approvals may be one person's transfer.
 const LEAST_APPROVALS = 3;
 
-// The register names an employer of ours goes by: its own name, in a place it hires in.
 function namesByKey(
   registers: readonly ReadonlyMap<string, { places: readonly string[] }>[],
   hiring: Hiring,
@@ -242,8 +236,7 @@ export async function refreshVisaRegisters(db: Db, now: number): Promise<VisaRef
   };
 }
 
-// When the table was last filled: null, which the daily run takes as due, for never and for a table of the names checked
-// by hand only (all it held until 2026-12-22).
+// Null also for a table of hand-checked names only, which the daily run takes as due.
 export async function visaCheckedAt(db: Db): Promise<number | null> {
   try {
     const [row] = await db

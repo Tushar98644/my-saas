@@ -22,12 +22,10 @@ const ACTIVITY_SHOWN = 30;
 
 const { kind, key, userId: owner, ref, cents: amount, at, doneAt } = billingLog;
 
-// Free can't buy or spend credit; a balance waits for a paid plan.
 export function creditUsable(user: Pick<SessionUser, "plan">): boolean {
   return creditOffered() && isPaidPlan(user.plan);
 }
 
-// monthCents: credit bought since this allowance period began, to tell a busy Pro month that Max is cheaper.
 export function creditOf(
   user: SessionUser,
   balanceCents: number,
@@ -57,7 +55,6 @@ export const activityReads = (id: AccountId) => ({
   ),
 });
 
-// Newest first; spends add up by day and feature, so a busy day of line fixes is one line.
 export function activityOf(rows: readonly FieldRow<typeof ACTIVITY_COLUMNS>[]): CreditEntry[] {
   const entries: CreditEntry[] = [];
   const days = new Map<string, CreditEntry>();
@@ -144,7 +141,6 @@ export async function findTopupCheckout(id: string): Promise<TopupCheckout | nul
   return { id, userId: row.userId, cents: row.cents, sessionId: row.sessionId || null };
 }
 
-// What the payment charged, tax included, as the topup row's ref keeps it for partial refunds.
 export function chargedRef(totalMinor: number, currency: string): string {
   return `${totalMinor} ${currency.toUpperCase()}`;
 }
@@ -207,7 +203,6 @@ export async function creditTopup(input: TopupCredit, now = Date.now()): Promise
   });
 }
 
-// Mock billing's "payment": the same pending record and credit a Dodo payment goes through.
 export async function mockTopup(
   user: SessionUser,
   usd: number,
@@ -310,7 +305,6 @@ export async function takeBackTopup(input: TakeBack, now = Date.now()): Promise<
   });
 }
 
-// The account a payment bought credit for, or null when it wasn't a top-up.
 export async function topupBuyer(paymentId: string): Promise<string | null> {
   const db = await getDb();
   const [row] = await db
@@ -358,7 +352,6 @@ export const ledgerPart = (id: AccountId) =>
       .limit(EXPORT_ROWS),
   );
 
-// The data export's credit.json: the balance and every purchase, take-back and spend still kept.
 export function creditExport(
   balanceCents: number,
   rows: readonly FieldRow<typeof LEDGER_COLUMNS>[],
@@ -368,7 +361,6 @@ export function creditExport(
     at: row.at,
     kind: row.kind === "topup" ? "added" : row.kind === "topup_back" ? "taken_back" : "spent",
     cents: row.cents ?? 0,
-    // The payment id for a top-up and a take-back, the feature for a spend.
     what: row.kind === "topup" ? row.key : row.ref,
   }));
   return { balanceCents, entries };

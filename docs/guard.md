@@ -4,10 +4,11 @@ A small program at Cloudflare (`workers/guard/`) that looks after Otto when nobo
 the database, so it stays awake when the site is paused.
 
 - **Every 5 minutes** it counts the site's visits. If somebody takes far too much, it finds who. Only if they had an "are you human"
-  check and go on, it refuses them for 24 hours. Every block sends one email: who, what, and how to undo it.
-- **Every hour** it looks at the limits of a month. When a tenth of one goes in 24 hours, or 90% is used, it sends an email at once.
-- **Every morning at 8:03 India time** it compares Vercel, Supabase, R2, the AI service, the emails and our own daily limits with what
-  is allowed, looks whether our files at Cloudflare are there and new, and sends one email: "Otto: all fine", or "Otto: 2 things to look at".
+  check and go on, it refuses them for 24 hours.
+- **Every hour** it looks at the limits of a month. When a tenth of one goes in 24 hours, or 90% is used, that is news for the day's email.
+- **Every evening at 22:03 India time** it sends the one email of the day (owner, 2026-12-24: never one for each block). It tells
+  what happened, with the time, who, what it did and how to undo it, and it compares Vercel, Supabase, R2, the AI service, the emails and our own daily limits with what
+  is allowed, looks whether our files at Cloudflare are there and new, under a subject like "Otto: all fine, and 1 event today", or "Otto: 2 things to look at".
 
 ## On Vercel's free plan
 
@@ -17,7 +18,7 @@ Everything below was tried with real questions on 2026-12-23.
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
 | Counts requests by address, program and page for the last 24 hours | Watches them, as on Pro                                                                                                           |
 | Tells the server's work for the last 30 minutes only               | Adds it up itself, every 5 minutes                                                                                                |
-| Doesn't tell ISR reads, ISR writes or data sent to a program       | Can't watch them: the morning email links to Vercel's Usage page                                                                  |
+| Doesn't tell ISR reads, ISR writes or data sent to a program       | Can't watch them: the daily email links to Vercel's Usage page                                                                    |
 | Has 3 firewall rules, and all are ours                             | Adds one group to our own rule that refuses scrapers (address, or browser name and JA4 together), and takes it out after 24 hours |
 | Has no free rule for a check of one scraper alone                  | Looks whether it had Vercel's own bot check. If not, everybody gets the check for one hour, and who then goes on is refused alone |
 
@@ -39,9 +40,9 @@ With the ten `[guard]` rules of step 5 (they need Pro) it checks one scraper alo
 | Vercel server work                           | 4 hours a month      | every hour      | 24 minutes in 24 hours, or 90%                                                                         | nobody by itself                                                                                                       |
 | Supabase data sent                           | 5 GB a month         | every hour      | 0.5 GB in 24 hours, or 90%                                                                             | nobody by itself                                                                                                       |
 | R2 writes and reads                          | 1 and 10 million     | every hour      | a tenth in 24 hours, or 90%                                                                            | nobody by itself                                                                                                       |
-| Database, emails, AI, our own limits         | each its own         | every morning   | 70% and 90%                                                                                            | our own limits shut by themselves, and Sentry writes at a third                                                        |
-| Ready answers to common searches             | 30 hours old         | every morning   | older, or their files are gone                                                                         | nobody. Without them every search costs a request to Vercel                                                            |
-| Job files the site reads                     | 48 hours old         | every morning   | older, or missing                                                                                      | nobody. Cloudflare deletes them after 72 hours: then the site has no jobs                                              |
+| Database, emails, AI, our own limits         | each its own         | once a day      | 70% and 90%                                                                                            | our own limits shut by themselves, and Sentry writes at a third                                                        |
+| Ready answers to common searches             | 30 hours old         | once a day      | older, or their files are gone                                                                         | nobody. Without them every search costs a request to Vercel                                                            |
+| Job files the site reads                     | 48 hours old         | once a day      | older, or missing                                                                                      | nobody. Cloudflare deletes them after 72 hours: then the site has no jobs                                              |
 
 ## What it never does
 
@@ -83,7 +84,7 @@ Each can be changed without code: a variable with that name in Cloudflare (Worke
 
 What doesn't change: every block ends after 24 hours, and stays a day longer only while it still knocks. It makes at most one new block in 5 minutes, so
 that a mistake stays small. It takes growth for normal only slowly, a quarter in a week. Emails of one kind come once in 6 hours at
-most. In the morning email "getting full" is 70% of a limit, or a month like the last 7 days that would pass it; "LOOK AT THIS" is 90%.
+most. In the daily email "getting full" is 70% of a limit, or a month like the last 7 days that would pass it; "LOOK AT THIS" is 90%.
 A month is always the last 30 days, so a full month shows only after the guard has run for 30 days.
 
 ## Switch it on
@@ -120,12 +121,12 @@ That limit is the real stop for the AI bill.
 
 **3. Test it.** Within 20 minutes come two emails:
 
-- The morning email. Each line that says "couldn't check" names what is missing. If a line says "answered 403",
+- The daily email. Each line that says "couldn't check" names what is missing. If a line says "answered 403",
   that key may read too little: make it again exactly as in the table.
 - Supabase answers its usage numbers to nobody yet ("This endpoint is not available yet", 2026-12-24): until it does, the
   email gives the page where to look, and the hourly check of its 5 GB sees nothing.
 - "Otto: blocking is on, and it works". The guard has written a block that can stop nobody into the rule, read it back and taken it
-  out. If this one doesn't come, it can't block yet: most often the rule stands behind "Bypass", and the morning email says so.
+  out. If this one doesn't come, it can't block yet: most often the rule stands behind "Bypass", and the daily email says so.
 
 To see what it does right now: `npx wrangler@4 tail otto-guard`.
 
@@ -162,7 +163,7 @@ draft can switch a block on or off again. The guard reads the rules every 5 minu
 
 ## Switch it off
 
-- **No more blocking:** set `GUARD_MODE` to `watch`. It still ends its old blocks and sends the morning email.
+- **No more blocking:** set `GUARD_MODE` to `watch`. It still ends its old blocks and sends the daily email.
 - **Everything:** Cloudflare → `otto-guard` → Settings → Triggers → delete the cron trigger. Then take its
   groups and rules out in Vercel, because nobody ends them any more.
 
@@ -173,7 +174,7 @@ draft can switch a block on or off again. The guard reads the rules every 5 minu
 - Money limits are not its work. Switch on the services' own alarms by hand: Vercel's spending stop on Pro ([setup.md](setup.md) 1b), Cloudflare's
   budget alert, Sentry's spike protection, PostHog's billing limits.
 - It can't read Vercel's ISR reads, ISR writes and data sent: Vercel answers that question only with Observability Plus. Look at Vercel's
-  [Usage page](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fusage&title=Go+to+Usage), which the morning email links to.
+  [Usage page](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fusage&title=Go+to+Usage), which the daily email links to.
 - The server's work is what the guard has added up since it was switched on. When it misses a run, those 5 minutes are missing.
 - A rule holds 25 groups. When ours is full it can block nobody more, and says so.
 - Its emails share Resend's free 100 a day with the site's. On a day when they are used up its emails wait, and healthchecks.io writes to
@@ -181,8 +182,8 @@ draft can switch a block on or off again. The guard reads the rules every 5 minu
 
 ## For whoever changes it
 
-`src/decide.ts` and `src/rules.ts` hold every decision and ask no service; `watch.ts` is one run of 5 minutes, `morning.ts` and
-`services.ts` the morning, `words.ts` every word the owner reads. The names of the ready answers' files come from the site's own
+`src/decide.ts` and `src/rules.ts` hold every decision and ask no service; `watch.ts` is one run of 5 minutes, `daily.ts` and
+`services.ts` the daily email, `words.ts` every word the owner reads. The names of the ready answers' files come from the site's own
 `src/features/board/lib/ready.ts`, so after a change there deploy the guard again. The firewall is the only record of what is blocked: target, step and end
 time are in the rule itself, or in the group's path that nobody asks for (`/guard-until-…`). `testing.ts` is a small copy of Vercel, and `watch.test.ts` replays December's attack, copies of Googlebot, a
 viral day, an office and a dead Vercel against it. The site's part is `src/lib/cron/guard.ts`, which only reads.

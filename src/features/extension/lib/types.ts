@@ -9,10 +9,9 @@ export const EXTENSION_TOKEN_PREFIX = "otto_ext_";
 
 export const EXTENSION_LIMITS = {
   tokenDays: 90,
-  // A sliding expiry only moves once a day, so using the extension isn't a write per request.
+  // A sliding expiry moves once a day at most, so using the extension isn't a write per request.
   slideAfterMs: 24 * 60 * 60 * 1000,
   tokensPerUser: 10,
-  // Bounds a read: what a plan may add is SAVED_JOB_LIMITS (plans.ts), and an account past it sees all it has.
   savedPosts: 2_000,
   urlChars: 2_048,
   titleChars: 200,
@@ -31,7 +30,6 @@ export type ExtensionProfile = {
   email: string;
   plan: PlanId;
   access: ExtensionAccess;
-  // Newest first: the first is the one the badge matches against until another is picked.
   resumes: ExtensionResume[];
   workProfile: WorkProfile | null;
   lookingFor: { place: PlaceChoice; remote: boolean };
@@ -54,7 +52,6 @@ export type SavePostBody = {
 export type SavePostResponse = {
   ok: true;
   post: SavedPostRef & { created: boolean };
-  // A path on Otto: the extension opens it on the origin it was built for.
   boardPath: string;
 };
 
@@ -67,8 +64,6 @@ export type SavedPost = {
   location: string;
   savedAt: number;
   updatedAt: number;
-  // The same job on Otto, when the account saved or logged it there too: Free gets that job without its link, so the
-  // browser can't tell.
   jobId?: string;
 };
 
@@ -79,7 +74,6 @@ export type ExtensionConnection = { connectedAt: number; lastUsedAt: number; bro
 export type ExtensionConnectionResponse = { ok: true; connection: ExtensionConnection | null };
 export type ExtensionConnectResponse = { ok: true; token: string; expiresAt: number };
 
-// Fill with Otto: what goes into an application form, read for one job.
 export type FillDate = { month: number | null; year: number };
 export type FillJob = {
   company: string;
@@ -119,9 +113,7 @@ export type FillProfile = {
   current: { company: string; title: string } | null;
   work: FillJob[];
   education: FillSchool[];
-  // The resume's summary, for forms that ask for one (servers before 0.2.6 leave it out).
   summary?: string;
-  // What the forms get: the saved answers with the work profile's rights beneath them.
   answers: ApplyAnswers;
   saved: ApplyAnswers;
 };

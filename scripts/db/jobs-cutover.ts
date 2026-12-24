@@ -1,12 +1,4 @@
-// The last step of moving the jobs out of Supabase (docs/job-files.md, "Cut-over"): checks that the job files are
-// current and that production has served from them, then writes the migration that drops the job tables from the
-// app's database. Never run by a deploy: the owner runs it once, reads the migration, and commits it.
-//   DATABASE_URL=<app database> bun scripts/db/jobs-cutover.ts --ingest-moved
-// --ingest-moved says the daily workflow now keeps the jobs in its own database (JOB_DB_IN_CI), so nothing writes
-// job_packs in Supabase any more. It is checked, not trusted: latest.json must come from that job database
-// (jobDb.kind "ci") on a run that began from its archive in R2 (jobDb.runs >= 1), so the restore has worked once.
-// The migration checks the served marker again when it runs, and does nothing on a PGlite (dev, tests and the
-// workflow's own job database set otto.keep_job_tables, src/db/local-schema.ts).
+// Run once by hand, never by a deploy: read the migration it writes before committing it.
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import postgres from "postgres";

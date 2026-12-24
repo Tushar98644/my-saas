@@ -18,7 +18,6 @@ export type ExampleLinks = {
 
 const CHECKS = ["contact", "sections", "results", "dates", "layout"] as const;
 
-// Under the ways in, while there's no resume to show: looks to start from, what a good resume has, and whole examples.
 export function StartMore({ examples }: { examples?: ExampleLinks }) {
   const { start } = useMessages("dashboard");
   const format = useFormat();

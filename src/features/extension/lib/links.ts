@@ -1,7 +1,6 @@
 export const CONNECT_PATH = "/extension/connect";
 export const POST_PARAM = "post";
 export const POST_RESUME_PARAM = "resume";
-// Only a studio link carrying it starts tailoring.
 export const POST_START_PARAM = "start";
 
 const SAVED_HASH = "saved-";
@@ -15,5 +14,4 @@ export function savedPostFromHash(hash: string): string | null {
   return value.startsWith(SAVED_HASH) ? value.slice(SAVED_HASH.length) || null : null;
 }
 
-// Fill with Otto for a Free account: the app's own upgrade path, on Pro.
 export const FILL_UPGRADE_PATH = "/account?upgrade=1&plan=pro&interval=month";

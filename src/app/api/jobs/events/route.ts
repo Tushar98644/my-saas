@@ -11,7 +11,6 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const PER_MINUTE = 60;
-// A batch writes a page of rows, and a prefetched page is shown a few times a minute at most.
 const IMPRESSION_BATCHES = { key: "jobs-impressions:user:", max: 20, windowMs: 60_000 };
 const EventSchema = z.union([ImpressionBatchSchema, MatchActionSchema]);
 

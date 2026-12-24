@@ -36,7 +36,6 @@ function placeName(heading: string, top: string): string {
 
 const SENTENCE_THEN_LABEL = /(?<=[.!?]) (?=[^.!?:\t]{2,40}: )/gu;
 
-// A paragraph that ends in "Skills: Go, SQL" keeps that list apart, as if it had a line of its own.
 function segments(line: string): string[] {
   const parts: string[] = [];
   let start = 0;
@@ -49,7 +48,6 @@ function segments(line: string): string[] {
   return parts;
 }
 
-// Pasted or extracted text keeps its own lines, so each match quotes the line as the person wrote it.
 export function resumeTextLines(resumeText: string, top = TOP): MatchLine[] {
   const lines: MatchLine[] = [];
   let place = top;
@@ -69,14 +67,12 @@ export function resumeTextLines(resumeText: string, top = TOP): MatchLine[] {
       const inline = splitInlineHeading(part);
       const text = bulletText(part) ?? part;
       if (inline) {
-        // The same rule as a heading on its own line: "Languages: Python, Go" is a list, "Languages: Spanish" isn't.
         const spoken = extraKindOf(`${inline.label}:`) === "languages";
         const inList = inline.kind === "skills" || spoken;
         const shown = !inList || (spoken && namesLanguage(inline.rest));
         lines.push({ text, place: placeName(inline.label, top), shown });
         continue;
       }
-      // Above the first heading, short lines are the name, headline and contacts.
       const shown = place === top ? isProse(text) : !listing || (languages && namesLanguage(text));
       lines.push({ text, place, shown });
     }
@@ -91,7 +87,6 @@ export function matchCheckFromText(resumeText: string, jobText: string, top = TO
 export type MatchFromTextOptions = {
   top?: string;
   job?: JobFacts;
-  // The uploaded file's checks, with their fixes in the reader's language; null for pasted text.
   file?: { checks: readonly RecruiterCheck[]; fixes?: FileFixWords } | null;
   now?: number;
   score?: boolean;

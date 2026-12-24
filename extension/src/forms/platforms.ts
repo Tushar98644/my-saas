@@ -2,9 +2,8 @@ import { jobSiteOf } from "@/features/extension/lib/urls";
 import { applicationForm } from "../page/detect";
 import { all, oneLine, type PageNode } from "../page/dom";
 
-// The application forms Fill with Otto knows by site. LinkedIn's and Naukri's own Easy Apply are never among them.
+// LinkedIn's and Naukri's own Easy Apply are never among them.
 const FORM_PLATFORMS = ["greenhouse", "lever", "ashby", "workday"] as const;
-// "generic": any other site's application form that detect.ts finds (a resume upload, name and email).
 export type FormPlatform = (typeof FORM_PLATFORMS)[number] | "generic";
 
 export function formPlatformOf(url: string): FormPlatform | null {
@@ -13,15 +12,11 @@ export function formPlatformOf(url: string): FormPlatform | null {
 }
 
 type PlatformRules = {
-  // Where the form lives; the first that matches wins.
   roots: readonly string[];
-  // Whether a root found by a looser selector is a real form: Workday's security check has inputs too.
   real?: (root: PageNode) => boolean;
   find?: (root: PageNode) => PageNode | null;
-  // An element that holds one question: its label and its control or options.
   isContainer: (node: PageNode) => boolean;
   label: readonly string[];
-  // Buttons that send the application, watched so "Applied" follows a real submit.
   submit: readonly string[];
   confirmedUrl: (url: URL) => boolean;
 };
@@ -129,7 +124,7 @@ const CONFIRM_SCOPES: Record<FormPlatform, readonly string[]> = {
   generic: ["main", "[role='main']", "body"],
 };
 
-// A sent application: its thank-you address, or (once a submit was pressed) the page saying so in place of the form.
+// A sent application: its thank-you address, or the page saying so once submit was pressed.
 export function confirmation(
   platform: FormPlatform,
   url: string,

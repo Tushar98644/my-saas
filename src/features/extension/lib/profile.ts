@@ -16,16 +16,13 @@ import { extensionAccess } from "./plan";
 import { savedPostRefsPart, savedPostsVersion, savedPostsVersionPart } from "./posts";
 import type { ExtensionProfile, ExtensionResume } from "./types";
 
-// The badge's resume switcher; tailored copies belong to one job, so they're left out.
 const PROFILE_RESUMES = 10;
 
-// Only what the match reads: contacts and links never leave the account.
 function matchText(resume: Resume): string {
   const basics = { ...resume.basics, name: "", email: "", phone: "", location: "", links: [] };
   return resumeToText({ ...resume, basics }).slice(0, TEXT_LIMITS.resumeChars);
 }
 
-// What the version is made of, for the statement that reads the account.
 export const profileReads = (id: AccountId) => ({
   settings: settingsPart(id),
   posts: savedPostsVersionPart(id),

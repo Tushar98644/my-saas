@@ -16,8 +16,7 @@ export type City = {
   pop: number;
 };
 
-// Two tables, each built on first use. Most pages only turn a stored city id into a city, so reading
-// the rows must not pay for cityKey on 34K names twice over, which only name lookups need.
+// Each built on first use: most pages only turn an id into a city and need no name keys.
 type Rows = { list: City[]; byId: Map<number, City> };
 type Names = { keys: string[]; byName: Map<string, City[]> };
 
@@ -71,7 +70,6 @@ function loadNames(): Names {
 export const cityById = (id: number): City | null =>
   id > 0 ? (loadRows().byId.get(id) ?? null) : null;
 
-// Every city of that name, the most people first.
 export const citiesIn = (country: string): City[] =>
   loadRows().list.filter((city) => city.country === country);
 export const citiesNamed = (key: string): readonly City[] => loadNames().byName.get(key) ?? [];
@@ -87,7 +85,6 @@ export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; ln
   return 2 * EARTH_KM * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-// The ids of every city within `km` of a point, nearest first.
 export function cityIdsNear(point: { lat: number; lng: number }, km: number): number[] {
   const latSpan = km / 111;
   const lngSpan = km / (111 * Math.max(0.05, Math.cos(rad(point.lat))));
@@ -104,7 +101,6 @@ export function cityIdsNear(point: { lat: number; lng: number }, km: number): nu
 
 const inArea = new Map<string, number[]>();
 
-// The ids of every city in a first-level region (a state, province or nation), the most people first.
 export function cityIdsIn(country: string, admin: string): number[] {
   const key = `${country}.${admin}`;
   let ids = inArea.get(key);
@@ -117,7 +113,6 @@ export function cityIdsIn(country: string, admin: string): number[] {
   return ids;
 }
 
-// Cities whose name starts with the words typed, the most people first.
 export function searchCities(query: string, limit: number): City[] {
   const key = cityKey(query);
   if (key.length < 2) return [];

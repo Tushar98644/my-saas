@@ -3,21 +3,12 @@ import { DAY_KEY, NOTES_KEY, VISITOR_KEY } from "@/lib/analytics/keys";
 import { ASKS_KEY, FACTS_KEY, MATCHES_KEY } from "@/lib/queries/keys";
 import { SYNC_LEDGER_KEY } from "@/features/resume/lib/sync/ledger";
 
-// How long a try's first line may take, and the pause before the only other one (SEED_WAIT_MS outlasts both).
+// SEED_WAIT_MS outlasts both tries.
 const TRY_MS = 6_000;
 const PAUSE_MS = 500;
-// A Jobs list younger than this is shown as it is (lib/queries/options.ts JOB_MATCHES_STALE_MS).
 const FRESH_MS = 5 * 60_000;
 
-// POST /api/start, asked beside the page's scripts, so the answer is on its way before the page is the browser's
-// (start.ts). It says which version of each resume is here already and what the analytics keep in this browser;
-// ottoOpened is the page whose visit it counts (lib/analytics/client.ts); with ottoBack nothing was opened, only looked at
-// again.
-// `later` is what the page asks beside its lists: its last question for matches, unless their answer is still fresh here,
-// and the jobs' facts. They come on a second line of the answer, which ottoLater waits for.
-// A try that failed or took too long is made once more, before each list asks for itself. One that may have reached the
-// server counts no second visit.
-// Without the hint cookie nobody is signed in here (session-hint.ts), so sign-in comes at once and no function runs.
+// A retry that may have reached the server must not count a second visit.
 const ask = (
   otherwise: string,
 ) => `{const get=(k,tab)=>{try{return JSON.parse((tab?sessionStorage:localStorage).getItem(k))??undefined}catch{}};
@@ -39,6 +30,5 @@ window.ottoLater=undefined;window.ottoStart=go(ask,1)
 export const ASK_START = ask(
   `window.ottoStart=new Promise(()=>{});location.replace("/login?next="+encodeURIComponent(location.pathname+location.search)+location.hash)`,
 );
-// The studio is open to everybody: without an account it takes the answer everybody signed out gets, unasked.
 export const askStartOr = (signedOut: object) =>
   ask(`window.lightSignedOut=${JSON.stringify(signedOut).replaceAll("<", "\\u003c")}`);

@@ -20,7 +20,6 @@ const onError = (event: ErrorEvent) => hold(event.error, "auto.browser.global_ha
 const onRejection = (event: PromiseRejectionEvent) =>
   hold(event.reason, "auto.browser.global_handlers.onunhandledrejection");
 
-// Uncaught errors from before the SDK is up are kept and sent once it is, so loading it late loses none.
 export function holdEarlyErrors(): void {
   if (!sentryEnabled("browser")) return;
   window.addEventListener("error", onError);
@@ -53,7 +52,7 @@ function loadSentry(): Promise<Sdk | null> {
   return loading;
 }
 
-// The account's internal id only, never the email; applied when the SDK loads if it isn't up yet.
+// The account's internal id only, never the email.
 export function setErrorUser(id: string | null): void {
   userId = id;
   void loading?.then((Sentry) => Sentry?.setUser(id ? { id } : null));

@@ -16,8 +16,7 @@
     "ended": "These lines are from a job I've left",
     "submit": "Check my lines",
     "sample": {
-      "try": "Try example lines",
-      "clear": "Clear"
+      "try": "Try example lines"
     },
     "example": "What you get: an example",
     "empty": "Paste at least one line to check.",

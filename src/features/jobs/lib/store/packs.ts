@@ -20,30 +20,19 @@ import { titleId, titleVectorKey } from "../match/title-vectors";
 import { namesSay } from "../facts/workplace";
 import { visaMark } from "../facts/visa";
 
-// The job store (docs/database.md, job_packs; it replaced listings on 2026-12-18): a board's jobs in parts of up to
-// PACK_JOBS by id, each part one row. Hot arrays hold what SQL reads (packed_jobs unnests them, named as listings'
-// columns were) and cold holds every job's fields as Brotli'd columnar JSON. A board is written whole: read its
-// parts, change its jobs, write its parts again (writeBoards), under a lock on the board.
+// A board is written whole, under a lock: read its parts, change its jobs, write them again.
 export const PACK_JOBS = 128;
-// Search numbers per "#m<k>" row of ids.
 export const MAP_DOCS = 4_096;
-// How old a shown job may be. A job its employer still lists is shown whatever its age (owner, 2026-12-22): ten years
-// only keeps out wrong dates. A closed job is deleted, and feeds that can't say a job closed have their own limit
-// (store.ts feedMaxAgeMs).
+// A job its employer still lists is shown whatever its age: ten years only keeps out wrong dates.
 export const SHOWN_FOR_MS = 3_650 * DAY_MS;
-// A job this old is shown to nobody (shownConditions), so it leaves the store and the job files.
-// A day past SHOWN_FOR_MS, so every page has dropped it before it goes.
+// A day past SHOWN_FOR_MS, so every page has dropped a job before it leaves the store.
 export const OLD_AFTER_MS = SHOWN_FOR_MS + DAY_MS;
-// Hot only: the location or the title says hybrid (bit 13 is free in codes.ts FLAG), or that the work is on-site. A job
-// with neither, and not remote, says nothing of it.
 export const HOT_HYBRID = 8192;
 export const HOT_ONSITE = 1 << 27;
 const HYBRID = /(?:^|[^\p{L}\p{N}])hybrid(?:$|[^\p{L}\p{N}])/iu;
 export const saysHybrid = (location: string) => HYBRID.test(location);
 
-// A job's flags (14 bits, with HOT_HYBRID), family, level and least years in one hot int, so a scan unnests one array
-// for them (packed_jobs takes them apart again): flags | family << 14 | level << 19 | min_years << 22 | on-site << 27 |
-// visa << 28 (visa.ts VISA_MARK).
+// flags | family << 14 | level << 19 | min_years << 22 | on-site << 27 | visa << 28.
 export const FACTS_SHIFT = { family: 14, level: 19, minYears: 22, visa: 28 } as const;
 export const hotFacts = (job: PackJob): number =>
   (job.flags & 8191) |
@@ -61,12 +50,10 @@ export const hotFacts = (job: PackJob): number =>
     FACTS_SHIFT.visa);
 const HOT_WORKPLACE = { remote: 0, hybrid: HOT_HYBRID, onsite: HOT_ONSITE } as const;
 
-// One job as its part keeps it: the fields listings had, with the title as written in place of its key.
 export type PackJob = {
   id: number;
   ext: string;
   title: string;
-  // Its title's key (titles.id): not kept in cold, worked out again from the text.
   tid: number;
   dedupe: number;
   posted: number;
@@ -86,20 +73,15 @@ export type PackJob = {
   company: string;
   url: string;
   facts: string;
-  // The pay range (pay.ts encodePay), "" for none; parts written before it have none.
   pay: string;
-  // Its post's first lines (paywall.ts keptOpening), "" for none; parts written before 2026-12-22 have none.
   opening: string;
   skills: number[];
   city: number;
-  // Its title's 64-byte vector code (titles.code), kept here so titles can let go of a packed job's title; null
-  // while the title waits for one.
   code: Uint8Array | null;
-  // Its search words (hot only; settle.ts writes them with every write of the board, "" when never searched).
   search: string;
 };
 
-// Not dedupe, hash or the id: the hot arrays hold them (8 + 4 + 5 bytes a job that Brotli can't shrink).
+// Not dedupe, hash or the id: the hot arrays hold them, as Brotli can't shrink them.
 const NUMBERS = [
   "posted",
   "seen",
@@ -126,8 +108,7 @@ const TEXTS = [
   "opening",
 ] as const;
 
-// v1 (the app): times as the change from the job before, codes each once (codes, ci: a job's place there plus 1, 0 for
-// none). v0 (the migration that made the packs): times as they are, each job's code in base64 ("" for none).
+// v1: times as the change from the job before, codes once. v0: times as they are, codes in base64.
 export type Cold = {
   v: 0 | 1;
   skills: string[];
@@ -140,22 +121,19 @@ const DELTAS = ["posted", "seen", "valid"] as const;
 const BROTLI = 1;
 const PLAIN = 0;
 
-// A part's cold bytes, in the jobs' id order (the hot ids', so decodeCold pairs them up).
-// 11, Brotli's best, takes two and a half times as long for 1.4% less; 9 is 16% bigger (2026-12-22).
+// Quality 11 takes two and a half times as long for 1.4% less; 9 is 16% bigger.
 const COLD_QUALITY = 10;
 export async function encodeCold(jobs: readonly PackJob[]): Promise<Buffer> {
   const packed = await brotliAside(JSON.stringify(coldOf(jobs)), COLD_QUALITY, true);
   return Buffer.concat([Buffer.of(BROTLI), packed]);
 }
 
-// The columnar object encodeCold compresses; the job files' cards hold it too (src/features/jobs/lib/files).
 export function coldOf(jobs: readonly PackJob[]): Cold {
   const cold = { v: 1 } as Cold;
   for (const key of NUMBERS) cold[key] = jobs.map((job) => job[key]);
   for (const key of DELTAS)
     cold[key] = cold[key].map((value, i, list) => (i === 0 ? value : value - list[i - 1]!));
   for (const key of TEXTS) cold[key] = jobs.map((job) => job[key]);
-  // Most parts have no pay at all, and some no first lines: left out, they read back as "".
   for (const key of ["pay", "opening"] as const)
     if (cold[key].every((text) => !text)) delete (cold as Partial<Cold>)[key];
   cold.skills = jobs.map((job) => job.skills.join(" "));
@@ -170,7 +148,6 @@ export function coldOf(jobs: readonly PackJob[]): Cold {
   return cold;
 }
 
-// The hot arrays' ids, dedupe keys and hashes go with it (the migration's v0 bytes hold them too; hot wins).
 export type HotKeys = {
   ids: readonly number[];
   dedupes: readonly number[];
@@ -184,7 +161,7 @@ export function decodeCold(bytes: Uint8Array, hot: HotKeys): PackJob[] {
   return jobsOfCold(cold, hot);
 }
 
-// The jobs of a columnar object (coldOf), paired with the hot keys in the same order. Changes cold's times in place.
+// Changes cold's times in place.
 export function jobsOfCold(cold: Cold, hot: HotKeys): PackJob[] {
   if (cold.v === 1)
     for (const key of DELTAS)
@@ -192,7 +169,6 @@ export function jobsOfCold(cold: Cold, hot: HotKeys): PackJob[] {
   return hot.ids.map((id, i) => {
     const job = { id, dedupe: hot.dedupes[i]!, hash: hot.hashes[i]! } as PackJob;
     for (const key of NUMBERS) job[key] = cold[key][i]!;
-    // Parts written before a text field was added have none.
     for (const key of TEXTS) job[key] = cold[key]?.[i] ?? "";
     job.skills = cold.skills[i] ? cold.skills[i]!.split(" ").map(Number) : [];
     job.tid = titleId(titleVectorKey(job.title));
@@ -208,7 +184,6 @@ export { boardOfId } from "./codes";
 
 export type PackRow = typeof jobPacks.$inferInsert;
 
-// A board's jobs as its parts: by id, PACK_JOBS a part; hot arrays and the jobs cold is made from in the same order.
 function packBoard(board: number, jobs: readonly PackJob[]) {
   const sorted = [...jobs].sort((a, b) => a.id - b.id);
   const copyCities = new Map<number, number[]>();
@@ -217,7 +192,6 @@ function packBoard(board: number, jobs: readonly PackJob[]) {
       copyCities.set(job.grp, [...(copyCities.get(job.grp) ?? []), job.city]);
   const parts: { hot: Omit<PackRow, "cold">; jobs: PackJob[] }[] = [];
   for (let at = 0; at < sorted.length; at += PACK_JOBS) {
-    // Leads (openings the build marked) first, so the match scan unnests only them (leads); by id within each.
     const ranged = sorted.slice(at, at + PACK_JOBS);
     const isLead = (job: PackJob) => (job.flags & FLAG.lead) !== 0;
     const part = [...ranged.filter(isLead), ...ranged.filter((job) => !isLead(job))];
@@ -247,7 +221,6 @@ function packBoard(board: number, jobs: readonly PackJob[]) {
       titleIds: [
         ...new Set(part.flatMap((job) => (!job.code || job.code.length === 0 ? [job.tid] : []))),
       ],
-      // The soonest a job here says it closes (0: none says), so the daily tidy reads only parts it may close in.
       expires:
         Math.min(...part.map((job) => (job.valid > 0 ? job.valid : 2 ** 31 - 1))) % (2 ** 31 - 1),
       missed: part.filter((job) => job.missed > 0).length,
@@ -263,16 +236,13 @@ function packBoard(board: number, jobs: readonly PackJob[]) {
 const rowsOf = <T>(result: unknown): T[] =>
   (Array.isArray(result) ? result : (result as { rows: T[] }).rows) as T[];
 
-// Decoded parts by board, part and sig (new with every write), so a warm instance reads a part's cold bytes once.
 const partCache = new Map<string, PackJob[]>();
 const PART_CACHE = 400;
 
 export type PartKey = { board: number; part: number; sig: number };
 const partName = (key: PartKey) => `${key.board}:${key.part}:${key.sig}`;
 
-// The jobs of these parts, from the cache or the database. Shared: copy a job before changing it. The cache is only a
-// shortcut: a call may ask for more parts than it holds, and a part that is gone throws. A board is written again from
-// this answer, so a part left out would delete its jobs (over 400 parts, until 2026-12-22).
+// Shared: copy a job before changing it. A part left out would delete its jobs, so it throws.
 export async function partJobs(db: Db | Tx, keys: readonly PartKey[]): Promise<PackJob[]> {
   const slot = (part: { board: number; part: number }) => `${part.board}:${part.part}`;
   const found = new Map<string, PackJob[]>();
@@ -317,7 +287,6 @@ export async function partJobs(db: Db | Tx, keys: readonly PartKey[]): Promise<P
   });
 }
 
-// The content hash of every job a board holds, by id: two columns, no cold bytes, so a register's 460,000 are one read.
 export async function boardHashes(db: Db | Tx, board: number): Promise<Map<number, number>> {
   const parts = noteRead(
     await db
@@ -330,7 +299,6 @@ export async function boardHashes(db: Db | Tx, board: number): Promise<Map<numbe
   return out;
 }
 
-// Every job of these boards, by board.
 export async function boardJobs(
   db: Db | Tx,
   boards: readonly number[],
@@ -345,11 +313,9 @@ export async function boardJobs(
   return out;
 }
 
-// The jobs with these ids: each in its board's part with the greatest first id at or below it.
 export async function jobsByIds(db: Db | Tx, ids: readonly number[]): Promise<PackJob[]> {
   const unique = [...new Set(ids)];
   if (unique.length === 0) return [];
-  // The job files (src/features/jobs/lib/files), when the app reads from them; imported here so ingest never loads them.
   if (jobFilesOn()) return (await import("@/features/jobs/lib/files/read")).fileJobsByIds(unique);
   const keys = rowsOf<PartKey>(
     await db.execute(sql`
@@ -363,7 +329,6 @@ export async function jobsByIds(db: Db | Tx, ids: readonly number[]): Promise<Pa
   return (await partJobs(db, keys)).filter((job) => wanted.has(job.id));
 }
 
-// The jobs that keep this link as their own (url_hashes), by id.
 export async function jobIdsByUrl(db: Db | Tx, url: string): Promise<number[]> {
   if (!url) return [];
   if (jobFilesOn()) {
@@ -373,7 +338,6 @@ export async function jobIdsByUrl(db: Db | Tx, url: string): Promise<number[]> {
     const ids: number[] = [];
     for (let i = 0; i < scan.n && ids.length < 20; i++)
       if (scan.urlHash[i] === hash) ids.push(scan.id[i]!);
-    // Checked against the private links when this server can read them; else the 32-bit hash alone.
     const jobs = await fileJobsByIds(ids);
     return jobs.every((job) => job.url === "")
       ? ids
@@ -390,8 +354,7 @@ export async function jobIdsByUrl(db: Db | Tx, url: string): Promise<number[]> {
 // hashtext('job_packs'): the advisory locks' first key, apart from any other lock.
 const LOCK_SPACE = 1_869_181_557;
 
-// Boards are written one transaction at a time each: a write takes its boards' locks (in board order, so two writes
-// never wait on each other) and reads their parts after, so no write is lost to another.
+// Locks go in board order, so two writes never deadlock; parts are read after, so none is lost.
 export async function lockBoards(tx: Tx, boards: readonly number[]): Promise<void> {
   const sorted = [...new Set(boards)].sort((a, b) => a - b);
   if (sorted.length === 0) return;
@@ -400,17 +363,14 @@ export async function lockBoards(tx: Tx, boards: readonly number[]): Promise<voi
   );
 }
 
-// Parts compressed at once: each holds its text in memory until it is done.
 const PACK_AT_ONCE = 64;
 
-// These boards' parts replaced by their jobs now (none: the board's parts go).
 export async function writeBoards(
   tx: Tx,
   boards: ReadonlyMap<number, readonly PackJob[]>,
 ): Promise<number> {
   if (boards.size === 0) return 0;
   const parts = [...boards].flatMap(([board, jobs]) => packBoard(board, jobs));
-  // Compressed on every core, and all of it before the old parts go.
   const rows: PackRow[] = [];
   for (let i = 0; i < parts.length; i += PACK_AT_ONCE)
     rows.push(
@@ -425,7 +385,6 @@ export async function writeBoards(
   return rows.length;
 }
 
-// Feed posts by job id: written with their jobs, gone with them.
 export async function putPosts(
   tx: Tx,
   posts: readonly { id: number; br: Uint8Array }[],
@@ -443,8 +402,7 @@ export async function dropPosts(tx: Tx, ids: readonly number[]): Promise<void> {
     await tx.delete(jobPosts).where(inArray(jobPosts.id, ids.slice(i, i + 1_000)));
 }
 
-// The search postings, built in the database from packed_jobs (build_job_words, nothing is read out): the openings
-// a search shows, numbered newest first; built in job_words_next and copied over in one transaction.
+// Built inside the database, so nothing is read out, and copied over in one transaction.
 export async function buildWords(db: Db, now: number): Promise<number> {
   return db.transaction(async (tx) => {
     await tx.execute(sql`set local statement_timeout = '180s'`);
@@ -475,7 +433,7 @@ export function readDocs(bytes: Uint8Array): number[] {
   return out;
 }
 
-// Ids from a "#m<k>" row: 8-byte big-endian, number k*MAP_DOCS first.
+// 8-byte big-endian ids, number k*MAP_DOCS first.
 export function readIds(bytes: Uint8Array): number[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   return Array.from({ length: bytes.byteLength / 8 }, (_, i) =>
@@ -483,7 +441,6 @@ export function readIds(bytes: Uint8Array): number[] {
   );
 }
 
-// Sorted numbers in both lists.
 function intersect(a: readonly number[], b: readonly number[]): number[] {
   const out: number[] = [];
   for (let i = 0, j = 0; i < a.length && j < b.length;) {
@@ -498,11 +455,9 @@ function intersect(a: readonly number[], b: readonly number[]): number[] {
   return out;
 }
 
-// A word stays under every word it starts (C collation compares bytes, and no code point is above this one).
+// C collation compares bytes, and no code point is above this one.
 const LAST = String.fromCodePoint(0x10ffff);
 
-// One page of the newest openings whose words start with every query word (as listings_words_idx answered it), from
-// the postings: their ids newest first, and how many there are.
 export async function searchDocs(
   db: Db,
   words: readonly string[],
@@ -562,7 +517,6 @@ export async function searchDocs(
   return { ids, total };
 }
 
-// searchDocs over the job files' word postings (src/features/jobs/lib/files): the same answer from the same postings.
 async function fileSearchDocs(
   words: readonly string[],
   remote: boolean,

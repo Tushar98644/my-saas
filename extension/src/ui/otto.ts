@@ -1,6 +1,5 @@
 import { OTTO_COLORS as C } from "@/components/mascot/palette";
 
-// Otto's head, drawn the same as components/site/otto-mark.tsx. The eyes blink, his only idle motion.
 export function ottoHead(size: number): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true" focusable="false">
 <g stroke="${C.line}" stroke-width="3" stroke-linejoin="round"><circle cx="6.5" cy="28.5" r="5" fill="${C.fur}"/><circle cx="57.5" cy="28.5" r="5" fill="${C.fur}"/></g>

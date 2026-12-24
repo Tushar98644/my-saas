@@ -20,13 +20,11 @@ describe("Mexico's sueldo neto in 2026", () => {
   });
 
   it("works out the subsidio and the minimum wage over a month", () => {
-    // 15,02% of the 2026 monthly UMA, 3.566,22; 315,04 a day × 30,4.
     expect(SUBSIDY_AMOUNT_2026).toBe(535.65);
     expect(MINIMUM_WAGE_MONTH_2026).toBe(9_577.22);
   });
 
   it("withholds the tariff's ISR less the subsidio, and the IMSS on the integrated salary", () => {
-    // 420,95 + 10,88% × (10.000 − 7.168,52) = 729,02; less 535,65.
     const pay = mxNet2026({ gross: 10_000 });
     expect(pay.isr).toBe(729.02);
     expect(pay.tax).toBe(193.37);
@@ -37,7 +35,6 @@ describe("Mexico's sueldo neto in 2026", () => {
 
   it("drops the subsidio above its limit, and adds 0,40% on the SBC above 3 UMA", () => {
     const pay = mxNet2026({ gross: 20_000 });
-    // 1.856,84 + 21,36% × (20.000 − 17.533,65) = 2.383,65.
     expect(pay.subsidy).toBe(0);
     expect(pay.tax).toBe(2_383.65);
     expect(pay.imss.quota).toBe(539.58);

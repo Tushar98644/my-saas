@@ -41,7 +41,7 @@ const AI_FAILURES: Record<AIErrorCode, { code: ApiErrorCode; status: number; mes
   invalid_output: { code: "ai_unavailable", status: 502, message: FAILED },
 };
 
-// Limits are given back freely; the rest only 3 times a day, as a call that timed out may still be billed.
+// Limits are given back freely; the rest 3 times a day, as a timed-out call may be billed.
 const FREE_GIVE_BACKS: ReadonlySet<AIErrorCode> = new Set<AIErrorCode>([
   "rate_limited",
   "too_long",
@@ -67,7 +67,6 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
 
     const clip = await readClip(req);
     if (clip instanceof Response) return clip;
-    // Only a clip that passed the checks counts toward the day.
     const countedAt = Date.now();
     const usedUp = await limitDaily(user.id, user.plan, countedAt);
     if (usedUp) return usedUp;
@@ -173,7 +172,6 @@ async function readClip(req: Request): Promise<Clip | Response> {
   const format = audioFormat(file.type, file.name);
   if (!format) return fail("unsupported_type", UNREADABLE, 415);
   const bytes = new Uint8Array(await file.arrayBuffer());
-  // An optional hint the page sends when it knows what language the person speaks.
   const language = form.get("language");
   return isContentLang(language)
     ? { bytes, format, seconds, language }

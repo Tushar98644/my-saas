@@ -81,7 +81,6 @@ function readyFocusId(baseId: string, state: FixReady): string {
   return view.blanks ? `${baseId}-edit` : `${baseId}-use`;
 }
 
-// After a limit or a lost session, the next line would fail the same way.
 function canMoveOn(state: FixState, left: number): boolean {
   return left > 0 && !(state.status === "failed" && state.problem.kind !== "error");
 }
@@ -116,7 +115,6 @@ export function FixDialog({ flow, resumeId }: { flow: FixFlow; resumeId: string 
     if (failure) document.getElementById(`${baseId}-retry`)?.focus();
   }, [failure, baseId]);
 
-  // Disabling the button while it worked dropped focus; hand it back for a retry.
   useEffect(() => {
     if (refineProblem) document.getElementById(updateButtonId(baseId))?.focus();
   }, [refineProblem, baseId]);
@@ -170,7 +168,6 @@ export function FixDialog({ flow, resumeId }: { flow: FixFlow; resumeId: string 
       title={t.title}
       size="lg"
       art="line-checker"
-      // One note for all states: live regions only announce changes to existing text.
       illustration={
         <OttoWords tags={ottoTags(words, state, left)} message={ottoLine(words, state)} />
       }

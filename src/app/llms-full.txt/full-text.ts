@@ -8,7 +8,7 @@ import { fmt } from "@/i18n/format";
 import { formatFor } from "@/i18n/intl";
 import { englishMessages } from "@/i18n/messages";
 import type { BillingOffer } from "@/features/billing/lib/intervals";
-import { planPrice, priceSentence } from "@/features/billing/lib/prices";
+import { priceSentence } from "@/features/billing/lib/prices";
 import { TEMPLATE_LIST, isProTemplate } from "@/features/resume/lib/pdf/templates";
 import { nodeText } from "@/lib/seo/node-text";
 import { absoluteUrl } from "@/lib/seo/urls";
@@ -23,14 +23,15 @@ import {
   COMPETITORS,
   COMPETITORS_CHECKED,
   type Competitor,
+  compareSources,
   compareTitle,
   ottoReasons,
 } from "@/content/compare";
 import { ROLE_EXAMPLES, type RoleExample } from "@/content/examples";
 import {
   LEGAL_LINKS,
-  extensionNote,
   freeToolLinks,
+  homeAnswers,
   linkLine,
   mcpNote,
   productOverview,
@@ -66,7 +67,7 @@ import {
   studentValues,
 } from "@/content/pages";
 import { BOARD_PATHS, hubAnchor, SEO_PAGES_UPDATED, SEO_PATHS } from "@/content/paths";
-import { homeFaq } from "@/components/marketing/faq";
+import { CHROME_STORE_URL } from "@/features/extension/lib/store";
 import type { FaqItem } from "@/components/marketing/faq-list";
 import type { FeatureContent } from "@/components/marketing/feature-page";
 import { trackerContent } from "../[lang]/(marketing)/job-application-tracker/content";
@@ -95,7 +96,6 @@ function pricingLines(offer: BillingOffer, base: string): string[] {
   const { pricing } = englishMessages();
   const format = formatFor("en");
   const plans = PLAN_ORDER.filter((plan) => !isPaidPlan(plan) || offer[plan].length > 0);
-  const paid = plans.filter(isPaidPlan);
   const plansText = plans.flatMap((plan) => {
     const copy = planCopy(pricing, format, plan, NO_COUNT);
     const prices = isPaidPlan(plan)
@@ -115,7 +115,7 @@ function pricingLines(offer: BillingOffer, base: string): string[] {
   });
   return [
     ...pageHeader("Pricing", ROUTES.pricing, base),
-    `Prices are in US dollars, and taxes may apply. ${paid.map((plan) => `${PLANS[plan].name} is ${planPrice(plan, "month")} a month`).join("; ")}.`,
+    `${englishMessages().boardPricing.lede} Prices are in US dollars, and taxes may apply.`,
     "",
     ...plansText,
     "### Billing questions",
@@ -130,16 +130,44 @@ function noteLines(notes: readonly Note[]): string[] {
   return notes.map((note) => `- ${note.title}: ${nodeText(note.text)}`);
 }
 
-// The product pages' words in English, as the site shows them; links stay as written.
 function productCopy() {
   const { product, pricing } = englishMessages();
   const format = formatFor("en");
   return { product, format, prices: priceCopy(pricing, format), href: (path: string) => path };
 }
 
-function homeFaqLines(): string[] {
-  const { format, prices, href } = productCopy();
-  return faqLines(homeFaq(englishMessages().home, format, href, prices));
+function homeLines(base: string): string[] {
+  return [
+    ...pageHeader(HOME_PAGE.title, HOME_PAGE.path, base),
+    HOME_PAGE.description,
+    "",
+    ...Object.values(homeAnswers()).flatMap(({ q, a }) => [`### ${q}`, "", a, ""]),
+  ];
+}
+
+function extensionLines(base: string): string[] {
+  const t = englishMessages().boardExtension;
+  const { match, rights, save, fill, draft, private: secret } = t.features;
+  const notes = (items: readonly { title: string; text: string }[]) =>
+    items.map(({ title, text }) => `- ${title}: ${text}`);
+  return [
+    ...pageHeader("Otto for Chrome", BOARD_PATHS.extension, base),
+    `${t.lede} ${t.needs}`,
+    "",
+    `### ${t.how}`,
+    "",
+    ...notes(Object.values(t.steps)),
+    "",
+    `### ${t.pro}`,
+    "",
+    ...notes([fill, draft]),
+    "",
+    `### ${t.free}`,
+    "",
+    ...notes([match, rights, save, secret]),
+    "",
+    ...(CHROME_STORE_URL ? [`Install it from the Chrome Web Store: ${CHROME_STORE_URL}`, ""] : []),
+  ];
 }
 
 function builderLines(base: string): string[] {
@@ -193,7 +221,6 @@ function toolLines(base: string): string[] {
   ]);
 }
 
-// The about page: who makes Otto, what it does and never does, how it's paid for and how to reach us.
 function aboutLines(base: string): string[] {
   const t = englishMessages().about;
   const plans = { pro: PLANS.pro.name };
@@ -223,7 +250,6 @@ function aboutLines(base: string): string[] {
   ];
 }
 
-// The students page: what Free gives them, the career centres' blurb and the questions.
 function studentsLines(base: string): string[] {
   const t = englishMessages().students;
   const format = formatFor("en");
@@ -252,7 +278,6 @@ function studentsLines(base: string): string[] {
   ];
 }
 
-// The hub, each tool on it with its own page, Otto for Chrome and the Otto Jobs connector.
 function freeToolsLines(base: string): string[] {
   const t = englishMessages().freeTools;
   const tools = freeToolLinks()
@@ -271,9 +296,7 @@ function freeToolsLines(base: string): string[] {
       "",
     ]),
     ...faqLines(faqItems(t.faq, t.faq, PLAN_NAMES)).map((line) => line.replace(/^### /, "#### ")),
-    ...pageHeader("Otto for Chrome", BOARD_PATHS.extension, base),
-    extensionNote(),
-    "",
+    ...extensionLines(base),
     ...pageHeader("Otto Jobs MCP", hubAnchor("mcp"), base),
     mcpNote(base),
     "",
@@ -378,6 +401,19 @@ function atsLines(base: string): string[] {
   ];
 }
 
+function worthLines({ worth }: Competitor): string[] {
+  if (!worth) return [];
+  return [
+    `#### ${worth.title}`,
+    "",
+    worth.lead,
+    worth.rival,
+    "",
+    ...worth.notes.map((note) => `- ${note.title} ${note.text}`),
+    "",
+  ];
+}
+
 function comparisonLines(competitor: Competitor, base: string): string[] {
   const page = comparePage(competitor);
   return [
@@ -386,6 +422,7 @@ function comparisonLines(competitor: Competitor, base: string): string[] {
     `Page: ${absoluteUrl(page.path, base)}`,
     `${competitor.asListed ? `As listed in ${calendarMonth(competitor.checked)}` : `Checked on ${calendarDate(competitor.checked)}`}.${competitor.pricedByCountry ? ` ${competitor.name} shows each country its own prices; any here are the ones it showed in India.` : ""}`,
     "",
+    ...worthLines(competitor),
     `#### Why pick ${BRAND.name}`,
     "",
     ...ottoReasons(competitor).map((note) => `- ${note.title}: ${note.text}`),
@@ -400,7 +437,7 @@ function comparisonLines(competitor: Competitor, base: string): string[] {
     "",
     "#### Sources",
     "",
-    ...competitor.sources.map((source) => `- ${source.label}: ${source.url}`),
+    ...compareSources(competitor).map((source) => `- ${source.label}: ${source.url}`),
     "",
   ];
 }
@@ -443,7 +480,6 @@ function blogLines(base: string): string[] {
   ];
 }
 
-// The hiring report's method; its numbers change every day, so this static file links the page for them.
 function hiringReportLines(base: string): string[] {
   const t = englishMessages().hiringReport;
   const keys = ["source", "startup", "window", "dedupe", "fields", "limits"] as const;
@@ -457,7 +493,6 @@ function hiringReportLines(base: string): string[] {
   ];
 }
 
-// One short block per pay amount page: its answer and every pay period, before tax.
 function payAmountLines(base: string): string[] {
   if (!isServed(SALARY_CALCULATOR_PAGE)) return [];
   const t = englishMessages().salaryCalculator;
@@ -484,8 +519,7 @@ export function llmsFullTxt(base: string, offer: BillingOffer): string {
     "",
     ...productOverview(),
     "",
-    ...pageHeader("Questions people ask", HOME_PAGE.path, base),
-    ...homeFaqLines(),
+    ...homeLines(base),
     ...pricingLines(offer, base),
     ...pageHeader("Job match check", JOB_MATCH_PAGE.path, base),
     JOB_MATCH_PAGE.description,

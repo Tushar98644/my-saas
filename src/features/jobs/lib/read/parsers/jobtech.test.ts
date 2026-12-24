@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { parseJobtech } from "./jobtech";
 import { FeedShapeError } from "./shared";
 
-// Shaped like one JobTech JobSearch hit (trimmed); the snapshot is a bare array of the same ads.
 const AD = {
   id: "31871737",
   headline: "Speciallärare till Djupadalsskolan",

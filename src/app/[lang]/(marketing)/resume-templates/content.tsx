@@ -6,6 +6,7 @@ import type { Localize } from "@/i18n/pages";
 import { TEMPLATE_INFO, type TemplateInfo } from "@/features/resume/lib/pdf/templates";
 import { DEFAULT_TEMPLATE, TEMPLATE_IDS } from "@/features/resume/lib/schema";
 import { RELATED } from "@/content/pages";
+import { atsPath } from "@/content/paths";
 import type { FaqItem } from "@/components/marketing/faq-list";
 import type { Note } from "@/components/marketing/note-rows";
 import { faqItems, freeFormats, noteList } from "@/components/marketing/product-copy";
@@ -13,7 +14,6 @@ import type { TemplatesMessages } from "@/components/marketing/seo-copy";
 
 export const proCount = TEMPLATE_IDS.length - FREE_TEMPLATES.length;
 
-// The words the templates page shares with llms-full.txt, in a page's language.
 export function templatesContent(
   t: TemplatesMessages,
   format: Format,
@@ -30,13 +30,18 @@ export function templatesContent(
     developer: TEMPLATE_INFO.developer.name,
   };
   const guides = (chunk: string) => <TextLink href={href(RELATED.ats.href)}>{chunk}</TextLink>;
+  const greenhouse = (chunk: string) => (
+    <TextLink href={href(atsPath("greenhouse"))}>{chunk}</TextLink>
+  );
   return {
     common: noteList(en.common, t.common, values),
-    faq: faqItems(en.faq, t.faq, values, { ats: { link: guides } }),
+    faq: faqItems(en.faq, t.faq, values, {
+      friendly: { link: greenhouse },
+      ats: { link: guides },
+    }),
   };
 }
 
-// A format's description and best use in the page's language; the name stays as it is.
 export function formatInfo(t: TemplatesMessages, info: TemplateInfo): TemplateInfo {
   return { ...info, ...t.formats[info.id] };
 }

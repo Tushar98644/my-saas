@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils";
 
 export type CompanyTint = { name: string; bg: string; ink: string };
 
-// Soft, earthy tints beside mist, forest and otter; never violet or the status colours, so a mark never reads as a status.
 const COMPANY_TINTS: readonly CompanyTint[] = [
   { name: "sage", bg: "#e2eee6", ink: "#24543f" },
   { name: "sand", bg: "#f4ead9", ink: "#6f4b25" },

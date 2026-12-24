@@ -1,7 +1,6 @@
 import { ROUTES } from "@/components/site/routes";
 import type { BoardColumn } from "@/features/applications/components/board/board";
 
-// The stages an address can open the board on, and home counts; Closed is always at the board's foot.
 export const STAGE_TABS = [
   "to_apply",
   "applied",

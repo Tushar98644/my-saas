@@ -1,5 +1,4 @@
-// The job board's made-up companies and jobs (e2e/seed.ts saves them). None is a marketing job, so the sample resume's
-// matches stay the ones a spec adds itself (jobs-feed.ts).
+// None is a marketing job, so the sample resume's matches stay the ones a spec adds itself.
 
 export type BoardCompany = { token: string; name: string };
 export type BoardSeed = {
@@ -44,7 +43,6 @@ export const ENGINEER_REMOTE: BoardSeed = {
   text: `${SOFTWARE}\nSalary: €85,000 - €105,000 per year`,
 };
 
-// Enough jobs for a second page of the list (20 to a page).
 const DEPOTS = ["London, UK", "Manchester, UK", "Leeds, UK", "Bristol, UK"];
 
 export const BOARD_JOBS: readonly BoardSeed[] = [

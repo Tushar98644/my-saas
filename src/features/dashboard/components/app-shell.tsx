@@ -20,7 +20,6 @@ import type { ExampleLinks } from "./library/start-more";
 import { preloadAllPageCode } from "./page-code";
 import { Views } from "./views";
 
-// Draws nothing and only saves first-login guesses, so it can wait for an idle moment.
 const setupDefaults = lazyModule(
   () => import("@/features/onboarding/components/setup/setup-defaults"),
 );
@@ -45,7 +44,6 @@ export function AppShell({
   useOttoLoadingScreen(useFirstLoadPending() && userId !== null, shell.loadingResumes);
   const setup = useLazy(setupDefaults, false);
 
-  // Once the first page settles, the other pages' parts load, so moving between pages never waits on code.
   useEffect(() => whenIdle(preloadAllPageCode), []);
 
   const signedOut = !loading && me !== null && user === null;

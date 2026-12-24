@@ -10,6 +10,7 @@
   "intro": "Fill in a few details and copy a short, polite letter to email or print.",
   "privacy": "Written in your browser. Nothing you type is sent.",
   "tool": {
+    "title": "Your details",
     "name": "Your name",
     "manager": "Manager's name (optional)",
     "company": "Company",

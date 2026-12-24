@@ -14,6 +14,7 @@ import { founderRole, personName, profileUrl, sameName } from "./names";
 import { dueCompanies, refreshCompanies, type Company } from "./refresh";
 import { aboutPages, foundersOn, isCompanySite, siteFacts } from "./site";
 import {
+  companyAbouts,
   founderCounts,
   keptFounders,
   localStore,
@@ -129,7 +130,6 @@ describe("the company's domain", () => {
       fit: 2,
     });
     expect(companyDomain(["See https://bigcustomer.com"], ["Acme"])).toBeNull();
-    // An agency's board that holds another company's jobs (seen in the real data) says nothing about that company.
     expect(nameHints("FLZR GmbH", "1sp-agency")).toEqual(["FLZR GmbH"]);
     expect(nameHints("3MG Roofing & Solar", "3mgroofing")).toEqual([
       "3MG Roofing & Solar",
@@ -442,14 +442,14 @@ describe("removals", () => {
   });
 });
 
-describe("how many founders we know", () => {
-  it("counts them from the private files, without who asked to be left out", async () => {
+describe("what the finished pages say of a company", () => {
+  it("is its public facts and how many founders we know, without who asked to be left out", async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), "company-facts-"));
     try {
       const store = localStore(dir);
       const known = (...names: string[]): FactsRecord => ({
         at: 1,
-        about: {},
+        about: { founded: 2_000 + names.length },
         founders: names.map((name) => ({ name, role: "Founder" })),
         sources: {},
       });
@@ -462,9 +462,13 @@ describe("how many founders we know", () => {
           ["gamma", known()],
         ]),
       );
-      const list = { companies: [], people: [{ name: "Ada Lovelace" }] };
+      const list = { companies: ["gamma"], people: [{ name: "Ada Lovelace" }] };
       await store.put("private", REMOVALS_KEY, Buffer.from(JSON.stringify(list)));
       expect(await founderCounts(store)).toEqual(new Map([["acme", 1]]));
+      expect([...(await companyAbouts(store))].sort()).toEqual([
+        ["acme", { founded: 2002 }],
+        ["beta", { founded: 2001 }],
+      ]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -846,11 +850,9 @@ describe("logos", () => {
       height: 112,
       format: "webp",
     });
-    // A white mark gets a dark ground.
     expect((await sharp(made!).raw().toBuffer())[0]).toBeLessThan(60);
     expect(await logoPicture(await draw(64, 64, ""))).toBeNull();
     expect(await logoPicture(await draw(16, 16, mark))).toBeNull();
-    // Long is measured on what is drawn: a round mark in a long empty picture is still a logo.
     const name = `<rect x="5" y="5" width="290" height="30" fill="#111"/>`;
     expect(await logoPicture(await draw(300, 40, name))).toBeNull();
     expect(await logoPicture(await draw(300, 40, mark))).not.toBeNull();

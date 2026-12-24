@@ -44,7 +44,6 @@ export type MarkAppliedCopy = {
   day: (timestamp: number) => string;
 };
 
-// The studio has no messages provider yet, so it reads these; the dashboard passes its own.
 const englishCopy: MarkAppliedCopy = {
   words: englishShared.applied,
   statuses: STATUS_NAMES,
@@ -62,7 +61,6 @@ export function MarkApplied({
   resume: Resume;
   describedBy?: string;
   copy?: MarkAppliedCopy;
-  // Its words and look where it answers a question: "Yes, I applied".
   label?: string;
   variant?: "primary" | "secondary";
   size?: "sm" | "md";

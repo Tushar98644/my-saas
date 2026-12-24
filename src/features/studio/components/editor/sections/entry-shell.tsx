@@ -23,12 +23,10 @@ export type EntryShellProps<T extends EntryItem> = EntryProps & {
   heading?: string;
   headingLevel?: 4 | 5;
   meta?: string | null;
-  // An entry with something in it can be brought back after it is removed.
   undoable?: boolean;
   move?: (items: T[], id: string, delta: -1 | 1) => T[];
   rail?: "start" | "continue";
   lead?: ReactNode;
-  // The details start open until the entry has its main fields.
   complete: boolean;
   form: ReactNode;
   children?: ReactNode;

@@ -15,16 +15,11 @@ import { log } from "@/lib/log";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
 import { FREE_PAGES, type PageDoor } from "./page-door";
 
-// Answers worked out for one network, all else on the board coming from copies: past them, an account is needed. Per
-// network only, as a device cookie would make every answer uncacheable, and in this server's memory: a row written per
-// question made the database the slowest part of an answer that needs no database.
+// Per network, in memory: a device cookie would make every answer uncacheable.
 export const WORKED_OUT = { hour: 60, day: 300 } as const;
-// Of those, job searches (owner, 2026-12-23): the common ones have ready answers, which aren't counted.
 export const SEARCHES_PER_DAY = 50;
 
-// The same answer for everyone, and the jobs change once a day: the CDN keeps each answer until the next run's files
-// are due, then asks again every `least` seconds, serving the old answer meanwhile for as long as `stale`. Browsers
-// keep it `browser` seconds. "Last 24 hours" is asked again within the hour.
+// The jobs change once a day, so the CDN keeps each answer until the next run's files are due.
 export async function untilNextRun(
   { asked = "", browser = 60, least = 900, stale = 3_600 },
   now = Date.now(),
@@ -50,7 +45,6 @@ export const redirectTo = (location: string) =>
     headers: { Location: location, "Cache-Control": REDIRECT_CACHE },
   });
 
-// Before an answer is worked out for one question: one network's questions have a limit, and everybody's a ceiling.
 class Shut extends Error {
   constructor(
     readonly retryAfterMs: number,
@@ -78,8 +72,6 @@ export async function mayWorkOut(req: Request, jobSearch = false): Promise<void>
   if (wait !== null) throw new Shut(wait);
 }
 
-// One board read for anyone: too many (mayWorkOut) is a 429, nothing found a 404 with `missing`, and a thrown error is
-// logged as `<name>_failed` and answered with `failed`.
 export async function boardAnswer(
   { name, missing = "", failed }: { name: string; missing?: string; failed: string },
   read: () => Promise<Response | null>,
@@ -93,8 +85,7 @@ export async function boardAnswer(
   }
 }
 
-// A search the CDN keeps, the same answer for everyone. A query not in canonical form is sent to the one that is, so
-// equal queries share one entry. `size` is what the log counts.
+// A query not in canonical form is sent to the one that is, so equal queries share one entry.
 export function boardSearch<Query, Answer extends object>({
   name,
   failed,
@@ -107,16 +98,13 @@ export function boardSearch<Query, Answer extends object>({
 }: {
   name: string;
   failed: string;
-  // Questions that need an account or Pro: anyone else is refused, and no shared cache keeps the answer.
   door?: (query: Query) => PageDoor | null;
   parse: (
     params: URLSearchParams,
   ) => { ok: true; query: Query; canonical: string } | { ok: false; message: string };
   read: (db: Db, query: Query) => Promise<Answer>;
-  // The answer worked out ahead of time, when there is one.
   ready?: (canonical: string) => Promise<Answer | null>;
   size: (answer: Answer) => number;
-  // Whether it counts in SEARCHES_PER_DAY.
   jobSearch?: (query: Query) => boolean;
 }) {
   return withApiLocale(async function GET(req: Request): Promise<Response> {
@@ -137,7 +125,7 @@ export function boardSearch<Query, Answer extends object>({
         if (needs) await mayWorkOut(req);
         return read(await getDb(), query);
       };
-      // Beside the check of who asks, which decides whether they see it: each waits for its own network.
+      // Beside the check of who asks, which decides whether they see it.
       const early = needs && (await hasSessionCookie()) ? reading() : null;
       early?.catch(() => undefined);
       if (needs) {
@@ -162,7 +150,6 @@ export function boardSearch<Query, Answer extends object>({
   });
 }
 
-// Something about one job on the board, by its public id.
 export function boardJob(
   name: string,
   failed: string,

@@ -140,7 +140,6 @@ export async function listApplications(
 
 export const APPLICATIONS_ORDER = [desc(applications.appliedAt), desc(applications.id)];
 
-// The first `limit` of the rows; one more than that says there is a next page.
 export function pageOf(rows: readonly Row[], limit: number): ApplicationPage {
   const page = rows.slice(0, limit);
   const last = page.at(-1);
@@ -150,14 +149,12 @@ export function pageOf(rows: readonly Row[], limit: number): ApplicationPage {
   };
 }
 
-// The linked job, and what to show of it once it's gone.
 const jobLink = (linked: Awaited<ReturnType<typeof linkedJob>>) => ({
   jobId: linked?.id ?? null,
   job: linked?.job ?? null,
 });
 
-// Counted under the account's row lock, so parallel requests can't push it past `max`, the plan's applicationLimit.
-// A retry of one already saved answers with it, even when that one filled the plan.
+// Counted under the account's row lock, so parallel requests can't pass the plan's limit.
 export async function createApplication(
   userId: string,
   input: Omit<CreateApplicationInput, "jobId"> & { jobId?: string | null },
@@ -193,7 +190,6 @@ export async function createApplication(
         updatedAt: now,
       },
       from: sql`from "room" where "held" < ${max} or "mine"`,
-      // Changes nothing: it only gives the row back, and only to the account that has it.
       conflict: {
         on: [applications.id],
         set: { updatedAt: sql`${applications.updatedAt}` },
@@ -233,7 +229,6 @@ type InterviewInput = Pick<
   "interviewAt" | "interviewTime" | "interviewZone"
 >;
 
-// A time keeps the zone it was typed in; a cleared day or time takes the rest with it.
 type InterviewColumns = {
   interviewAt?: number | null;
   interviewTime?: number | null;
@@ -255,7 +250,6 @@ export function interviewFields(input: InterviewInput): InterviewColumns {
 
 export type StatusMove = { from: ApplicationStatus; to: ApplicationStatus };
 
-// Read from the updated row: a change appends to the history, so the entry before the last is where it was.
 const PREVIOUS_STATUS = sql<string | null>`${applications.statusHistory} -> -2 ->> 'status'`;
 
 function moveOf(row: Row & { previousStatus: string | null }, now: number): StatusMove | null {

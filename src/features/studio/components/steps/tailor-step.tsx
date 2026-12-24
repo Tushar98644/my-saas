@@ -57,10 +57,8 @@ import { screenerLine } from "@/features/tailor/components/otto";
 
 const PRELOAD_DELAY_MS = 2_000;
 
-// Editing the post re-renders the workspace on each keystroke; the results below don't change.
 const Results = memo(TailorResults);
 
-// Only Free accounts and signed-out visitors need the word check, so it loads when first shown.
 const FreeMatch = dynamic(
   () =>
     import("@/features/tailor/components/results/free-match").then((module) => module.FreeMatch),
@@ -88,9 +86,7 @@ function TailorWorkspace({ source, opening }: { source: Resume; opening: Opening
   const { queued } = opening;
   const [draft, setDraft] = useState<TailorDraft>(opening.draft);
   const [editingPost, setEditingPost] = useState(false);
-  // A job handed over reads and compares itself, so its form stays away unless something needs the person.
   const [arriving, setArriving] = useState(queued !== null && queued.compare !== false);
-  // The post a Free account last compared, shown with the free word check instead of a paywall.
   const [freeJob, setFreeJob] = useState<TailorDraft | null>(null);
   const pro = useProTools();
   const { user } = useMe();
@@ -119,7 +115,6 @@ function TailorWorkspace({ source, opening }: { source: Resume; opening: Opening
   useEffect(() => {
     queueTailorSession(draft, run.last);
   }, [draft, run.last]);
-  // Leaving the step writes the queued draft at once.
   useEffect(() => flushTailorSession, []);
 
   const { update } = run;
@@ -132,12 +127,10 @@ function TailorWorkspace({ source, opening }: { source: Resume; opening: Opening
   );
 
   const busy = run.loading || arriving;
-  // Once a sign-in shows the plan includes tailoring, the free check makes way for the real one.
   const free = !busy && pro !== true && freeJob && showsFor(freeJob, draft) ? freeJob : null;
   const own = !busy && !free && last && showsFor(last.job, draft) ? last : null;
   const ready = !editingPost && (free !== null || own !== null);
   const form = !busy && !ready;
-  // The results wait behind the form while another job is being picked.
   const waiting = form && last && editingPost ? last.job : null;
 
   let otto: string = t.otto.intro;
@@ -148,7 +141,6 @@ function TailorWorkspace({ source, opening }: { source: Resume; opening: Opening
   const title = draft.title || own?.result.job.title || "";
   const company = draft.company || own?.result.job.company || "";
 
-  // Another job starts on a clean form; the one just tailored never shows in it.
   function changeJob() {
     setDraft(EMPTY_DRAFT);
     setEditingPost(true);
@@ -164,7 +156,7 @@ function TailorWorkspace({ source, opening }: { source: Resume; opening: Opening
     }
     setArriving(false);
   }
-  // Signing in re-renders the workspace before it resolves, so the compare that follows sees the account.
+  // Signing in re-renders the workspace first, so the compare that follows sees the account.
   const compareNow = useRef(compare);
   useEffect(() => {
     compareNow.current = compare;
@@ -273,7 +265,6 @@ function TailorWorkspace({ source, opening }: { source: Resume; opening: Opening
   );
 }
 
-// What it opens on is read once, so the job on it never changes under the person's hands.
 function OpenWorkspace({ active, source }: { active: Resume; source: Resume }) {
   const [opening] = useState(() =>
     openingFor(active, source, (id) => useStudioStore.getState().resumes[id] !== undefined),
@@ -291,7 +282,6 @@ export function TailorStep() {
   const pageSize = usePageSize();
   const studio = useMessages("studio");
   const t = useMessages("studioTailor");
-  // A job handed over while the step shows starts a fresh workspace, which reads it like Jobs does.
   const queueVersion = useSyncExternalStore(subscribeQueuedJob, queuedJobVersion, noQueue);
 
   useEffect(() => {

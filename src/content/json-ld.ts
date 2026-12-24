@@ -10,7 +10,7 @@ import {
 import { absoluteUrl } from "@/lib/seo/urls";
 import { type AtsGuide, guideHeadline, guideSources } from "./ats";
 import { type BlogArticle, wordCount } from "./blog";
-import { type Competitor, compareTitle } from "./compare";
+import { type Competitor, compareSources, compareTitle } from "./compare";
 
 export type Crumb = { name: string; path: string };
 
@@ -44,7 +44,6 @@ type ArticleInfo = {
   citations: readonly { label: string; url: string }[];
 };
 
-// A page's path, words and date; headline is given when the page isn't in English.
 type ArticlePage = { path: string; description: string; lastModified: string; headline?: string };
 
 function articleJsonLd(article: ArticleInfo, base: string, language = "en"): JsonLdData {
@@ -112,15 +111,13 @@ export function compareJsonLd(
         { "@type": "WebApplication", "@id": softwareId(base), name: BRAND.name },
         { "@type": "SoftwareApplication", name: competitor.name, url: competitor.site },
       ],
-      citations: competitor.sources,
+      citations: compareSources(competitor),
     },
     base,
     language,
   );
 }
 
-// A blog article as the page shows it: its title, dates, byline and topic; English only.
-// path is the page's own address in its language (/es/blog/<slug>), and language that page's.
 export function blogArticleJsonLd(
   article: BlogArticle,
   path: string,
@@ -155,7 +152,6 @@ export type CompanyFacts = {
   city: { name: string; country: string } | null;
 };
 
-// A company page's subject: the employer, with its main city when known.
 export function companyJsonLd(company: CompanyFacts, base: string, language?: string): JsonLdData {
   const page = absoluteUrl(company.path, base);
   return inLanguage(
@@ -188,14 +184,12 @@ export type DatasetFacts = {
   description: string;
   path: string;
   csvPath: string;
-  // YYYY-MM-DD: the day the data was read, and the first day of its window.
   dateModified: string;
   from: string;
   variables: readonly string[];
   keywords: readonly string[];
 };
 
-// A data page: what it measures, over which days, by whom, and its CSV download.
 export function datasetJsonLd(dataset: DatasetFacts, base: string): JsonLdData {
   const url = absoluteUrl(dataset.path, base);
   const publisher = publisherJsonLd(base);

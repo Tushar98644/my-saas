@@ -11,12 +11,9 @@ import type { useBoard } from "../search/use-board";
 import { useBoardWords } from "../ui/words";
 import { openMove } from "./open-move";
 
-// The open job of a company's or a city's page. It stays in the address (?job=), so a reload, sign-in and checkout come
-// back to it; one that is not on this page of the list is read on its own.
 export function useOpenJob({ state, open }: ReturnType<typeof useBoard>) {
   const { t } = useBoardWords();
   const { openId, data } = state;
-  // Opening one adds a history step, so Back closes it, as on the home page (use-list-job.ts).
   const opened = useRef<string | null>(null);
   const pushed = useRef(false);
   const show = useCallback(
@@ -26,7 +23,7 @@ export function useOpenJob({ state, open }: ReturnType<typeof useBoard>) {
       smoothly(openMove(was, id), () => open(id));
       if (id === was) return;
       if (id && !was) {
-        // Closing it must not move the list back to where it was at the click: this step's own mode says so.
+        // Closing it must not move the list back to where it was at the click.
         window.history.scrollRestoration = "manual";
         setJobInAddress(id, true);
         window.history.scrollRestoration = "auto";
@@ -49,7 +46,7 @@ export function useOpenJob({ state, open }: ReturnType<typeof useBoard>) {
     const onPop = (event: PopStateEvent) => {
       read(event.hasUAVisualTransition);
       pushed.current = opened.current !== null;
-      // Once the browser is done with this step, so that leaving the page and coming back finds the spot again.
+      // Once the browser is done with this step, so that coming back to the page finds the spot again.
       window.setTimeout(() => {
         window.history.scrollRestoration = "auto";
       });
@@ -61,7 +58,6 @@ export function useOpenJob({ state, open }: ReturnType<typeof useBoard>) {
   const listed = data?.jobs.find((job) => job.id === openId) ?? null;
   const alone = openId !== null && !listed && !state.loading;
   const lone = useQuery({ ...jobQuery(openId ?? ""), enabled: alone }, useAppQueryClient());
-  // Gone, or it didn't load: the list stays.
   const missing = alone && (lone.data === null || lone.isError);
   useEffect(() => {
     if (!missing) return;

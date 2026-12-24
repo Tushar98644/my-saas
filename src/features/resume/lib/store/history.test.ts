@@ -16,7 +16,6 @@ const named = (name: string) => newVersion(cv, name, 1_000);
 const kept = (name: string) => newVersion(cv, name, 1_000, true);
 const names = (versions: readonly ResumeVersion[]) => versions.map(({ name }) => name);
 
-// Newest first, as the store keeps them.
 const list = (count: number) => Array.from({ length: count }, (_, i) => named(`v${count - i}`));
 
 afterEach(() => setVersionPlan(null));
@@ -37,7 +36,6 @@ describe("versions kept of one resume", () => {
     let held = list(SAVED_VERSIONS.free);
     for (let i = 0; i < 4; i++) held = addVersion(held, kept(`Before restoring ${i}`));
     expect(names(held)).toEqual(["Before restoring 3", "v5", "v4", "v3", "v2", "v1"]);
-    // The form names the one a save takes away, and only named ones count against the plan.
     expect(versionToDrop(held)?.name).toBe("v1");
     held = addVersion(held, named("v6"));
     expect(names(held)).toEqual(["v6", "Before restoring 3", "v5", "v4", "v3", "v2"]);

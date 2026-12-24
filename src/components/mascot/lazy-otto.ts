@@ -8,7 +8,7 @@ let loaded: OttoModule | null = null;
 let loading: Promise<OttoModule | null> | null = null;
 const listeners = new Set<() => void>();
 
-// Otto's drawing code for screens every page carries but rarely shows (loading, crash): fetched when one is about to.
+// Fetched when a screen is about to show: every page carries it but rarely shows it.
 export function loadOtto(): Promise<OttoModule | null> {
   loading ??= import("./otto").then(
     (module) => {

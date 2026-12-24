@@ -51,11 +51,9 @@ describe("the jobs paywall", () => {
       text: "Drive the van. Load it.",
       cut: false,
     });
-    // Only titles: the first of them is still something to read.
     expect(openingLines("Driver\nFull-time")).toEqual({ text: "Driver Full-time", cut: false });
     expect(openingLines("")).toEqual({ text: "", cut: false });
     expect(openingLines("x".repeat(2_000)).text).toBe(`${"x".repeat(OPENING_CHARS)}…`);
-    // Half an emoji is no letter.
     const almost = "x".repeat(OPENING_CHARS - 1);
     expect(openingLines(`${almost}😀${almost}`).text).toBe(`${almost}…`);
   });
@@ -67,7 +65,6 @@ describe("the jobs paywall", () => {
       const { text, cut } = openingLines(post);
       expect(openingOf(keptOpening(post))).toEqual([text, cut]);
     }
-    // All the source's list gives of a longer post.
     expect(openingOf(keptOpening(short, true))).toEqual([short, true]);
     expect(openingOf(NO_POST)).toEqual(["", false]);
     for (const post of ["", "What you'll do\nWhat you need"])

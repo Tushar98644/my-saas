@@ -70,8 +70,7 @@ type StudioState = {
   addResume: (resume: Resume, report?: RecruiterReport) => void;
   updateResume: (id: string, updater: (resume: Resume) => Resume, options?: EditOptions) => void;
   removeResume: (id: string) => void;
-  // Drops copies the account keeps, at the versions given, without a word to other tabs or devices that they were
-  // deleted. One in use here (open, with saved versions or undo steps) or changed meanwhile stays.
+  // Other tabs and devices must not hear of these as deletions.
   letGo: (copies: readonly Resume[]) => void;
   renameResume: (id: string, title: string) => boolean;
   duplicateResume: (id: string) => string | null;
@@ -209,7 +208,6 @@ export const useStudioStore = create<StudioState>()(
             };
           }),
 
-        // An updater that changes nothing leaves the resume, its date and storage alone.
         updateResume: (id, updater, options) => {
           const s = get();
           const current = s.resumes[id];
@@ -228,8 +226,7 @@ export const useStudioStore = create<StudioState>()(
 
         removeResume: (id) => set((s) => withoutResumes(s, new Set([id]))),
 
-        // In one go, from reading another tab's last save to writing this one: an edit saved there in between would
-        // go with the copy.
+        // Read and write in one go: another tab's edit saved in between would go with the copy.
         letGo: (copies) => {
           studioStorage.sync();
           const s = get();
@@ -247,7 +244,6 @@ export const useStudioStore = create<StudioState>()(
           set(withoutResumes(s, new Set(ids)));
           studioStorage.flush();
           if (studioStorage.saveState() !== "failed") return;
-          // Other tabs never heard, so they stay here too.
           studioStorage.letGo([]);
           set(s);
         },
@@ -345,7 +341,6 @@ export const useStudioStore = create<StudioState>()(
                 reports: kept.reports,
                 exportReports: kept.exportReports,
                 versions,
-                // Undoing past a newer cloud copy would bring back what was changed there.
                 history: omitKeys(kept.history, new Set(incoming.map((r) => r.id))),
                 order: [
                   ...kept.order,
@@ -516,14 +511,12 @@ function absorbOtherTab(
   const s = useStudioStore.getState();
   const mine = persistedOf(s);
   const { state, replaced, extra } = mergeSaves(mine, base, theirs, removed, Date.now());
-  // Undoing past another tab's copy would bring back what was changed there.
   if (!sameStudio(state, mine)) {
     useStudioStore.setState({ ...state, history: omitKeys(s.history, replaced) });
   }
   return extra ? state : null;
 }
 
-// Saves now instead of after the pause, for sign-out on a shared computer.
 export function flushStudio(): void {
   studioStorage.flush();
 }

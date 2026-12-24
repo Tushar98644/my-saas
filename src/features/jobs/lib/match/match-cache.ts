@@ -28,20 +28,16 @@ export function matchCacheKey(parts: CacheParts): string {
   return createHash("sha256").update(facts).digest("base64url").slice(0, 32);
 }
 
-// The matches a person is shown, for the ranking's own log.
 export type ShownLog = {
   requestId: string;
   variant: string;
   resumeHash: string;
   now: number;
-  // Free sees only the first few.
   limit: number;
 };
 
-// What a caller wants in the one statement a ranking makes, whichever that is, and where its rows go.
 export type Beside = { parts: Parts; found: (rows: Record<string, unknown[]>) => void };
 
-// A kept page; with `shown`, the same statement logs its jobs as seen, but for those the person has passed.
 export async function readMatchCache<T>(
   db: Db,
   userId: string,
@@ -69,7 +65,6 @@ export async function readMatchCache<T>(
   }
 }
 
-// events.ts logImpressions and featureBytes, read from the kept page.
 function loggedFromHit(userId: string, shown: ShownLog & { passed: readonly string[] }) {
   const { requestId, variant, resumeHash, now, limit, passed } = shown;
   const features = sql`(
@@ -90,7 +85,6 @@ function loggedFromHit(userId: string, shown: ShownLog & { passed: readonly stri
 
 export type KeptPage = { key: string; value: unknown };
 
-// Keeps ranked pages and logs the jobs shown, in one statement.
 export async function writeMatchCache(
   db: Db,
   userId: string,
@@ -125,8 +119,7 @@ export async function writeMatchCache(
   }
 }
 
-// Keys carry the day, so earlier days can't be read again; a long browse keeps only its newest pages. The pages being
-// written aren't in the table yet as this statement sees it, so they only take up room.
+// The pages being written aren't in the table yet as this statement sees it.
 function prunedPart(db: Db, userId: string, entries: readonly KeptPage[], now: number) {
   const older = and(
     eq(matchCache.userId, userId),

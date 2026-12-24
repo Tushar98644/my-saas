@@ -13,7 +13,6 @@ const COLOURS: Record<LineState, string> = {
 };
 const METER_CLASSES = "mt-3.5 ml-13.5 flex max-w-105 gap-1 max-sm:ml-0";
 
-// One mark per line, so the colours alone say how many are ready, waiting or need a fact.
 export function FixMeter({ items, label }: { items: readonly FixAllItem[]; label: string }) {
   const { total, finished, running } = countItems(items);
   const marks = items.map((item) => (

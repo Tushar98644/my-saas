@@ -5,14 +5,11 @@ import { englishMessages, loadMessages } from "@/i18n/messages";
 import { uiLocaleOf } from "@/i18n/request";
 import { refuseFlood } from "@/lib/limits/flood";
 
-// Routes answer in English; their error messages go out in the reader's language here, so no route changes how it words them.
-// A message is found in the api namespace by its English text, whole or a sentence at a time, and {values} carry over.
-
 type Tree = { readonly [key: string]: string | Tree };
 type Entry = { path: string; pattern: RegExp; names: string[]; literal: number };
 
 const PLACEHOLDER = /\{(\w+)\}/g;
-// A value never runs past the end of a sentence, so one template can't swallow the next sentence.
+// A value never runs past the end of a sentence, so one template can't swallow the next.
 const VALUE = "((?:(?![.!?]\\s)[^])+?)";
 
 function leaves(tree: Tree, prefix = ""): [string, string][] {
@@ -33,7 +30,7 @@ function compile(path: string, english: string): Entry | null {
 
 const ENGLISH = leaves(englishMessages().api as Tree);
 const EXACT = new Map(ENGLISH.map(([path, text]) => [text, path]));
-// The most specific template wins: "{plan} keeps {limit} resumes." before "Free keeps {resumes}.".
+// The most specific template wins.
 const TEMPLATES = ENGLISH.flatMap(([path, text]) => compile(path, text) ?? []).sort(
   (a, b) => b.literal - a.literal,
 );
@@ -83,7 +80,6 @@ function translatorFor(locale: Locale, words: ReadonlyMap<string, string>): Tran
     return null;
   }
 
-  // Whole, else the longest run of sentences that has a translation, then the next run; English if any part has none.
   return (english) => {
     const whole = one(english);
     if (whole !== null) return whole;
@@ -128,7 +124,6 @@ function isErrorBody(body: unknown): body is ErrorBody {
     : false;
 }
 
-// An error answer in the language the app is shown in (the otto_lang cookie when live, else English, which passes through untouched).
 export async function localizeError(req: Request, response: Response): Promise<Response> {
   if (response.status < 400) return response;
   const locale = uiLocaleOf(req);
@@ -153,8 +148,7 @@ export async function localizeError(req: Request, response: Response): Promise<R
   );
 }
 
-// Every route's wrapper: refuses a flood before the handler runs (lib/limits/flood.ts), and its error answers follow the
-// reader's language. Next always passes the request, a direct call may not.
+// Refuses a flood before the handler runs. Next always passes the request, a direct call may not.
 export function withApiLocale<A extends unknown[]>(
   handler: (...args: A) => Response | Promise<Response>,
 ): (...args: A) => Promise<Response> {

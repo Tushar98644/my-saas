@@ -1,4 +1,3 @@
-// The match score in the reader's words.
 import { fmt } from "@/i18n/format";
 import { formatFor, type Format } from "@/i18n/intl";
 import type { MatchCheckMessages } from "./copy";
@@ -15,7 +14,6 @@ export function partLabel(part: ScorePart, t: MatchCheckMessages): string {
 function yearsNote(fact: YearsFact, t: MatchCheckMessages, format: Format): string {
   const notes = t.score.notes;
   if (fact.kind === "noDates") return fmt(notes.noDates, { ask: fact.ask.text });
-  // Years to one decimal place, so "about 3.5 years" and "about 9 years".
   const have = Math.round(fact.have * 10) / 10;
   return fmt(notes.years, { ask: fact.ask.text, have: format.plural(t.score.years, have) });
 }

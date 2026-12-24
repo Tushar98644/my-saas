@@ -1,51 +1,48 @@
 import { DAY, HOUR, MINUTE, numbers, setting, type Env, type Scheduled } from "./config";
+import { dailyMail } from "./daily";
 import { send } from "./email";
 import { Unread } from "./http";
-import { morningMail } from "./morning";
 import { loadState, saveState, tell, type State } from "./state";
 import { vercel } from "./vercel";
 import { watch, type Seen } from "./watch";
 import { blind } from "./words";
 
-const MORNING = 2.5 * HOUR; // 02:30 UTC, 08:00 in India, when the day of every service has closed.
+const EVENING = 16.5 * HOUR; // The daily email: 16:30 UTC, 22:00 in India.
 
 const worker = {
   scheduled: ({ scheduledTime }: Scheduled, env: Env): Promise<void> => run(env, scheduledTime),
 };
 export default worker;
 
-// Cloudflare may start the same run twice. Both have the same `now`, so they ask the firewall for the same thing and give
-// their emails the same key.
+// Cloudflare may start the same run twice: the same `now` gives the same email keys.
 export async function run(env: Env, scheduledTime: number): Promise<void> {
   // Half set up it couldn't tell anybody what it sees: nothing is done or remembered.
   for (const name of ["RESEND_API_KEY", "EMAIL_FROM", "ALERT_TO"] as const) setting(env, name);
   const now = Math.floor(scheduledTime / MINUTE) * MINUTE;
   const state = await loadState(env);
   if (state.lastRun === now) return;
+  const first = state.lastRun === 0 && state.daily === "";
   state.lastRun = now;
 
   const today = new Date(now).toISOString().slice(0, 10);
-  // The very first run sends one at once, so that the owner sees that it works.
-  const first = state.morning === "";
-  const morning = first || (state.morning !== today && now % DAY >= MORNING);
+  const daily = first || (state.daily !== today && now % DAY >= EVENING);
   const save = () => saveState(env, state);
   const look = { now, act: env.GUARD_MODE === "act", n: numbers(env), state, save };
 
   let seen: Seen = { firewall: null, day: null, problems: [] };
   try {
-    seen = await watch(look, vercel(env, state.waitUntil > now), morning, env);
+    seen = await watch(look, vercel(env, state.waitUntil > now), daily, env);
   } catch (error) {
     seen.problems.push(error);
   }
   judge(state, now, seen.problems);
-  if (morning) {
-    const mail = await morningMail(env, look, seen);
-    state.outbox.push({ key: first ? `first-${now}` : `morning-${today}`, ...mail });
-    state.morning = today;
+  if (daily) {
+    const mail = await dailyMail(env, look, seen);
+    state.outbox.push({ key: first ? `first-${now}` : `daily-${today}`, ...mail });
+    state.daily = today;
   }
 
-  // What the guard can't remember it would send every five minutes. When this fails the run ends here, in silence, and
-  // the outside monitor tells the owner.
+  // When this fails the run ends here: unremembered emails would go out every five minutes.
   await save();
   if (state.outbox.length > 0) {
     await sendAll(env, state, now);
@@ -54,7 +51,6 @@ export async function run(env: Env, scheduledTime: number): Promise<void> {
   }
 
   if (!env.HEARTBEAT_URL) return;
-  // The guard works but nobody can read its emails: that is not silence, and no reason to switch its rules off.
   const stuck = state.stuck >= 3;
   await fetch(`${env.HEARTBEAT_URL.trim()}${stuck ? "/fail" : ""}`, {
     method: "POST",

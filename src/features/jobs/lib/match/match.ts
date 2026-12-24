@@ -28,7 +28,6 @@ export type MatchableJob = {
   occupation?: string | null;
   occupationName?: string | null;
   zone?: number | null;
-  // How near the job's title is to the person's role by title vectors, when both have one.
   kind?: Kind | null;
 };
 
@@ -112,7 +111,6 @@ export function personFrom(
 export type Kind = {
   weight: number;
   via: "family" | "same" | "close" | "group" | "title" | null;
-  // The job's role and the person's when their titles differ but mean the same work.
   role?: { job: string; person: string } | null;
 };
 
@@ -127,7 +125,6 @@ export function kindOf(
   if (family && person.families.size > 0) {
     const weight = person.families.get(family) ?? 0;
     if (weight > 0) return { weight, via: "family" };
-    // "Software Engineer, Marketing Technology" files under marketing but is the very same occupation.
     return exact >= 1 ? { weight: exact, via: "same" } : { weight: 0, via: null };
   }
   if (!code) return { weight: 0, via: null };
@@ -141,7 +138,6 @@ export function kindOf(
 }
 
 export type JobMatchWords = typeof englishWords;
-// The words a reason is written in and the locale that picks their plural forms.
 export type MatchCopy = { words: JobMatchWords; locale: Locale };
 export const ENGLISH_MATCH_COPY: MatchCopy = { words: englishWords, locale: "en" };
 

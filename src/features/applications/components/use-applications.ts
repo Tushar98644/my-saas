@@ -19,10 +19,8 @@ type Change = (items: Application[]) => Application[];
 
 const EMPTY: Application[] = [];
 
-// Changes made during a load, replayed over its answer so none is lost.
 let replay: Change[] = [];
-// Deletes in their undo window, each with the way to send it now: the server still has them, so a fresh load must not
-// restore them.
+// Deletes in their undo window: the server still has them, so a fresh load must not restore them.
 const hidden = new Map<string, () => void>();
 const deleting = new Map<string, Promise<unknown>>();
 const creating = new Map<string, Promise<unknown>>();
@@ -38,7 +36,6 @@ export const applicationsQuery = (userId: string) =>
       return merged.filter((item) => !hidden.has(item.id));
     },
     staleTime: APPLICATIONS_STALE_MS,
-    // Every change made here patches the cache; coming back to the tab picks up other devices'.
     refetchOnWindowFocus: true,
   });
 
@@ -81,13 +78,10 @@ async function created(id: string): Promise<void> {
   await creating.get(id);
 }
 
-// The server still counts a deleted application until its Undo closes, so a full plan refuses the next one. Those
-// deletes are sent then, and the application once more.
 async function create(body: CreateApplicationBody) {
   try {
     return await api.createApplication(body);
   } catch (error) {
-    // One still being made is left out: its delete waits for its own answer, which may be this one.
     const waiting = [...hidden].filter(([id]) => !creating.has(id));
     if (!isApiError(error, "limit_reached") || waiting.length === 0) throw error;
     for (const [, sendNow] of waiting) sendNow();
@@ -106,9 +100,7 @@ export async function addApplication(body: CreateApplicationBody): Promise<Appli
   );
   try {
     const { application } = await request;
-    // The draft uses the browser's clock, so the server's copy replaces it whatever its time.
     apply((items) => upsertApplication(withoutApplication(items, id), application));
-    // A post saved from the extension may be this job (SavedPost's jobId): read again when next shown.
     if (application.jobId)
       void getQueryClient().invalidateQueries({ queryKey: SAVED_POSTS, refetchType: "none" });
     return application;

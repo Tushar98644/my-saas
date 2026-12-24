@@ -21,7 +21,6 @@ const SEVERITY_WEIGHT = { high: 3, low: 1 } as const;
 
 type Group = { place: string; bullets: readonly Bullet[] };
 
-// Where a line sits, in the reader's words.
 export type FitPlaces = {
   at: string;
   experience: string;

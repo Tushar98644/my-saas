@@ -1,4 +1,3 @@
-// The server-only modules a light page may name while it is printed.
 import { now } from "../context";
 
 export const lang = async () => now().params.lang;

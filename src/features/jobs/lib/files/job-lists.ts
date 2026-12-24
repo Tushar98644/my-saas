@@ -7,21 +7,37 @@ import { renderJobList, renderJobListHub } from "@/lean/pages/job-list";
 import { LEAN_ASSET_DIR, LIVE_SCRIPT } from "@/lean/paths";
 import { cdnKeyOf, filesOnCdn, keepEmails } from "@/lean/served";
 import { sheetInside } from "@/lean/sheet";
-import { boardPage, type BoardResponse } from "@/features/board/lib/board";
+import { boardPage, type BoardJob, type BoardResponse } from "@/features/board/lib/board";
 import { keepEveryRow } from "@/features/board/lib/board-file";
 import { boardData } from "@/features/board/lib/data";
 import { qRowsFor } from "@/features/board/lib/postings";
+import { currencyCounts, mainCurrency, quantile, sortedYearly } from "@/features/board/lib/pay";
 import { parseBoardQuery } from "@/features/board/lib/query";
-import { preparedFor, roleRankOf, searchBoard, whereTest } from "@/features/board/lib/search";
+import {
+  preparedFor,
+  roleRankOf,
+  searchBoard,
+  TOP_CITIES,
+  type Prepared,
+} from "@/features/board/lib/search";
+import { COUNTRY_CODES } from "@/features/eligibility/lib/places";
 import { decodeJson, encodeJson } from "@/features/jobs/lib/companies/company-page-files";
+import { currencyOfCode, currencyPart } from "@/features/jobs/lib/facts/pay";
+import { VISA_MARK } from "@/features/jobs/lib/facts/visa";
+import { listingIdOf } from "@/features/jobs/lib/store/codes";
+import { FACTS_SHIFT } from "@/features/jobs/lib/store/packs";
 import {
   chooseLists,
   JOB_LISTS_PATH,
   jobListPath,
+  JOBS_TO_KEEP_A_LIST,
+  listInstead,
   ONE_COMPANY_AT_MOST,
   type CountOf,
   type JobList,
+  type ListFacts,
 } from "@/features/jobs/lib/lists/lists";
+import { SEO_PATHS } from "@/content/paths";
 import { urlsetXml } from "@/lib/seo/job-sitemaps";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { contentType } from "@/lib/r2/content-type";
@@ -29,42 +45,42 @@ import { ASSET_PREFIX, movedPage } from "./company-html";
 import { IMMUTABLE } from "./layout";
 import type { FileSink } from "./sink";
 
-// The job list pages (src/features/jobs/lib/lists) as finished HTML files in the public bucket, beside the company pages and
-// served the same way (docs/job-files.md "Job list pages"): next.config.ts rewrites /jobs/... to them, so a visit runs
-// nothing on Vercel and reads nothing from a database. Written each day from the newest job files.
-
 export const LIST_PREFIX = "pages/jobs";
 export const LISTS_SITEMAP = `${LIST_PREFIX}/sitemap.xml`;
-// Private: which lists have a page, and what each page held.
 export const LISTS_MANIFEST = "job-lists/manifest.br";
-// The pages change every day, so the CDN keeps one a day, not the company pages' three.
 const CACHE = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400";
-// Pages drawn at once: most of one is waiting for its jobs' files.
 const AT_ONCE = 16;
 
-// The newest jobs on a list change daily: a big one is written every day, a small one every fourth, a quarter of them
-// a day.
 const BUSY_LIST = 1_000;
 const REST_DAYS = 4;
 const DAY = 24 * 60 * 60 * 1_000;
 
-// A page's "<hash> <day written>" ("<hash>" alone before 2026-12-21), or "moved".
+// "<hash> <day written>", "<hash>" alone in old runs, or "moved".
 type Manifest = { assets: string[]; pages: Record<string, string> };
+export const openLists = (manifest: Uint8Array | null): string[] =>
+  Object.entries(manifest ? decodeJson<Manifest>(manifest).pages : {}).flatMap(([page, held]) =>
+    held === "moved" ? [] : [page],
+  );
 export type JobListStats = {
   lists: number;
   written: number;
   gone: number;
+  repeats: number;
   jobs: number;
   bytes: number;
 };
-// What the pages are made from: the job files' own search, or a test's.
 export type ListSource = {
   countOf: CountOf;
   pageOf: (params: Readonly<Record<string, string>>) => Promise<BoardResponse>;
+  factsOf: (list: JobList, jobs: Int32Array, shown: readonly BoardJob[]) => ListFacts;
 };
 
 export const listFile = (list: Pick<JobList, "path">) => `${LIST_PREFIX}/${list.path}.html`;
 const HUB_FILE = `${LIST_PREFIX}/index.html`;
+const ALL_OF: Readonly<Record<string, string>> = {
+  in: JOB_LISTS_PATH,
+  startups: SEO_PATHS.startupJobs,
+};
 const hashOf = (html: string) => createHash("sha256").update(html).digest("base64url").slice(0, 16);
 const itsTurn = (page: string, now: number) =>
   (createHash("sha256").update(page).digest()[0]! + Math.floor(now / DAY)) % REST_DAYS === 0;
@@ -89,21 +105,97 @@ export async function jobFilesSource(now: number): Promise<ListSource> {
   return {
     async countOf(params) {
       const query = queryOf(params);
-      const result = searchBoard(prep, {
+      const { every = [] } = searchBoard(prep, {
         query,
         qRows: await qRowsFor(data, query.q),
-        where: whereTest(prep, query.where),
+        where: null,
         now,
         rank: roleRankOf(query.q),
-        cities: true,
+        every: true,
       });
+      const { country, cityCountry } = prep;
       return {
-        total: result.total,
-        countries: result.facets.country,
-        cities: result.topCities.map(({ city, count }) => ({ city, n: count })),
+        jobs: Int32Array.from(every).sort(),
+        countries: groupBy(every, (row) => country[row]!).map(([at, jobs]) => ({
+          code: COUNTRY_CODES[at]!,
+          jobs,
+        })),
+        cities: groupBy(every, (row) => (cityCountry[row]! >= 0 ? data.scan.city[row]! : -1))
+          .map(([city, jobs]) => ({ city, jobs }))
+          .sort((a, b) => b.jobs.length - a.jobs.length || a.city - b.city)
+          .slice(0, TOP_CITIES),
       };
     },
+    factsOf: (list, jobs, shown) => factsOf(prep, jobs, shown, list.place === null),
     pageOf: (params) => boardPage(noDb, queryOf(params), now),
+  };
+}
+
+function groupBy(rows: readonly number[], of: (row: number) => number): [number, Int32Array][] {
+  const groups = new Map<number, number[]>();
+  for (const row of rows) {
+    const at = of(row);
+    if (at < 0) continue;
+    const group = groups.get(at);
+    if (group) group.push(row);
+    else groups.set(at, [row]);
+  }
+  return [...groups].map(([at, group]) => [at, Int32Array.from(group).sort()]);
+}
+
+const SKILLED_SHARE = 0.4;
+const SKILLED_POSTS = 20;
+const TOP_SKILLS = 6;
+const SKILL_SHARE = 0.1;
+
+function factsOf(
+  prep: Prepared,
+  jobs: Int32Array,
+  shown: readonly BoardJob[],
+  world: boolean,
+): ListFacts {
+  const { scan, skillNames } = prep.data;
+  const rows = Array.from(jobs);
+  const paid = rows.filter((row) => scan.payCode[row] !== 0 && prep.payOdd[row] !== 1);
+  const main = mainCurrency(currencyCounts(scan, paid), world);
+  const yearly = sortedYearly(
+    scan,
+    paid.filter((row) => currencyPart(scan.payCode[row]!) === main?.[0]),
+  );
+  const counts = new Map<number, number>();
+  let skilled = 0;
+  for (const row of rows) {
+    const to = scan.skillAt[row + 1]!;
+    if (to > scan.skillAt[row]!) skilled++;
+    for (let at = scan.skillAt[row]!; at < to; at++)
+      counts.set(scan.skills[at]!, (counts.get(scan.skills[at]!) ?? 0) + 1);
+  }
+  const offers = (row: number) => ((scan.facts[row]! >> FACTS_SHIFT.visa) & 3) === VISA_MARK.offers;
+  const top = [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, TOP_SKILLS);
+  return {
+    pay: main
+      ? {
+          low: quantile(yearly, 0.25),
+          middle: quantile(yearly, 0.5),
+          high: quantile(yearly, 0.75),
+          currency: currencyOfCode(main[0] << 3)!,
+          n: yearly.length,
+        }
+      : null,
+    skills:
+      skilled >= SKILLED_POSTS && skilled >= rows.length * SKILLED_SHARE
+        ? top.flatMap(([skill, n]) => {
+            const name = skillNames.get(skill);
+            return name && n >= skilled * SKILL_SHARE ? [{ name, share: n / skilled }] : [];
+          })
+        : [],
+    offers: rows.filter(offers).length,
+    offering: new Set(
+      shown.flatMap(({ id }) => {
+        const row = prep.data.rowOf(listingIdOf(id) ?? NaN);
+        return row >= 0 && offers(row) ? [id] : [];
+      }),
+    ),
   };
 }
 
@@ -128,7 +220,6 @@ export async function exportJobLists(
     max,
   }: {
     source: ListSource;
-    // Slugs of the companies with a page of their own (LIVE_PAGES).
     companyPages: ReadonlySet<string>;
     assets: LeanAssets;
     previous: Uint8Array | null;
@@ -142,20 +233,20 @@ export async function exportJobLists(
   const inside = (html: string) => filesOnCdn(styled(html));
   const last: Manifest = previous ? decodeJson<Manifest>(previous) : { assets: [], pages: {} };
   const had = new Set(Object.keys(last.pages).filter((page) => last.pages[page] !== "moved"));
-  const { total: jobs } = await source.countOf({});
-  const chosen = await chooseLists(source.countOf, { had, max });
+  const { total: jobs } = await source.pageOf({});
+  const { lists: chosen, instead } = await chooseLists(source.countOf, { had, max });
   // A half-read run would turn good pages into ones that send people away.
   if (chosen.length === 0 || chosen.length < had.size / 2)
     throw new Error(
       `${chosen.length} job lists found, ${had.size} had pages last time; nothing was written.`,
     );
 
-  // Each page's jobs first: a list that is mostly one company's has no page, and no other page may link to it.
+  // First: a list that is mostly one company's has no page, and no other page may link to it.
   const answers = new Map<string, BoardResponse>();
   await eachAtOnce(chosen, async (list) => {
     const data = await source.pageOf(list.params);
     const most = data.topCompanies[0]?.count ?? 0;
-    if (data.jobs.length > 0 && most <= data.total * ONE_COMPANY_AT_MOST)
+    if (data.total >= JOBS_TO_KEEP_A_LIST && most <= data.total * ONE_COMPANY_AT_MOST)
       answers.set(list.path, data);
   });
   const lists = chosen.flatMap((list) => {
@@ -163,7 +254,9 @@ export async function exportJobLists(
     return data ? [{ ...list, total: data.total }] : [];
   });
   const live = new Set(lists.map(({ path: page }) => page));
-  const gone = Object.keys(last.pages).filter((page) => !live.has(page));
+  const gone = [...new Set([...Object.keys(last.pages), ...Object.keys(ALL_OF)])].filter(
+    (page) => !live.has(page),
+  );
 
   const folder = path.join(publicDir, LEAN_ASSET_DIR);
   const names = (await readdir(folder)).filter(
@@ -186,6 +279,7 @@ export async function exportJobLists(
     lists: lists.length,
     written: 0,
     gone: gone.length,
+    repeats: instead.size,
     jobs,
     bytes: 0,
   };
@@ -200,6 +294,7 @@ export async function exportJobLists(
   await eachAtOnce(lists, async (list) => {
     const drawn = await renderJobList(list, answers.get(list.path)!, lists, assets, {
       pages: companyPages,
+      facts: source.factsOf(list, list.jobs, answers.get(list.path)!.jobs),
       now,
     });
     const html = inside(drawn);
@@ -216,12 +311,11 @@ export async function exportJobLists(
     await put(listFile(list), html);
     pages[list.path] = `${hash} ${today}`;
   });
-  // An address that lost its page sends people on to the same work anywhere, or to all the lists.
   await eachAtOnce(gone, async (page) => {
     pages[page] = "moved";
     if (last.pages[page] === "moved") return;
-    const wider = page.split("/")[0]!;
-    const to = live.has(wider) ? jobListPath({ path: wider }) : JOB_LISTS_PATH;
+    const near = listInstead(page, live, instead);
+    const to = near ? jobListPath({ path: near }) : (ALL_OF[page.split("/")[0]!] ?? JOB_LISTS_PATH);
     await put(`${LIST_PREFIX}/${page}.html`, movedPage("en", "Jobs", to));
   });
   await put(HUB_FILE, inside(await renderJobListHub(lists, jobs, assets)));
@@ -240,7 +334,7 @@ export async function exportJobLists(
     { type: "application/xml; charset=utf-8", cache: CACHE },
   );
   const manifest: Manifest = { assets: [...new Set([...last.assets, ...names])], pages };
-  // Last, so a run that stops half way writes those pages again rather than losing track of them.
+  // Last, so a run that stops half way writes those pages again.
   await sink.put("private", LISTS_MANIFEST, encodeJson(manifest, 5));
   return stats;
 }

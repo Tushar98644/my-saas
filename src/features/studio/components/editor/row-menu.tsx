@@ -21,7 +21,6 @@ type RowMenuProps = {
   onRemove: () => void;
 };
 
-// The same tools as separate keys, for a mouse.
 export function RowKeys({
   label,
   triggerId,
@@ -51,7 +50,6 @@ export function RowKeys({
   );
 }
 
-// Touch screens get one menu per row; its trigger takes the remove key's id so focus hand-offs still land.
 export function RowMenu({
   label,
   triggerId,
@@ -63,7 +61,6 @@ export function RowMenu({
   removeLabel,
   onRemove,
 }: RowMenuProps) {
-  // A moved node drops focus: render now, then hand it back to this trigger.
   function move(delta: -1 | 1) {
     flushSync(() => onMove(delta));
     document.getElementById(triggerId)?.focus();

@@ -1,4 +1,3 @@
-// The match score: points from checks Otto can make, scaled to 100 over the parts that apply.
 import type { DegreeAsk, DegreeFit, DegreeLevel, YearsAsk } from "./asks";
 import type { MatchRow } from "./check";
 import type { PlaceFit } from "./place";
@@ -42,7 +41,6 @@ export type ScoreFacts = {
   place: PlaceFact | null;
 };
 
-// Why a part got its points, or why it was left out; score-copy.ts puts it in words.
 export type PartNote =
   | { kind: "skills"; found: number; total: number; all: boolean }
   | { kind: "noMust" }
@@ -201,7 +199,6 @@ export function bandOf(score: number): ScoreBand {
 type Total = { score: number; got: number; max: number; parts: ScorePart[] };
 
 function total(facts: ScoreFacts): Total | null {
-  // Without a single skill to look for, the rest is too little to score.
   if (facts.rows.length === 0) return null;
   const parts = scoreParts(facts);
   const judged = parts.filter((part) => part.got !== null);
@@ -230,7 +227,6 @@ function candidates(facts: ScoreFacts): Candidate[] {
     out.push({ fix: { kind, skill: row.term }, facts: withRow(facts, index) });
   });
   const { title, degree, place, file } = facts;
-  // Only for the same kind of job: telling a designer to call themselves a backend engineer is no fix.
   if (title.kind === "judged" && title.fit === "partial") {
     out.push({
       fix: { kind: "title", title: title.post },
@@ -262,7 +258,6 @@ function candidates(facts: ScoreFacts): Candidate[] {
   return out;
 }
 
-// Each fix is scored by the same model with that one thing changed; the biggest gains come first.
 function fixesFor(facts: ScoreFacts, score: number): ScoreFix[] {
   return candidates(facts)
     .map(

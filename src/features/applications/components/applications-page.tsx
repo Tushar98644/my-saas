@@ -57,8 +57,6 @@ import {
 const PAGE_ROWS = 50;
 const ANCHOR_PREFIX = applicationAnchor("");
 
-// Views draw only after the list loads in the browser, so the server's "board" needn't match.
-// An address that names a stage opens the board on it.
 function initialView(linked: string | null, stage: BoardColumn | undefined): BoardView {
   if (typeof window === "undefined") return "board";
   if (linked) return "list";
@@ -312,7 +310,6 @@ const PREVIEW = ["to_apply", "applied", "interview", "offer"] as const;
 const NOTE_LINK =
   "font-medium whitespace-nowrap text-(--paint-blue-ink) underline decoration-(--paint-sky) underline-offset-3 hover:decoration-current";
 
-// Before the first application: one clear step, and the board it will fill, drawn blank.
 function EmptyState({ onAdd }: { onAdd: () => void }) {
   const { page, board } = useMessages("applications");
   return (

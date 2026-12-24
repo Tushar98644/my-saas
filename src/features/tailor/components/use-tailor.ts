@@ -58,14 +58,13 @@ function errorMessage(
   return fixErrorMessage(error, otto);
 }
 
-// `opened`: the job the step opens on and the result kept for this resume (opening.ts).
 export function useTailorRun(
   source: Resume,
   opened: { draft: TailorDraft; last: SavedResult | null },
 ): TailorRun {
   const gate = useAccountGate();
   const { me } = useMe();
-  // A run started before this workspace mounted (the step was left, or the page reloaded) is adopted, for its own job.
+  // A run started before this workspace mounted is adopted, for its own job.
   const [task, setTask] = useState(() => {
     const running = tailorTaskFor(source);
     return running && sameJob(running.job, opened.draft) ? running : null;
@@ -91,7 +90,6 @@ export function useTailorRun(
       forgetTailorTask(source.id, settled);
       setTask(null);
       if (saved) setLast(saved);
-      // Only a run picked up after a reload gets not_found, when the server kept no answer for it.
       else if (!isApiError(caught, "not_found")) report(caught);
     },
   );
@@ -127,7 +125,6 @@ export function useTailorRun(
         setError(copiesFullText());
         return;
       }
-      // The last job's result goes the moment another one starts.
       setLast(null);
       setTask(startTailorTask(source, job));
     } catch (caught) {

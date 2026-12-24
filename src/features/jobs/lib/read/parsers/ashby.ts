@@ -43,7 +43,6 @@ const AshbyJob = z.object({
     .nullish(),
 });
 
-// The board's salary summary (?includeCompensation=true), when the company shows it on its postings.
 function ashbyPay(job: z.infer<typeof AshbyJob>): Pay | undefined {
   if (job.shouldDisplayCompensationOnJobPostings === false) return undefined;
   const salary = job.compensation?.summaryComponents?.find(

@@ -12,7 +12,6 @@ import { BADGE } from "../ui/ui";
 import type { Home } from "./use-home";
 import { useBoardWords, type BoardWords } from "../ui/words";
 
-// The popular searches under the search bar: the words searched (most job titles are English) and the name shown.
 const QUICK = [
   ["engineer", "software engineer"],
   ["nurse", "nurse"],
@@ -24,7 +23,6 @@ const QUICK = [
 
 const cap = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
-// The heading for a search: "Nurse jobs in Berlin", "Remote jobs", or plain "Jobs" when only filters are on.
 function searchTitle(t: BoardWords["t"]["jobs"]["found"], q: string, where: string): string {
   const remote = /^remote$/i.test(where);
   const place = remote ? "" : cap(where);
@@ -39,7 +37,6 @@ const PANEL =
   "max-wide:my-2 max-wide:rounded-[22px] max-wide:bg-[#f4f6fd] max-wide:shadow-[inset_0_0_0_1px_#e6ebf7] max-sm:bg-transparent max-sm:shadow-none";
 const INK = "[&_b]:font-semibold [&_b]:text-neutral-950 [&_b]:tabular-nums";
 
-// What a search found, beside the box on a wide screen.
 function Found({ home }: { home: Home }) {
   const { t: words, n, countRich } = useBoardWords();
   const t = words.jobs;
@@ -74,7 +71,6 @@ function Found({ home }: { home: Home }) {
   );
 }
 
-// The first visit's headline, with a drawing on each side.
 function Welcome({ home }: { home: Home }) {
   const { t: words, n, rich } = useBoardWords();
   const t = words.jobs;
@@ -167,7 +163,6 @@ function Field({
   );
 }
 
-// The top of the home page: the headline, or what a search found, and the search box.
 export function HomeSearch({ home }: { home: Home }) {
   const words = useBoardWords();
   const t = words.t.search;

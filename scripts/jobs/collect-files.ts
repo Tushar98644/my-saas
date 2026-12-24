@@ -1,10 +1,3 @@
-// The collectors' files between the Daily workflow's jobs, through the private R2 bucket
-// (src/features/jobs/lib/read/collect-files.ts, docs/job-files.md "Collectors"). R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
-// R2_SECRET_ACCESS_KEY, and GitHub's own GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT.
-//   bun scripts/jobs/collect-files.ts held        prints what both buckets hold, for every collector's R2_HELD_FILE
-//   bun scripts/jobs/collect-files.ts put FILE    a collector's file up, if it wrote one; refused past 5 GB (sink.ts)
-//   bun scripts/jobs/collect-files.ts drop DIR    deletes this run's files that the merge took into DIR, once their jobs
-//                                            are saved, and every earlier run's
 import { existsSync, readdirSync } from "node:fs";
 import { bucketName } from "@/features/jobs/lib/files/layout";
 import { heldBytes, r2Sink } from "@/features/jobs/lib/files/sink";

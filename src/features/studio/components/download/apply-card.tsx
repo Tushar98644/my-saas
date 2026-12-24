@@ -35,8 +35,6 @@ function saveFile(url: string, name: string) {
   link.click();
 }
 
-// The end of the way from a job to its application: the tailored resume and the employer's page in one press, then
-// whether it was sent, then the next job.
 export function ApplyCard({
   resume,
   fileUrl,
@@ -50,7 +48,6 @@ export function ApplyCard({
   fileName: string;
   failed: boolean;
   pageSize: PdfPageSize;
-  // True where the resume isn't shown beside the card, so it's one press away instead.
   preview: boolean;
 }) {
   const { user } = useMe();
@@ -178,7 +175,6 @@ export function ApplyCard({
   );
 }
 
-// The letter that goes with it, in one row: saved already, or one press from being written.
 export function LetterRow({ resume }: { resume: Resume }) {
   const { user } = useMe();
   const locked = useProTools() === false;

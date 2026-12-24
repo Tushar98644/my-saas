@@ -27,11 +27,8 @@ import {
   type ResolvedPeriod,
 } from "./usage";
 
-// A paid-for AI call in three round trips: the account and its counts come with the sign-in, takeCall claims the run
-// and takes its unit, and settleCall or undoCall closes it. Each write checks its own limit on the newest row, so two
-// calls at once can't take the last unit, the last use of a pass or the same cents.
+// Each write checks its limit on the newest row, so two calls at once can't take the last unit.
 
-// Who pays, as the sign-in's statement read it (meter-rows.ts).
 export type Payer = { user: SessionUser; counts: CountRow[]; creditCents: number; now: number };
 
 export const PASS_USES = 3;
@@ -53,24 +50,19 @@ export type RefusedUnit = {
   allowed: false;
   usage: UsageSnapshot;
   period: UsagePeriod;
-  // The AI budget refused it, not the month's allowance.
   budget: boolean;
 };
 
 export type StoredRun = { result: unknown; demo: boolean; startedAt: number | null };
 
 type TakeOptions = {
-  // Replayable calls: the run's key, and when it is claimed. A `resume` only looks for its result.
   run?: { key: string; at: number; resume: boolean };
-  // A follow-up rides on the unit an earlier call on the same subject took.
   pass?: string;
-  // Whether credit may pay once the allowance or the AI budget is used up.
   credit?: boolean;
 };
 
 export type TakenCall =
   | { claimed: true; unit: TakenUnit | RefusedUnit }
-  // Another run has the key (its row), or a call that couldn't pay found none.
   | { claimed: false; stored: StoredRun | null; unit: RefusedUnit | null };
 
 export function budgetAllows({ user, counts }: Payer): boolean {
@@ -85,7 +77,6 @@ export function passSubject(...parts: string[]): string {
   return createHash("sha256").update(parts.join("\u0000")).digest("base64url");
 }
 
-// A pass shares metered_calls with replayable results, keyed by its feature and subject.
 const passKey = (feature: Feature, subject: string) => `${feature}:${subject}`;
 const ofPass = (userId: string, feature: Feature, subject: string) =>
   and(
@@ -97,7 +88,6 @@ const ofPass = (userId: string, feature: Feature, subject: string) =>
 const none = (name: string) => sql`not exists (select from ${sql.identifier(name)})`;
 const some = (name: string) => sql`exists (select from ${sql.identifier(name)})`;
 
-// The pass first, then the month's allowance; past it, or past the AI budget, a paid plan's credit pays.
 export async function takeCall(
   payer: Payer,
   feature: Feature,
@@ -119,7 +109,6 @@ export async function takeCall(
   const unitLeft = budgetAllowed && limits[feature] > 0 && count < limits[feature] + bonus;
   const passLeft = budgetAllowed && pass !== undefined;
   const creditLeft = price !== null && payer.creditCents >= price;
-  // A call that can't pay claims nothing: it only gets a result already paid for.
   const claims = !run?.resume && (unitLeft || passLeft || creditLeft);
   if (!claims && !run) return { claimed: true, unit: refused };
 
@@ -148,7 +137,6 @@ export async function takeCall(
         )
         .returning(columns),
     ),
-    // Tried even when the counts read earlier say it is used up: a unit given back since goes before credit.
     taken: insertFrom(usage, {
       values: { subject: user.id, feature, period: period.key, count: 1 },
       from: sql`where ${budgetAllowed && limits[feature] > 0} and ${mine} and ${none("passed")}`,
@@ -220,7 +208,6 @@ function storedPart(userId: string, key: string, at: number): Part<StoredRun> {
   );
 }
 
-// The slot for a run: free, out of date, or held by a run that died.
 function claimPart(userId: string, key: string, at: number) {
   const run = { result: null, demo: false, startedAt: at, expiresAt: at + RESULT_TTL_MS };
   return insertFrom(meteredCalls, {
@@ -241,11 +228,9 @@ function claimPart(userId: string, key: string, at: number) {
 type Settled = {
   tokens: number;
   run?: { key: string; result: unknown; demo: boolean };
-  // The subject whose follow-ups ride on this call; a new charged call starts a fresh pass rather than adding uses.
   opensPass?: string;
 };
 
-// The answer is ready: keeps it for a retry, opens its pass and adds what the AI used, in one statement.
 export async function settleCall(
   { user, now }: Payer,
   feature: Feature,
@@ -287,15 +272,12 @@ export async function settleCall(
 type Undone = {
   tokens: number;
   runKey?: string;
-  // What pays for the call, and the pass it rode on.
   unit?: Pick<TakenUnit, "source">;
   pass?: string;
   // How often a failure that may still be billed gives its unit back; credit always comes back.
   cap?: Limit;
 };
 
-// No answer came: frees the run, adds what the AI used and gives the unit back, in one statement. False when the cap
-// on give-backs kept it.
 export async function undoCall(
   { user, now }: Payer,
   feature: Feature,
@@ -355,7 +337,7 @@ function backParts(
       ),
     };
   }
-  // Once: its spend row goes, and the cents with it. The account's row is locked first, as every credit write does.
+  // The account's row is locked first, as every credit write does.
   return {
     unspent: part(
       { cents: billingLog.cents },

@@ -1,12 +1,7 @@
 import { COUNTRY_CODES, placeContains, type PlaceGroup } from "@/features/eligibility/lib/places";
 import type { ScanData } from "./format";
 
-// The scan split by region (docs/job-files.md, "Region scans"): at 2 million jobs one scan is about 66 MB to fetch and
-// 115 MB in memory, so Matches reads only the regions a person's places reach (match-index.ts fileScored) plus the
-// shared file. A job goes to the one region all its place tokens point at; a job with no place, a worldwide one ("*")
-// or one whose tokens point at more than one region goes to the shared file, which every reader loads. A reader of a
-// place list loads every region any of its tokens points at, so it sees every job the places filter could keep
-// (fileScored keeps a job whose places are empty or share a token with the list).
+// A job whose places point at more than one region, or at none, goes to the shared file.
 
 export const REGIONS = [
   "north_america",
@@ -26,7 +21,6 @@ export type RegionFile = Region | typeof SHARED;
 
 const set = (codes: string) => new Set(codes.split(" "));
 const OF: [Region, Set<string>][] = [
-  // Mexico with the US and Canada: "North America" (often on US remote roles) then stays one region.
   ["north_america", set("US PR GU VI MP AS UM CA MX BM GL PM")],
   [
     "latam",
@@ -40,7 +34,7 @@ const OF: [Region, Set<string>][] = [
       "AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK IS LI NO CH GB AD AL BA BY FO GG GI IM JE MC MD ME MK RS SM UA VA AX SJ XK",
     ),
   ],
-  // Its register alone is some 460,000 jobs (parsers/trudvsem.ts): a reader of Europe's doesn't load them.
+  // Its register alone is some 460,000 jobs: a reader of Europe's doesn't load them.
   ["russia", set("RU")],
   ["middle_east", set("AE BH IL IQ IR JO KW LB OM PS QA SA SY TR YE EG")],
   [
@@ -61,7 +55,6 @@ const OF: [Region, Set<string>][] = [
 
 const byCountry = new Map<string, Region>();
 for (const [region, codes] of OF) for (const code of codes) byCountry.set(code, region);
-// Every country is in exactly one region; any the lists above miss (Central Asia, the Caucasus...) is "other".
 export const regionOfCountry = (code: string): Region => byCountry.get(code) ?? "other";
 
 const groupRegions = new Map<string, Region[]>();
@@ -80,15 +73,13 @@ function regionsOfGroup(group: string): Region[] | null {
 
 const COUNTRY = /^[A-Z]{2}$/;
 
-// The regions a place token points at: one for a country, each region a group's countries are in; null for "*" or a
-// token this doesn't know (both read as "everywhere").
+// Null for "*" or an unknown token: both read as "everywhere".
 export function regionsOfToken(token: string): Region[] | null {
   if (COUNTRY.test(token)) return [regionOfCountry(token)];
   if (token.startsWith("g:")) return regionsOfGroup(token.slice(2));
   return null;
 }
 
-// The file a job's places string (scan dicts.places: tokens with spaces) belongs in.
 export function regionFileOf(places: string): RegionFile {
   const tokens = places.split(" ").filter(Boolean);
   if (tokens.length === 0) return SHARED;
@@ -102,10 +93,7 @@ export function regionFileOf(places: string): RegionFile {
   return only ?? SHARED;
 }
 
-// The region files a place list (looking-for.ts acceptedPlaces) needs, shared first; null ("anywhere"): all of them.
-// A job is in region R only when every token it has points at R alone, so only the list's one-region tokens can reach
-// a region file; "*", groups across regions ("g:emea", "g:apac", "g:americas") and unknown tokens only reach jobs in
-// the shared file.
+// A job is in a region file only when all its tokens point there, so only one-region tokens count.
 export function regionFilesFor(accepted: readonly string[] | null): RegionFile[] | null {
   if (accepted === null) return null;
   const out = new Set<Region>();
@@ -116,7 +104,6 @@ export function regionFilesFor(accepted: readonly string[] | null): RegionFile[]
   return [SHARED, ...REGIONS.filter((region) => out.has(region))];
 }
 
-// The rows given, in that order, as a scan of their own with only the dictionary entries they use.
 export function subsetScan(scan: ScanData, rows: ArrayLike<number>): ScanData {
   const n = rows.length;
   const remap = (dict: string[], column: Int32Array) => {
@@ -183,9 +170,7 @@ export function subsetScan(scan: ScanData, rows: ArrayLike<number>): ScanData {
   };
 }
 
-// Each region file's rows of a whole scan, in id order (the scan's own order). An opening and its copies (one board
-// and group) stay in one file, so copiesOf finds them all in any region set that holds the opening: a group whose rows
-// point at different files goes to the shared one.
+// An opening and its copies stay in one file, so copiesOf finds them all in any region set.
 export function splitScan(scan: ScanData): Map<RegionFile, ScanData> {
   const fileOfPlace = scan.dicts.places.map(regionFileOf);
   const groupFile = new Map<string, RegionFile>();
@@ -206,7 +191,7 @@ export function splitScan(scan: ScanData): Map<RegionFile, ScanData> {
   return new Map([...rows].map(([file, list]) => [file, subsetScan(scan, list)]));
 }
 
-// Several region scans as one, part after part (not in id order: read.ts indexOf copes), dictionaries joined.
+// Not in id order: read.ts indexOf copes.
 export function mergeScans(scans: readonly ScanData[]): ScanData {
   if (scans.length === 1) return scans[0]!;
   const n = scans.reduce((sum, scan) => sum + scan.n, 0);

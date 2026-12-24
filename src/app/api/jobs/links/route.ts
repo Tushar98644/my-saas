@@ -11,8 +11,7 @@ import { requireProTool } from "../../pro-tools";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// A public job list (company pages, /startup-jobs) is the same cached page for everyone, so it prints no apply
-// links (src/features/jobs/lib/match/paywall.ts); a signed-in Pro member's browser asks here for the links of the rows shown.
+// Public lists are cached for everyone and print no apply links; Pro's browser asks for them here.
 const MAX_LINK_IDS = 100;
 const PER_MINUTE = 30;
 

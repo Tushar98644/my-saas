@@ -1,7 +1,6 @@
 import type { RateLimitResult } from "@/lib/limits/rate-limit";
 
-// Per instance and best-effort: for beacons, where a database write per call would cost more than abuse does.
-// A few megabytes when full. An attack from thousands of addresses must not push the counts of others out.
+// Per instance and best-effort: an attack from thousands of addresses must not push counts out.
 const MAX_KEYS = 50_000;
 
 const windows = new Map<string, { start: number; count: number }>();
@@ -20,13 +19,11 @@ export function burstAllowed(
     return entry.count <= limit;
   }
   if (windows.size >= MAX_KEYS) dropOldest();
-  // Last in line again: a window that starts over isn't the oldest.
   windows.delete(key);
   windows.set(key, { start, count: cost });
   return cost <= limit;
 }
 
-// Whether the key has nothing left, without counting this look.
 export function burstSpent(key: string, limit: number, windowMs: number, now = Date.now()) {
   const entry = windows.get(key);
   return (
@@ -45,7 +42,7 @@ function dropOldest(): void {
   }
 }
 
-// The same, answering as rateLimit() does. For reads: anything that costs money, or a sign-in, counts in the database.
+// For reads only: anything that costs money, or a sign-in, counts in the database.
 export function burstLimit(
   key: string,
   limit: number,
@@ -60,7 +57,6 @@ export function burstLimit(
   };
 }
 
-// For tests that spread calls over time.
 export const forgetBurst = (key: string) => void windows.delete(key);
 
 export function resetBurstLimitsForTests(): void {

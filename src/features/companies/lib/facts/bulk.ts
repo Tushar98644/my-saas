@@ -16,26 +16,18 @@ import {
   type WikidataMatch,
 } from "./wikidata";
 
-// The first pass (docs/job-files.md "Company details"): facts for every company at once, from open data that covers
-// thousands in one question or file, before the refresh reads websites one by one. It fills what the company's own
-// pages left open.
-
 // People Data Labs' free company file (CC BY 4.0), the copy company-details.yml downloads.
 const PDL = "People Data Labs 2025-07-28";
 const WRITTEN = "written from founded and hq";
 const WIKIDATA_BATCH = 1_000;
-// Shorter names ("Alloy", "Armada") are often somebody else's.
 const OWN_NAME = 8;
 
-// country: where most of its jobs are.
 export type Known = { slug: string; name: string; country?: string };
 export type Found = { item: string; about: CompanyAbout; founders?: readonly Founder[] };
 
-// The company's own pages, then Wikidata, then the company file, then our own sentence.
 export const rank = (source: string): number =>
   source === WRITTEN ? 3 : source === PDL ? 2 : /^Q\d+$/.test(source) ? 1 : 0;
 
-// Puts what a source says into a record, except where a more trusted source has spoken.
 export function fill(record: FactsRecord, { item, about, founders = [] }: Found): void {
   for (const [field, value] of Object.entries(about)) {
     if (rank(record.sources[field] ?? WRITTEN) < rank(item)) continue;
@@ -72,7 +64,6 @@ export type PdlRow = {
 };
 export type PdlRows = Map<string, PdlRow[]>;
 
-// The file's rows that carry one of our companies' names, by name.
 export async function readPdl(file: string, companies: readonly Known[]): Promise<PdlRows> {
   const rows: PdlRows = new Map(companies.map(({ name }) => [nameKey(name), []]));
   const text = new TextDecoder();
@@ -97,8 +88,6 @@ const COUNTRIES = new Map([
 const countryOf = (row: PdlRow) => COUNTRIES.get(compact(row.country ?? ""));
 const domainOf = ({ website }: PdlRow) => registrable((website ?? "").split("/")[0]!);
 
-// The row that is this company. With its website known: that website and the name. Without: a long enough name that
-// one row alone has, in the country of its jobs.
 export function matchPdl(company: Known, domain: string | undefined, rows: PdlRows): PdlRow | null {
   const same = rows.get(nameKey(company.name)) ?? [];
   const own = same.filter((row) => {
@@ -115,7 +104,7 @@ export function matchPdl(company: Known, domain: string | undefined, rows: PdlRo
 }
 
 export function pdlFacts(company: Known, row: PdlRow, now: number): Found {
-  // Its head office is often a branch's when it is not in the country of most jobs (1 in 10 wrong, else 1 in 75).
+  // A head office outside the country of most jobs is often a branch's.
   const city = citiesNamed(cityKey(row.locality ?? "")).find(
     (at) => at.country === company.country && at.country === countryOf(row),
   );
@@ -139,7 +128,7 @@ async function inBatches<T>(
   log: (line: string) => void,
   ask: (batch: readonly T[]) => Promise<void>,
 ): Promise<void> {
-  // Two batches in a row without an answer, each asked for minutes: the mirror is left alone until the next run.
+  // Two batches in a row without an answer: the mirror is left alone until the next run.
   for (let at = 0, missed = 0; at < all.length && missed < 2; at += size) {
     const said = await ask(all.slice(at, at + size)).then(
       () => ((missed = 0), "answered"),
@@ -174,8 +163,7 @@ export async function firstPass(options: {
       for (const [slug, item] of await itemsAt(batch, ask)) items.set(slug, item);
     },
   );
-  // No website known: by name and country, as in matchPdl. A website that doesn't read like the name is a hint for the
-  // refresh, which proves it by its link to the company's hiring page, and until then nothing of it is taken.
+  // A website that doesn't read like the name is only a hint until the refresh proves it.
   const names = new Map(companies.map(({ slug, name }) => [slug, name]));
   const hinted = (slug: string, domain: string) => {
     const record = state.get(slug) ?? { at: 0, about: {}, founders: [], sources: {} };
@@ -214,7 +202,6 @@ export async function firstPass(options: {
     const domain = record.domain ?? (match && site);
     const row = matchPdl(company, domain, pdl);
     if (row && !domain && hinted(slug, domainOf(row)!)) continue;
-    // The most trusted first. Another source, of founders too, joins this list (by website: record.domain).
     const found = [item, row && pdlFacts(company, row, now)].filter((source) => !!source);
     if (found.length === 0) continue;
     for (const source of found) fill(record, source);

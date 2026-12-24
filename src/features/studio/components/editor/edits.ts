@@ -58,7 +58,6 @@ export function setHidden<T extends { hidden?: boolean }>(item: T, hidden: boole
   return item.hidden === undefined ? item : { ...item, hidden: undefined };
 }
 
-// Anything typed into an entry or its lines, so removing it is worth an undo.
 export function hasContent(item: { id: string; bullets?: Bullet[] }): boolean {
   const { bullets = [], ...fields } = item;
   return (

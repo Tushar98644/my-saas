@@ -1,9 +1,7 @@
 /** @jsxImportSource @/lean */
-// The guide pages' shared parts (resume examples, blog, compare and ATS guides: waves 4-6 of
-// docs/page-weight/REPORT.md), as the App Router's ats/_components/guide-parts.tsx drew them, in plain HTML with the
-// short classes of src/lean/site.css. Every page here is a file written by scripts/site-build/lean-build.ts.
 import type { Metadata } from "next";
 import { pageMetadata, type PageMetadataOptions } from "@/components/site/page-metadata";
+import { ART_HEIGHT, ART_WIDTH } from "@/components/site/tool-art";
 import { ROUTES } from "@/components/site/routes";
 import { PLANS } from "@/config/plans";
 import { localeSegment, type Locale } from "@/i18n/config";
@@ -15,6 +13,7 @@ import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
 import { RICH_TAGS, type RichTag } from "@/i18n/rich";
 import type { MessageValue } from "@/i18n/types";
 import { keptLinks } from "@/content/kept";
+import { picture } from "@/lib/assets/pictures";
 import { appUrl } from "@/lib/env";
 import { breadcrumbJsonLd, type Crumb } from "@/content/json-ld";
 import { RELATED, type RelatedLink } from "@/content/pages";
@@ -25,7 +24,6 @@ import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Child, type Html } from "../jsx-runtime";
 import { Document, shellWords, type PageLanguage } from "../shell";
 
-// The words every guide page reads, in its language, and where its links go.
 export type GuideContext = {
   locale: Locale;
   format: Format;
@@ -43,18 +41,15 @@ export async function guideContext(locale: Locale): Promise<GuideContext> {
   return { locale, format: formatFor(locale), href: keptLinks(locale, published), product, seo };
 }
 
-// The App Router route a page replaced, as routeTemplate() named it for analytics: /[lang] in front off English.
 function routeIn(locale: Locale, route: string): string {
   return locale === "en" ? route : `/[lang]${route}`;
 }
 
-// Where scripts/site-build/lean-build.ts writes a page, under public/: next.config.ts rewrites the address onto it.
 export function leanFile(locale: Locale, name: string): string {
   return `_l/p/${localeSegment(locale)}/${name}.html`;
 }
 
-// <b> and <link> in a message as markup, as src/i18n/rich.tsx reads them: tags first, then {values} in each piece,
-// so a value can never add one. A tag with no renderer keeps its words (<b> stays bold).
+// Tags first, then {values} in each piece, so a value can never add a tag.
 export type LeanTags = Partial<Record<RichTag, (chunk: string, index: number) => Child>>;
 const TAG = new RegExp(`<(${RICH_TAGS.join("|")})>([\\s\\S]*?)<\\/\\1>`, "g");
 
@@ -83,14 +78,12 @@ export function rich(
   return <Fragment>{parts}</Fragment>;
 }
 
-// A text link in running prose (TextLink, LINK_CLASSES): .gu styles every <a> in a paragraph the same way.
 export function textLink(href: string) {
   return function TextLink(chunk: string) {
     return <a href={href}>{chunk}</a>;
   };
 }
 
-// RELATED in this language (seo-copy.ts seoRelated), without pages this language doesn't publish.
 export type SeoRelatedKey = "builder" | "pricing" | keyof ProductMessages["related"];
 
 export async function relatedIn(
@@ -112,7 +105,6 @@ export async function relatedIn(
     );
 }
 
-// The breadcrumb trail (Breadcrumbs, centred): links, then the page itself. Its JSON-LD goes in the head.
 export function Crumbs({ label, crumbs }: { label: string; crumbs: readonly Crumb[] }): Html {
   return (
     <nav aria-label={label}>
@@ -134,47 +126,118 @@ export function Crumbs({ label, crumbs }: { label: string; crumbs: readonly Crum
 export const crumbsJsonLd = (crumbs: readonly Crumb[], locale?: Locale) =>
   breadcrumbJsonLd(crumbs, appUrl(), locale);
 
-// A page's title block (PageIntro): eyebrow, h1, then the lead and any smaller line under it.
-export function Intro({
+export type Art = { src: string; width: number; height: number };
+
+const drawing = (name: string, width: number, height: number): Art => ({
+  src: picture(`/board/${name}.avif`),
+  width,
+  height,
+});
+export const ART = {
+  tools: drawing("tools", 430, 284),
+  resumes: drawing("resumes", 430, 327),
+  board: drawing("my-jobs", 352, 277),
+  door: drawing("front-door", 774, 881),
+  startups: drawing("startups", 470, 295),
+} as const;
+export const toolDrawing = (name: string): Art => drawing(`tools/${name}`, ART_WIDTH, ART_HEIGHT);
+
+export function Hero({
   eyebrow,
   title,
-  lead = [],
+  lead,
+  facts,
+  art,
+  aside,
+  children,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: Child;
-  lead?: readonly Child[];
+  lead: Child;
+  facts?: Child;
+  art?: Art;
+  aside?: Child;
+  children?: Child;
 }): Html {
+  const narrow = art && art.height > art.width;
   return (
-    <header class="ph">
-      <p>{eyebrow}</p>
-      <h1>{title}</h1>
-      {lead.map((line) => (
-        <p>{line}</p>
-      ))}
+    <header class={aside ? "sh gh v" : "sh gh"}>
+      <div>
+        <h1>{title}</h1>
+        <p>{lead}</p>
+        {eyebrow || facts ? (
+          <p class="fx">
+            {eyebrow ? <b>{eyebrow}</b> : null} {facts}
+          </p>
+        ) : null}
+        {children}
+      </div>
+      {aside ??
+        (art ? <img class={narrow ? "n" : undefined} {...art} alt="" loading="lazy" /> : null)}
     </header>
   );
 }
 
-// A heading's stressed phrase, in the same ink (display-italic.ts).
 export const Em = ({ children }: { children?: Child }) => <em class="display-em">{children}</em>;
 
-// A hairline between a page's major parts (Band); "t" sits it closer under the title.
-export function Band({ near = false }: { near?: boolean }): Html {
-  return <div aria-hidden="true" class={near ? "bd t" : "bd"}></div>;
+export type Paint = "blue" | "coral" | "iris" | "pink" | "sky";
+
+export function Panel({
+  id,
+  title,
+  paint,
+  under = false,
+  children,
+}: {
+  id: string;
+  title: Child;
+  paint: Paint;
+  under?: boolean;
+  children?: Child;
+}): Html {
+  return under ? (
+    <div class="pn" data-paint={paint}>
+      <h3 id={id}>{title}</h3>
+      {children}
+    </div>
+  ) : (
+    <section aria-labelledby={id} class="pn" data-paint={paint}>
+      <h2 id={id}>{title}</h2>
+      {children}
+    </section>
+  );
 }
 
-export type LinkCard = { href: string; title: string; text?: string; meta?: string };
+export type LinkRow = {
+  href: string;
+  title: string;
+  text?: string;
+  meta?: string;
+  art?: string;
+  letter?: string;
+};
 
-// One white card of cells, each one link: the title with an arrow, its text, then an optional small note.
-export function LinkCards({ cards }: { cards: readonly LinkCard[] }): Html {
+export function LinkRows({
+  rows,
+  columns = 1,
+}: {
+  rows: readonly LinkRow[];
+  columns?: 1 | 2 | 3 | 4;
+}): Html {
   return (
-    <ul role="list" class="lc">
-      {cards.map((card) => (
+    <ul role="list" class="en" data-n={columns}>
+      {rows.map(({ href, title, text, meta, art, letter }) => (
         <li>
-          <a href={card.href}>
-            <b>{card.title}</b>
-            {card.text ? <span>{card.text}</span> : null}
-            {card.meta ? <small>{card.meta}</small> : null}
+          <a href={href}>
+            <b>{title}</b>
+            {text ? <span>{text}</span> : null}
+            {meta ? <small>{meta}</small> : null}
+            {art ? <img {...toolDrawing(art)} alt="" loading="lazy" /> : null}
+            {letter ? (
+              <i class="lo" aria-hidden="true">
+                {letter}
+              </i>
+            ) : null}
           </a>
         </li>
       ))}
@@ -182,22 +245,85 @@ export function LinkCards({ cards }: { cards: readonly LinkCard[] }): Html {
   );
 }
 
-// The match check (primary, with its arrow) and the resume check (ghost), large (CheckButtons).
-function CheckButtons({ ctx }: { ctx: GuideContext }): Html {
-  const labels = ctx.product.common.checkButtons;
+export type LeanNote = { title: string; text: Child };
+
+export function NoteRows({
+  notes,
+  mark,
+  columns = 1,
+}: {
+  notes: readonly LeanNote[];
+  mark?: "yes" | "no";
+  columns?: 1 | 2;
+}): Html {
   return (
-    <div class="cb">
-      <a class="b p l" href={ctx.href(SEO_PATHS.jobMatch)}>
-        {labels.match}
-      </a>
-      <a class="b g l" href={ctx.href(ROUTES.studio)}>
-        {labels.check}
-      </a>
+    <ul role="list" class="nr" data-m={mark} data-n={columns}>
+      {notes.map((note) => (
+        <li>
+          <h3>{note.title}</h3>
+          <p>{note.text}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function TwoColumns({ cards }: { cards: readonly { rows: number; card: Html }[] }): Html {
+  const total = cards.reduce((sum, { rows }) => sum + rows + 1, 0);
+  let right = 0;
+  let least = Infinity;
+  for (let set = 0; set < 2 ** cards.length; set += 2) {
+    const rows = cards.reduce((sum, card, i) => sum + (set & (1 << i) ? card.rows + 1 : 0), 0);
+    if (Math.abs(total - 2 * rows) >= least) continue;
+    least = Math.abs(total - 2 * rows);
+    right = set;
+  }
+  return (
+    <div class="c2">
+      {[false, true].map((side) => (
+        <div>{cards.filter((_, i) => !!(right & (1 << i)) === side).map(({ card }) => card)}</div>
+      ))}
     </div>
   );
 }
 
-// The closing panel with both checks (CheckCta).
+export function Contents({ entries }: { entries: readonly { id: string; title: string }[] }): Html {
+  return (
+    <ol role="list" class="tc">
+      {entries.map((entry) => (
+        <li>
+          <a href={`#${entry.id}`}>{entry.title}</a>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function Closing({
+  id,
+  title,
+  text,
+  art,
+  children,
+}: {
+  id: string;
+  title: string;
+  text: Child;
+  art: string;
+  children?: Child;
+}): Html {
+  return (
+    <section aria-labelledby={id} class="sc">
+      <div>
+        <h2 id={id}>{title}</h2>
+        <p>{text}</p>
+        <div>{children}</div>
+      </div>
+      <img {...toolDrawing(art)} alt="" loading="lazy" />
+    </section>
+  );
+}
+
 export function CheckCta({
   ctx,
   title,
@@ -207,16 +333,33 @@ export function CheckCta({
   title: string;
   text: string;
 }): Html {
+  const labels = ctx.product.common.checkButtons;
   return (
-    <section aria-labelledby="check-cta-title" class="ck">
-      <h2 id="check-cta-title">{title}</h2>
-      <p>{text}</p>
-      <CheckButtons ctx={ctx} />
-    </section>
+    <Closing id="check-cta-title" title={title} text={text} art="job-match">
+      <a class="b p l" href={ctx.href(SEO_PATHS.jobMatch)}>
+        {labels.match}
+      </a>
+      <a class="b g l" href={ctx.href(ROUTES.studio)}>
+        {labels.check}
+      </a>
+    </Closing>
   );
 }
 
-// Related pages (RelatedLinks): title and line on the left, an arrow on the right.
+export function NextReads({
+  title,
+  links,
+}: {
+  title: string;
+  links: readonly RelatedLink[];
+}): Html {
+  return (
+    <Panel id="related-title" title={title} paint="iris">
+      <LinkRows columns={3} rows={links} />
+    </Panel>
+  );
+}
+
 export function Related({ title, links }: { title: string; links: readonly RelatedLink[] }): Html {
   return (
     <section aria-labelledby="related-title" class="rl">
@@ -235,11 +378,8 @@ export function Related({ title, links }: { title: string; links: readonly Relat
   );
 }
 
-export type LeanNote = { title: string; text: Child };
-
 export type LeanFaq = { question: string; answer: Child };
 
-// Questions that open in place (FaqList), the plus turning to a cross.
 export function FaqList({ items }: { items: readonly LeanFaq[] }): Html {
   return (
     <div class="fq">
@@ -253,7 +393,6 @@ export function FaqList({ items }: { items: readonly LeanFaq[] }): Html {
   );
 }
 
-// A tool page's questions in the same two halves as the tool above them.
 export function FaqColumns({ items }: { items: readonly LeanFaq[] }): Html {
   const half = Math.ceil(items.length / 2);
   return (
@@ -264,7 +403,6 @@ export function FaqColumns({ items }: { items: readonly LeanFaq[] }): Html {
   );
 }
 
-// A link to another site (ExternalLink): a new tab, the arrow up and right, and a hidden "(opens in a new tab)".
 export function External({
   href,
   newTab,
@@ -282,8 +420,6 @@ export function External({
   );
 }
 
-// A whole guide page: the root metadata under the page's own, its JSON-LD and scripts in the head, and the footer's
-// language links for every language the page is published in.
 export async function renderGuide({
   ctx,
   meta,
@@ -320,5 +456,3 @@ export async function renderGuide({
     children: main,
   });
 }
-
-// Markup that is already HTML (a resume drawn at build time).

@@ -36,18 +36,11 @@ import {
   type Latest,
 } from "./layout";
 
-// The app's reads of the job files (docs/job-files.md). A warm instance keeps the run's meta and scan (one read a
-// run) and the card, link and post shards it read last; latest.json is asked again after a minute. The run's files come
-// from R2 with the read-only key, public ones from the CDN (JOBS_DATA_URL); JOB_FILES_DIR reads a local folder.
-
 export type FilePart = { from: number; length: number };
 export type FileSource = {
-  // With a part, only those bytes of the file.
-  // fresh: past the CDN's copy.
   pub(key: string, part?: FilePart, fresh?: boolean): Promise<Buffer | null>;
-  // A whole Brotli file, opened as it arrives; without it, read whole and then opened.
   opened?(key: string, closed: boolean): Promise<Buffer | null>;
-  // With a part, those bytes or the whole file. Null when this server has no read key.
+  // Null when this server has no read key.
   priv: ((key: string, part?: FilePart) => Promise<Buffer | null>) | null;
 };
 
@@ -69,7 +62,7 @@ export function sourceFromEnv(): FileSource {
   const dir = process.env.JOB_FILES_DIR?.trim();
   if (dir) {
     const root = path.resolve(dir);
-    // The folder comes as an argument: named inside the join, it makes the build pack our public/ with every page.
+    // An argument: named inside the join, it makes the build pack our public/ with every page.
     const local = (folder: Bucket) => (key: string) => readLocal(path.join(root, folder, key));
     const open = local("public");
     return {
@@ -94,8 +87,7 @@ export function sourceFromEnv(): FileSource {
     },
     async pub(key, part, fresh = key === LATEST && onGitHub()) {
       const range = part ? `bytes=${part.from}-${part.from + part.length - 1}` : "";
-      // The CDN may hold yesterday's pointer for a minute, and the workflow's next step reads it within seconds of the
-      // export: on 2026-12-20 the day's ready answers went into the run before's folder.
+      // The CDN may hold yesterday's pointer for a minute, so a fresh read goes past its copy.
       const past = fresh ? `?at=${Date.now()}` : "";
       const reply = await httpRead(`${base}/${key}${past}`, range ? { headers: { range } } : {});
       if (reply.status === 404) return null;
@@ -115,12 +107,10 @@ function noKey(): never {
   );
 }
 
-// One of the run's own files: private, but public in runs before 2026-12-22 (Latest.closed).
 async function runFile(closed: boolean, key: string, part?: FilePart): Promise<Buffer | null> {
   const files = src();
   if (!closed) return files.pub(key, part);
   const bytes = await (files.priv ?? noKey)(key, part);
-  // A store may answer a range with the whole file.
   return bytes && part && bytes.byteLength !== part.length ? partOf(bytes, part) : bytes;
 }
 
@@ -129,7 +119,6 @@ const onGitHub = () => process.env.GITHUB_ACTIONS === "true";
 let source: FileSource | null = null;
 const src = () => (source ??= sourceFromEnv());
 
-// ---- At most this many file reads at once per instance.
 const PARALLEL = 32;
 let running = 0;
 const waiting: (() => void)[] = [];
@@ -145,7 +134,6 @@ export async function limited<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-// ---- A small LRU of decoded shards.
 export class Lru<V> {
   private readonly map = new Map<string, Promise<V>>();
   constructor(public max: number) {}
@@ -157,7 +145,6 @@ export class Lru<V> {
       return hit;
     }
     const value = load();
-    // A failed read is not kept.
     value.catch(() => this.map.delete(key));
     this.map.set(key, value);
     if (this.map.size > this.max) this.map.delete(this.map.keys().next().value!);
@@ -167,8 +154,6 @@ export class Lru<V> {
     this.map.clear();
   }
 }
-
-// ---- The run: meta and scan, with what readers look up in them.
 
 export type BoardInfo = {
   id: number;
@@ -180,7 +165,6 @@ export type BoardInfo = {
   lastFetchedAt: number | null;
 };
 
-// The run without its scan: what most readers need (boards, skills, counts, version), one small file.
 export type JobRun = {
   version: string;
   closed: boolean;
@@ -195,15 +179,11 @@ export type JobRun = {
 
 export type JobFiles = JobRun & {
   scan: ScanData;
-  // The scan row of an id, -1 for none.
   indexOf(id: number): number;
-  // The copies (FLAG.copy) of a board's group, as scan rows.
   copiesOf(board: number, grp: number): readonly number[];
 };
 
 const POINTER_MS = 60_000;
-// Region combinations and roles kept decoded per run (regionFiles, matchingFiles); each region's own scan is kept once
-// below them.
 const REGION_SETS = 8;
 let pointer: { at: number; latest: Latest } | null = null;
 type Loaded = {
@@ -216,10 +196,8 @@ type Loaded = {
 };
 let current: Loaded | null = null;
 
-// Asked once, however many readers wait for it.
 let asking: Promise<Latest> | null = null;
 function readLatest(now: number): Promise<Latest> {
-  // A script on GitHub reads one run's files from start to end.
   if (pointer && (onGitHub() || now - pointer.at < POINTER_MS))
     return Promise.resolve(pointer.latest);
   if (asking) return asking;
@@ -230,22 +208,18 @@ function readLatest(now: number): Promise<Latest> {
   return asked;
 }
 
-// The newest run by the bucket itself, not by this server's or the CDN's copy of the pointer, a minute old each: for pages
-// that are printed right after a run and stay up until the next.
+// Asks the bucket itself: this server's copy and the CDN's are up to a minute old each.
 export async function askForNewest(): Promise<void> {
   const bytes = await src().pub(LATEST, undefined, true);
   if (!bytes) throw new Error("No latest.json: the job files were never exported");
   pointer = { at: Date.now(), latest: JSON.parse(bytes.toString("utf8")) as Latest };
 }
 
-// Which run is the newest, from the pointer alone.
 export const newestVersion = async (): Promise<string> => (await readLatest(Date.now())).version;
 
-// When the jobs shown were made; null without job files.
 export const jobsMadeAt = async (): Promise<number | null> =>
   jobFilesOn() ? (await readLatest(Date.now())).at : null;
 
-// The newest run's files by their names in its folder; words: what postingsFor needs, from where its word files lie.
 export type WordRun = Pick<JobRun, "version" | "closed" | "wordFiles"> & {
   meta: Pick<MetaFile, "bundles">;
 };
@@ -276,7 +250,6 @@ async function askLatest(now: number): Promise<Latest> {
     if (!bytes) throw new Error("No latest.json: the job files were never exported");
     pointer = { at: now, latest: JSON.parse(bytes.toString("utf8")) as Latest };
   } catch (error) {
-    // Keep serving the run already read; ask again in a minute.
     if (!pointer) throw error;
     log.warn("job_files.latest_failed", {}, error);
     pointer = { at: now, latest: pointer.latest };
@@ -314,7 +287,6 @@ function runOf(meta: MetaFile, closed: boolean): JobRun {
   };
 }
 
-// The place of an id among ids in order, -1 for none.
 export function indexOfId(ids: Float64Array, id: number): number {
   let lo = 0;
   let hi = ids.length - 1;
@@ -330,7 +302,7 @@ export function indexOfId(ids: Float64Array, id: number): number {
 
 function withScan(run: JobRun, scan: ScanData): JobFiles {
   let groups: Map<string, number[]> | null = null;
-  // A merged region scan (regions.ts mergeScans) is not in id order: rows by id then come from a map.
+  // A merged region scan is not in id order, so its rows by id come from a map.
   let sorted: boolean | null = null;
   let rowById: Map<number, number> | null = null;
   return {
@@ -389,7 +361,6 @@ async function readScan(
   return scan;
 }
 
-// A failed load is not kept, so the next reader tries again.
 function kept<T>(map: Map<string, Promise<T>>, key: string, load: () => Promise<T>): Promise<T> {
   const hit = map.get(key);
   if (hit) return hit;
@@ -399,8 +370,6 @@ function kept<T>(map: Map<string, Promise<T>>, key: string, load: () => Promise<
   return value;
 }
 
-// This instance's copy of the newest run's meta; throws when there is none to read. A caller after the `whole` run gets
-// its scan started beside the meta, not after it.
 export async function jobRun(now = Date.now(), whole = false): Promise<JobRun> {
   const latest = await readLatest(now);
   if (current?.version === latest.version) return current.run;
@@ -423,7 +392,6 @@ export async function jobRun(now = Date.now(), whole = false): Promise<JobRun> {
     words.clear();
     return loaded;
   } catch (error) {
-    // Fall back to the run already loaded, if any.
     current = previous;
     if (previous) {
       log.warn("job_files.load_failed", { version }, error);
@@ -449,7 +417,6 @@ async function loadedFor(now: number, whole = false): Promise<{ run: JobRun; loa
   return { run, loaded };
 }
 
-// The run with its whole scan (the map, counts, search, rows by id, hiring signals): about 66 MB at 2M jobs.
 export async function jobFiles(now = Date.now()): Promise<JobFiles> {
   return wholeOf((await loadedFor(now, true)).loaded);
 }
@@ -469,9 +436,7 @@ function wholeOf(loaded: Loaded): Promise<JobFiles> {
   return loaded.full;
 }
 
-// The run with only the jobs a place list (looking-for.ts acceptedPlaces) can keep: the shared file and the regions
-// its places point at (regions.ts). The whole scan when the list is null ("anywhere"), the run has no region files,
-// or this instance holds the whole scan already. Same answers as jobFiles() for that place list (match-index.ts).
+// Must give the same answers as jobFiles() for that place list (match-index.ts).
 export async function regionFiles(
   accepted: readonly string[] | null,
   now = Date.now(),
@@ -504,11 +469,8 @@ function regionSet(loaded: Loaded, key: string, load: () => Promise<JobFiles>): 
   return value;
 }
 
-// What a ranking looks for: the places its jobs may be in (null: anywhere) and its role's gate.
 export type Wanted = { places: readonly string[] | null; gate?: RoleGate | null };
 
-// The run with only the jobs a ranking can keep: its role's kinds of work, else its places' regions. Same answers as
-// jobFiles() (match-index.ts).
 export async function matchingFiles({ places, gate }: Wanted, now = Date.now()): Promise<JobFiles> {
   const { run, loaded } = await loadedFor(now);
   const { work } = run.meta;
@@ -528,9 +490,7 @@ export async function matchingFiles({ places, gate }: Wanted, now = Date.now()):
   });
 }
 
-// Production's first read of a run stamps job_files_state.served_at, which the drop of the job tables waits for
-// (scripts/db/jobs-cutover.ts). Once a run, from the daily run's call after its export (api/cron/jobs-cache): on every
-// server's first read it was a database connection for answers that need none. A failure only logs.
+// The drop of the job tables waits for this stamp (scripts/db/jobs-cutover.ts).
 export async function stampServed(): Promise<void> {
   if (process.env.NODE_ENV !== "production" || process.env.JOB_FILES_DIR?.trim()) return;
   let version = "";
@@ -552,8 +512,6 @@ export async function stampServed(): Promise<void> {
   }
 }
 
-// ---- Cards, links, posts and words, by shard.
-
 type Card = { job: PackJob; hp: number; hf: number };
 const cards = new Lru<Map<number, Card>>(600);
 const texts = new Lru<TextShard>(1_500);
@@ -561,7 +519,6 @@ const links = new Lru<Map<number, [string, string]>>(400);
 const posts = new Lru<Map<number, Uint8Array>>(200);
 const words = new Lru<Map<string, Uint8Array> | Uint8Array>(300);
 
-// A shard's place in the file that holds it with its neighbours.
 function spotOf(
   sizes: readonly number[],
   shard: number,
@@ -573,7 +530,6 @@ function spotOf(
   return { file, part };
 }
 
-// A private shard's bytes; null when it has none, or this server has no read key.
 export async function privateShard(
   { version, meta }: JobRun,
   kind: Exclude<Bundled, "cards">,
@@ -586,11 +542,9 @@ export async function privateShard(
   const { file, part } = spotOf(sizes, shard, meta.bundles?.per);
   if (part.length === 0) return null;
   const bytes = await read(paths.bundle(version, kind, file), part);
-  // A store may answer a range with the whole file.
   return bytes && (bytes.byteLength === part.length ? bytes : partOf(bytes, part));
 }
 
-// A card shard's bytes, from the file that holds it with its neighbours.
 let everyCard = false;
 const cardFiles = new Lru<Buffer | null>(CARD_SHARDS / OLD_SHARDS_IN_FILE);
 async function cardBytes({ version, closed, meta }: JobRun, shard: number): Promise<Buffer | null> {
@@ -618,8 +572,6 @@ function cardShardOf(run: JobRun, shard: number) {
   );
 }
 
-// What a list says of a job, from its card: a fraction of the work and memory of the whole job (fileJobsByIds), which
-// is what the board's every page reads.
 export type CardText = { title: string; location: string; posts: number; first: number };
 type TextShard = { row: Map<number, number>; title: string[]; location: string[] } & Pick<
   CardShard,
@@ -659,8 +611,7 @@ export async function fileCards(ids: readonly number[]): Promise<Map<number, Car
   return out;
 }
 
-// For a script that reads nearly every job (ready-answers.ts): each card file is read once and whole, and what a list
-// says of every job is kept, about 200 bytes a job: too much for a server.
+// For scripts only: about 200 bytes a job is too much for a server.
 export function keepEveryCard(): void {
   everyCard = true;
   texts.max = CARD_SHARDS;
@@ -702,7 +653,6 @@ const shardsOf = (ids: readonly number[], shardOf: (id: number) => number) => [
 
 export type FileJob = PackJob & { history: { posts: number; first: number } };
 
-// These jobs' board ids and whole links, by id; none when this server has no read key.
 export async function fileLinks(ids: readonly number[]): Promise<Map<number, [string, string]>> {
   if (ids.length === 0) return new Map();
   const run = await jobRun();
@@ -714,8 +664,6 @@ export async function fileLinks(ids: readonly number[]): Promise<Map<number, [st
   return out;
 }
 
-// The jobs with these ids, in no set order; with what fileLinks gives (withLinks: false skips it, for readers that
-// never show a link or ask for a few of them after).
 export async function fileJobsByIds(
   ids: readonly number[],
   { withLinks = true }: { withLinks?: boolean } = {},
@@ -738,7 +686,6 @@ export async function fileJobsByIds(
   });
 }
 
-// Feed posts (Brotli bytes) of these ids; only boards that keep posts are read.
 export async function filePosts(ids: readonly number[]): Promise<Map<number, Uint8Array>> {
   const run = await jobRun();
   const wanted = ids.filter((id) => run.postBoards.has(boardOfId(id)));
@@ -758,7 +705,6 @@ function wordFileBytes({ version, closed, meta }: WordRun, file: string): Promis
   return runFile(closed, paths.wordBundle(version, bundle), { from, length });
 }
 
-// A word file's postings (word -> docs), or a special file's bytes ("_r", "_m<k>").
 async function wordEntries(run: WordRun, file: string): Promise<Map<string, Uint8Array>> {
   const value = await words.get(`${run.version}:${file}`, () =>
     limited(async () => {
@@ -780,7 +726,6 @@ export async function specialDocs(run: JobRun, file: string): Promise<Uint8Array
   return bytes.byteLength > 0 ? bytes : null;
 }
 
-// Every posting list whose word starts with this one (packs.ts searchDocs' word range).
 export async function postingsFor(run: WordRun, word: string): Promise<Uint8Array[]> {
   const head = wordFile(word);
   const files =
@@ -793,8 +738,6 @@ export async function postingsFor(run: WordRun, word: string): Promise<Uint8Arra
   return out;
 }
 
-// A private file of the run (company pages, precomputed pages); null without the read key or the file.
-// A private file that belongs to no run.
 export const privateObject = (key: string): Promise<Buffer | null> =>
   src().priv?.(key) ?? Promise.resolve(null);
 
@@ -805,8 +748,7 @@ export async function privateFile(name: string): Promise<Buffer | null> {
   return read(`v/${run.version}/${name}`);
 }
 
-// Files outside the runs (company-facts/), overwritten in place: each is kept per instance for a while (an hour), a
-// missing one too. A failed read is not kept. The private one is undefined when this server has no read key.
+// Overwritten in place, so each is kept only for a while, a missing one too.
 const KEPT_MS = 3_600_000;
 const outside = new Map<string, { at: number; bytes: Promise<Buffer | null> }>();
 function keep(key: string, ms: number, read: () => Promise<Buffer | null>): Promise<Buffer | null> {
@@ -831,7 +773,6 @@ export async function keptPrivateFile(
 
 export const readPagesFile = <T>(bytes: Uint8Array): T => readJsonFile<T>(bytes);
 
-// Tests: read from this source, and forget every cached read.
 export function resetJobFiles(next: FileSource | null = null): void {
   source = next;
   pointer = null;

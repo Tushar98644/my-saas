@@ -9,11 +9,9 @@ import {
 } from "@/features/jobs/lib/facts/pay";
 import type { ScanData } from "@/features/jobs/lib/files/format";
 
-// Pay over the scan's pay columns (jobs/lib/facts/pay.ts): one currency at a time, never converted. A yearly figure is a
-// range's midpoint times 12 months, 52 weeks, 260 days or 2,080 hours.
+// Never converted; a year is 12 months, 52 weeks, 260 days or 2,080 hours of a range's midpoint.
 
-// ote: on-target earnings (base plus commission); from: only the least is known ("From $20 an hour"). Shown as such and
-// left out of medians.
+// ote: base plus commission; from: only the least is known. Both are left out of medians.
 export type BoardPay = {
   min: number;
   max: number;
@@ -23,10 +21,8 @@ export type BoardPay = {
   from?: boolean;
 };
 
-// Least jobs behind any median the board shows.
 export const PAY_MIN_N = 5;
-// A range this many times its currency and level's median (or this far under it) is an outlier: shown on its job,
-// but left out of medians and put after the others in "Best pay".
+// This many times its level's median, or this far under it, is an outlier, left out of medians.
 export const OUTLIER_TIMES = 2.5;
 const OUTLIER_UNDER = 0.3;
 
@@ -50,7 +46,6 @@ export function payOfRow(scan: ScanData, row: number): BoardPay | null {
 export const yearlyMid = (scan: ScanData, row: number): number =>
   ((scan.payMin[row]! + scan.payMax[row]!) / 2) * PER_YEAR[periodOfCode(scan.payCode[row]!)];
 
-// The scan's currency code part (pay.ts currencyPart) of each row, counted; most first, the first seen first on a tie.
 export function currencyCounts(scan: ScanData, rows: readonly number[]): [number, number][] {
   const counts = new Uint32Array(currencyPart(0xffff) + 1);
   const seen: number[] = [];
@@ -63,9 +58,7 @@ export function currencyCounts(scan: ScanData, rows: readonly number[]): [number
     .sort((a, b) => b[1] - a[1]);
 }
 
-// The currency an answer is in: the one most of its jobs name (currencyCounts). A list of the whole world is in dollars
-// when a fair share of its pay is, since one country's register can hold more paid jobs than any other place, and its
-// currency means nothing to the rest.
+// One country's register can hold the most paid jobs, so a fair share of dollars decides.
 const USD_SHARE = 0.1;
 export function mainCurrency(
   counts: readonly [number, number][],
@@ -76,7 +69,6 @@ export function mainCurrency(
   return dollars && dollars[1] >= most![1] * USD_SHARE ? dollars : most;
 }
 
-// The q-th quantile (0..1) of ascending values, linearly between neighbours.
 export function quantile(sorted: ArrayLike<number>, q: number): number {
   if (sorted.length === 0) return NaN;
   const at = (sorted.length - 1) * q;
@@ -87,8 +79,7 @@ export function quantile(sorted: ArrayLike<number>, q: number): number {
 
 export const median = (sorted: ArrayLike<number>) => Math.round(quantile(sorted, 0.5));
 
-// The median of values in no order, which it moves about: only the ones beside the middle are put in theirs
-// (quickselect), as a search has a hundred thousand.
+// Moves the values about.
 export function middleOf(values: Float64Array): number {
   const middle = Math.floor((values.length - 1) / 2);
   for (let from = 0, to = values.length - 1; from < to;) {
@@ -115,8 +106,6 @@ export function middleOf(values: Float64Array): number {
 export const sortedYearly = (scan: ScanData, rows: readonly number[]): Float64Array =>
   Float64Array.from(rows, (row) => yearlyMid(scan, row)).sort();
 
-// Rows whose pay no median should count (1): on-target earnings, floors, and ranges far from their currency and level's
-// median over every row given (groups of PAY_MIN_N or more; smaller groups use the currency's median).
 export function oddPay(scan: ScanData, rows: readonly number[]): Uint8Array {
   const odd = new Uint8Array(scan.n);
   const byGroup = new Map<number, number[]>();
@@ -154,9 +143,7 @@ export function oddPay(scan: ScanData, rows: readonly number[]): Uint8Array {
   return odd;
 }
 
-// sort=pay: the result's main currency first, highest yearly midpoint first, then each other currency (most jobs
-// first) the same way; on-target earnings and outliers (odd) after every other paid job. Currencies are never compared
-// by amount. Ties keep their order (newest first). At least the first `most` of them.
+// Currencies are never compared by amount: each comes after the other, the main one first.
 export function byPay(
   scan: ScanData,
   rows: readonly number[],

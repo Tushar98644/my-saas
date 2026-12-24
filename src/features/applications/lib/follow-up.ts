@@ -13,7 +13,6 @@ export function snoozedUntil(now: number): number {
 
 export type FollowUpState = "none" | "scheduled" | "due";
 
-// After an interview Otto sets one too, 5 business days on, unless they've answered.
 export const AFTER_INTERVIEW_BUSINESS_DAYS = 5;
 
 export function followsUp(status: ApplicationStatus): boolean {

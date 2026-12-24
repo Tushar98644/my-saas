@@ -32,7 +32,6 @@ function Copied({ text, words }: { text: string; words: Words }) {
   );
 }
 
-// Otto Jobs inside other apps: the steps for each app beside what an answer there looks like.
 export function AiApps({
   id,
   steps,
@@ -46,13 +45,11 @@ export function AiApps({
   words: Words;
   server: string;
   command: string;
-  // The small print under the steps.
   children: ReactNode;
 }) {
   const [app, setApp] = useState("claude");
   const key = useId();
   const address = <Copied text={server} words={words} />;
-  // docs/mcp.md's steps; the apps' names stay as written.
   const apps = [
     {
       id: "claude",

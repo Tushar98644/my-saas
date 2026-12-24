@@ -17,7 +17,6 @@ export const dynamic = "force-dynamic";
 
 const LIMIT = { name: "save", limit: 120, windowMs: HOUR_MS };
 
-// Save from the badge: a card in To apply with a copy of the post, one per job link.
 export async function POST(req: Request): Promise<Response> {
   return extensionRoute(req, LIMIT, async ({ user }, headers) => {
     const wrongType = rejectNonJson(req);

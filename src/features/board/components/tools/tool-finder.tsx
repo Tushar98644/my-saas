@@ -26,7 +26,6 @@ export type Tool = {
   note?: string;
   lead?: { paint: Paint; add: string; get: string; action: string };
 };
-// short: the same group in the visitor's words, for the filters at the top. side: its column on a wide screen.
 export type ToolGroup = {
   id: string;
   short: string;
@@ -36,7 +35,6 @@ export type ToolGroup = {
   tools: Tool[];
 };
 
-// Plain lowercase words: "Génération" is found by "generation".
 const wordsOf = (text: string) =>
   text
     .normalize("NFD")
@@ -45,13 +43,11 @@ const wordsOf = (text: string) =>
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
 
-// Every word typed starts a word of the tool's name, line or other names. "AI" finds AI, not "email".
 function finds(tool: Pick<Tool, "name" | "text" | "find">, typed: string): boolean {
   const words = wordsOf(`${tool.name} ${tool.text} ${tool.find}`);
   return wordsOf(typed).every((part) => words.some((word) => word.startsWith(part)));
 }
 
-// The few tools to start with, each with an example of what it gives back.
 function Leads({ tools, t: words }: { tools: readonly Tool[]; t: Words }) {
   return (
     <section className="pt-3.5 pb-10 max-sm:pt-1 max-sm:pb-7" aria-labelledby="tools-start">
@@ -136,7 +132,6 @@ function Rows({ tools, wide = false }: { tools: readonly RowTool[]; wide?: boole
   );
 }
 
-// The groups' colours, from each one's data-paint.
 export const PAINTS =
   'pb-2 after:clear-both after:block [&_[data-paint="blue"]]:[--deep:var(--color-pen-700)] [&_[data-paint="blue"]]:[--paint:var(--color-pen-600)] [&_[data-paint="blue"]]:[--soft:var(--color-wash)] [&_[data-paint="coral"]]:[--deep:var(--color-paint-coral-ink)] [&_[data-paint="coral"]]:[--paint:var(--color-paint-coral)] [&_[data-paint="coral"]]:[--soft:var(--color-paint-coral-soft)] [&_[data-paint="iris"]]:[--deep:var(--color-paint-iris-ink)] [&_[data-paint="iris"]]:[--paint:var(--color-paint-iris)] [&_[data-paint="iris"]]:[--soft:var(--color-paint-iris-soft)] [&_[data-paint="pink"]]:[--deep:var(--color-paint-pink-ink)] [&_[data-paint="pink"]]:[--paint:var(--color-paint-pink)] [&_[data-paint="pink"]]:[--soft:var(--color-paint-pink-soft)] [&_[data-paint="sky"]]:[--deep:var(--color-paint-sky-ink)] [&_[data-paint="sky"]]:[--paint:var(--color-paint-sky)] [&_[data-paint="sky"]]:[--soft:var(--color-paint-sky-soft)]';
 const WORD =
@@ -146,7 +141,6 @@ const PANEL =
 const PANEL_TITLE =
   "bg-(--soft) px-6 pt-3.25 pb-3.5 font-title text-[22px] leading-[1.25] font-normal tracking-[-0.015em] text-balance text-neutral-950 max-sm:px-4.5";
 
-// A card across the whole page, with its tools in two columns.
 export function WidePanel({
   id,
   title,
@@ -173,7 +167,6 @@ export function WidePanel({
   );
 }
 
-// One moment of a job search and its tools, in the left or right column.
 function Group({ group }: { group: ToolGroup }) {
   const { id, title, paint, side, tools } = group;
   return (
@@ -195,8 +188,6 @@ function Group({ group }: { group: ToolGroup }) {
   );
 }
 
-// The title, a search and the kinds of tools. Then three tools to start with and the rest by moment, or, once someone
-// searches or picks a kind, every tool that fits.
 export function ToolFinder({ groups, words }: { groups: readonly ToolGroup[]; words: Words }) {
   const { number, plural } = useFormat();
   const [typed, setTyped] = useKept("typed", "");

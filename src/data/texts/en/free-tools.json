@@ -4,7 +4,7 @@
     "description": "Free tools for your job hunt, with no account: check your resume and its lines, match it to a job post, and get free resume templates and examples.",
     "baseDescription": "Free tools for your job hunt, with no account: match your resume to a job post, and get free resume templates and full resume examples by job."
   },
-  "intro": "Check your resume, test its lines and match it to a job post. The tools on this page work without an account or a card.",
+  "intro": "Otto Sensei's free tools check your resume, test its lines and match it to a job post. They work without an account or a card.",
   "baseIntro": "Match your resume to a job post, and get free resume templates and examples. The tools on this page work without an account or a card.",
   "tools": {
     "resumeChecker": {
@@ -69,11 +69,11 @@
     "submit": "Otto never presses Submit. You check every form and send it yourself.",
     "account": "Needs a free {brand} account.",
     "soon": "Coming soon to the Chrome Web Store.",
-    "summary": "A Chrome extension that checks job posts against your resume on the page. The badge, the match, the work-rights check and Save are free; Fill with Otto and Draft with Otto come with {pro}."
+    "summary": "A Chrome extension that checks job posts against your resume on the page and fills in applications on Workday, Greenhouse, Lever and Ashby. The badge, the match, the work-rights check and Save are free; Fill with Otto and Draft with Otto come with {pro}."
   },
   "mcp": {
     "title": "Otto Jobs in Claude and ChatGPT",
-    "intro": "Otto Jobs is a free, read-only connector for AI assistants. Ask for open jobs in plain words, and each answer links to the original job post. No sign-in.",
+    "intro": "Otto Jobs is a free, read-only connector for AI assistants. Ask for open jobs in plain words, and each answer links to the job on Otto Sensei. No sign-in.",
     "url": "Server URL",
     "claude": {
       "one": "Open Settings, then Connectors, and choose “Add custom connector”.",
@@ -88,14 +88,14 @@
       "three": "Choose “Create as a plugin”.",
       "plans": "ChatGPT doesn't say which plans allow custom servers."
     },
-    "never": "It never shows job descriptions: each result names its source and links to the original post.",
+    "never": "It never shows full job descriptions: each result names its source and links to the job on Otto Sensei.",
     "listed": "Listed in"
   },
   "faqTitle": "Questions",
   "faq": {
     "account": {
       "question": "Do I need an account for these tools?",
-      "answer": "No. The tools on this page work without an account or a card, except any marked {pro}. Otto for Chrome needs a free account."
+      "answer": "No. The free tools on Otto Sensei work without an account or a card, except any marked {pro}. Otto for Chrome needs a free account."
     },
     "score": {
       "question": "Do the tools give my resume a score?",
@@ -103,7 +103,7 @@
     },
     "mcp": {
       "question": "What does Otto Jobs do in Claude or ChatGPT?",
-      "answer": "It searches the open jobs on Otto by title, skill, company or place, and returns the newest matches with links to the original posts. It's read-only and needs no sign-in."
+      "answer": "Otto Jobs searches the open jobs on Otto Sensei by title, skill, company or place, and returns the newest matches with a link to each one there. It's read-only and needs no sign-in."
     }
   }
 }

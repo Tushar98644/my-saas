@@ -13,7 +13,6 @@ import { withApiLocale } from "@/lib/api/localize";
 export const runtime = "nodejs";
 
 const USER_LIMIT: AccountLimit = { key: "feedback:user:", max: 20, windowMs: DAY_MS };
-// Everybody without an account together.
 const EVERYONE = { key: "feedback:everyone", max: 100, windowMs: DAY_MS };
 
 export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {

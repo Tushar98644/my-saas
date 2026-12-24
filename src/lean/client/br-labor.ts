@@ -1,6 +1,3 @@
-// Brazil's five labour calculators (rescisão, férias, hora extra, FGTS and 13º) on their lean pages
-// (src/lean/pages/salary-br-labor.tsx), bundled by scripts/site-build/lean-build.ts. Each page has one form whose id names its
-// calculator (src/features/salaries/lib/br-labor-form.ts LABOR_FORM_ID).
 import {
   BRL,
   LABOR_FORM_ID,

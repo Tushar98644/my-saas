@@ -1,6 +1,5 @@
 "use client";
 
-// Otto's word at the top of the right column: the one next step that helps this person most.
 import { Otto } from "@/components/mascot/otto";
 import { ROUTES } from "@/components/site/routes";
 import { useMessages } from "@/i18n/client";

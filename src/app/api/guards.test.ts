@@ -9,9 +9,6 @@ import { userSettings, users } from "@/db/schema";
 import type { ApiErrorBody } from "@/lib/api/types";
 import { resetEnvForTests } from "@/lib/env";
 
-// What the routes share: sign-in, the answer to another website and to a form post, an outage, the cron secret.
-// A route's own test file only covers what is its own.
-
 vi.mock("next/headers", async () => ({
   ...(await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
   headers: async () => new Headers({ "user-agent": "vitest" }),
@@ -24,14 +21,11 @@ type RouteModule = Partial<Record<(typeof METHODS)[number], Handler>>;
 const modules = import.meta.glob<RouteModule>("./**/route.ts");
 const ID = "6b0f8d4e-6f2a-4c55-9f3e-2b7a1c9d0e11";
 
-// Open to signed-out visitors, or signed in another way (a cron secret, an extension token, a webhook signature).
 const OPEN =
   /^(auth|board|calendar|check|company-alerts|cron|dev|extension|feedback|health|import|job|job-post-checker|mcp|me|start|notifications\/unsubscribe|relay)(\/|$)|^(activity|billing\/(promo|return|webhook)|draft|jobs\/(cities|guest|occupations))$/;
 const NEEDS_SIGN_IN = ["board/fit GET"];
 
-// Their answer is safe to give another site: it can't read it, and nothing changes that matters.
 const OTHER_SITES_PASS = ["billing/checkout POST", "billing/portal POST"];
-// Refused by asking for JSON, which a page on another site can't send without a preflight.
 const JSON_ONLY = [
   "auth/google POST",
   "auth/request-code POST",
@@ -39,7 +33,6 @@ const JSON_ONLY = [
   "fix POST",
   "tailor POST",
 ];
-// Changes that take no JSON body.
 const NO_JSON =
   /DELETE$|^(auth\/logout|billing\/(checkout|portal)|check|import|jobs\/saved\/\[id\]|transcribe) /;
 
@@ -94,8 +87,6 @@ afterEach(() => {
 });
 
 describe("every route", () => {
-  // Each proves who calls it before it does anything, never runs in production, or gives a fixed answer, which costs
-  // no more than a refusal.
   const NO_LIMIT =
     /^(cron\/|dev\/|calendar\/|billing\/return |mcp\/server-card |mcp (GET|DELETE)$)/;
 
@@ -104,7 +95,6 @@ describe("every route", () => {
     async (route) => {
       const headers = { "x-forwarded-for": "203.0.113.50", "sec-fetch-site": "same-origin" };
       const statuses = new Set<number>();
-      // The most any of them allows a minute is 120.
       for (let i = 0; i <= 121 && !statuses.has(429); i++)
         statuses.add((await send(route, headers)).status);
       expect(statuses).toContain(429);
@@ -186,7 +176,6 @@ describe("changes", () => {
   );
 });
 
-// The body only arrives after sign-in was checked, like a delete from another tab landing mid-save.
 describe("an account deleted while its save was on its way", () => {
   const PLACE = { country: "GB", from: "device", timeZone: "Europe/London" };
   it.each([

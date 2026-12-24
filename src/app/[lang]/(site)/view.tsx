@@ -20,8 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return localizedMetadata({ ...jobs, path: PATH });
 }
 
-// Kept a day, and renewed by the daily job run (firstJobs). The newest jobs are in the page itself, so people and
-// search engines see them before any script runs.
+// The newest jobs are in the page itself, so search engines see them before any script runs.
 export default async function Home() {
   await requirePublished(PATH);
   const [common, locale, href, jobs, startups] = await Promise.all([

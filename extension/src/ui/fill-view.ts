@@ -3,8 +3,6 @@ import type { Ask, FillState, Toast } from "../forms/session";
 import { pluralKey, t, wordsLang, type MessageKey } from "../i18n";
 import { icon } from "./icons";
 
-// Fill with Otto's part of the card: the button, what was filled, the questions Otto needs, drafts and saved answers.
-
 export type FormPanel = { allowed: boolean; state: FillState };
 
 export const esc = (value: string) =>

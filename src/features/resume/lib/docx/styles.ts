@@ -49,7 +49,6 @@ function headingStyle(look: DocxLook): string {
   return paragraphStyle("Heading1", "heading 1", props, textProps(heading, body));
 }
 
-// Word's proofing language for each resume language.
 const WORD_LANGUAGES: Record<ContentLang, string> = {
   en: "en-US",
   es: "es-MX",

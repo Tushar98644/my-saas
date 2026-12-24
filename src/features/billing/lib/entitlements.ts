@@ -17,7 +17,6 @@ import { recordPaid } from "./paid-before";
 
 type StatusGrant = "paid" | "free";
 
-// The app's own status words; the billing adapter maps the provider's statuses onto them.
 const PLAN_BY_STATUS: Record<string, StatusGrant> = {
   active: "paid",
   past_due: "paid",
@@ -69,13 +68,10 @@ export type ApplyResult =
       userId: string;
       plan: PlanId;
       interval: BillingInterval | null;
-      // status is this subscription's own status before, null when it wasn't the tracked one.
       before: { plan: PlanId; status: string | null };
-      // A different live subscription the user was on before this one took over.
       otherLiveSubscriptionId: string | null;
     }
   | { outcome: "duplicate" }
-  // userId: recorded for this user, but a newer event had already set the state.
   | { outcome: "ignored"; reason: IgnoreReason; userId?: string };
 
 export type UserLookup = {
@@ -104,7 +100,6 @@ export function findUserQuery(db: Db, lookup: UserLookup) {
     .from(users)
     .where(
       or(
-        // Checkout metadata is free-form; a value that isn't a uuid can't be one of our ids.
         lookup.userId && isUserId(lookup.userId) ? eq(users.id, lookup.userId) : undefined,
         lookup.subscriptionId ? eq(users.billingSubscriptionId, lookup.subscriptionId) : undefined,
         eq(users.billingCustomerId, lookup.customerId),
@@ -150,12 +145,11 @@ export async function applySubscriptionState(
   if (grant === null) return { outcome: "ignored", reason: "unknown_status" };
 
   const db = await getDb();
-  // Dodo never revives an ended subscription, so a paid event of one is a late retry, whatever its time.
+  // Dodo never revives an ended subscription, so a paid event of one is a late retry.
   if (grant === "paid" && (await hasEnded(db, state.subscriptionId))) {
     return { outcome: "ignored", reason: "superseded" };
   }
   let user = await findUser(db, state);
-  // An event may carry no email, so it's read only when nothing else matched.
   if (!user && grant === "paid" && !state.email && options.resolveEmail) {
     const email = await options.resolveEmail(state.customerId);
     if (email) user = await findUser(db, { ...state, email });
@@ -163,7 +157,7 @@ export async function applySubscriptionState(
   if (!user) return { outcome: "ignored", reason: "no_user" };
   // Other products in the same billing account must not grant a plan.
   const own = user.billingSubscriptionId === state.subscriptionId;
-  // A customer is reused for any checkout typing their email, so a new subscription needs our signed id.
+  // A customer is reused for any checkout with their email, so a new subscription needs our signed id.
   if (!own && state.userId !== user.id) return { outcome: "ignored", reason: "unsigned" };
   if (state.pricePlan === null && !own) {
     return { outcome: "ignored", reason: "other_product" };
@@ -195,7 +189,6 @@ export async function applySubscriptionState(
       .onConflictDoNothing()
       .returning({ id: billingLog.key });
     if (recorded.length === 0) return { outcome: "duplicate" };
-    // Kept apart from the user row, which forgets this subscription once another takes over.
     if (isEndedStatus(state.status)) {
       await tx
         .insert(billingLog)
@@ -219,7 +212,6 @@ export async function applySubscriptionState(
       .where(
         and(
           eq(users.id, user.id),
-          // Only the tracked subscription can take a paid plan away.
           plan === "free"
             ? or(eq(users.plan, "free"), eq(users.billingSubscriptionId, state.subscriptionId))
             : undefined,
@@ -250,7 +242,6 @@ export async function applySubscriptionState(
   });
 }
 
-// Once per key: false when it was already claimed.
 export async function claimBillingEvent(
   id: string,
   type: string,
@@ -281,7 +272,6 @@ export type BillingRecord = Pick<
   "plan" | "planStatus" | "billingCustomerId" | "billingSubscriptionId"
 >;
 
-// known: the row's billing fields as the session read them in this request, so the row isn't read again.
 export async function getBillingRecord(
   { id: userId, plan }: Pick<SessionUser, "id" | "plan">,
   known?: AccountBilling,

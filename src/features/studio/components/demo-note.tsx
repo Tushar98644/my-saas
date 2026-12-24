@@ -3,7 +3,6 @@ import { cn } from "@/lib/utils";
 
 const DEMO_NOTE = "Demo mode: these are sample suggestions. Add an AI key for real ones.";
 
-// The studio passes its own words; other pages read English.
 export function DemoNote({ className, text = DEMO_NOTE }: { className?: string; text?: string }) {
   return (
     <p role="note" className={cn("flex items-start gap-2 text-sm text-muted", className)}>

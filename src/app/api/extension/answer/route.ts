@@ -24,12 +24,9 @@ export const maxDuration = 60;
 
 const LIMIT = { name: "answer", limit: 60, windowMs: HOUR_MS };
 
-// Draft with Otto: the app's own answer flow, run for the token's account with the same plan rule, allowance and limits.
 export async function POST(req: Request): Promise<Response> {
-  // Without the AI key the shared flow writes a sample answer. The web app labels it, but the extension would type it
-  // into a real application, so production says Otto can't draft right now instead (no build or store upload needed).
+  // Without the AI key the extension would type a sample answer into a real application.
   const cannotDraft = isProduction() && !aiEnabled();
-  // Read first, so the resume it names, and the allowance that pays, come with the account.
   const body = await readJson(req, ExtensionAnswerSchema);
   const reads = (id: AccountId, now: number) => ({
     resume: resumePart(id, body.ok ? body.data.resumeId : null),

@@ -4,9 +4,7 @@ import type { RoleFamily } from "@/features/jobs/lib/types";
 import { foldCase } from "@/features/tailor/lib/tokens";
 import { ENDINGS, GENDER, SPLIT } from "./translate";
 
-// The last chance for a title in another European language: the words there that alone name a job, each with a broad
-// occupation. A leading "-" also reads the end of a longer word ("-fahrer" in "Staplerfahrer"), "--" only that. One table
-// for every language, as no word in it means another job elsewhere.
+// A leading "-" also reads the end of a longer word ("Staplerfahrer"), "--" only that.
 
 const TOKEN = /[\p{L}\p{N}]+/gu;
 const fold = (text: string) => foldCase(text).replaceAll("ß", "ss");
@@ -37,7 +35,6 @@ const PHD = "promotion";
 const GERMAN =
   /(?<!\p{L})(?:im|zum|zur|für|und|der|die|das|mit|von|eine[rs]?|\p{L}*wissenschaft\p{L}*)(?!\p{L})/iu;
 
-// What follows is where or for whom the job is: "Verkäufer für Bäckerei", "Montör till Volvo".
 const JOINS = new Set(
   (
     "till til hos på pa for för fur inom vid i in im am an bei zur zum als mit und med och og sökes sokes søkes søges voor bij op met als naar chez pour sur au aux " +
@@ -54,7 +51,6 @@ function endOf(word: string): TitleKind | undefined {
   return undefined;
 }
 
-// The first piece of the title that names a job; in a piece, the word that ends last, the longer at a tie.
 export function localKind(title: string): TitleKind | null {
   for (const part of title.toLowerCase().replace(GENDER, " ").replace(ENDINGS, "").split(SPLIT)) {
     const words = tokens(part);

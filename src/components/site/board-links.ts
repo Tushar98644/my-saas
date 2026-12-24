@@ -11,7 +11,6 @@ type SiteLink = { href: string; label: string };
 
 export type BoardNav = { home: string; links: SiteLink[]; pricing: SiteLink; signIn: SiteLink };
 
-// The bar's links in one language: the job board's pages, each only where it is published, Tools last.
 export async function boardNav(locale: Locale): Promise<BoardNav> {
   const [{ nav }, board, published] = await Promise.all([
     loadMessages(locale, "site"),

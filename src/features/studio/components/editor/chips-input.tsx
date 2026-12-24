@@ -79,7 +79,6 @@ export function ChipsInput({
           <ul role="list" aria-label={label} className="flex flex-wrap gap-2">
             {items.map((item, index) => (
               <li
-                // Imported lists can repeat a skill, so the text alone isn't a safe key.
                 key={`${index}:${item}`}
                 className="inline-flex h-8 max-w-full items-center gap-0.5 rounded-full bg-surface-muted pl-3 text-sm text-ink"
               >

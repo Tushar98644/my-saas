@@ -14,7 +14,6 @@ export function lintLanguage(lang: ContentLang = "en"): LintLanguage {
 const EVERY: readonly ContentLang[] = CONTENT_LANGS;
 const ENGLISH: readonly ContentLang[] = ["en"];
 
-// The languages each check runs for: length, numbers, repeats and full stops read any language; word checks need a pack.
 const CHECK_LANGS: Record<LintIssueId, readonly ContentLang[]> = {
   "too-long": EVERY,
   "too-short": EVERY,
@@ -32,7 +31,6 @@ const CHECK_LANGS: Record<LintIssueId, readonly ContentLang[]> = {
   passive: ENGLISH,
 };
 
-// A check runs when it lists the language and the language's pack has what it reads.
 export function runs(id: LintIssueId, pack: LintLanguage): boolean {
   if (!CHECK_LANGS[id].includes(pack.lang)) return false;
   switch (id) {

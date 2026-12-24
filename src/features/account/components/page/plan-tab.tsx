@@ -37,7 +37,6 @@ export function PlanTab({ me, user }: { me: Me; user: SessionUser }) {
       {history.status !== "off" && (billed || paidBefore) ? (
         <BillingHistoryCard state={history} />
       ) : null}
-      {/* One dialog for the Upgrade button and the near-limit note, priced before any charge. */}
       <LazyUpgradeDialog open={changing} onOpenChange={setChanging} />
     </div>
   );

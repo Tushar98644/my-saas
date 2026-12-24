@@ -24,7 +24,6 @@ import { matchesBody } from "./match-request";
 type JobMatchesState =
   | { status: "idle" }
   | { status: "loading"; previous: JobMatchesResponse | null }
-  // `checking`: an earlier list, shown while the newest is on its way.
   | { status: "ready"; data: JobMatchesResponse; checking: boolean }
   | { status: "error"; error: unknown };
 
@@ -58,7 +57,7 @@ function patchJobMatches(
   client.setQueryData<JobMatchesResponse>(queryKey, (data) => (data ? change(data) : data));
 }
 
-// Hover prefetches aren't logged as seen (JOBS_PREFETCH_HEADER), so the page logs them once shown.
+// Hover prefetches aren't logged as seen, so the page logs them once shown.
 const unseen = new Set<string>();
 
 export async function prefetchedMatches(body: JobMatchesRequestBody): Promise<JobMatchesResponse> {

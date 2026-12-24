@@ -71,13 +71,11 @@ describe("the every-site scout", () => {
     expect(
       manifestCovers("https://acme.wd5.myworkdayjobs.com/en-US/Site/job/Remote/Engineer_R1", false),
     ).toBe(true);
-    // Job sites' other pages are the scout's.
     expect(
       manifestCovers("https://jobs.workable.com/view/kXfYPSCgvxV4fR4YZScQ7v/sales", false),
     ).toBe(false);
     expect(manifestCovers("https://careers.smartrecruiters.com/Acme", false)).toBe(false);
     expect(manifestCovers("https://www.naukri.com/mnjuser/profile", false)).toBe(false);
-    // In a frame only Greenhouse's runs.
     expect(
       manifestCovers("https://jobs.lever.co/acme/6ed76ce8-4156-4b60-b120-403538bd66cd", true),
     ).toBe(false);

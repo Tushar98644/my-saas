@@ -14,26 +14,16 @@ import { log } from "@/lib/log";
 import { DAY_MS } from "@/lib/time";
 import type { Beside } from "./match-cache";
 
-// How much of the job list one account may take in a day, so that no account, paid or not, can carry the list off
-// (2026-12-22: before this a Pro account could ask for 3,000 apply links a minute, all of them in seven hours). Counted
-// in the database, in the statement that signs the account in, so no server and no restart starts the count again.
-// Above a person's longest day: about 1,200 jobs shown, 50 pages read (the next one is asked ahead), 150 opened.
+// Counted in the database, so no restart starts it again: no account may carry the list off.
 export const DAILY_JOBS = {
-  // Apply links, by the jobs asked about, whichever page asked.
   links: 2_000,
-  // Whole posts opened one by one.
   posts: 500,
-  // Pages after the first of any public list and of the best matches, 20 jobs each.
-  // Pro's is one search from its first page to its last (BOARD_MAX_PAGE).
   pages: 500,
 } as const;
 
-// The same on Free (owner, 2026-12-23), which gets no links at all.
 export const FREE_DAILY_JOBS = { posts: 20, pages: 120 } as const;
 
-// New free accounts together, of posts and of pages.
 const NEW_ACCOUNTS = 10_000;
-// All free ones together.
 const FREE_ACCOUNTS = 3 * NEW_ACCOUNTS;
 
 export const dailyJobs = (kind: keyof typeof DAILY_JOBS, cost = 1): readonly AccountLimit[] => {
@@ -45,8 +35,7 @@ export const dailyJobs = (kind: keyof typeof DAILY_JOBS, cost = 1): readonly Acc
   return [own, free, every, newAccountsTotal(kind, NEW_ACCOUNTS)];
 };
 
-// For a page whose number of links is known only once it is read: one is counted by the route, the rest here, after the
-// answer. A burst of them can pass the day's number once, by what a minute allows.
+// Counted after the answer, so a burst can pass the day's number once.
 export const countLinks = (userId: string, links: number): Promise<void> =>
   links < 1
     ? Promise.resolve()
@@ -63,8 +52,7 @@ export const countLinks = (userId: string, links: number): Promise<void> =>
         },
       ]);
 
-// The same limit for matches that come with another answer (POST /api/start): counted in the one statement their ranking
-// makes, so it costs no trip of its own. They go out only once `allowed` says so.
+// Counted in the ranking's own statement; the matches go out only once `allowed` says so.
 export function linksBeside(
   userId: string,
   cost: number,
@@ -84,7 +72,6 @@ export function linksBeside(
 }
 
 export function tooManyJobs({ retryAfterMs }: RateLimitResult, shared: boolean): Response {
-  // A person rarely gets here: worth a look in the logs.
   log.warn("jobs.daily_limited", { shared });
   const wait = waitLong(retryAfterMs);
   return fail(

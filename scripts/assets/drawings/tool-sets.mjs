@@ -1,13 +1,9 @@
-// Puts the tools' small drawings (public/board/tools) side by side in one picture per page that
-// lists many of them, so the page asks for one file and not one a drawing. Run after redrawing or adding one:
-//   node scripts/assets/drawings/tool-sets.mjs
-// It also writes src/features/board/components/tools/tool-sets.ts, where each drawing stands.
+// Run after redrawing or adding a tool's drawing; it also writes tool-sets.ts.
 import { readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 
 const FROM = "public/board/tools";
-// Shown at most 62 px wide, so sharp on a 2x screen.
 const WIDTH = 130;
 const HEIGHT = 150;
 
@@ -16,7 +12,6 @@ const all = (await readdir(FROM))
   .map((file) => path.basename(file, ".avif"))
   .sort();
 const sets = {
-  // Pricing and the Get Pro sheet.
   pro: [
     "who-is-hiring",
     "job-match",
@@ -26,7 +21,6 @@ const sets = {
     "application-tracker",
     "resume-templates",
   ],
-  // The Tools page, which lists them all.
   all,
 };
 

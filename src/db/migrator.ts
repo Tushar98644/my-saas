@@ -5,18 +5,16 @@ import { MIGRATION_HISTORY_DDL, type MigrationFile } from "./migration-files";
 
 const LOCK_ID = 727_001;
 const LOCK_NOT_AVAILABLE = "55P03";
-// As on Supabase and in PGlite (local-schema.ts): an extension's names resolve wherever it was enabled.
 const SEARCH_PATH = "public, extensions";
-// The index a CONCURRENTLY file builds, named, so a build of it that stopped part way can be replaced.
 const BUILDS_INDEX =
   /^\s*create\s+(?:unique\s+)?index\s+concurrently\s+(?:if\s+not\s+exists\s+)?(?!on\s)(\w+)\s+on\s/im;
 
 export const MIGRATE_LIMITS = {
-  // Waiting longer for a table lock gives up and retries, so the app's queries never queue long behind it.
+  // Past this it gives up and retries, so the app's queries never queue long behind it.
   lockTimeout: "5s",
   // Per statement; a file that needs longer starts with its own `set local statement_timeout`.
   statementTimeout: "2min",
-  // CONCURRENTLY never blocks the app's reads or writes, so it may run longer and wait for older transactions without a lock timeout.
+  // CONCURRENTLY never blocks the app, so it may run longer and needs no lock timeout.
   concurrentTimeout: "15min",
   tries: 6,
   retryMs: 5_000,
@@ -40,7 +38,7 @@ async function record(sql: postgres.ISql, migration: MigrationFile): Promise<voi
     values (${migration.version}, ${migration.name}, ${sql.array([migration.sql])})`;
 }
 
-// First in every transaction and before the timeouts: two runs never overlap, even through a pooler, and the second just waits.
+// First in every transaction, before the timeouts: two runs never overlap, even through a pooler.
 function locked(
   sql: postgres.Sql,
   work: (tx: postgres.TransactionSql) => Promise<boolean>,
@@ -71,7 +69,7 @@ async function invalidIndexes(sql: postgres.Sql): Promise<string[]> {
   return rows.map((row) => row.name);
 }
 
-// Sent alone, the file's one statement runs outside any transaction, as CONCURRENTLY needs.
+// Sent alone, the statement runs outside any transaction, as CONCURRENTLY needs.
 async function outsideTransaction(sql: postgres.Sql, migration: MigrationFile): Promise<boolean> {
   // A session lock outlives this transaction, so it also covers the statement.
   await locked(sql, async (tx) => {
@@ -80,13 +78,12 @@ async function outsideTransaction(sql: postgres.Sql, migration: MigrationFile): 
   });
   try {
     if (await recorded(sql, migration.version)) return false;
-    // A file that takes ordinary locks sets its own lock timeout, as the listings search fill does.
     await sql.unsafe(
       `set statement_timeout = '${MIGRATE_LIMITS.concurrentTimeout}'; set lock_timeout = 0; set search_path = ${SEARCH_PATH}`,
     );
     const builds = BUILDS_INDEX.exec(migration.sql)?.[1]?.toLowerCase();
     const before = await invalidIndexes(sql);
-    // This unrecorded file's own build that stopped part way, which "if not exists" would keep.
+    // A build that stopped part way leaves an index that "if not exists" would keep.
     if (builds && before.includes(builds)) {
       await sql.unsafe(`drop index concurrently if exists public.${builds}`);
     }

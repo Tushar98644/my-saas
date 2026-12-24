@@ -159,7 +159,6 @@ export function useFixFlow(resumeId: string) {
     setState(CLOSED);
   }, []);
 
-  // The bumped request id drops the old line's answer and stops here if the dialog closes.
   async function moveOn(fromId: string) {
     const token = ++requestRef.current;
     const skip = new Set([...seen, fromId]);

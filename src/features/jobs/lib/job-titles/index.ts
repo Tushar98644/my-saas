@@ -219,14 +219,12 @@ export function classifyTitle(title: string): OccupationHit | null {
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i]!;
     const next = parts[i + 1];
-    // "Executive Assistant to the CMO": the boss named is not the job.
     const to = part.indexOf("to");
     if (to > 1) {
       const before = part.slice(0, to);
       const found = findInPart(before, i === 0);
       if (found && found.end === before.length - 1) return hit(before, found);
     }
-    // "Executive Assistant, Marketing" names the job already: flipped, it would read as a marketing executive.
     const named = part.length > 1 ? keys.get(part.join(" ")) : undefined;
     if (named)
       return hit(part, { code: named, start: 0, end: part.length - 1, length: part.length });
@@ -271,14 +269,12 @@ export function neighboursOf(code: string): {
   return index().neighbours.get(code) ?? { close: [], related: [] };
 }
 
-// unsaid: the title doesn't say what an engineer works on, or names no job; the points its skills need to say software.
+// unsaid: the points a job's skills need to say software, when its title doesn't tell.
 export type JobKind = TitleKind & { unsaid?: number };
 
 const titleCache = new Map<string, JobKind>();
 const TITLE_CACHE_MAX = 50_000;
 
-// "Linguist & Copy Editor for UI, Product & Marketing Content": the role is before "for"; what follows is what it
-// works on, not the kind of role.
 const FOR_WHAT =
   /\s+for\s+(?:the\s+)?(?:[\w&/-]+[\s,]+){0,6}?(?:content|products?|projects?|teams?|clients?|accounts?|customers?|languages?|ui|apps?|games?)\b.*$/i;
 
@@ -291,7 +287,6 @@ export function readTitle(title: string): JobKind {
   return kind;
 }
 
-// The same for a job whose skills are known: they tell whether an "Engineer II" works on software or data.
 export function readJob(title: string, skills: readonly string[]): TitleKind {
   const kind = readTitle(title);
   const family = kind.unsaid ? technicalFamily(skills, kind.unsaid) : null;
@@ -307,12 +302,9 @@ const BOSS =
 
 // A system on a chip; in capitals it is a security operations centre.
 const CHIP = /\bSoCs?\b/g;
-// Shares and bonds, once "securities" and "security" read alike.
 const SECURITIES = /\bsecurities\b/gi;
 const ENGG = /\bengg\b/gi;
-// "Cheffe ou chef d'équipe"
 const BOTH_CHEFS = /\bchef(?:fe)? ou chef(?:fe)?\b/gi;
-// "(ex Correspondent Operational Risk)", and the island of Java.
 const NOT_THE_JOB =
   /\((?:ex|formerly|previously|ehem\.?|ehemals)[ -][^)]*\)|\b(?:west|central|east) java\b|\btalent (?:pool|community|network)\b(?! (?:manager|lead|partner|specialist))/gi;
 
@@ -330,7 +322,6 @@ function readTitleOnce(posted: string): JobKind {
   if (hit?.key.endsWith("community manager") && SOCIAL.test(posted))
     return { family: "marketing", occupation: "11-2032.00" };
   const role = titleRole(title);
-  // "Salgsdirektør - Cybersecurity"
   const local = role.late && !hit ? localKind(posted) : null;
   if (local) return local;
   const kind = settled(role, hit, english.toLowerCase());
@@ -343,7 +334,6 @@ function readTitleOnce(posted: string): JobKind {
 }
 
 const SOFTWARE = /^(?:15-1|11-3021)/;
-// What only "manager", "lead" or "security" said: heads of anything, of operations, of projects or of security.
 const VAGUE_LEADS = /^(?:15-1|11-3021|11-1021|13-1111|13-1082|11-3013\.01|13-1199\.07)/;
 const RESEARCH = "19-4099.00";
 const MARKETS =
@@ -359,7 +349,6 @@ const SOFTWARE_JOBS: readonly (readonly [RegExp, string])[] = [
   [/./, "15-1252.00"],
 ];
 
-// The field of an occupation that several fields share.
 const TOLD: Readonly<Record<string, RoleFamily>> = {
   "15-1299.09": "operations",
   "13-1161.00": "marketing",
@@ -370,25 +359,20 @@ const SOCIAL =
   /\b(?:social|content|influencers?|creators?|brand|developers?|api|freelance|gam(?:es?|ing)|web3|stage|stagiaire|alternan\w+|pr[aá]cti\w*|speaking|french|german|moderaci\w+|pour|per)\b|\b[fhmw]\s?\/\s?[fhmw]\b/i;
 const LATE = /^(?:15-1|11-3021|11-3013\.01|13-1199\.07)/;
 const GUARDS = /^(?:11-3013\.01|13-1199\.07|33-)/;
-// Network, database and system administrators.
 const NETWORKS = /^15-12(?:31|4[124])/;
 
 const softwareJob = (text: string) => SOFTWARE_JOBS.find(([word]) => word.test(text))![1];
 
-// The occupation and the kind of role a title was read as, made to agree.
 function settled(
   { family, engineer, late }: TitleRole,
   hit: OccupationHit | null,
   text: string,
 ): JobKind {
   let occupation = hit?.code ?? null;
-  // Banks and funds call their analysts so too.
   if (occupation === RESEARCH && hit?.key === "research analyst" && MARKETS.test(text))
     occupation = "13-2051.00";
-  // "User Research Analyst", "Sales Consultant, Life"
   if (family && family !== "finance" && (hit?.key === "research analyst" || hit?.key === "life"))
     occupation = null;
-  // "Team Lead, DevOps" is no more than that; "Bid Manager (IT Services)" is a bid manager.
   if (late && (!hit || (hit.via === "function" ? VAGUE_LEADS : LATE).test(hit.code)))
     family = "engineering";
   if (engineer) {
@@ -421,15 +405,12 @@ function settled(
     return { family: "support", occupation };
   const told = TOLD[occupation ?? ""];
   if (!family && told) return { family: told, occupation };
-  // "Coordinator" and "manager" are said in clinics and labs too.
   if (family === "operations" && /^11-91[12]1/.test(occupation ?? ""))
     return { family: null, occupation };
-  // Of computers, not of buildings.
   if (family === "engineering" && GUARDS.test(occupation ?? ""))
     return { family, occupation: softwareJob(text) };
   if (family === "engineering" && !familyFits(family, occupation))
     return { family, occupation: softwareJob(text) };
-  // Occupation names call many a job a software one that its title doesn't ("Insights Manager").
   if (
     !family &&
     occupation &&
@@ -440,8 +421,6 @@ function settled(
   return { family: family && familyFits(family, occupation) ? family : null, occupation };
 }
 
-// The words of a title its occupation's name leaves over, levels aside: none in "senior nurse", "night" in "biologist
-// night". Null when it names no occupation, or leaves over another one ("plumber astronaut").
 export function wordsBesideOccupation(title: string): string[] | null {
   const english = englishTitle(title);
   const read = classifyTitle(english) ? english : title;

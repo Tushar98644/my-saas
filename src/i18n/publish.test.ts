@@ -54,7 +54,7 @@ describe("the publishing gate", () => {
         "/ats",
         "/ats/workday",
         "/resume-examples",
-        "/resume-examples/data-analyst",
+        "/resume-examples/hr",
         "/resume-templates",
         "/pricing",
       ]) {
@@ -103,10 +103,8 @@ describe("the publishing gate", () => {
     await expect(requirePublished("/pricing")).resolves.toBeUndefined();
     setRootLang("en");
     await expect(requirePublished("/compare/rezi")).resolves.toBeUndefined();
-    // A file address the proxy skips reaches [lang] as a language: a 404 before the page renders.
     setRootLang("favicon.png");
     await expect(requirePublished("/")).rejects.toThrow();
-    // Outside [lang] (portfolios) there is no language segment, and pages read as English.
     setRootLang(undefined);
     await expect(requirePublished("/")).resolves.toBeUndefined();
   });

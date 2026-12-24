@@ -41,7 +41,6 @@ function respond(
   return ok(response, { headers });
 }
 
-// The answers saved once for application forms, synced across browsers.
 export async function GET(req: Request): Promise<Response> {
   const answer = async (account: Asking, headers: Record<string, string>) =>
     fillRequired(account.user, headers) ??
@@ -49,7 +48,6 @@ export async function GET(req: Request): Promise<Response> {
   return extensionRoute(req, READ, answer, { reads });
 }
 
-// A partial update: only the answers sent change, and a question with an empty answer is forgotten.
 export async function POST(req: Request): Promise<Response> {
   const save = async ({ user, rows, now }: Asking, headers: Record<string, string>) => {
     const blocked = fillRequired(user, headers) ?? rejectNonJson(req);

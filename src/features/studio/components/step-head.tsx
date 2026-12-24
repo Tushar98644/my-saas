@@ -12,7 +12,6 @@ const PAINTS = {
 
 export type OttoWordsProps = {
   message: ReactNode;
-  // The numbers behind what Otto says, each on its own small label.
   tags?: readonly string[];
   live?: boolean;
   children?: ReactNode;
@@ -56,13 +55,11 @@ export function OttoWords({ message, tags = [], live = true, children }: OttoWor
 }
 
 export type StepHeadProps = OttoWordsProps & {
-  // One of the pen drawings in public/board/tools.
   art: string;
   paint: keyof typeof PAINTS;
   className?: string;
 };
 
-// What every step of the studio opens with: Otto's words on the step's own soft colour, beside its drawing.
 export function StepHead({ art, paint, className, ...words }: StepHeadProps) {
   return (
     <div
@@ -86,7 +83,6 @@ export function StepHead({ art, paint, className, ...words }: StepHeadProps) {
   );
 }
 
-// Otto's face on a white disc, for the one button that hands him the work.
 export function OttoDisc() {
   return (
     <span

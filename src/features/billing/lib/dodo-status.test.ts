@@ -12,10 +12,8 @@ const STARTED = Date.UTC(2026, 10, 20, 9, 30, 15, 123);
 const FIRST_END = STARTED + 3 * DAY_MS;
 const RENEWS = Date.UTC(2026, 11, 23, 9, 30, 15, 123);
 
-// Dodo sends microseconds and a Z, like 2026-11-20T09:30:15.123456Z.
 const iso = (ms: number) => new Date(ms).toISOString().replace("Z", "456Z");
 
-// Inside three trial days, so the full price is still to pay.
 function subscription(overrides: Partial<DodoSubscription> = {}): DodoSubscription {
   return {
     subscription_id: "sub_Iuaq622bbmmfOGrVTqdXv",
@@ -65,7 +63,6 @@ describe("DodoSubscriptionSchema", () => {
 });
 
 describe("internalStatus", () => {
-  // Its status inside trial days and in a paid period, set to renew and set to cancel.
   it.each([
     ["active", "unpaid_trial", "unpaid_trial", "active", "scheduled_cancel"],
     ["past_due", "unpaid_trial", "unpaid_trial", "past_due", "past_due"],
@@ -118,7 +115,6 @@ describe("internalStatus", () => {
     ["an unreadable end", { next_billing_date: "not a date" }, false],
     ["an empty period", { next_billing_date: iso(STARTED) }, false],
     ["an end before the start", { next_billing_date: iso(STARTED - DAY_MS) }, false],
-    // Only the first period can be unpaid, however short a later one is.
     ["a 2-day period after a keep_cycle plan change", period(later, later + 2 * DAY_MS), false],
     [
       "one that activated a while after it was created",
@@ -177,16 +173,12 @@ describe("isDodoId", () => {
     ["pay", "pay_gr4RizvMOXFJ6xca3y2tU", true],
     ["pdt", "pdt_R8AWMPiV8RyJElcCKvAID", true],
     ["ref", "ref_F0gZetLvTxxBrMU2CZcmy", true],
-    // A mixed-case 26-character sub_ id, which Paddle never issues.
     ["sub", "sub_01JCX7M2P3Q4R5S6T7V8W9XYZA", true],
-    // Another kind's prefix.
     ["cus", "sub_Iuaq622bbmmfOGrVTqdXv", false],
     ["sub", "pay_gr4RizvMOXFJ6xca3y2tU", false],
     ["pay", "cks_Gi6KGJ2zFJo9rq9Ukifwa", false],
-    // Paddle-shaped, even with Dodo's sub_ prefix.
     ["sub", "sub_01jcx7m2p3q4r5s6t7v8w9xyza", false],
     ["cus", "ctm_01jcx7m2p3q4r5s6t7v8w9xyza", false],
-    // Creem leftovers and junk.
     ["cus", "cust_1ZFXSRwKu7zBbGMbMbEfV5", false],
     ["sub", "sub_creem_max", false],
     ["sub", "sub_", false],

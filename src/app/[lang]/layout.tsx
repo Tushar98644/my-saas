@@ -7,12 +7,11 @@ import "../globals.css";
 
 export const viewport = ROOT_VIEWPORT;
 
-// Only live languages are prerendered; src/proxy.ts sends every other prefix to the English 404.
 export function generateStaticParams(): { lang: string }[] {
   return ENABLED_LOCALES.map((locale) => ({ lang: localeSegment(locale) }));
 }
 
-// src/app/opengraph-image.tsx sits above this layout, whose openGraph would replace its image, so the image is passed on.
+// This layout's openGraph would replace src/app/opengraph-image.tsx, so the image is passed on.
 export async function generateMetadata(_: unknown, parent: ResolvingMetadata): Promise<Metadata> {
   const { openGraph } = await parent;
   const { brand } = await getMessages("common");
@@ -21,7 +20,6 @@ export async function generateMetadata(_: unknown, parent: ResolvingMetadata): P
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
   const locale = localeFromSegment((await params).lang);
-  // Reached only by paths the proxy never sees (/api/…, /p/…/…, files): no page lives there.
   if (!isEnabledLocale(locale)) notFound();
   const common = await getMessages("common");
   return (

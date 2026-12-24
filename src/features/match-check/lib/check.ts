@@ -50,7 +50,6 @@ function joined(parts: readonly (string | undefined)[], separator: string): stri
     .join(separator);
 }
 
-// Shown lines are searched first, so a skill that is both listed and used counts as used.
 export function findInLines(terms: readonly string[], lines: readonly MatchLine[]): Found {
   for (const shown of [true, false]) {
     for (const line of lines) {
@@ -100,8 +99,6 @@ export function summarize(
   };
 }
 
-// Parts of a resume the screener's own lines skip: project tools and names, and extra sections.
-// Where a skill shows, in the reader's words.
 export type MatchPlaces = Translation<typeof matchCheckEn.result.places>;
 
 const ENGLISH_MATCH_PLACES: MatchPlaces = matchCheckEn.result.places;
@@ -132,7 +129,6 @@ function extraLines(resume: Resume, places: MatchPlaces): MatchLine[] {
         });
         push(bullet.text, place, true);
       }
-      // A languages section is where a recruiter looks for a language, so it counts as shown.
       push(
         joined([item.title, item.subtitle, item.detail], ", "),
         title,
@@ -151,7 +147,6 @@ export function matchCheck(
   return checkPost(resume, readPost(jobText), places);
 }
 
-// The studio's resume against a post, with the same score as the free tool (no file checks there).
 export function matchCheckWithScore(
   resume: Resume,
   jobText: string,
@@ -182,7 +177,6 @@ function checkPost(resume: Resume, post: PostRead, places: MatchPlaces): MatchCh
   return summarize(post, (term, index) => {
     const proof = proofs[index]?.proof;
     if (!proof?.line || proof.status === "missing") return findInLines(term.terms, lines);
-    // A skill both listed and used counts as used, wherever the line that uses it is.
     if (proof.status !== "proven") {
       const used = findInLines(term.terms, shownLines);
       if (used.status === "shown") return used;

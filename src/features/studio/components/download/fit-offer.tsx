@@ -23,10 +23,8 @@ import { renderPdfCached } from "./pdf-cache";
 import type { ResumePdf } from "./use-resume-pdf";
 
 type FitCopy = Messages["studioDownload"]["fit"];
-// Lets the preview paint before the probe renders in the background.
 const PROBE_DELAY_MS = 300;
 
-// The changes a fit can make, each its own undo step under its own name.
 export function useFitEdits({ id }: Resume) {
   const updateResume = useStudioStore((s) => s.updateResume);
   const { history: t } = useMessages("studioDownload").fit;
@@ -46,7 +44,6 @@ export type NearFitState = {
   offer: NearFit | null;
   applied: NearFitApplied | null;
   pages: number | null;
-  // While true, the full fit card stays out of the way so there is only one offer.
   handling: boolean;
   apply: () => void;
   undo: () => void;

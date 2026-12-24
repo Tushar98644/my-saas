@@ -4,8 +4,7 @@ import { useLayoutEffect, useSyncExternalStore } from "react";
 import { ROUTES } from "@/components/site/routes";
 import { unprefixedPath } from "@/i18n/pages";
 
-// The four pages of the app's menu. They stay in the browser once drawn, and moving between them asks the server
-// nothing: the address changes with history.pushState, which Next's router follows (usePathname, Back, Forward).
+// Moves use history.pushState, which Next's router follows, so they ask the server nothing.
 export const KEPT_VIEWS = [
   ROUTES.dashboard,
   ROUTES.dashboardApplications,
@@ -42,7 +41,6 @@ export function viewsMounted(): () => void {
   return () => void (mounted -= 1);
 }
 
-// Whether a click on this address will be answered from the browser, so nothing need be fetched ahead for it.
 export function canOpen(href: string): boolean {
   if (mounted === 0) return false;
   const url = new URL(href, window.location.href);
@@ -50,7 +48,6 @@ export function canOpen(href: string): boolean {
   return url.origin === window.location.origin && (isKeptView(path) || hubIdOf(path) !== null);
 }
 
-// False when the address isn't one of these, or the app isn't on screen: the link then does what links do.
 export function openView(href: string): boolean {
   if (!canOpen(href)) return false;
   const url = new URL(href, window.location.href);
@@ -62,10 +59,8 @@ export function openView(href: string): boolean {
 
 const address = () => `${window.location.pathname}${window.location.search}`;
 
-// The address as it is now, ahead of usePathname by a frame; `pathname` is Next's, for the printed page.
 export function useAddress(pathname: string): { path: string; search: string } {
   const now = useSyncExternalStore(subscribe, address, () => pathname);
-  // A move Next made itself (router.push): its address is set after the render that shows it.
   useLayoutEffect(notify, [pathname]);
   const at = now.indexOf("?");
   return {

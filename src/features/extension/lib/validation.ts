@@ -21,7 +21,6 @@ export const SavePostSchema = z.object({
     .string()
     .max(EXTENSION_LIMITS.locationChars * 2)
     .default(""),
-  // Longer posts are cut to the limit rather than refused: the start of a post says the most.
   text: z
     .string()
     .max(EXTENSION_LIMITS.postChars * 2)
@@ -50,7 +49,6 @@ const WorkRightsSchema = z
 const question = z.string().trim().min(1).max(ANSWER_LIMITS.questionChars);
 const answer = z.string().trim().max(ANSWER_LIMITS.answerChars);
 
-// What is stored; a row that no longer reads falls back to nothing saved.
 export const ApplyAnswersSchema = z.object({
   noticePeriod: answerText.default(""),
   currentPay: PaySchema.nullable().default(null),
@@ -76,7 +74,6 @@ export const ApplyAnswersPatchSchema = z.object({
   custom: z.array(z.object({ question, answer })).max(ANSWER_LIMITS.customAnswers).optional(),
 });
 
-// Draft with Otto: the resume is read on the server, so the extension never holds the whole of it.
 export const ExtensionAnswerSchema = z.object({
   resumeId: ResumeIdSchema,
   job: z.object({

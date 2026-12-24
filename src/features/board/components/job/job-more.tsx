@@ -1,6 +1,5 @@
 "use client";
 
-// Under an open job: others like it and the company's other openings.
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useAppQueryClient } from "@/lib/queries/client";
@@ -13,8 +12,7 @@ import { useViewer } from "../search/use-viewer";
 import { fmt } from "@/i18n/fmt";
 import { useBoardWords } from "../ui/words";
 
-// Asked once the person has moved in the panel and its end stays this near for a moment: a quick look, or a job read
-// from its top, asks for nothing. A panel too short to scroll still hears the wheel, a swipe and the keys.
+// Asked only once the end stays near. A panel too short to scroll still hears wheel, swipe and keys.
 const MOVES = ["scroll", "wheel", "touchmove", "keydown"] as const;
 const NEAR = "120px";
 const SETTLE_MS = 450;
@@ -71,7 +69,6 @@ export function JobMore({ job, onOpen }: { job: BoardJob; onOpen?: (job: BoardJo
   const t = useBoardWords().t.panel;
   const client = useAppQueryClient();
   const { user, loading, pro } = useViewer();
-  // FullPost asks for it; until the post is in, the panel is short and its end always near.
   const { isPending } = useQuery(
     { ...postQuery(job.id, user ? { id: user.id, pro } : null), enabled: false },
     client,
@@ -102,11 +99,9 @@ export function JobMore({ job, onOpen }: { job: BoardJob; onOpen?: (job: BoardJo
     return () => watch.disconnect();
   }, [reading, moved]);
   const settled = useSettledValue(near, SETTLE_MS, false);
-  // The job reads fine without these, so a failure shows nothing.
   const { data: more } = useQuery({ ...moreQuery(job.id), enabled: settled }, client);
   return (
     <>
-      {/* Takes no room: the margin gives back the panel's gap. */}
       <div ref={end} className="-mt-4" aria-hidden />
       {more ? (
         <>

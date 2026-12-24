@@ -155,7 +155,6 @@ export function touch(resume: Resume, now = Date.now()): Resume {
   return { ...resume, updatedAt: now };
 }
 
-// Copies keep nested ids so a tailor result (base bullet ids) still applies to the copy.
 export function cloneResume(
   resume: Resume,
   overrides: Partial<Resume> = {},
@@ -330,7 +329,6 @@ function block(title: string, lines: readonly string[]): string[] {
   return kept.length ? ["", title.toUpperCase(), ...kept] : [];
 }
 
-// Nothing written in it yet, hidden or shown; the title, design and the account email the studio fills in don't count.
 export function isBlankResume(resume: Resume, accountEmail = ""): boolean {
   const { links, email, ...fields } = resume.basics;
   const typedEmail = email.trim().toLowerCase();

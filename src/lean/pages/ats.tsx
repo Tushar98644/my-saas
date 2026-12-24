@@ -1,7 +1,4 @@
 /** @jsxImportSource @/lean */
-// The ATS guides (/ats and one page per hiring system) as plain HTML, as the App Router pages printed them, written to
-// public/_l/p by scripts/site-build/lean-build.ts (docs/page-weight/REPORT.md 5, wave 6). A guide's job link check answers as
-// a link is typed with src/lean/client/job-link.ts; without it the form still goes to the match check.
 import { ROUTES } from "@/components/site/routes";
 import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
@@ -14,6 +11,7 @@ import {
   ATS_GUIDES,
   atsGuide,
   generalAdvice,
+  GUIDE_ARTICLES,
   guideHeadline,
   guideSources,
   readsFiles,
@@ -22,12 +20,14 @@ import {
   type AtsGuide,
   type GuideWords,
 } from "@/content/ats";
+import { blogArticlesIn } from "@/content/blog";
 import { jobLinkLine, readJobLink, type SystemNames } from "@/content/job-link";
 import { atsGuideJsonLd } from "@/content/json-ld";
 import { atsTranslation } from "@/content/locales";
 import { ATS_INDEX_PAGE } from "@/content/pages";
 import {
   atsPath,
+  blogPath,
   JOB_MATCH_PARAM,
   SEO_PAGES_UPDATED,
   SEO_PATHS,
@@ -38,26 +38,31 @@ import type { LeanAssets } from "../assets";
 import { Fragment, type Html } from "../jsx-runtime";
 import { LOGO } from "@/lib/assets/logo";
 import {
-  Band,
+  ART,
   CheckCta,
+  Contents,
   Crumbs,
   crumbsJsonLd,
   Em,
   External,
   guideContext,
-  Intro,
+  Hero,
   leanFile,
-  LinkCards,
-  Related,
+  LinkRows,
+  NoteRows,
+  Panel,
+  NextReads,
   relatedIn,
   renderGuide,
   rich,
+  toolDrawing,
+  type Paint,
 } from "./guide-parts";
 
 const INDEX_ROUTE = ATS_INDEX_PAGE.path;
+const TOPIC_PAINT: Partial<Record<string, Paint>> = { file: "blue", screening: "coral" };
 const GUIDE_ROUTE = `${ATS_INDEX_PAGE.path}/[system]`;
 
-// The job link field's hint: an address, the same in every language.
 const LINK_HINT = "https://…";
 
 export function atsIndexFile(locale: Locale): string {
@@ -79,7 +84,7 @@ export async function renderAtsIndex(locale: Locale, assets: LeanAssets): Promis
     atsTranslation(locale),
   ]);
   const { format, href, product, seo } = ctx;
-  const cards = ATS_GUIDES.map((english) => {
+  const rows = ATS_GUIDES.map((english) => {
     const guide = translation ? atsGuide(english.id, translation, t.topics.titles) : english;
     const tip = translation
       ? topTip(english, { notes: guide.notes, screeningTip: translation.screeningTip })
@@ -87,6 +92,7 @@ export async function renderAtsIndex(locale: Locale, assets: LeanAssets): Promis
     return {
       href: href(atsPath(guide.id)),
       title: guide.name,
+      letter: guide.name[0],
       text: tip,
       meta:
         guide.notes.length > 1
@@ -99,45 +105,29 @@ export async function renderAtsIndex(locale: Locale, assets: LeanAssets): Promis
     { name: t.crumb, path: href(ATS_INDEX_PAGE.path) },
   ];
   const main = (
-    <div class="gu">
+    <div class="gu sj">
       <Crumbs label={product.common.breadcrumb} crumbs={crumbs} />
-      <Intro
-        eyebrow={t.index.eyebrow}
+      <Hero
         title={
           <Fragment>
             {t.index.title} <Em>{t.index.titleEm}</Em>
           </Fragment>
         }
-        lead={[fmt(t.index.intro, { count: format.number(ATS_GUIDES.length) })]}
+        lead={fmt(t.index.intro, { count: format.number(ATS_GUIDES.length) })}
+        art={ART.door}
       />
-      <section aria-labelledby="systems-title" class="hl">
-        <h2 id="systems-title" class="sr">
-          {t.index.systems}
-        </h2>
-        <LinkCards cards={cards} />
-      </section>
-      <Band />
-      <section aria-labelledby="general-title" class="ga">
-        <h2 id="general-title">{t.index.generalTitle}</h2>
+      <Panel id="systems-title" title={t.index.systems} paint="iris">
+        <LinkRows rows={rows} columns={2} />
+      </Panel>
+      <Panel id="general-title" title={t.index.generalTitle} paint="blue">
         <p class="i">{t.index.generalIntro}</p>
-        <ul role="list" class="tr">
-          {generalAdvice(translation).map((tip) => (
-            <li>
-              <h3>{tip.title}</h3>
-              <p class="t">{tip.text}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <div class="s">
-        <CheckCta ctx={ctx} title={seo.checkCta.title} text={seo.checkCta.text} />
-      </div>
-      <div class="s">
-        <Related
-          title={product.common.keepReading}
-          links={await relatedIn(ctx, ["templates", "compare", "pricing"])}
-        />
-      </div>
+        <NoteRows notes={generalAdvice(translation)} mark="yes" columns={2} />
+      </Panel>
+      <CheckCta ctx={ctx} title={seo.checkCta.title} text={seo.checkCta.text} />
+      <NextReads
+        title={product.common.keepReading}
+        links={await relatedIn(ctx, ["templates", "compare", "pricing"])}
+      />
     </div>
   );
   return renderGuide({
@@ -163,19 +153,21 @@ function NoteRow({
 }): Html {
   return (
     <li>
-      <p class="fa">{note.fact}</p>
-      <p class="t">
+      <div>
+        <p class="fa">{note.fact}</p>
+        <p class="su">
+          {note.optIn ? <span>{t.optIn}</span> : null}
+          <span>
+            {`${t.source} `}
+            <External href={note.source.url} newTab={newTab}>
+              {sourceLabel}
+            </External>
+          </span>
+        </p>
+      </div>
+      <p>
         <b>{`${t.whatToDo} `}</b>
         {note.todo}
-      </p>
-      <p class="su">
-        {note.optIn ? <span>{t.optIn}</span> : null}
-        <span>
-          {`${t.source} `}
-          <External href={note.source.url} newTab={newTab}>
-            {sourceLabel}
-          </External>
-        </span>
       </p>
     </li>
   );
@@ -186,19 +178,22 @@ export async function renderAtsGuide(
   guide: AtsGuide,
   assets: LeanAssets,
 ): Promise<string> {
-  const [ctx, t, translation] = await Promise.all([
+  const [ctx, t, blog, translation, articles] = await Promise.all([
     guideContext(locale),
     loadMessages(locale, "ats"),
+    loadMessages(locale, "blog"),
     atsTranslation(locale),
+    blogArticlesIn(locale),
   ]);
   const { format, href, product, seo } = ctx;
+  const next = GUIDE_ARTICLES[guide.id].flatMap(
+    (slug) => articles.find((article) => article.slug === slug) ?? [],
+  );
   const words: GuideWords = { locale, t };
   const page = t.guide;
   const sources = guideSources(guide, words);
   const labels = new Map(sources.map((source) => [source.url, source.label]));
   const others = ATS_GUIDES.filter((other) => other.id !== guide.id);
-  // The companies that hire through it (/companies/ats/<id>, a page rendered on request from the day's rows),
-  // for a system the job read knows companies by, in a language that publishes the company pages.
   const companies =
     isListedSystem(guide.id) && (await isPublished(locale, systemCompaniesPath(guide.id)))
       ? systemCompaniesPath(guide.id)
@@ -213,18 +208,22 @@ export async function renderAtsGuide(
     { name: guide.name, path: href(atsPath(guide.id)) },
   ];
   const { empty, unknown, same, other, readGuide } = t.jobLink;
+  const contents = [
+    ...(readsFiles(guide) ? [] : [{ id: "file-title", title: t.topics.titles.file }]),
+    ...guide.sections.map(({ topic, title }) => ({ id: `${topic}-title`, title })),
+    { id: "general-title", title: page.generalTitle },
+    { id: "sources-title", title: page.sourcesTitle },
+  ];
   const main = (
-    <div class="gu">
+    <div class="gu sj">
       <Crumbs label={product.common.breadcrumb} crumbs={crumbs} />
-      <Intro
+      <Hero
         eyebrow={page.eyebrow}
         title={headline}
-        lead={[
-          guide.what,
-          `${format.plural(page.count, count)} ${fmt(page.setUp, { name: guide.name })}`,
-        ]}
+        lead={guide.what}
+        facts={`${format.plural(page.count, count)} ${fmt(page.setUp, { name: guide.name })}`}
+        art={toolDrawing("resume-checker")}
       />
-      <Band near />
       <div class="ag">
         <div>
           <section aria-labelledby="spot-title" class="sp">
@@ -270,22 +269,24 @@ export async function renderAtsGuide(
           </section>
 
           {readsFiles(guide) ? null : (
-            <section aria-labelledby="file-title">
-              <h2 id="file-title">{t.topics.titles.file}</h2>
-              <p class="i">
+            <Panel id="file-title" title={t.topics.titles.file} paint="blue">
+              <p>
                 {rich(
                   page.noFileNotes,
                   { link: (chunk) => <a href="#general-title">{chunk}</a> },
                   { name: guide.name },
                 )}
               </p>
-            </section>
+            </Panel>
           )}
 
           {guide.sections.map((section) => (
-            <section aria-labelledby={`${section.topic}-title`}>
-              <h2 id={`${section.topic}-title`}>{section.title}</h2>
-              <ul role="list" class="tr">
+            <Panel
+              id={`${section.topic}-title`}
+              title={section.title}
+              paint={TOPIC_PAINT[section.topic] ?? "iris"}
+            >
+              <ul role="list" class="fn">
                 {section.notes.map((note) => (
                   <NoteRow
                     note={note}
@@ -295,32 +296,35 @@ export async function renderAtsGuide(
                   />
                 ))}
               </ul>
-            </section>
+            </Panel>
           ))}
 
-          <section aria-labelledby="general-title">
-            <h2 id="general-title">{page.generalTitle}</h2>
+          <Panel id="general-title" title={page.generalTitle} paint="blue">
             <p class="i">
               {fmt(page.generalIntro, {
                 name: guide.name,
                 count: format.number(ATS_GUIDES.length),
               })}
             </p>
-            <ul role="list" class="tr t1">
-              {generalAdvice(translation).map((tip) => (
-                <li>
-                  <h3>{tip.title}</h3>
-                  <p class="t">{tip.text}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
+            <NoteRows notes={generalAdvice(translation)} mark="yes" columns={2} />
+          </Panel>
 
           <CheckCta ctx={ctx} title={seo.checkCta.title} text={seo.checkCta.text} />
 
-          <section aria-labelledby="sources-title">
+          {next.length ? (
+            <NextReads
+              title={product.common.keepReading}
+              links={next.map((article) => ({
+                href: href(blogPath(article.slug)),
+                title: article.title,
+                text: article.description,
+              }))}
+            />
+          ) : null}
+
+          <section aria-labelledby="sources-title" class="so">
             <h2 id="sources-title">{page.sourcesTitle}</h2>
-            <ul role="list" class="tr ss">
+            <ul role="list">
               {sources.map((source) => (
                 <li>
                   <External href={source.url} newTab={seo.newTab}>
@@ -339,47 +343,52 @@ export async function renderAtsGuide(
         </div>
 
         <aside aria-label={page.aside}>
-          <section aria-labelledby="side-cta-title">
+          <section aria-labelledby="side-cta-title" class="pn" data-paint="iris">
             <h2 id="side-cta-title">{fmt(page.sideTitle, { name: guide.name })}</h2>
             <p>{page.sideText}</p>
             <a class="b p" href={href(SEO_PATHS.jobMatch)}>
               {buttons.match}
             </a>
-            <a class="lk" href={href(ROUTES.studio)}>
+            <a class="b g" href={href(ROUTES.studio)}>
               {buttons.check}
             </a>
           </section>
-          <h2 id="more-title" class="km">
-            {page.moreTitle}
-          </h2>
-          <ul role="list" aria-labelledby="more-title">
-            {others.map((other) => (
-              <li>
-                <a href={href(atsPath(other.id))}>{other.name}</a>
-              </li>
-            ))}
-          </ul>
-          <ul role="list">
-            {companies ? (
-              <li>
-                <a class="lk" href={href(companies)}>
-                  {fmt(page.companiesLink, { name: guide.name })}
-                </a>
-              </li>
-            ) : null}
-            <li>
-              <a class="lk" href={href(SEO_PATHS.resumeTemplates)}>
-                {page.templatesLink}
-              </a>
-            </li>
-            <li>
-              <a class="lk" href={href(SEO_PATHS.compare)}>
-                {page.compareLink}
-              </a>
-            </li>
-          </ul>
+          <nav aria-label={blog.article.contents} class="pn">
+            <p class="km">{blog.article.contents}</p>
+            <Contents entries={contents} />
+          </nav>
         </aside>
       </div>
+
+      <Panel id="more-title" title={page.moreTitle} paint="iris">
+        <LinkRows
+          columns={3}
+          rows={others.map((other) => ({
+            href: href(atsPath(other.id)),
+            title: other.name,
+            letter: other.name[0],
+          }))}
+        />
+        <ul role="list" class="ml">
+          {companies ? (
+            <li>
+              <a class="lk" href={href(companies)}>
+                {fmt(page.companiesLink, { name: guide.name })}
+              </a>
+            </li>
+          ) : null}
+          <li>
+            <a class="lk" href={href(SEO_PATHS.resumeTemplates)}>
+              {page.templatesLink}
+            </a>
+          </li>
+          <li>
+            <a class="lk" href={href(SEO_PATHS.compare)}>
+              {page.compareLink}
+            </a>
+          </li>
+        </ul>
+      </Panel>
     </div>
   );
   return renderGuide({
@@ -407,7 +416,6 @@ export async function renderAtsGuide(
   });
 }
 
-// The guide in a language, with its notes in that language where they are translated.
 export async function atsGuideIn(locale: Locale, system: AtsGuide["id"]): Promise<AtsGuide> {
   const [t, translation] = await Promise.all([loadMessages(locale, "ats"), atsTranslation(locale)]);
   return atsGuide(system, translation, t.topics.titles);

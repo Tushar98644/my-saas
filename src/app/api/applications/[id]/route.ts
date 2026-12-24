@@ -36,7 +36,6 @@ export const GET = accountRoute(
       const { id } = await params;
       return (userId: AccountId) => threadReads(userId, isApplicationId(id) ? id : null);
     },
-    // On Pro it carries its job's link, whichever job it names. Past the day's, the application still opens, without it.
     counted: hasProTools,
     limit: () => dailyJobs("links"),
   },
@@ -48,7 +47,7 @@ export const GET = accountRoute(
   },
 );
 
-// Another account's id gets the same 404 as one that never existed, so ids can't be probed.
+// Another account's id gets the same 404 as a missing one, so ids can't be probed.
 export const PATCH = userRoute(
   {
     signIn: SIGN_IN,

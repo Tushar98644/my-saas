@@ -85,8 +85,7 @@ export type BoardSource = (typeof BOARD_SOURCES)[number];
 export const FEED_SOURCES = ["himalayas", "remoteok", "jobicy", "usajobs"] as const;
 export type FeedSource = (typeof FEED_SOURCES)[number];
 
-// Public job registers (Sweden's JobTech, the Czech MPSV list, England's school jobs, US seasonal jobs, TaiwanJobs, NHS Jobs, Russia's Работа в России) and Google's own list of its jobs: one "feed" board each (Russia's one a region, store.ts feedTokens), but read whole every time, so
-// a job the register drops closes as a board's does, and none is aged out by its post date (docs/job-sources.md).
+// Read whole every time: a job the register drops closes, and none is aged out by its post date.
 export const REGISTER_SOURCES = [
   "jobtech",
   "mpsv",
@@ -103,19 +102,14 @@ export type BoardSeed = {
   ats: BoardSource;
   token: string;
   company: string;
-  // Where a post that names no place is, for an employer that hires in one country only.
   place?: string;
-  // A startup's board (Startup filter, public startup pages); yc is its Y Combinator batch, such as "W24".
   startup?: boolean;
   yc?: string;
-  // Why a startup counts as one ("Y Combinator W24", "Backed by Index Ventures", "Founded 2019, private (Wikidata)",
-  // "Likely startup: …"); seed-only for now, not copied to job_boards.
   why?: string;
 };
 
 export const SENIORITIES = ["intern", "junior", "mid", "senior", "lead", "director"] as const;
 export type Seniority = (typeof SENIORITIES)[number];
-// The board's level filter: each by its code (store/codes.ts levelCode), the last for jobs that state none.
 export const BOARD_LEVELS = [...SENIORITIES, "unstated"] as const;
 export type BoardLevel = (typeof BOARD_LEVELS)[number];
 
@@ -179,7 +173,6 @@ export type FeedJob = {
   url: string;
   keywords: string[];
   closed: boolean;
-  // Set only for a startup's board (job_boards.startup); yc is its Y Combinator batch.
   startup?: true;
   yc?: string;
 };
@@ -194,15 +187,12 @@ export type JobMatch = {
   blocked: boolean;
 };
 
-// What a job card and the company panel say about the employer (companies.ts); no size or funding data is kept.
 export type CompanySnapshot = {
   name: string;
   roles: number;
   remote: number;
   hybrid: number;
-  // A job posted in the last HIRING_DAYS.
   hiring: boolean;
-  // Where most of its open jobs are.
   city: CityLabel | null;
   careers: string | null;
 };
@@ -214,43 +204,36 @@ export type MapPin = {
   lat: number;
   lng: number;
   city: CityLabel;
-  // Its openings in this list here, and all its open jobs.
   roles: number;
   total: number;
   hiring: boolean;
 };
 
-// `openings` the list has (up to the map's first 5,000), `placed` of them on a pin.
 export type JobMapResponse = { ok: true; pins: MapPin[]; openings: number; placed: number };
 
 export type CompanyJobsResponse = { ok: true; company: CompanySnapshot; jobs: FeedJob[] };
 
 export type CityOption = CityLabel & { id: number };
-// A first-level region (a state, province or nation) by its GeoNames codes.
 export type AreaOption = { country: string; admin: string; name: string };
 export type CitySearchResponse = { ok: true; cities: CityOption[]; areas: AreaOption[] };
 
-// Kinds of job left out after 3+ passes for the same reason in 60 days (events.ts learnedSkips).
 export type LearnedSkips = {
   levels: Seniority[];
   places: string[];
   roles: { code: string; name: string }[];
 };
 
-// A job's past (history.ts): new posts 7+ days apart, and when it was first seen.
 export type JobHistory = { posts: number; firstAt: number };
 
 export type MatchedJob = FeedJob & {
   match: JobMatch;
   saved: boolean;
-  // Only when there's something to say: reposted, or open 60+ days.
   history?: JobHistory | null;
   employer?: CompanySnapshot | null;
   otherPlaces: string[];
   morePlaces: number;
   visa: string[];
   position: number;
-  // The ranking's parts for this job, logged with its impression (docs/matching.md "Feedback").
   features?: number[];
 };
 
@@ -301,7 +284,6 @@ export const DEFAULT_FILTERS: JobFilters = {
 };
 export type JobMatchesRequestBody = z.input<typeof JobMatchesRequestSchema>;
 
-// One of a signed-out visitor's first matches: the post's own facts and the ranking's fit facts, nothing made up.
 export type GuestJob = {
   id: string;
   company: string;
@@ -311,7 +293,6 @@ export type GuestJob = {
   postedAt: number;
   url: string;
   label: MatchLabel | null;
-  // Skills the post names that the resume has, out of all the skills it names (0 when it names none).
   found: number;
   asked: number;
   reason: string;
@@ -322,9 +303,7 @@ export type GuestJobsRequestBody = z.input<typeof GuestJobsRequestSchema>;
 export type GuestJobsResponse = {
   ok: true;
   jobs: GuestJob[];
-  // How many open jobs match in all (the signed-in list's count), at least jobs.length.
   matching: number;
-  // None matched in the visitor's country, so these are from anywhere.
   widened: boolean;
 };
 
@@ -335,7 +314,6 @@ export type JobMatchesResponse = {
   pageSize: number;
   total: number;
   matching: number;
-  // Pro with few matches: how many the same search finds with the place set to anywhere.
   anywhere?: number;
   capped: boolean;
   strong: number;
@@ -345,11 +323,8 @@ export type JobMatchesResponse = {
   checkedAt: number | null;
   profileReady: boolean;
   locked?: boolean;
-  // The Free plan's map: pins for just the jobs it shows (map.ts pinsForJobs).
   pins?: MapPin[];
-  // Free only: jobs passed today, each one of the day's 5 cards (route.ts).
   passedToday?: number;
-  // What the person's passes taught the ranking to leave out (events.ts learnedSkips), when anything.
   learned?: LearnedSkips;
   lookingFor: LookingFor | null;
   occupation?: OccupationOption | null;

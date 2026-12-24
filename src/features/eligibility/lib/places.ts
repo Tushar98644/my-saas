@@ -117,7 +117,6 @@ const ALIASES: Array<[string, string]> = [
   ["northern ireland", "GB"],
   ["czech republic", "CZ"],
   ["holland", "NL"],
-  // Countries as their own job posts write them.
   ["sverige", "SE"],
   ["danmark", "DK"],
   ["norge", "NO"],
@@ -137,7 +136,6 @@ const ALIASES: Array<[string, string]> = [
   ["česká republika", "CZ"],
   ["magyarország", "HU"],
   ["brasil", "BR"],
-  // Names that hold a country's name and are elsewhere.
   ["new south wales", "AU"],
   ["new england", "US"],
   ["turkey", "TR"],
@@ -225,7 +223,6 @@ const STATE_PATTERN = new RegExp(
 );
 const PROVINCE_SET = set(PROVINCES);
 
-// Read by the job feed only, so the eligibility check's wording stays as it was.
 const CITIES: Record<string, string> = {
   US:
     "alabama|alaska|arizona|arkansas|connecticut|delaware|hawaii|idaho|indiana|iowa|kansas|kentucky|" +
@@ -314,7 +311,6 @@ const CITIES: Record<string, string> = {
 };
 
 const AMBIGUOUS = new Set(["georgia", "jordan", "chad", "jersey"]);
-// Streets and hospitals, not countries: "43 New Scotland Avenue, Albany", "Beth Israel Medical Center".
 const NO_PLACE = ["new scotland", "beth israel", "mount israel"];
 
 type NameMatcher = { pattern: RegExp; codes: Map<string, string> };

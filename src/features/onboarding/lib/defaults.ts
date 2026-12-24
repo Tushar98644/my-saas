@@ -10,7 +10,6 @@ import { guessCountry, homeRegion } from "./guess";
 import type { SetupDefaults, SetupGuess } from "./types";
 import type { SetupDefaultsSchema } from "./validation";
 
-// The same guess Jobs shows for this resume; the place is left to follow the country.
 export function lookingForGuess(resume: Resume, now: number): SetupDefaults["lookingFor"] {
   const shown = lookingForOf(matchProfileOf(resume, Math.floor(now / DAY_MS) * DAY_MS), null);
   const role = shown.title
@@ -19,7 +18,6 @@ export function lookingForGuess(resume: Resume, now: number): SetupDefaults["loo
   return role || shown.level ? { role, level: shown.level } : undefined;
 }
 
-// `own` is newest first, as ownResumes sorts it; an upload with no titles waits for a better one.
 export function plannedDefaults({
   due,
   own,

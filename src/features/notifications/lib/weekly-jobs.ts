@@ -18,13 +18,10 @@ import type { Resume } from "@/features/resume/lib/schema";
 import { ResumeSchema } from "@/features/resume/lib/validation";
 import { DAY_MS } from "@/lib/time";
 
-// The account's new matches for the opt-in weekly email (cron/optional-emails), ranked the way the Jobs tab does them, among jobs posted in the past week.
-
 const WEEKLY_JOBS = {
   postedWithinDays: 7,
 } as const;
 
-// The Jobs tab's default: the newest resume that isn't a tailored copy, else the newest.
 export const defaultResumePart = (id: AccountId) =>
   part({ data: resumes.data }, (row) =>
     selecting
@@ -43,7 +40,6 @@ export function defaultResumeOf(rows: readonly { data: unknown }[]): Resume | nu
   return parsed.success ? parsed.data : null;
 }
 
-// New means Otto first read it after the last note: a feed's post date can be older than the day it was read.
 async function firstSeenAfter(db: Db, ids: string[], since: number): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
   const rows = await poolRows(
@@ -53,7 +49,6 @@ async function firstSeenAfter(db: Db, ids: string[], since: number): Promise<Set
   return new Set(rows.filter((row) => row.firstSeenAt > since).map((row) => row.id));
 }
 
-// Jobs the account already logged an application for, by job or by link, as the Jobs tab marks them.
 async function appliedTo(db: Db, userId: string): Promise<(job: MatchedJob) => boolean> {
   const rows = await db
     .select({ jobId: applications.jobId, jobUrl: applications.jobUrl })
@@ -65,14 +60,11 @@ async function appliedTo(db: Db, userId: string): Promise<(job: MatchedJob) => b
 }
 
 export type NewMatches = {
-  // New since `since`, not applied to, in rank order (Free: among its closest few).
   jobs: MatchedJob[];
   free: boolean;
-  // Matches past Free's closest few, which only Pro shows; 0 on Pro.
   more: number;
 };
 
-// The Jobs tab's ranking among jobs posted in the past week, keeping those Otto first read after `since`; null without a resume.
 export async function rankNewMatches(
   db: Db,
   due: { userId: string; plan: PlanId },
@@ -108,7 +100,6 @@ export async function rankNewMatches(
     cache: false,
     counts,
   });
-  // Free counts its closest few, as on the Jobs tab; nothing an earlier note counted comes again.
   const shown = (free ? ranked.jobs.slice(0, FREE_JOB_MATCHES) : ranked.jobs).filter(
     (job) => !job.closed && !job.match.blocked && !job.saved && /^https?:\/\//.test(job.url),
   );

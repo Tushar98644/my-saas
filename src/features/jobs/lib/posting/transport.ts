@@ -45,8 +45,7 @@ function decoded(res: IncomingMessage): Readable | null {
   const encoding = (res.headers["content-encoding"] ?? "identity").trim().toLowerCase();
   const noop = () => undefined;
   if (encoding === "identity" || encoding === "") return res;
-  // The listener stays: a reply that is cut short and then discarded unread has no reader left to take the error, and
-  // an error nobody takes ends the process (seen with Bun on 2026-12-19).
+  // The listener stays: a cut reply discarded unread would raise an error that ends the process.
   const unpacked = (by: Transform) => pipeline(res, by, noop).on("error", noop);
   if (encoding === "gzip" || encoding === "x-gzip") return unpacked(createGunzip());
   if (encoding === "deflate") return unpacked(createInflate());

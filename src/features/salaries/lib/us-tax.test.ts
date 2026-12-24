@@ -9,7 +9,6 @@ describe("US take-home pay, tax year 2026, single filer", () => {
   });
 
   it("matches the tax Rev. Proc. 2025-32 Table 3 gives at the top of each bracket", () => {
-    // Taxable income at each threshold, plus the $16,100 deduction, and the table's tax there.
     const table: [number, number][] = [
       [12_400, 1_240],
       [50_400, 5_800],
@@ -21,7 +20,6 @@ describe("US take-home pay, tax year 2026, single filer", () => {
     for (const [taxable, tax] of table) {
       expect(usFederalIncomeTax(taxable + 16_100), String(taxable)).toBeCloseTo(tax, 6);
     }
-    // 37% above $640,600.
     expect(usFederalIncomeTax(640_600 + 16_100 + 1_000)).toBeCloseTo(192_979.25 + 370, 6);
   });
 

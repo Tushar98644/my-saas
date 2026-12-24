@@ -15,7 +15,7 @@ import { Pages } from "../search/pages";
 import { openProSheet } from "../pro/pro-sheet";
 import { RollingNumber } from "./rolling-number";
 import { CloseIcon } from "../ui/sheet";
-import { BOARD_PATHS, useBoardHref } from "../ui/links";
+import { BOARD_PATHS, useBoardHref, useCompanyHref } from "../ui/links";
 import type { BoardJob, BoardResponse } from "../data/types";
 import { btn, LIST_CARD, CHIP, EmptyState } from "../ui/ui";
 import type { Home } from "./use-home";
@@ -27,7 +27,6 @@ const NOTE = "border-b border-rule px-5 py-2 text-[12.5px] text-soft max-sm:px-(
 const TOOL =
   "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 text-[13px] leading-none font-medium whitespace-nowrap hover:border-[#cfd3da] aria-pressed:border-neutral-950 aria-pressed:bg-neutral-950 aria-pressed:text-white aria-pressed:[--fill:1] max-sm:size-11 max-sm:justify-center max-sm:gap-0 max-sm:p-0 max-sm:text-[0px] max-sm:[&_svg]:size-4.5";
 
-// "Best fit" without a resume: a small note asking for one, never made-up scores.
 function FitAsk({ onClose, signedIn }: { onClose: () => void; signedIn: boolean }) {
   const linkTo = useBoardHref();
   const { t, rich } = useBoardWords();
@@ -71,7 +70,6 @@ function FitAsk({ onClose, signedIn }: { onClose: () => void; signedIn: boolean 
   );
 }
 
-// Under Free's matches of the day: how many more jobs match, and Pro.
 function MoreMatches({ more, shown }: { more: number; shown: number }) {
   const { t, count } = useBoardWords();
   const { getPro } = useMessages("boardFrame").nav;
@@ -85,7 +83,7 @@ function MoreMatches({ more, shown }: { more: number; shown: number }) {
         <button
           type="button"
           className={btn("ink", "md", "max-sm:h-11")}
-          onClick={() => openProSheet(fmt(t.jobs.morePro, { line }))}
+          onClick={() => openProSheet("matches", fmt(t.jobs.morePro, { line }))}
         >
           {getPro}
         </button>
@@ -94,7 +92,6 @@ function MoreMatches({ more, shown }: { more: number; shown: number }) {
   );
 }
 
-// Few results: jobs in nearby roles when the query reads as a role (related), else one honest line.
 function FewJobs({
   data,
   q,
@@ -103,7 +100,6 @@ function FewJobs({
   compact,
   onOpen,
   onAlert,
-  companyHref,
 }: {
   data: BoardResponse;
   q: string;
@@ -112,10 +108,10 @@ function FewJobs({
   compact: boolean;
   onOpen: (id: string) => void;
   onAlert: (() => void) | null;
-  companyHref: (slug: string) => string;
 }) {
   const { t: words, rich, countRich } = useBoardWords();
   const t = words.jobs;
+  const companyHref = useCompanyHref();
   if (data.page !== 1 || data.total >= 10) return null;
   const related = data.related;
   if (related && related.jobs.length > 0) {
@@ -142,7 +138,9 @@ function FewJobs({
             selected={job.id === openId}
             compact={compact}
             onOpen={onOpen}
-            companyHref={job.companySlug ? companyHref(job.companySlug) : undefined}
+            companyHref={
+              job.companySlug ? companyHref(job.companySlug, job.companyPage) : undefined
+            }
           />
         ))}
       </div>
@@ -168,7 +166,6 @@ function FewJobs({
   );
 }
 
-// The count, or which list this is, and beside it: alerts, saved jobs and the sort.
 function Toolbar({ home }: { home: Home }) {
   const { t: words, n, count, countRich } = useBoardWords();
   const t = words.jobs;
@@ -245,11 +242,9 @@ function Toolbar({ home }: { home: Home }) {
   );
 }
 
-// The filters in use, as pills to press or chips to remove.
 function Pills({ home }: { home: Home }) {
   const { t: words, n } = useBoardWords();
   const { pills, chips, otherChips, search } = home;
-  // A wide screen has the side filters, so it shows this row only when something is on.
   const on = chips.length > 0 || pills.some((pill) => pill.on);
   return (
     <div
@@ -320,17 +315,14 @@ function Again({ onClick, children }: { onClick: () => void; children: ReactNode
   );
 }
 
-// The list of jobs: its toolbar, the filters in use, the rows, and what to say when there are few or none.
 export function JobList({ home, list }: { home: Home; list: RefObject<HTMLDivElement | null> }) {
-  const linkTo = useBoardHref();
   const words = useBoardWords();
   const { n, rich } = words;
   const t = words.t.jobs;
   const { state, best, saved, fit, open, jobs, chips, searched, viewer, waiting, search } = home;
   const { data, openId } = state;
   const compact = !!open.openJob && !home.narrow;
-  const companyHref = (slug: string) => linkTo(`${BOARD_PATHS.company}/${slug}`);
-  // The search's own list, not saved jobs or the best matches.
+  const companyHref = useCompanyHref();
   const plain = !saved.jobs && !best.list;
   const ranked = best.data?.search;
   const empty =
@@ -357,7 +349,6 @@ export function JobList({ home, list }: { home: Home; list: RefObject<HTMLDivEle
         </p>
       ) : null}
       {(home.pills.length || chips.length) && plain ? <Pills home={home} /> : null}
-      {/* A narrow screen has no right column, so the one step that matters most to a new member comes here. */}
       {viewer.user && fit.mine.hasResume === false && !saved.jobs && !home.sample ? (
         <div className="mb-3 max-sm:mx-3 max-sm:mt-3 max-sm:mb-1 wide:hidden">
           <OttoNote pending={false} signedIn hasResume={false} byFit={false} newToday={0} />
@@ -382,7 +373,6 @@ export function JobList({ home, list }: { home: Home; list: RefObject<HTMLDivEle
           )}
         </p>
       ) : null}
-      {/* The site's "Skip to content" link lands here, past the filters. */}
       <div ref={list} id="main" tabIndex={-1} onKeyDown={open.onListKey}>
         {home.locked && !placeholders ? (
           <PageLock
@@ -402,7 +392,9 @@ export function JobList({ home, list }: { home: Home; list: RefObject<HTMLDivEle
             seen={open.seen.has(job.id)}
             compact={compact}
             onOpen={open.openOne}
-            companyHref={job.companySlug ? companyHref(job.companySlug) : undefined}
+            companyHref={
+              job.companySlug ? companyHref(job.companySlug, job.companyPage) : undefined
+            }
           />
         ))}
       </div>
@@ -439,7 +431,6 @@ export function JobList({ home, list }: { home: Home; list: RefObject<HTMLDivEle
           compact={compact}
           onOpen={open.openOne}
           onAlert={home.alert.show}
-          companyHref={companyHref}
         />
       ) : null}
       {home.alert.line ? (

@@ -4,7 +4,6 @@ import { SEO_LIMITS } from "@/lib/seo/limits";
 import type { PayAmount } from "./amounts";
 import { frNet, FR_NET_2026, type FrStatus } from "./fr-net";
 
-// France's monthly pay pages answer "2200 brut en net" first (src/features/salaries/lib/fr-net.ts), and keep the hourly pay.
 export const FR_NET_WORDS = {
   question: "{amount} brut, combien en net ?",
   title: "{amount} brut en net : {net} net par mois",
@@ -37,7 +36,6 @@ const percent = (digits: number) =>
 
 export const frPercent = (value: number, digits = 0) => percent(digits).format(value);
 
-// A page's title, h1, answer and description, in the shape amountMeta returns (src/features/salaries/lib/amount-copy.ts).
 export function frNetMeta(
   item: PayAmount,
   values: { amount: string; hour: string },

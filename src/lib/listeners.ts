@@ -1,5 +1,3 @@
-// Who to tell when a value kept outside React changes: `subscribe` is for useSyncExternalStore.
-// `storage` also tells them when another tab writes to this browser's storage.
 export function createListeners({ storage = false } = {}) {
   const listeners = new Set<() => void>();
   return {

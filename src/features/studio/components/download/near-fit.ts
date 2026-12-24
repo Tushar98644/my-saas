@@ -17,7 +17,6 @@ function withoutLines(resume: Resume, lines: readonly FitLine[]): Resume {
   return hideLines(resume, new Set(lines.map((line) => line.bulletId)));
 }
 
-// Only a page that spills over by a line or two gets the one-click offer; longer ones need choosing.
 export async function findNearFit(
   resume: Resume,
   pagesOf: (resume: Resume) => Promise<number>,
@@ -33,7 +32,6 @@ export async function findNearFit(
   return null;
 }
 
-// The top bar's undo, or a change in Design, can take the fix back without this card knowing.
 export function stillApplied(resume: Resume, applied: NearFitApplied): boolean {
   if (applied.kind === "tighten") return designOf(resume).density === "compact";
   const shown = new Set(listBullets(resume).map((line) => line.bulletId));

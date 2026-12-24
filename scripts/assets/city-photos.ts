@@ -1,22 +1,17 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
-// One photo per city for the Map page, matched by GeoNames id (never by name), from Wikidata's picture of the city.
-// Only free licences, with the photographer and licence kept, as the licences ask. The browser loads the pictures
-// from Wikimedia Commons; this file holds only their names.
-//   bun scripts/assets/city-photos.ts [how many of the largest cities] [file with more GeoNames ids]
+// Only free licences, each photo kept with its photographer and licence, as the licences ask.
 
 const AGENT = { "User-Agent": "city-photos/1.0" };
 const OUT = "src/data/places/city-photos.json";
 const [largest = "1500", more] = process.argv.slice(2);
-// Pictures of something other than the place, from space, and collages (unreadable at the size of a list).
 const NOT_A_VIEW =
   /montage|collage|mosaic|compil|(^|[_ -])(flag|seal|coat|map|karte|plan|iss\d*)([_ .-]|$)|wappen|escudo|blason|logo|locat|satellit|landsat|sentinel|nasa|^iss\d|planet_(labs|imagery)|-_planet_|from_space|_(oli|tmo)_|^oslo_22|_360|\.svg|\.tif|\.gif/i;
 const FROM_SPACE = /nasa|landsat|space agency|planet labs|astronaut/i;
 const FREE = /^(cc0|cc[ -]by|public domain|pd|attribution|fal|no restrictions)/i;
 
-// Cities whose own picture is a collage: one of Commons' quality-rated photos of each, chosen by eye. A search by name
-// alone gave other places' photos, so add to these only after looking.
+// A search by name gives other places' photos: add to these only after looking.
 const PICKED: Record<string, string> = {
   "1880252": "Singapore_(SG),_The_Float_@_Marina_Bay_--_2019_--_4460.jpg",
   "3117735": "View_of_Madrid_and_Río_Manzanares_from_Téleferico_20111029_1.jpg",
@@ -34,7 +29,7 @@ const PICKED: Record<string, string> = {
 };
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
-// Asked to slow down: wait as long as the site says (a minute when it doesn't), three times at most, then stop.
+// When the site asks to slow down, wait as long as it says, three times at most, then stop.
 async function json<T>(url: string, tries = 3): Promise<T> {
   const res = await fetch(url, { headers: { ...AGENT, Accept: "application/json" } });
   if (res.status === 429 && tries > 0) {
@@ -51,7 +46,6 @@ async function json<T>(url: string, tries = 3): Promise<T> {
 const rows = (
   JSON.parse(readFileSync("src/data/places/cities.json", "utf8")) as { rows: string }
 ).rows.split("\n");
-// The cities asked for by id come first.
 const ids = new Set<string>(Object.keys(PICKED));
 if (more)
   for (const id of readFileSync(more, "utf8").split(/\s+/)) if (/^\d+$/.test(id)) ids.add(id);
@@ -59,7 +53,6 @@ for (const row of rows.slice(0, Number(largest))) ids.add(row.split("|")[0]!);
 
 type Sparql = { results: { bindings: { g: { value: string }; img: { value: string } }[] } };
 const files = new Map<string, string[]>(Object.entries(PICKED).map(([id, file]) => [id, [file]]));
-// Photos found before stay; only the other cities are asked about.
 const had = new Map(
   (existsSync(OUT) ? (JSON.parse(readFileSync(OUT, "utf8")) as { rows: string }).rows : "")
     .split("\n")
@@ -72,7 +65,6 @@ for (let at = 0; at < all.length; at += 250) {
     .slice(at, at + 250)
     .map((id) => `"${id}"`)
     .join(" ");
-  // Its picture, else a view from the air, a panorama or one by night.
   const query = `SELECT ?g ?img WHERE { VALUES ?g { ${values} } ?c wdt:P1566 ?g; wdt:P18|wdt:P8592|wdt:P4291|wdt:P3451 ?img. }`;
   const { results } = await json<Sparql>(
     `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(query)}`,
@@ -119,7 +111,6 @@ const plain = (html = "") =>
     .replace(/&[a-z#0-9]+;/gi, " ")
     .replace(/[|\s]+/g, " ")
     .trim();
-// A row for a photo that fits, or why it doesn't.
 function rowOf(id: string, file: string, it: Info | undefined): { row: string } | { bad: string } {
   if (!it) return { bad: "not on Commons" };
   const licence = plain(it.extmetadata?.LicenseShortName?.value);
@@ -131,7 +122,6 @@ function rowOf(id: string, file: string, it: Info | undefined): { row: string } 
   const by = plain(it.extmetadata?.Artist?.value).slice(0, 60) || "Unknown author";
   if (FROM_SPACE.test(by)) return { bad: "from space" };
   const folder = createHash("md5").update(file).digest("hex").slice(0, 2);
-  // The widest of Commons' set thumbnail widths we use that this photo is larger than.
   return { row: [id, file, folder, by, licence, it.width > 960 ? 960 : 500].join("|") };
 }
 

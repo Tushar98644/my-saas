@@ -4,8 +4,6 @@ import { readJsonItem, writeJsonItem } from "@/lib/browser-storage";
 import { ASKS_KEY } from "@/lib/queries/keys";
 import type { JobMatchesRequestBody } from "@/features/jobs/lib/types";
 
-// The opening question of the two pages that show matches, as this browser last asked it: POST /api/start takes it along
-// (dashboard/components/ask-start.ts) and brings the matches with the page's other answers.
 export type AskingPage = "dashboard" | "jobs";
 
 export function rememberAsk(page: AskingPage, body: JobMatchesRequestBody): void {

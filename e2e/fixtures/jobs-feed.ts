@@ -11,7 +11,6 @@ import type {
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
-// Added to the real count of open jobs, which is 0 in the e2e database.
 const OPEN_JOBS = 1_250;
 
 type Posting = Pick<MatchedJob, "company" | "title" | "location" | "remote"> & {
@@ -78,7 +77,6 @@ const POSTINGS: readonly Posting[] = [
   },
 ];
 
-// Ids in the uuid shape the routes accept; no job with these ids exists in the e2e database.
 export const FEED_JOBS: readonly MatchedJob[] = POSTINGS.map((posting, index) => ({
   id: `e2e0b000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
   source: "greenhouse",
@@ -127,13 +125,11 @@ function savedJob(job: MatchedJob, savedAt: number): SavedJob {
   };
 }
 
-// The e2e database has no jobs and the boards can't be read offline, so these are added to the real answers in the browser.
-// `ids`: jobs the database has (e2e/seed.ts), for the first ones. An application keeps only an id the server knows.
+// An application keeps only an id the server knows, so the first ones use real ids.
 export async function fakeJobFeed(page: Page, ids: readonly string[] = []): Promise<void> {
   const byId = new Map(FEED_JOBS.map((job) => [job.id, job]));
   const saved = new Map<string, number>();
 
-  // The app's first answer brings the server's own matches along; without them the page asks for them below.
   await page.route("**/api/start", (route) => {
     const asked = route.request().postDataJSON() as Record<string, unknown>;
     return route.continue({ postData: JSON.stringify({ ...asked, later: null }) });
@@ -149,7 +145,6 @@ export async function fakeJobFeed(page: Page, ids: readonly string[] = []): Prom
     const shown = (real.locked ? listed.slice(0, FREE_JOB_MATCHES) : listed).map((job, index) => ({
       ...job,
       id: ids[index] ?? job.id,
-      // The server empties the link on Free (src/features/jobs/lib/match/paywall.ts).
       url: real.locked ? "" : job.url,
       saved: saved.has(job.id),
     }));
@@ -161,7 +156,6 @@ export async function fakeJobFeed(page: Page, ids: readonly string[] = []): Prom
       strong: real.strong + listed.filter((job) => job.match.label === "strong").length,
       savedCount: real.savedCount + saved.size,
       openJobs: real.openJobs + OPEN_JOBS,
-      // The page reads its clock before this answer lands, so a bare 2 hours could floor to 1.
       checkedAt: Date.now() - 2.5 * HOUR_MS,
     };
     return route.fulfill({ status: 200, json: body });
@@ -182,7 +176,6 @@ export async function fakeJobFeed(page: Page, ids: readonly string[] = []): Prom
     const id = new URL(route.request().url()).pathname.split("/").pop() ?? "";
     const method = route.request().method();
     const response = await route.fetch();
-    // The real route answers first, so sign-in and the Pro check still decide; only "no such job" is replaced.
     if (byId.has(id) && method === "PUT" && response.status() === 404) saved.set(id, Date.now());
     else if (byId.has(id) && method === "DELETE" && response.ok()) saved.delete(id);
     else return route.fulfill({ response });

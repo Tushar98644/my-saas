@@ -79,7 +79,6 @@ describe("score parts", () => {
         "experience",
       ).got,
     ).toBe(5);
-    // No dates: the years can't be counted, so only the degree counts.
     expect(
       part(
         {
@@ -131,7 +130,6 @@ describe("score parts", () => {
 describe("matchScore", () => {
   it("scales the parts that apply to 100", () => {
     const score = matchScore(BASE)!;
-    // Must 20/40, shown 10/15, nice 5/10: 35 of 65.
     expect(score).toMatchObject({ got: 35, max: 65, score: 54, band: "gaps" });
   });
 
@@ -156,7 +154,6 @@ describe("matchScore", () => {
     };
     const score = matchScore(facts)!;
     expect(score.score).toBe(44);
-    // Adding SQL: must 30/40 and shown 11/15, so 46 of 80 is 58, up 14. Place and Sketch tie at +6; the skill came first.
     expect(score.fixes).toEqual([
       { kind: "add", skill: "SQL", points: 14 },
       { kind: "add", skill: "Miro", points: 14 },

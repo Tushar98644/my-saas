@@ -1,8 +1,4 @@
 /** @jsxImportSource @/lean */
-// India's gratuity, salary hike and leave encashment calculators as plain HTML, in English only
-// (/salary-to-hourly-calculator/gratuity-calculator, -/salary-hike-calculator, -/leave-encashment-calculator), written
-// to public/_l/p/en/salary by src/lean/build.ts beside the in-hand salary pages. The page prints its example
-// with the same code the browser runs (src/features/salaries/lib/in-labour.ts inLabourResult, src/lean/client/in-labour.ts).
 import { BRAND } from "@/config/brand";
 import { SEO_PATHS } from "@/content/paths";
 import {
@@ -39,7 +35,6 @@ import {
   type FieldRule,
 } from "./salary-parts";
 
-// The forms' fields, filled in with the worked examples.
 const FIELDS: Record<InLabourKind, FieldRule[]> = {
   gratuity: [
     { name: "w", value: "60,000" },
@@ -51,7 +46,7 @@ const FIELDS: Record<InLabourKind, FieldRule[]> = {
   hike: [
     { name: "a", value: "12,00,000" },
     { name: "p", type: "select", value: "year", options: ["year", "month"] },
-    { name: "h", type: "int", step: "any", value: "10", min: -100, max: 1000 },
+    { name: "h", type: "int", step: "any", value: "10", min: -100, max: 1000, after: "%" },
     { name: "n", value: "" },
   ],
   leave: [
@@ -64,7 +59,6 @@ const FIELDS: Record<InLabourKind, FieldRule[]> = {
   ],
 };
 
-// The example's result, with some of its fields changed.
 function exampleOf(kind: InLabourKind, changed: Record<string, string> = {}) {
   const typed = Object.fromEntries(FIELDS[kind].map(({ name, value = "" }) => [name, value]));
   const result = inLabourResult(kind, { ...typed, ...changed });
@@ -72,7 +66,6 @@ function exampleOf(kind: InLabourKind, changed: Record<string, string> = {}) {
   return result;
 }
 
-// The figures each page's sentences quote, worked out from its example.
 const VALUES: Record<InLabourKind, () => Record<string, string | number>> = {
   gratuity: () => {
     const { cap, taxCap, monthDays, days } = GRATUITY_RULES;
@@ -116,11 +109,14 @@ const VALUES: Record<InLabourKind, () => Record<string, string | number>> = {
   },
 };
 
-// The row each answer comes down to.
 const IN_LABOUR_MAIN: Record<InLabourKind, string> = {
   gratuity: "gratuity",
   hike: "to",
   leave: "payout",
+};
+const IN_LABOUR_PARTS: Partial<Record<InLabourKind, readonly string[]>> = {
+  gratuity: ["taxFree", "taxable"],
+  leave: ["taxFree", "taxable"],
 };
 
 export async function renderInLabour(kind: InLabourKind, assets: LeanAssets): Promise<string> {
@@ -141,11 +137,13 @@ export async function renderInLabour(kind: InLabourKind, assets: LeanAssets): Pr
     values,
     tool: "inHand",
     form: {
+      currency: "INR",
       id: IN_LABOUR_FORM_ID[kind],
       says: { e: c.empty },
       fields: worded(FIELDS[kind], w.form),
-      name: w.h1,
+      title: c.form,
       main: IN_LABOUR_MAIN[kind],
+      parts: IN_LABOUR_PARTS[kind],
       labels: w.rows,
       rows: Object.fromEntries(IN_LABOUR_ROWS[kind].map((row) => [row, example.rows[row] ?? ""])),
       note: example.note,

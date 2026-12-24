@@ -10,8 +10,6 @@ import {
 } from "./sync/api-types";
 import type { SyncApi } from "./sync/cloud-sync";
 
-// For the store and sync tests.
-
 export function resume(title: string, updatedAt: number): Resume {
   return { ...emptyResume(updatedAt), title };
 }
@@ -51,8 +49,6 @@ export function fakeAccount(initial: Resume[] = [], deleted: string[] = []) {
     delete failures[name];
     if (failure) throw failure;
   };
-  // Like the route: resumes at the version the browser named come back as ids only, and tailored copies past the
-  // newest RESUMES_HELD that it didn't name as older ones.
   const api = {
     listResumes: vi.fn(async (known?: KnownResumes): Promise<ResumeList> => {
       takeFailure("listResumes");

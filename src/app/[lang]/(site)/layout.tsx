@@ -10,8 +10,7 @@ import "@/components/site/site.css";
 import { DEFAULT_LOCALE } from "@/i18n/config";
 import { getLocale, MessagesFor } from "@/i18n/server";
 
-// The job board's pages. Each is a static file, the same for every visitor: the browser reads the search from the
-// address and asks the API, whose answers the CDN keeps, so a visit runs no function here.
+// Static, the same for every visitor: the browser reads the search from the address.
 const hand = Kalam({
   weight: "400",
   subsets: ["latin"],
@@ -19,7 +18,6 @@ const hand = Kalam({
   preload: false,
   variable: "--font-hand",
 });
-// Newsreader's x-height (see .board in globals.css): it keeps the titles a little smaller.
 const ADJUST = { "--title-adjust": "0.425" } as CSSProperties;
 
 export default async function BoardLayout({ children }: { children: ReactNode }) {

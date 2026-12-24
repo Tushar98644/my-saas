@@ -5,9 +5,7 @@ import { cn } from "@/lib/utils";
 
 export type ContentsEntry = { id: string; title: string };
 
-// A little below where a heading lands after a jump (72px), so the jumped-to section counts as read.
 const READ_LINE_PX = 128;
-// A short last section may never reach the read line, so the pick holds while the jump's own scroll lands.
 const JUMP_HOLD_MS = 600;
 
 function pickReading(
@@ -68,7 +66,6 @@ export function LegalContents({ entries }: { entries: readonly ContentsEntry[] }
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
       return;
     }
-    // Folding the phone list before the jump keeps the heading where the browser scrolls it.
     event.currentTarget.closest("details")?.removeAttribute("open");
     hold(id);
   }

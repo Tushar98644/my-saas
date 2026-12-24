@@ -33,7 +33,6 @@ import {
   type JobDraft,
 } from "./form";
 import { addApplication, changeApplication } from "./use-applications";
-import { QUIET_FIELD } from "@/features/dashboard/components/paint";
 
 export type ApplicationDialogTarget =
   | { kind: "add"; key: number; resumeId: string | null }
@@ -113,7 +112,6 @@ function ApplicationForm({
   const [moreOpen, setMoreOpen] = useState(
     () => target.kind === "add" && values.resumeId === "" && resumes.length > 0,
   );
-  // Opened before the resumes loaded: once they arrive, pick the card's resume and keep what was typed.
   const [hadResumes, setHadResumes] = useState(resumes.length > 0);
   if (!hadResumes && resumes.length > 0) {
     setHadResumes(true);
@@ -207,7 +205,6 @@ function ApplicationForm({
     if (!result.ok) {
       setErrors(result.errors);
       if (result.errors.appliedOn || result.errors.notes) setMoreOpen(true);
-      // After React has marked the fields, so the first wrong one takes focus with its message.
       requestAnimationFrame(() =>
         formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus(),
       );
@@ -235,7 +232,6 @@ function ApplicationForm({
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label={dialog.company} error={errors.company}>
           <Input
-            className={QUIET_FIELD}
             value={values.company}
             onChange={(event) => set("company", event.target.value)}
             maxLength={APPLICATION_LIMITS.company}
@@ -245,7 +241,6 @@ function ApplicationForm({
         </Field>
         <Field label={dialog.role} optional error={errors.role}>
           <Input
-            className={QUIET_FIELD}
             value={values.role}
             onChange={(event) => set("role", event.target.value)}
             maxLength={APPLICATION_LIMITS.role}
@@ -256,7 +251,6 @@ function ApplicationForm({
 
       <Field label={dialog.link} optional error={errors.jobUrl}>
         <Input
-          className={QUIET_FIELD}
           type="url"
           inputMode="url"
           value={values.jobUrl}
@@ -304,7 +298,6 @@ function ApplicationForm({
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label={dialog.appliedOn} error={errors.appliedOn}>
             <Input
-              className={QUIET_FIELD}
               type="date"
               value={values.appliedOn}
               max={today}
@@ -333,7 +326,7 @@ function ApplicationForm({
             onChange={(event) => set("notes", event.target.value)}
             rows={3}
             maxLength={APPLICATION_LIMITS.notes}
-            className={cn(QUIET_FIELD, "min-h-20")}
+            className="min-h-20"
           />
         </Field>
       </div>

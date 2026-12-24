@@ -4,11 +4,7 @@ import { areaNamed } from "@/features/jobs/lib/geo/geocode";
 import { decodeEntities, htmlToText } from "@/features/jobs/lib/posting/html";
 import { FeedShapeError, httpsLink, REMOTE_WORDS, type RawJob } from "./shared";
 
-// An employer's SAP SuccessFactors career site (Recruiting Marketing / Career Site Builder), on the employer's own host
-// (`jobdetails.nestle.com`, `basf.jobs`). robots.txt allows `/search/` and `/job/` and disallows `/services/`, so the
-// list is the search page (newest first, 10 or so a page: title, place, date, link) and the post is the job's own page.
-// `/sitemal.xml`, the site's job feed for search engines (Google Base RSS), adds the post text for the jobs it carries
-// (docs/job-sources.md).
+// robots.txt allows /search/ and /job/ and disallows /services/.
 
 export const sfSearchUrl = (host: string, startrow = 0) =>
   `https://${host}/search/?q=&sortColumn=referencedate&sortDirection=desc&startrow=${startrow}`;
@@ -32,7 +28,6 @@ const MONTHS: Record<string, number> = {
   dec: 11,
 };
 
-// The search page's date as the site's language writes it: "Dec 20, 2026", "20 Dec 2026", "20.12.2026", "2026-12-20".
 // A day-month order that can't be told apart ("03/04/2026") is no date.
 export function sfDate(text: string): number | null {
   const value = text.trim();
@@ -55,7 +50,6 @@ export function sfDate(text: string): number | null {
   return null;
 }
 
-// What some sites write in place of the two-letter code.
 const OTHER_CODES: Record<string, string> = Object.fromEntries(
   (
     "ARE AE,ARG AR,AUS AU,AUT AT,BEL BE,BRA BR,CAN CA,CHE CH,CHL CL,CHN CN,COL CO,CZE CZ,DEU DE,DNK DK,EGY EG,ESP ES," +
@@ -66,15 +60,13 @@ const OTHER_CODES: Record<string, string> = Object.fromEntries(
     .map((pair) => pair.split(" ")),
 );
 
-// The country a part of a place is, and its letters: "DE", "DE 55129" or "NZL".
 function countryPart(part: string): { code: string; letters: string } | null {
   const letters = /^([A-Z]{2,3})(?: .*\d.*)?$/.exec(part)?.[1] ?? "";
   const code = OTHER_CODES[letters] ?? letters;
   return isCountryCode(code) ? { code, letters } : null;
 }
 
-// "St. Louis, MO, US, 63102" as "St. Louis, MO, United States": the place finder reads country names, and a bare
-// "DE" after a city reads as Delaware. The postcode after the country goes.
+// Countries are written out: a bare "DE" after a city reads as Delaware.
 export function sfPlace(location: string): string {
   const parts = location
     .split(",")
@@ -83,9 +75,7 @@ export function sfPlace(location: string): string {
   const at = parts.findLastIndex((part) => countryPart(part) !== null);
   if (at < 0) return location;
   const { code, letters } = countryPart(parts[at]!)!;
-  // The US state or Canadian province of the same two letters.
   const area = letters === code ? areaNamed(code.toLowerCase()) : null;
-  // Alone it is the country (117 of 117 in 16 feeds), but few countries that share a US state's letters are sure.
   if (at === 0)
     return area?.country === "US" && !/^(?:DE|IN)$/.test(code) ? location : countryName(code);
   // A state without its country: "Atlanta, GA" isn't in Gabon. "Ontario, CA" stays Canada.
@@ -110,13 +100,10 @@ const spanOf = (block: string, name: string) =>
     `<(?:span|div)\\b[^>]*\\bclass="${name}(?:\\s[^"]*)?"[^>]*>([\\s\\S]*?)</(?:span|div)>`,
   )
     .exec(block)?.[1]
-    // "+2 more…" after the first of several places.
     ?.replace(/<small\b[\s\S]*/, "");
-// A tile's field, not the label that names the field's id.
 const tileOf = (block: string, name: string) =>
   new RegExp(`\\bid="[^"]*-section-${name}-value"[^>]*>([\\s\\S]*?)</div>`).exec(block)?.[1];
 
-// The total from "Results 1 – 10 of 1981" (the last bold number of the pagination label), whatever the language.
 function totalOf(html: string): number | null {
   const label = /paginationLabel[^>]*>([\s\S]*?)<\/span>/.exec(html)?.[1];
   const bold = label ? [...label.matchAll(/<b>([\d.,\s\u00a0]+)<\/b>/g)].at(-1)?.[1] : undefined;
@@ -124,8 +111,7 @@ function totalOf(html: string): number | null {
   return Number.isFinite(total) && total >= 0 ? total : null;
 }
 
-// One search page: a classic results table (`tr.data-row`) or Career Site Builder tiles (`li.job-tile`). A site whose
-// search is a script widget (it asks `/services/`, which robots.txt disallows) has no rows: its list is the feed.
+// A site whose search is a script widget has no rows here: its list is the feed.
 export function parseSfSearch(html: string, host: string, company: string): SfPage {
   if (
     !/jobTitle-link|data-row|job-tile|paginationLabel|searchResults|\/platform\/js\/j2w\//.test(
@@ -181,8 +167,7 @@ export type SfPost = {
   url: string;
 };
 
-// The job feed: the post text of the jobs it carries, by job id. Its titles end with the place in brackets. Its end date
-// isn't read: it is 30 days from the day of asking, so every job would look changed every day.
+// Its end date isn't read: always 30 days ahead, it would make every job look changed daily.
 export function parseSfFeed(xml: string, host: string): Map<string, SfPost> {
   if (!/<rss[\s>]/.test(xml)) throw new FeedShapeError("successfactors");
   const posts = new Map<string, SfPost>();
@@ -207,7 +192,6 @@ export function parseSfFeed(xml: string, host: string): Map<string, SfPost> {
   return posts;
 }
 
-// The feed's jobs as a list, for a site whose search page has no rows. The feed carries no post date.
 export function feedJobs(posts: Map<string, SfPost>, company: string): RawJob[] {
   return [...posts].map(([id, post]) => ({
     externalId: id,
@@ -223,7 +207,6 @@ export function feedJobs(posts: Map<string, SfPost>, company: string): RawJob[] 
   }));
 }
 
-// A listed job with the feed's post: a whole job, which the store adds and rewrites.
 export function withPost(job: RawJob, post: SfPost | undefined): RawJob {
   if (!post) return job;
   return {

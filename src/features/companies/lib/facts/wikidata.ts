@@ -6,18 +6,14 @@ import { isCity } from "./site";
 import type { Fetcher } from "./refresh";
 import type { CompanyAbout, Founder } from "./types";
 
-// Wikidata's facts (CC0) for companies whose website we already know. Wikidata's own query service and API are closed
-// to bots in its robots.txt, so this asks QLever (University of Freiburg), which serves the same public dump. An item
-// counts only when its official website is on the company's domain, its name is the company's, it is an organization
-// that still exists, and no second item fits.
+// Wikidata closes its own query service to bots; QLever serves the same public dump (CC0).
 
 export const WIKIDATA_ENDPOINT = "https://qlever.dev/api/wikidata";
-// The mirror gives one client 30 seconds of work a minute, and at times takes no connection for minutes. So: after an
-// answer we rest as long as it took, after a refusal a whole minute, after a lost line 1, 4, 16, 64 and 256 seconds.
+// The mirror gives one client 30 s of work a minute, so we rest as long as each answer took.
 const TIMEOUT_MS = 30_000;
 const TRIES = 6;
 const WAIT_MS = 1_000;
-// One question costs it about the same for 40 items as for 1,000, and its answer must stay under 2 MB (fetch.ts).
+// The answer must stay under 2 MB (fetch.ts).
 const FACT_ITEMS = 1_000;
 const REFUSED_MS = 61_000;
 
@@ -28,7 +24,6 @@ export type WikidataMatch = {
   item: string;
   about: CompanyAbout;
   founders: Founder[];
-  // Its logo's picture on Wikimedia Commons.
   logo?: string;
 };
 
@@ -100,7 +95,7 @@ const factsQuery = (
   UNION { ?item wdt:P154 ?v . BIND("logo" AS ?k) }
 }`;
 
-// Where Commons keeps a file: its pages are closed to bots, the pictures themselves are not.
+// Commons closes its pages to bots, but not the pictures themselves.
 export function commonsPicture(uri: string): string | null {
   try {
     const name = decodeURIComponent(uri.slice(uri.lastIndexOf("/") + 1)).replace(/ /g, "_");
@@ -112,10 +107,8 @@ export function commonsPicture(uri: string): string | null {
   }
 }
 
-// An employer known only from a public register: its exact name and the country of its jobs.
 export type Named = { slug: string; name: string; country: string };
 
-// The languages a country's organizations are named in, beside English.
 const LANGUAGES: Record<string, readonly string[]> = {
   SE: ["sv"],
   CZ: ["cs"],
@@ -125,7 +118,6 @@ const LANGUAGES: Record<string, readonly string[]> = {
   NO: ["nb"],
 };
 
-// "REGION STOCKHOLM" as "Region Stockholm" and "Region stockholm" too: registers write names in capitals.
 function namesAsWritten(name: string): string[] {
   const text = name.replace(/["\\\s]+/g, " ").trim();
   if (text !== text.toUpperCase() || !/\p{Lu}{4}/u.test(text)) return [text, coreName(text)];
@@ -151,10 +143,8 @@ export const namedQuery = (
   OPTIONAL { ?item wdt:P154 ?logo } OPTIONAL { ?item wdt:P856 ?site } OPTIONAL { ?item wdt:P576 ?ended }
 }`;
 
-// alone: no other country has a living organization of that name.
 export type NamedMatch = { item: string; logo?: string; domain?: string; alone: boolean };
 
-// slug -> the one living organization in that country with exactly that name.
 export function matchNamed(wanted: readonly Named[], reply: SparqlReply): Map<string, NamedMatch> {
   type Item = { countries: Set<string>; logos: Set<string>; sites: Set<string>; ended: boolean };
   const nameKey = (name: string) => compact(coreName(name));
@@ -198,7 +188,6 @@ export function matchNamed(wanted: readonly Named[], reply: SparqlReply): Map<st
 const itemId = (uri: string) => /Q\d+$/.exec(uri)?.[0] ?? "";
 export const sentence = (text: string) => (text ? text[0]!.toUpperCase() + text.slice(1) : text);
 
-// slug -> the one item that is this company.
 export function matchItems(wanted: readonly Wanted[], reply: SparqlReply): Map<string, string> {
   const items = new Map<string, { domains: Set<string>; names: Set<string>; ended: boolean }>();
   for (const row of reply.results.bindings) {
@@ -246,7 +235,6 @@ export function readFacts(reply: SparqlReply): Map<string, Omit<WikidataMatch, "
     items.set(id, raw);
     const value = row.v!.value;
     if (row.k!.value === "summary") raw.summary = value;
-    // Precision 9 is a year; a decade or a century is not a founding year.
     if (row.k!.value === "founded" && Number(row.x?.value) >= 9)
       raw.years.add(Number(/^\d{4}/.exec(value)?.[0]));
     if (row.k!.value === "hq")
@@ -268,7 +256,6 @@ export function readFacts(reply: SparqlReply): Map<string, Omit<WikidataMatch, "
   const out = new Map<string, Omit<WikidataMatch, "item">>();
   for (const [id, raw] of items) {
     const about: CompanyAbout = {};
-    // "company" alone says nothing.
     if (raw.summary.split(" ").length >= 2 && raw.summary.length <= 160)
       about.summary = sentence(raw.summary);
     const year = raw.years.size === 1 ? [...raw.years][0]! : 0;
@@ -297,11 +284,9 @@ export function readFacts(reply: SparqlReply): Map<string, Omit<WikidataMatch, "
   return out;
 }
 
-// slug -> the item that is this company, by its website and name.
 export const itemsAt = async (wanted: readonly Wanted[], ask: Ask) =>
   wanted.length > 0 ? matchItems(wanted, await ask(itemsQuery(wanted))) : new Map<string, string>();
 
-// slug -> item, with what Wikidata says of it.
 export async function factsOf(
   matched: ReadonlyMap<string, string>,
   ask: Ask,

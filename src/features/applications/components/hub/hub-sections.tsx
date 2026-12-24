@@ -44,7 +44,6 @@ export function HubCard({
   );
 }
 
-// The steps taken and to come, each in its stage's paint, then what to do next in one line.
 export function StepsCard({
   steps,
   interviewAt,

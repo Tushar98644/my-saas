@@ -33,10 +33,8 @@ type UsageWords = Messages["account"]["usage"];
 
 const MAIN: readonly Feature[] = ["tailor", "letter", "fix"];
 const REST: readonly Feature[] = FEATURES.filter((feature) => !MAIN.includes(feature));
-// Free's meters: only what the plan includes (tailored versions and line fixes).
 const FREE_MAIN: readonly Feature[] = MAIN.filter((feature) => planIncludes("free", feature));
 
-// As features/billing/lib/usage/usage-copy's resetDay, in the reader's language.
 function resetDay(format: Format, period: UsagePeriod | null): string | null {
   return period ? shortDay(format, period.resetsAt) : null;
 }

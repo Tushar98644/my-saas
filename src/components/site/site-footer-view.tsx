@@ -7,24 +7,20 @@ import type { SiteLink } from "./brand";
 
 type SiteFooterColumn = { id: string; title: string; links: SiteLink[] };
 
-// The kit's classes, joined on the server so its class map stays out of this island.
 type SiteFooterClasses = { foot: string; wrap: string };
 
 export type SiteFooterViewProps = {
-  // Drawn by the server (site-footer.tsx), so the image helper stays out of this island.
   brand: ReactNode;
   tagline: string;
   label: string;
   columns: SiteFooterColumn[];
   year: number;
   payments: string;
-  // The language links; none on the 404, whose address isn't a page in any language.
   picker?: ReactNode;
   classes: SiteFooterClasses;
 };
 
-// The footer's markup as a client part: each page's RSC payload (and the 404's, which Next puts in every page's) carries
-// its words and links as data, not as a tree of elements, so less is stored with every cached page. Same HTML as before.
+// A client part, so each cached page's RSC payload holds words and links, not elements.
 export function SiteFooterView({
   brand,
   tagline,

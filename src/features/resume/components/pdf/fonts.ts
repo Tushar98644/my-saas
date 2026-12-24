@@ -70,7 +70,6 @@ function registerPdfFonts(): void {
 registerPdfFonts();
 
 export function withFontFallbacks(theme: TemplateTheme, text: string): TemplateTheme {
-  // Some lines print in capitals, which a family may lack ("ĞÖKÇE" but not "ğökçe").
   const printed = text + text.toLocaleUpperCase();
   const needed = new Map<PdfFontName, boolean>();
   const needsFallback = (name: PdfFontName) => {

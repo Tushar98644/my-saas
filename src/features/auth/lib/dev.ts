@@ -139,7 +139,6 @@ function sessionIdFrom(cookie: string | undefined): string | null {
   return sameMac(Buffer.from(signature, "base64url"), hmac(id)) ? id : null;
 }
 
-// The row of whoever this browser's dev cookie signed in, as the first part of the request's account read.
 export async function devUserPart(now: number): Promise<Part<UserRow> | null> {
   const sessionId = sessionIdFrom((await cookies()).get(DEV_SESSION_COOKIE)?.value);
   if (!sessionId) return null;

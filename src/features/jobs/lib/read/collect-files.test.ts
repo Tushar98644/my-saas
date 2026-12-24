@@ -9,7 +9,6 @@ import { arriving, dropCollected, endedJobs, sendCollected, type Ended } from ".
 
 const PRIVATE = bucketName("private");
 
-// Both buckets in memory: only what these files use of the client.
 function memoryClient() {
   const objects = new Map<string, Buffer>();
   const put = vi.fn(async (bucket: string, key: string, bytes: Uint8Array) => {
@@ -43,7 +42,6 @@ describe("the collectors' files on their way to the merge", () => {
     await writeFile(file, text);
     return sendCollected(r2Sink(client), file, { run, attempt, waitMs: 0 });
   };
-  // What the merge gets, in order, with GitHub's answers one a look (the last one again after that; null: no answer).
   const merged = async (
     client: R2Client,
     run: number,
@@ -101,7 +99,6 @@ describe("the collectors' files on their way to the merge", () => {
     await send(client, 70, 10, 2, "tenth");
     await send(client, 7, 1, 3, "another run");
     await send(client, 701, 1, 3, "another run");
-    // The third's were saved and deleted by the attempt before.
     expect(await merged(client, 70, [done(1, 2, 3)], { attempt: 10 })).toMatchObject({
       troubles: [],
       texts: [
@@ -123,14 +120,12 @@ describe("the collectors' files on their way to the merge", () => {
     ]);
     expect(texts.map(([name]) => name)).toEqual(["collector-1", "collector-2", "collector-3"]);
     expect(look).toBe(5);
-    // Before each file, at each look that waited, and after the last.
     expect(meanwhile).toBe(3 + 3 + 1);
   });
 
   it("are passed over, and named, when a collector failed or is still reading at the limit", async () => {
     const { client } = memoryClient();
     await send(client, 70, 1, 3, "read");
-    // An earlier attempt's file of one still reading stays for the re-run.
     await send(client, 70, 1, 2, "old");
     const { texts, troubles } = await merged(client, 70, [{ 1: "cancelled", 3: "success" }], {
       attempt: 2,

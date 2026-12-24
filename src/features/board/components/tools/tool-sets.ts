@@ -1,4 +1,3 @@
-// Written by scripts/assets/drawings/tool-sets.mjs: the drawings in each public/board/tool-set-<name>.avif, left to right.
 export const TOOL_SETS = {
   pro: [
     "who-is-hiring",

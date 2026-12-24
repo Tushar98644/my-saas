@@ -8,8 +8,6 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 import { E2E_DIST_DIR, E2E_PORT, serverEnv } from "./env";
 
-// Playwright's webServer: next dev on E2E_PORT (3100) with its own output folder and a fresh PGlite database.
-
 const root = fileURLToPath(new URL("..", import.meta.url));
 const DB_PREFIX = "otto-e2e-pglite-";
 const OWNER_FILE = "owner.pid";
@@ -32,7 +30,7 @@ function ownerOf(dir: string): number | null {
   }
 }
 
-// One e2e server at a time shares the output folder: reuse a live one instead of starting (and cleaning up) beside it.
+// Servers share the output folder, so a live one is reused, never cleaned up beside.
 const lockFile = path.join(root, E2E_DIST_DIR, "dev", "lock");
 if (existsSync(lockFile)) {
   try {
@@ -62,7 +60,6 @@ const env = serverEnv(root, path.join(dbRoot, "db"));
 const offline = pathToFileURL(path.join(root, "e2e/offline.ts")).href;
 env.NODE_OPTIONS = [env.NODE_OPTIONS, `--import=${offline}`].filter(Boolean).join(" ");
 
-// The lean pages (salary amounts and hub) are files and the company pages read their asset names: build them first.
 const leanBuild = [path.join(root, "scripts/site-build/lean-build.ts"), "--dev"];
 const lean = spawnSync(process.execPath, leanBuild, {
   cwd: root,
@@ -71,7 +68,6 @@ const lean = spawnSync(process.execPath, leanBuild, {
 });
 if (lean.status !== 0) throw new Error("scripts/site-build/lean-build.ts failed");
 
-// The job board's sample jobs, saved before next dev opens the database.
 const seeded = spawnSync(process.execPath, ["--no-env-file", path.join(root, "e2e/seed.ts")], {
   cwd: root,
   env: env as NodeJS.ProcessEnv,
@@ -81,12 +77,10 @@ if (seeded.status !== 0) throw new Error("e2e/seed.ts failed");
 
 const next = spawn(path.join(root, "node_modules/.bin/next"), ["dev", "--port", String(E2E_PORT)], {
   cwd: root,
-  // next dev sets NODE_ENV itself; Next's types mark it required.
   env: env as NodeJS.ProcessEnv,
   stdio: ["ignore", "pipe", "pipe"],
 });
 
-// next dev repeats one font warning on every compile; everything else passes through.
 const FONT_NOISE = /^⚠ \.\/$|Geist Pixel|Skipping generating a fallback font|^$/;
 
 function relay(from: Readable, to: NodeJS.WriteStream) {

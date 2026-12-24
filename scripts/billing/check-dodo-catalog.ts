@@ -1,4 +1,3 @@
-// Read-only: checks the Dodo products, webhook endpoint and keys in the env against the app. bun --env-file=.env.dodo.local scripts/billing/check-dodo-catalog.ts
 import { FIRST_MONTH } from "../../src/config/plans";
 import {
   catalogConfig,
@@ -9,7 +8,7 @@ import { firstMonthProblems } from "../../src/features/billing/lib/first-month";
 import { productId } from "../../src/features/billing/lib/intervals";
 import { readPromo } from "../../src/features/billing/lib/promo";
 
-// The first-month code (docs/first-month.md). While the switch is off, no code at all is fine.
+// While the first-month switch is off, no code at all is fine.
 async function firstMonthCheck(): Promise<CatalogCheck> {
   const promo = await readPromo(FIRST_MONTH.code);
   const state = FIRST_MONTH.on ? "on" : "off";

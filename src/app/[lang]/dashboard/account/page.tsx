@@ -8,7 +8,6 @@ import { pageTitle } from "../page-title";
 
 export const generateMetadata = () => pageTitle("account");
 
-// data-dashboard tells the account's sections to clear the dashboard's phone bar when a link scrolls to one.
 export default async function DashboardAccountPage() {
   const { pages } = await getMessages("dashboard");
   const { skeleton } = await getMessages("account");

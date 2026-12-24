@@ -6,7 +6,6 @@ export type AccountTab = (typeof ACCOUNT_TABS)[number]["id"];
 
 export const DEFAULT_TAB: AccountTab = "plan";
 
-// Every anchor the page has had, so old links, emails and bookmarks still open the right tab.
 const TAB_ANCHORS: Record<AccountTab, readonly string[]> = {
   plan: [ACCOUNT_SECTIONS.plan, "usage", "payment-method", "billing-history"],
   preferences: [
@@ -37,7 +36,6 @@ export function tabForAnchor(anchor: string): AccountTab | null {
   return ACCOUNT_TABS.find((tab) => TAB_ANCHORS[tab.id].includes(anchor))?.id ?? null;
 }
 
-// An anchor names a spot inside one tab, so it wins over ?tab=.
 export function tabFromLocation(search: string, hash: string): AccountTab {
   const fromAnchor = tabForAnchor(anchorOf(hash));
   if (fromAnchor) return fromAnchor;
@@ -45,7 +43,6 @@ export function tabFromLocation(search: string, hash: string): AccountTab {
   return isAccountTab(asked) ? asked : DEFAULT_TAB;
 }
 
-// The default tab keeps the plain address; the anchor goes, since it belonged to the tab left behind.
 export function tabUrl(href: string, tab: AccountTab): string {
   const url = new URL(href);
   if (tab === DEFAULT_TAB) url.searchParams.delete("tab");

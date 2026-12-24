@@ -17,8 +17,7 @@ export const dynamic = "force-dynamic";
 
 const missing = "That company has no open jobs here.";
 
-// One company on the board: its open jobs counted by place, level, workplace and day, and similar companies. Its
-// jobs are /api/board?company=<slug>. Cached like /api/board; never a link, a job source or a post.
+// Never a link, a job source or a post.
 export const GET = withApiLocale(async function GET(
   req: Request,
   context: { params: Promise<{ slug: string }> },

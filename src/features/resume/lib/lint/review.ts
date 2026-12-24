@@ -36,7 +36,6 @@ export type ResumeReview = {
   top: ReviewItem[];
 };
 
-// The lint namespace of the reader's language.
 type Words = { t: LintMessages; locale: Locale };
 
 export const MAX_TOP = 3;

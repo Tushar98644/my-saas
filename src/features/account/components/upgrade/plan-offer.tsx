@@ -28,13 +28,10 @@ export type PlanOfferProps = {
   focusPlan?: PaidPlanId | null;
   pendingPlan?: PaidPlanId | null;
   disabled?: boolean;
-  // What the person was doing when it opened: its monthly number leads the list.
   feature?: Feature;
-  // The month is shown at the first-month price (FIRST_MONTH).
   first?: boolean;
 };
 
-// What the plan gives, how long to take it for, and the one button that buys it.
 export function PlanOffer({
   cards,
   intervals,
@@ -92,7 +89,6 @@ export function PlanOffer({
       <fieldset className="grid min-w-0 auto-cols-fr grid-flow-col gap-2.5 max-sm:grid-flow-row max-sm:gap-2">
         {intervals.length > 1 ? <legend className={TITLE}>{t.howLong}</legend> : null}
         {intervals.map((value) => {
-          // Against 3 months paid by the month, a cheaper first one included.
           const less = first ? PLANS[plan].priceUsd - FIRST_MONTH.priceUsd : 0;
           const saved = value === "3month" ? threeMonthSavingsUsd(plan) - less : 0;
           const popular = value === DEFAULT_INTERVAL && intervals.length > 1;
@@ -149,7 +145,6 @@ export function PlanOffer({
           >
             {fmt(t.upgradeTo, { plan: PLANS[plan].name })}
           </Button>
-          {/* Said where people decide, not only in the FAQ. */}
           <p className="mt-2.5 text-center text-[13px] leading-[18px] text-balance text-muted">
             {fmt(first && card.interval === "month" ? t.first.renews : t.renews[card.interval], {
               first: firstPrice,

@@ -16,7 +16,7 @@ import {
 import type { Mail } from "./state";
 import type { Counts } from "./vercel";
 import type { Run, Seen } from "./watch";
-import { NOT_TOLD, number } from "./words";
+import { clock, NOT_TOLD, number } from "./words";
 
 const reason = (error: unknown) => (error instanceof Unread ? error.message : "an odd answer");
 const unread = (name: string, error: unknown): Row => ({
@@ -35,8 +35,9 @@ const STATES: Record<Row["level"], string> = {
   elsewhere: "look there",
 };
 
-// Every service once a day. What can't be read is one of the things to look at, never "fine".
-export async function morningMail(env: Env, run: Run, seen: Seen): Promise<Omit<Mail, "key">> {
+const unique = (lines: string[]) => [...new Set(lines)];
+
+export async function dailyMail(env: Env, run: Run, seen: Seen): Promise<Omit<Mail, "key">> {
   const { now, act, n, state } = run;
   const read = async (service: string, rows: () => Promise<Row[]>): Promise<Row[]> => {
     try {
@@ -68,34 +69,38 @@ export async function morningMail(env: Env, run: Run, seen: Seen): Promise<Omit<
   }));
   const rows = [...services.flat(), ...settings];
   const wrong = rows.filter(({ level }) => !["fine", "later", "elsewhere"].includes(level)).length;
-  const notes = state.notes;
+  const { notes, news } = state;
   state.notes = [];
+  state.news = [];
+  const found =
+    wrong === 0 ? "all fine" : `${number(wrong)} ${wrong === 1 ? "thing" : "things"} to look at`;
   return {
-    subject:
-      wrong === 0
-        ? "Otto: all fine"
-        : `Otto: ${number(wrong)} ${wrong === 1 ? "thing" : "things"} to look at`,
+    subject: `Otto: ${found}${news.length > 0 ? `, and ${number(news.length)} ${news.length === 1 ? "event" : "events"} today` : ""}`,
     table: [
       ["What", "Used", "Limit", ""],
       ...[...rows]
         .sort((a, b) => Number(b.level !== "fine") - Number(a.level !== "fine"))
         .map(({ name, used, limit, level }) => [name, used, limit, STATES[level]]),
     ],
-    lines: [
+    lines: unique([
+      ...news.flatMap(({ at, subject, lines }) => [
+        `${clock(at)}: ${subject.replace(/^Otto:? ?/, "")}`,
+        ...lines,
+      ]),
       ...(seen.day
         ? [
             `In the last 24 hours ${number(seen.day.passed)} requests reached the site. The firewall turned away ${number(seen.day.refused)}, which cost nothing. A request is one page or one click that asks our site for something.`,
           ]
         : []),
       ...(notes.length > 0
-        ? ["What I did since yesterday:", ...notes]
-        : ["I blocked nobody since yesterday."]),
+        ? ["What I did since the last email:", ...notes]
+        : ["I blocked nobody since the last email."]),
       ...accounts,
       NOT_TOLD,
       act
         ? "Blocking is on."
         : "I am only watching: I block nobody until you set GUARD_MODE to act (docs/guard.md).",
-    ],
+    ]),
   };
 }
 
@@ -103,7 +108,6 @@ function vercelRows(run: Run, { day, firewall, problems }: Seen): Row[] {
   return [
     ...(day ? trafficRows(run, day) : []),
     ...(firewall ? [firewallRow(run, firewall)] : []),
-    // The first thing that went wrong in this run, in its own words: an expired key, or a question Vercel didn't answer.
     ...(problems.length > 0 ? [unread("Vercel", problems[0])] : []),
   ];
 }
@@ -134,7 +138,6 @@ function trafficRows({ now, n, state }: Run, day: Counts): Row[] {
           } as const,
         ]
       : []),
-    // It has grown faster than the guard takes for normal (nextNormal).
     ...(seen > known
       ? [
           {

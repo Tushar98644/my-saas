@@ -25,10 +25,8 @@ async function openOnTailor(link: string, compare: boolean): Promise<void> {
   useStudioStore.getState().setStep("tailor");
 }
 
-// /studio?job=<link> opens Tailor with that link read, the same hand-off Jobs uses.
 export function JobLinkParam() {
   const param = useSearchParams().get(JOB_PARAM);
-  // The saved step lands on hydration and would undo a step set before it.
   const hydrated = useStudioHydrated();
 
   useEffect(() => {

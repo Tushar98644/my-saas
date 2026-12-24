@@ -81,7 +81,6 @@ describe("planForStatus", () => {
     ["paused", "free"],
     ["on_hold", "free"],
     ["canceled", "free"],
-    // Inside trial days nothing is paid yet, so no plan is given.
     ["unpaid_trial", null],
     ["something_new", null],
     ["toString", null],

@@ -1,10 +1,9 @@
 import { decodeJson, SHARDS } from "@/features/jobs/lib/companies/company-page-files";
+import { log } from "@/lib/log";
 import { jobFilesOn, LIVE_PAGES } from "./layout";
 import { jobRun, privateObject, privateShard } from "./read";
 
-// The company page shards of the newest run (export.ts writes them private: their lists hold apply links), as
-// company-page-shards.ts exportCompanyPages reads rows from the database. Throws without the R2 read key, so a
-// build never ships empty company pages by mistake.
+// Throws without the R2 read key, so a build never ships empty company pages by mistake.
 export async function companyPagesFromFiles(): Promise<
   { shard: number; data: string; built_at: string }[]
 > {
@@ -30,8 +29,7 @@ export async function companyPagesFromFiles(): Promise<
   return out;
 }
 
-// The companies whose finished page is up (company-html.ts writes the list after the pages): the only ones the site
-// links to or lists for search engines. Null when there is no list yet, or no R2 read key: then every company counts.
+// Null when there is no list yet, or no R2 read key: then every company counts.
 const LIVE_KEPT_MS = 10 * 60_000;
 let live: { at: number; slugs: Promise<ReadonlySet<string> | null> } | null = null;
 export function liveCompanyPages(): Promise<ReadonlySet<string> | null> {
@@ -40,8 +38,19 @@ export function liveCompanyPages(): Promise<ReadonlySet<string> | null> {
   const slugs = privateObject(LIVE_PAGES).then(
     (bytes) => bytes && new Set(decodeJson<string[]>(bytes)),
   );
-  // A failed read isn't kept.
   slugs.catch(() => (live = null));
   live = { at: Date.now(), slugs };
   return slugs;
 }
+
+let withPage: ReadonlySet<string> = new Set();
+export async function loadCompanyPages(): Promise<void> {
+  try {
+    withPage = (await liveCompanyPages()) ?? new Set();
+  } catch (error) {
+    log.warn("company_pages.read_failed", {}, error);
+  }
+}
+
+// Call loadCompanyPages first.
+export const hasCompanyPage = (slug: string | null): boolean => !!slug && withPage.has(slug);

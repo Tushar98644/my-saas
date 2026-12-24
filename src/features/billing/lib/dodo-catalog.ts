@@ -14,7 +14,6 @@ import { INTERVAL_NAMES } from "./prices";
 export type DodoEnvironment = Env["DODO_ENVIRONMENT"];
 export type DodoAccess = { apiKey: string; environment: DodoEnvironment };
 
-// Read-only: this module only ever sends GETs; scripts/billing/dodo-setup.ts makes the changes.
 export const DODO_API_URL: Record<DodoEnvironment, string> = {
   test: "https://test.dodopayments.com",
   live: "https://live.dodopayments.com",
@@ -33,7 +32,6 @@ const CURRENCY = "USD";
 const TAX_CATEGORY = "saas";
 // Dodo's longest subscription period; a shorter one stops renewing when it runs out.
 const PERIOD_YEARS = 20;
-// How often each Pro length bills, in Dodo's words.
 const DODO_CYCLE: Record<BillingInterval, { count: number; unit: "Week" | "Month" }> = {
   week: { count: 1, unit: "Week" },
   month: { count: 1, unit: "Month" },
@@ -69,8 +67,6 @@ export const DODO_WEBHOOK_EVENTS = [
   "dispute.lost",
 ] as const;
 
-// The old Pro products (2 weeks, monthly, yearly) and Max are no longer sold or checked here;
-// src/features/billing/lib/intervals.ts still reads their subscriptions as Pro.
 const PRODUCT_VARIABLES = [
   "DODO_PRO_WEEK_PRODUCT_ID",
   "DODO_PRO_MONTH_PRODUCT_ID",
@@ -102,14 +98,12 @@ export type CatalogConfig = {
   webhookSecret: string | undefined;
   signingSecret: string | undefined;
   productIds: Partial<Record<ProductVariable, string>>;
-  // Unset keeps prepaid credit off, so nothing about it is checked.
   topupProductId?: string;
   appUrl: string;
 };
 
 export const TOPUP_VARIABLE = "DODO_TOPUP_PRODUCT_ID";
 export const TOPUP_LABEL = "Credit";
-// The app sells credit as this $1 product times the dollars chosen.
 const TOPUP_UNIT_CENTS = 100;
 
 export type CatalogCheck = { ok: boolean; message: string };
@@ -122,7 +116,6 @@ const MetadataSchema = z
   .nullish()
   .transform((value) => value ?? {});
 
-// Only the fields the check reads; anything else Dodo sends is dropped, not refused.
 const ProductSchema = z.object({
   product_id: z.string().min(1),
   name: orNull(z.string()),
@@ -186,7 +179,6 @@ export type CatalogReads = {
   products: ReadonlyMap<string, ProductLookup>;
   archived: ListLookup<DodoProductSummary>;
   webhooks: ListLookup<WebhookEndpoint>;
-  // Null when the endpoint's secret wasn't read.
   secretMatches: boolean | null;
 };
 
@@ -239,8 +231,7 @@ export function endpointsFor(
   return endpoints.filter((endpoint) => wanted !== null && normalUrl(endpoint.url) === wanted);
 }
 
-// Tags dodo-setup.ts puts on each product, so a rerun finds it instead of making another. The old trial product has
-// the month's tags and otto_trial "true": it must never be sold as the month.
+// The old trial product also has the month's tags: it must never be sold as the month.
 export function slotTagged(metadata: Record<string, unknown>, entry: ProductSlot): boolean {
   return (
     String(metadata.otto_plan) === entry.plan &&
@@ -297,7 +288,7 @@ export function topupSpec() {
   };
 }
 
-// The checkout buys this product once per dollar, so it must be a plain $1.00 one-time price.
+// The checkout buys it once per dollar, so it must be a plain $1.00 one-time price.
 export function topupProblems(product: DodoProduct): string[] {
   const price = product.price;
   if (price.type !== "one_time_price") {
@@ -388,7 +379,6 @@ function parseEach<T>(schema: z.ZodType<T>, items: unknown[]): T[] {
   });
 }
 
-// Without archived, Dodo lists the active products; with it, the archived ones.
 export async function listDodoProducts(
   access: DodoAccess,
   options: { archived: boolean },
@@ -484,7 +474,6 @@ const problem = (message: string): CatalogCheck => ({ ok: false, message });
 
 const hasSpaces = (value: string) => value.trim() !== value;
 
-// reads is null when the key can't read this environment, so nothing was asked for.
 export function validateCatalog(config: CatalogConfig, reads: CatalogReads | null): CatalogCheck[] {
   const checks = environmentChecks(config);
   if (!reads) {
@@ -756,7 +745,6 @@ export function productProblems(entry: ProductSlot, product: DodoProduct): strin
     );
   }
 
-  // Null is Dodo's default, which adds tax on top.
   if (price.tax_inclusive === true) problems.push(`its price includes tax; ${TAX_FIX}`);
   if (product.tax_category !== TAX_CATEGORY) {
     problems.push(
@@ -808,7 +796,6 @@ function describe(entry: ProductSlot, product: DodoProduct): string {
   return `${money(price ?? 0, currency)} ${cycleText(entry.interval)} plus tax`;
 }
 
-// Buyers see the product name at checkout and on receipts, so it names its own plan and no other.
 function namedFor(name: string, plan: PaidPlanId): boolean {
   const words = new Set(name.toLowerCase().split(/[^a-z\d]+/));
   return PAID_PLANS.every(

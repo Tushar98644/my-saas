@@ -27,14 +27,3 @@ export function FaqList({ items, className }: { items: readonly FaqItem[]; class
     </div>
   );
 }
-
-// The questions of a page as wide as the site, in two halves.
-export function FaqColumns({ items }: { items: readonly FaqItem[] }) {
-  const half = Math.ceil(items.length / 2);
-  return (
-    <div className="grid gap-x-12 lg:grid-cols-2 lg:items-start">
-      <FaqList items={items.slice(0, half)} />
-      <FaqList items={items.slice(half)} className="max-lg:border-t-0" />
-    </div>
-  );
-}

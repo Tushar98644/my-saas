@@ -15,7 +15,6 @@ export function parsePromoCode(value: unknown): string | null {
   return CODE.test(code) ? code : null;
 }
 
-// Reads a Cookie header or document.cookie.
 export function promoCodeFromCookies(cookies: string | null | undefined): string | null {
   const prefix = `${PROMO_COOKIE}=`;
   const entry = cookies
@@ -44,10 +43,8 @@ export type PromoOff =
 
 export type PromoCustomers = "any" | "new" | "existing";
 
-// A covered plan; interval names the one billing period covered when the plan sells more than one.
 export type PromoPlan = { plan: PaidPlanId; interval: BillingInterval | null };
 
-// What the pricing page may say about a code: every field comes from Dodo or the products on sale.
 export type PromoOffer = {
   code: string;
   off: PromoOff;

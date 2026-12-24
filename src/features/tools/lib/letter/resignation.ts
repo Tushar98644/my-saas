@@ -1,7 +1,6 @@
 import { fmt } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
 
-// Builds a resignation letter from fixed, translated sentences, so it runs in the browser with no AI and no account.
 export const RESIGNATION_REASONS = [
   "none",
   "newJob",
@@ -20,12 +19,10 @@ export type ResignationInput = {
   manager: string;
   company: string;
   role: string;
-  // Already written out in the reader's language, e.g. "19 December 2026".
   lastDay: string;
   reason: ResignationReason;
   tone: ResignationTone;
   help: boolean;
-  // Leaving straight away, so there is no last day to name.
   immediate?: boolean;
 };
 

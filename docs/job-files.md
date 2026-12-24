@@ -402,16 +402,26 @@ Vercel, e.g. `https://data.ottosensei.com/pages`; read at build time, so it take
 
 - `pages/company/<language>/<slug>.html`, kept 3 days by the CDN as the route handler's pages are. They sit outside
   `v/`, so the 3-day delete rule never touches them.
+- What a page says of the company itself (its sentence, website, year, head office, industry, size) is read from
+  `company-facts/` (Company details above), so it changes only with those facts. A job's level and pay come with the
+  company page data; a company read before 2026-12-24 shows them from its next read.
+- Only the home screen icon loads from the site itself: `STATIC_FILES_URL` in the workflow gives scripts, fonts and drawings the
+  CDN's address (`filesOnCdn()`, `picturesOnCdn()`), on the job list and visa sponsor pages too.
 - `pages/assets/<file>`: the styles, scripts, font and drawings the pages link to. A page can be older than the
   deployment, so `/_l/a/<file>` falls back to this folder when the deployment no longer has the file.
 - `company-html/manifest.br` (private bucket): each page's hash and the day it was written. Only new and changed pages
   are written, at most 1,500 a run: new ones first, then those of companies that went or came back, then the changed
   ones that have waited longest. A changed page rests 7 days between writes, 3 with 50 jobs or more. Until 2026-12-21
   it was 6,000 a run, half of all writes, mostly for one job more or less.
-- Which pages exist (`src/content/kept.ts`): an English page for a company with 5 open jobs or more (one that has
-  a page keeps it down to 3), and for every company in `kept-companies.json` while it has a job; another language only
+- Which pages exist (`src/content/kept.ts`): an English page for a company with 10 open jobs or more (8 to keep it), for
+  a startup with 5 (3 to keep it), and for every company in `kept-companies.json`, all that Google has ever shown, while
+  it has a job. None for a name that is only a number, nor for an employer known from a country's register alone (Sweden,
+  the Czech Republic, Russia, Taiwan). The others have the board's view, `/company/<slug>`, and an old address sends
+  there; when a rule takes many pages at once these use a third of a day's writes. `moved-companies.json` holds
+  addresses that Google asks for in vain: each gets a file, a translated one sending to the English page. Another language only
   where that list says so. `isPublished`, the sitemaps, hreflang and every lean page's links ask the same file, and the
-  salary amounts follow `src/features/salaries/lib/kept-amounts.ts` in the same way.
+  salary amounts follow `src/features/salaries/lib/kept-amounts.ts` in the same way; any other amount goes to the
+  calculator (`next.config.ts`).
 - `company-html/live.br` (private bucket): the slugs whose page is up, written after the pages. The company sitemap, the A
   to Z directory and the hiring-system lists hold only those, and the startup pages link any other company to the
   board's own view (`/company/<slug>`, noindex).
@@ -440,23 +450,59 @@ Lists put the newest first, and so do matches that fit equally well.
 
 ## Job list pages
 
-`/jobs/<role>`, `/jobs/<role>/<country or city>`, the same for `remote-<role>`, and lists by kind (`/jobs/in/germany`,
-`/jobs/remote/canada`, `/jobs/visa-sponsorship`, `/jobs/internships`, `/jobs/entry-level`, `/jobs/part-time`), all linked
-from `/jobs`. Finished HTML files in the public bucket like the company pages, in English only. Code: `src/features/jobs/lib/lists/`
+`/jobs/<role>`, `/jobs/<role>/<country or city>`, the same for `remote-<role>`, lists by kind (`/jobs/in/germany`,
+`/jobs/remote/canada`, `/jobs/visa-sponsorship`, `/jobs/internships`, `/jobs/entry-level`, `/jobs/part-time`,
+`/jobs/startups/germany`), and roles under two of those kinds (`/jobs/visa-sponsorship/<role>-united-kingdom`,
+`/jobs/visa-sponsorship/startups-united-states`, `/jobs/startups/<role>-germany`), all linked from `/jobs`. A role under a
+kind is one more word after the kind, so the pattern in `next.config.ts` stays as short as it was. Finished HTML files in the public bucket like the company pages, in English only. Code: `src/features/jobs/lib/lists/`
 (what they are about and which ones exist), `src/lean/pages/job-list.tsx` (the page), `src/features/jobs/lib/files/job-lists.ts` and
 `scripts/jobs/job-lists.ts` (the writer: the daily workflow's `job_lists` part of Files, on with `COMPANY_HTML`, or Actions >
 Company pages), the rewrites in `next.config.ts` (on with `COMPANY_PAGES_URL`).
 
 - Each list is one search of the board: the same filters, the same jobs and counts. Nothing is worked out twice.
 - A list has a page with 20 open jobs or more (one that has a page keeps it down to 8), in the countries of
-  `src/features/jobs/lib/lists/countries.ts`, unless one company has over 60% of the jobs. At most 2,500 pages, the best first.
+  `src/features/jobs/lib/lists/countries.ts`, unless one company has over 60% of the jobs. At most 2,500 pages, the best first. "Best" is jobs, times the country's
+  weight, times what the kind of list is worth (visa sponsorship 3, startups and remote 1.5), and 1.5 for a page that exists.
+- Two lists with mostly the same jobs are one page: the wider one stays and the other leads to it. "Mostly" is 70% of the
+  jobs the two hold together (`SAME_JOBS_AT_MOST`), 60% for a list that has no page yet, so none comes and goes.
+- Visa sponsorship by role: the United States, the United Kingdom, Germany, Canada and Australia. Only the first two have
+  a register of sponsors here; in the others a job counts when its post offers a visa. The page says which it is.
+- The page shows what these jobs say themselves: the middle half of the pay, usual pay by level, the skills posts name (roles
+  only, and only when enough posts name any), companies hiring most, new this week, remote, entry level and visas.
+- Links between lists are in `links.ts`: the same role elsewhere (near cities first), other roles in the place, the kinds of
+  list there. Aim: every list linked from five others or more (a test checks it on a small set).
 - `pages/jobs/<list>.html`, `pages/jobs/index.html` and `pages/jobs/sitemap.xml` (served as `/sitemaps/jobs.xml`).
   `job-lists/manifest.br` (private bucket) holds each page's hash, so only changed pages are written.
-- A list that went sends people on to the same role anywhere, or to `/jobs`. Other old `/jobs/...` addresses go to the
+- A list that went sends people on to the list that holds its jobs, else to the same role anywhere, or to `/jobs`. Other old `/jobs/...` addresses go to the
   startup jobs, as before.
 - They hold no `JobPosting` data: Google wants the whole description and a free way to apply on such a page.
 - A run that finds under half of the lists it had last time writes nothing.
-- Order for the first time: run Actions > Company pages (it writes the files), then deploy.
+- Order for the first time: run Actions > Company pages (it writes the files), then deploy. For a new kind of list
+  (`KIND_SUBJECTS`) it is the other way round: deploy, then run. A deploy that doesn't know the kind sends its addresses to
+  the startup jobs for good.
+
+## Visa sponsor pages
+
+`/visa-sponsors/<company>` answers "Does <company> sponsor visas?" and `/visa-sponsors` lists those companies by country
+(United States, United Kingdom), in English only. Finished HTML files made and served like the job list pages, right after
+them. Code: `src/features/jobs/lib/files/visa-sponsors.ts` (which companies, and the writer), `src/lean/pages/visa-sponsors.tsx`
+(the pages), `scripts/jobs/visa-sponsors.ts` (the daily workflow's `visa_sponsors` part of Files, on with `COMPANY_HTML`,
+or Actions > Company pages), the rewrites in `next.config.ts` (on with `COMPANY_PAGES_URL`).
+
+- A company has a page when its name was checked by hand (`src/data/employers/visa-registers.json`), a register has it today
+  (`sponsorRegions` in `facts/visa.ts`), and it has 5 open jobs or more in that register's country.
+- Only jobs from the company's own career site count, never a feed's: another employer may go by the same name. When two
+  sites share a name, the run's log names the company and it has no page until `sites` in that file says which are its own.
+- The facts come from the run's `meta.br`: `visa` (on the UK register, the newest H-1B year) and `registers` (the approved
+  petitions of that year, and when the registers were read). A run without `registers` writes no pages.
+- What the posts say is the scan's visa mark (`visaMark`): offers, rules it out, or nothing. "Could be sponsored" is the
+  board's own rule (`sponsorsJob`), so the list matches the "Visa sponsor" filter.
+- `pages/visa-sponsors/<slug>.html`, `index.html` and `sitemap.xml` (served as `/sitemaps/visa-sponsors.xml`).
+  `visa-sponsors/manifest.br` (private bucket) holds each page's hash, its day and its one-sentence answer, which
+  `sponsorLines` gives the company's own page. A changed page is written on its own day of the week.
+- A company that went sends people on to the list. A run that finds under half of last time's companies writes nothing.
+- The pages say a past petition or a licence is no promise, give each number its year, source and date, and carry the UK
+  register's Open Government Licence line (docs/job-sources.md "Visa registers").
 
 ## Ready answers
 
@@ -497,16 +543,17 @@ the last 31 days (notes in the private bucket, `usage/<day>/`) and refuses a run
 database's own save is never refused. Small files are packed together for this (cards, words, links, posts, company
 page shards, short answers). A normal day, against a limit of 5,000:
 
-| What                                                                   | Writes          |
-| ---------------------------------------------------------------------- | --------------- |
-| Job files, with the board's own                                        | about 105       |
-| Ready answers                                                          | about 2,000     |
-| Company pages (`PAGES_A_DAY`), the files they link to and the manifest | up to 1,510     |
-| Job list pages (1,000 jobs or more daily, the others every fourth day) | about 850       |
-| Job database, usage notes, lists of what the buckets hold              | about 120       |
-| Collectors' files: 7, their usage notes, one list of the buckets       | about 80        |
-| Company details (its own workflow): its 192 files, and each new logo   | about 200       |
-| **In all**                                                             | **about 4,850** |
+| What                                                                    | Writes          |
+| ----------------------------------------------------------------------- | --------------- |
+| Job files, with the board's own                                         | about 105       |
+| Ready answers                                                           | about 2,000     |
+| Company pages (`PAGES_A_DAY`), the files they link to and the manifest  | up to 1,510     |
+| Job list pages (1,000 jobs or more daily, the others every fourth day)  | about 850       |
+| Visa sponsor pages (each once a week), their list, sitemap and manifest | about 80        |
+| Job database, usage notes, lists of what the buckets hold               | about 120       |
+| Collectors' files: 7, their usage notes, one list of the buckets        | about 80        |
+| Company details (its own workflow): its 192 files, and each new logo    | about 200       |
+| **In all**                                                              | **about 4,950** |
 
 One file a card shard, a word file and an answer was 16,000 writes a run.
 Reads are kept down by the CDN in front of the public bucket (Cache-Control on every file).

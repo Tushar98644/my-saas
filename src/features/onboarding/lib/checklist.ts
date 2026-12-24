@@ -6,10 +6,8 @@ import type { SetupGuess } from "./types";
 
 export type { WeakLineTarget } from "./weak-line";
 
-// The first-run steps, in order: a resume, what you want, the extension, then your matches.
 export type SetupItemId = "resume" | "looking_for" | "extension" | "matches";
 
-// The home region Otto set to Yes on its own doesn't count until the person confirms it.
 export function workRightsSet(profile: WorkProfile, guess: SetupGuess | null = null): boolean {
   return (
     profile.country !== "" &&
@@ -31,7 +29,6 @@ export function ownResumes(resumes: readonly Resume[]): Resume[] {
     .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-// An upload, never a resume typed from scratch, whose half-typed title would be a poor guess.
 export function newestUpload(own: readonly Resume[]): Resume | null {
   return own.find((resume) => resume.source === "import" && resume.tailor === null) ?? null;
 }

@@ -5,7 +5,6 @@ import { getLocale } from "@/i18n/server";
 import { examplesIn } from "@/content/locales/examples";
 import { examplePath, SEO_PATHS } from "@/content/paths";
 
-// A spread of common jobs; the full list is one link away.
 const ROLES = [
   "software-engineer",
   "data-analyst",
@@ -19,7 +18,7 @@ const ROLES = [
   "project-manager",
 ] as const;
 
-// Only the names and links go to the browser: the fifty examples themselves are far too heavy for this page.
+// Only names and links: the fifty examples are far too heavy for this page.
 export async function exampleLinks(): Promise<ExampleLinks> {
   const [examples, href] = await Promise.all([getLocale().then(examplesIn), getLocalize()]);
   return {

@@ -4,11 +4,7 @@ import type { PhenomSite } from "./careers";
 import type { RawJob } from "./parsers";
 import { STORE_LIMITS } from "../store/store";
 
-// Phenom career sites (parsers/phenom.ts): the search page, 10 jobs a page, in the site's own order (not by date), so
-// every read lists the whole site; it is read every other day (ingest.ts refreshAfter). The post is read live when
-// someone opens the job (full-post.ts).
 export const PHENOM_LIMITS = {
-  // 300 pages at 1 s a request: 5 minutes.
   perBoard: STORE_LIMITS.worldwide ? 3_000 : 100,
   readMs: 8 * 60_000,
   saveMarginMs: 15_000,
@@ -39,7 +35,6 @@ export async function readPhenom(
         company,
       ));
     } catch (error) {
-      // The first page must answer; a later one that fails ends the list where it is.
       if (from === 0 || !isStop(error)) throw error;
       break;
     }

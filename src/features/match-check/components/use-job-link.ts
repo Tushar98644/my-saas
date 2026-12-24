@@ -9,7 +9,6 @@ const loadReader = () => import("./job-link");
 
 type ReadOk = Extract<LinkRead, { ok: true }>;
 
-// The post to check, read from the link or pasted into the link box; null when there is none yet.
 type ReadOutcome = { text: string; read: ReadOk | null } | null;
 
 type Options = {
@@ -82,7 +81,6 @@ export function useJobLink({ onRead, onPost, t }: Options): JobLinkReader {
       return Promise.resolve({ text: value, read: null });
     }
     if (last?.ok && last.link === value) return Promise.resolve({ text: last.text, read: last });
-    // A paste starts the read, so pressing Check right after waits for it instead of asking twice.
     if (pending.current?.link === value) return pending.current.outcome;
     const id = ++readId.current;
     const outcome = fetchRead(value, id);

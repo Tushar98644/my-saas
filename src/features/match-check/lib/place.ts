@@ -1,4 +1,3 @@
-// Where the job is and where the resume says you are, compared by country only when both say.
 import { LOCATION_LINE, NOT_REMOTE, ON_SITE, REMOTE } from "@/features/eligibility/lib/cues";
 import {
   findPlaces,
@@ -27,7 +26,6 @@ function workTypeOf(text: string): WorkType | null {
 
 const placesOf = (text: string) => jobPlaceTokens(text).filter((token) => token !== "*");
 
-// The post's place lines: its location field, a "Location:" line, or a short line under the title.
 export function postPlace(jobText: string, location = ""): PostPlace {
   const lines = jobText
     .split(/\r?\n/)
@@ -42,7 +40,6 @@ export function postPlace(jobText: string, location = ""): PostPlace {
   if (said.length === 0) {
     for (const line of lines.slice(1, HEADER_LINES)) {
       if (/[.!?:]$/u.test(line) || line.split(/\s+/).length > MAX_HEADER_WORDS) break;
-      // "Northwind Payments · Remote (EU)" keeps only its place.
       for (const part of line.split(/\s*[·•|]\s*/)) {
         if (placesOf(part).length > 0 || workTypeOf(part)) said.push(part.trim());
       }
@@ -57,7 +54,6 @@ export function postPlace(jobText: string, location = ""): PostPlace {
   };
 }
 
-// The resume's place: its parsed location, else a short part of a top line that is only a place.
 export function resumePlace(
   location: string,
   topLines: readonly string[] = [],
@@ -66,7 +62,6 @@ export function resumePlace(
     const places = placesOf(location);
     return places.length > 0 ? { places, text: location.trim() } : null;
   }
-  // The first line is the name, which can be a place too ("Jordan", "Paris").
   for (const line of topLines.slice(1)) {
     for (const part of line.split(/\s*[|·•]\s*/)) {
       const text = part.trim();
@@ -90,7 +85,6 @@ function placeOf(token: string): Place {
 
 export type PlaceFit = "remote" | "same" | "different";
 
-// Null when the two can't be compared: a post or resume that names no place, an office job with no place.
 export function placeFit(post: PostPlace, mine: ResumePlace | null): PlaceFit | null {
   if (!mine) return null;
   if (post.places.length === 0) return post.type === "remote" ? "remote" : null;

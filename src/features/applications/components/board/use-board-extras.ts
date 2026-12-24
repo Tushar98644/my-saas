@@ -38,7 +38,6 @@ export function forgetSavedJobs(): void {
   const client = getQueryClient();
   void client.invalidateQueries({ queryKey: SAVED_JOBS });
   void client.invalidateQueries({ queryKey: SAVED_JOB_IDS });
-  // Its posts say which of these jobs they are: read again when next shown.
   void client.invalidateQueries({ queryKey: SAVED_POSTS, refetchType: "none" });
 }
 
@@ -50,7 +49,6 @@ export function hideSavedJob(jobId: string): void {
   );
 }
 
-// Matches marks saved jobs too, so its lists are read again and the one kept for a reload goes.
 export async function removeSavedJob(jobId: string): Promise<void> {
   try {
     await api.unsaveJob(jobId);
@@ -61,7 +59,6 @@ export async function removeSavedJob(jobId: string): Promise<void> {
   }
 }
 
-// Gone from Saved at once; the delete waits for the undo toast, like an application's.
 export function hideSavedPost(postId: string): void {
   getQueryClient().setQueriesData<SavedPost[]>({ queryKey: SAVED_POSTS }, (list) =>
     list?.filter((item) => item.id !== postId),

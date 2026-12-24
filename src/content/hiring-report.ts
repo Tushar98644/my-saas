@@ -16,11 +16,9 @@ const UTC_DAY: Intl.DateTimeFormatOptions = {
   timeZone: "UTC",
 };
 
-// The day the report's numbers were read; today when they couldn't be.
 export const reportAt = (report: { builtAt: number } | null): number =>
   report?.builtAt ?? Date.now();
 
-// The report is named for the month its data was read in, as the page's own date line says.
 export const reportMonth = (at: number): string =>
   new Date(at).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -28,7 +26,6 @@ export const reportDate = (at: number): string => new Date(at).toLocaleDateStrin
 
 export const isoDay = (at: number): string => new Date(at).toISOString().slice(0, 10);
 
-// A share in percent with one decimal, 0 for nothing to share.
 export const sharePercent = (part: number, whole: number): number =>
   whole > 0 ? Math.round((part / whole) * 1_000) / 10 : 0;
 
@@ -46,14 +43,13 @@ export function reportCitation(report: DatedReport, base?: string): string {
   });
 }
 
-// Quoted when needed; a name starting like a formula gets a leading ' so a spreadsheet never runs it.
+// A name starting like a formula gets a leading ' so a spreadsheet never runs it.
 const cell = (value: string | number): string => {
   const text =
     typeof value === "string" && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
-// Every table on the page in one long CSV: the day, table, group, item, open jobs and share of that group's jobs.
 export function reportCsv(report: DatedReport): string {
   const words = englishMessages();
   const t = words.hiringReport;

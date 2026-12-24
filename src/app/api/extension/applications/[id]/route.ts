@@ -11,7 +11,6 @@ type Context = { params: Promise<{ id: string }> };
 
 const LIMIT = { name: "applied_undo", limit: 60, windowMs: HOUR_MS };
 
-// Undo on "Added to Applications": only an application added in the last half hour.
 export async function DELETE(req: Request, { params }: Context): Promise<Response> {
   return extensionRoute(req, LIMIT, async ({ user }, headers) => {
     const blocked = fillRequired(user, headers);

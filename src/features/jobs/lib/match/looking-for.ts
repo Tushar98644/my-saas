@@ -30,27 +30,23 @@ export {
   type PlaceChoice,
 } from "../types";
 
-// The jobsShared namespace; components outside a messages provider read these English words.
 export type JobsSharedWords = typeof englishWords;
 export const ENGLISH_JOBS_SHARED: JobsSharedWords = englishWords;
 
-// A country's name in the reader's language; English keeps "US", "UK" and "UAE" short.
 export type RegionName = (code: string) => string;
 const SHORT_COUNTRY: Record<string, string> = { US: "US", GB: "UK", AE: "UAE" };
 const englishRegion: RegionName = (code) => SHORT_COUNTRY[code] ?? countryName(code);
 
-// Country names in another language come from Intl; English keeps the ones above.
 export function regionNamesFor(locale: Locale): RegionName | undefined {
   if (locale === "en") return undefined;
   const names = new Intl.DisplayNames([intlLocale(locale)], { type: "region" });
   return (code) => names.of(code) ?? code;
 }
 
-// "Data and AI" reads as "data and AI" inside a sentence.
 export const familyWords = (family: RoleFamily, words: JobsSharedWords = englishWords) =>
   words.families[family];
 
-// The role the line shows: a job picked from the list, else the standard job the resume's title reads as, never the title itself.
+// The standard job a resume's title reads as, never the title itself.
 export function roleName(
   value: Pick<LookingFor, "title" | "family">,
   occupation: string | null,
@@ -64,7 +60,6 @@ export function roleName(
     : words.anyRole;
 }
 
-// What Otto says while a new choice's matches load, like "Looking for entry-level finance jobs…".
 export function searchingLine(
   value: Pick<LookingFor, "title" | "family" | "level">,
   occupation: string | null,
@@ -154,7 +149,6 @@ export function placeFromProfile(profile: WorkProfile | null): PlaceChoice {
 
 const NO_ROLE: RoleOption = { title: "", family: null, occupation: null };
 
-// A title that names no kind of role yields to a clear lead in the skills, then to "Any role".
 function guessedRole(
   profile: Pick<MatchProfile, "titles"> & { skills?: readonly string[] },
 ): RoleOption {

@@ -1,10 +1,8 @@
 import type { ContentLang } from "@/i18n/languages";
 
-// The words Otto adds around a cover letter, in the language it's written in.
 export type LetterWords = {
   dear: (company: string) => string;
   regards: string;
-  // German closings take no comma: "Mit freundlichen Grüßen".
   closingComma: boolean;
 };
 

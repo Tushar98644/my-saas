@@ -194,7 +194,6 @@ describe("POST /api/billing/topup", () => {
         and(eq(billingLog.kind, "topup_checkout"), eq(billingLog.key, body.metadata.topup_id!)),
       );
     expect(pending).toEqual({ userId: user.id, cents: 1500, ref: made?.id });
-    // Nothing is credited until Dodo's webhook says it was paid.
     expect(await balanceOf(user.id)).toBe(0);
   });
 

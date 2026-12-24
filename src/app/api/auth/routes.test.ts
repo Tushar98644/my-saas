@@ -126,10 +126,8 @@ describe("POST /api/auth/request-code", () => {
     const res = await ask("ada@example.com");
     expect(res.status).toBe(status);
     expect(await res.json()).toMatchObject({ ok: false, error: { code } });
-    // No email left, so everybody's day still has all of its own.
     const counts = await (await getDb()).select().from(rateLimits);
     expect(counts.find(({ key }) => key === "code:everyone")?.count).toBe(0);
-    // Nor does it cost the visitor one, unless they asked too fast.
     const own = counts.filter(({ key }) => /^code:(ip|email):.*(?<!:failed)$/.test(key));
     expect(own.map(({ count }) => count)).toEqual(status > 500 ? [0, 0] : [1, 1]);
   });
@@ -332,7 +330,6 @@ describe("POST /api/auth/verify", () => {
     expect((await ask("ada@example.com", "2001:db8:1:2::99")).status).toBe(429);
     expect((await ask("ada@example.com", "2001:db8:1:3::1")).status).toBe(200);
 
-    // The calls of any kind a network may make in a minute start over (lib/limits/flood.ts).
     resetBurstLimitsForTests();
     for (let i = 1; i <= 30; i++) {
       const guess = await check(`user${i % 3}@example.com`, "000000", `2001:db8:1:2::${i}`);

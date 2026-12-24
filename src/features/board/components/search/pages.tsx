@@ -3,7 +3,6 @@ import { cn } from "@/lib/utils";
 import { Icon } from "../ui/icons";
 import { useBoardWords } from "../ui/words";
 
-// The numbers under a list: the first page, the last, and the ones around the open one. A gap of one page is that page.
 function pageNumbers(page: number, pages: number): (number | "before" | "after")[] {
   const from = page <= 4 ? 2 : page >= pages - 3 ? Math.max(2, pages - 4) : page - 1;
   const to = page <= 4 ? Math.min(pages - 1, 5) : page >= pages - 3 ? pages - 1 : page + 1;
@@ -17,7 +16,6 @@ function pageNumbers(page: number, pages: number): (number | "before" | "after")
   return out;
 }
 
-// The pages of a list by number, with the ones beside them: the same on every list.
 export function Pages({
   page,
   pages,
@@ -27,7 +25,6 @@ export function Pages({
   page: number;
   pages: number;
   onTurn: (page: number) => void;
-  // On the way to Next: its page can be asked for already.
   onNear?: (page: number) => void;
 }) {
   const { t, n } = useBoardWords();

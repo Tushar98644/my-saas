@@ -1,6 +1,5 @@
 import type { DashboardMessages } from "../i18n";
 
-// "Welcome back" only once the account holds a resume of its own, so a first visit never hears it.
 export function homeGreeting(
   own: number,
   { home }: DashboardMessages,

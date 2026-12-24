@@ -6,15 +6,11 @@ import { createListeners } from "@/lib/listeners";
 import type { Resume } from "@/features/resume/lib/schema";
 import { matchesSeenBefore } from "./matches-seen";
 
-// Once the account's first resume of its own is saved, Jobs opens with its matches and asks
-// only the place: "pending" until Jobs opens, "opened" while the place line shows, then "done".
 type FirstMatchesState = "pending" | "opened" | "done";
 
 const keyOf = (userId: string) => `otto.first-matches.${userId}`;
 const { notify, subscribe } = createListeners({ storage: true });
-// Read once per page load, so the place line stays put after the matches mark themselves seen.
 const visits = new Map<string, boolean>();
-// Resumes read in while signed in: nothing else is under way, so the studio may leave at once.
 const expected = new Set<string>();
 let firstResumeId: string | null = null;
 
@@ -22,7 +18,6 @@ export function expectFirstMatches(resumeId: string): void {
   expected.add(resumeId);
 }
 
-// False after a sign-in asked for by an action (a fix, a tailor), which leaving would cut short.
 export function firstMatchesCanOpenNow(): boolean {
   return firstResumeId !== null && expected.has(firstResumeId);
 }
@@ -41,8 +36,6 @@ function write(userId: string, state: FirstMatchesState): void {
   notify();
 }
 
-// A resume with no title and no skills (one started from scratch) has nothing to match yet.
-// The skills list loads only here, so the studio and the sync don't carry it.
 async function hasMatchableContent(resume: Resume, now = Date.now()): Promise<boolean> {
   const { matchProfileOf } = await import("@/features/jobs/lib/match/profile");
   const profile = matchProfileOf(resume, now);
@@ -75,7 +68,6 @@ export function useFirstMatchesPending(userId: string | null): boolean {
   );
 }
 
-// Jobs' first visit: sent here by a first resume, or this device has never shown the matches.
 function firstMatchesVisit(userId: string): boolean {
   const known = visits.get(userId);
   if (known !== undefined) return known;

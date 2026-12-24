@@ -20,14 +20,12 @@ type GuideIntro = {
   spot: string;
 };
 
-// Plain descriptions only: every claim about how a system behaves lives in a sourced note.
 const INTROS: Record<HiringSystemId, GuideIntro> = DATA.intros;
 
 const TOPIC_ORDER: readonly NoteTopic[] = ["file", "search", "screening", "ai", "review"];
 
 type AtsMessages = Translation<typeof ENGLISH>;
 
-// The words around the notes in a page's language: English by default, else the ats namespace.
 export type GuideWords = { locale: Locale; t: AtsMessages };
 
 const IN_ENGLISH: GuideWords = { locale: "en", t: ENGLISH };
@@ -35,7 +33,6 @@ const IN_ENGLISH: GuideWords = { locale: "en", t: ENGLISH };
 const TOPIC_TITLES: Record<NoteTopic, string> = ENGLISH.topics.titles;
 
 type GuideSection = { topic: NoteTopic; title: string; notes: readonly HiringNote[] };
-// byTopic: the label already names the topics, because another source on the page shares its name.
 export type GuideSource = { label: string; url: string; topics: NoteTopic[]; byTopic?: boolean };
 
 export type AtsGuide = HiringSystem & GuideIntro & { sections: readonly GuideSection[] };
@@ -46,10 +43,28 @@ export function isAtsId(value: string): value is HiringSystemId {
   return Object.hasOwn(HIRING_SYSTEMS, value);
 }
 
-// Each tip restates advice that the sourced notes in features/jobs/lib/ats/systems.ts give for several systems.
+const REJECTED = "instant-rejection-knockout-questions";
+const STATUSES = "greenhouse-icims-taleo-application-status";
+const FILES = "can-ats-read-pdf";
+
+export const GUIDE_ARTICLES: Record<HiringSystemId, readonly string[]> = {
+  greenhouse: [STATUSES, REJECTED, FILES],
+  lever: [STATUSES, REJECTED, FILES],
+  ashby: [STATUSES, REJECTED],
+  workday: ["workday-application-status", "workday-resume-autofill-not-working", REJECTED],
+  icims: [STATUSES, REJECTED],
+  taleo: [STATUSES, REJECTED, FILES],
+  successfactors: [STATUSES, REJECTED, FILES],
+  smartrecruiters: [REJECTED, FILES],
+  workable: [REJECTED, FILES],
+  bamboohr: [REJECTED, FILES],
+  jobvite: [STATUSES, FILES],
+  recruitee: [FILES, REJECTED],
+  teamtailor: [REJECTED, FILES],
+};
+
 export const GENERAL_ADVICE: readonly { title: string; text: string }[] = DATA.general;
 
-// The guides in another language: each system's introduction, every sourced note, the general advice and a card's screening tip.
 export type AtsTranslation = {
   intros: Record<HiringSystemId, GuideIntro>;
   notes: Record<
@@ -57,11 +72,9 @@ export type AtsTranslation = {
     readonly { fact: string; todo: string; source: { label: string } }[]
   >;
   general: readonly { title: string; text: string }[];
-  // "Answer screening questions truthfully, and the same way every time.", for a card whose tip says "Answer these".
   screeningTip: string;
 };
 
-// A guide in English, or in another language from its translation and that language's topic titles.
 export function atsGuide(
   id: HiringSystemId,
   translation?: AtsTranslation,
@@ -118,15 +131,13 @@ export function guideSources(
   });
 }
 
-// Screening advice is the same on every system, so a card leads with what changes your resume.
 const TIP_ORDER: readonly NoteTopic[] = ["file", "search", "ai", "review", "screening"];
 
-// A card shows the tip without the fact before it, so "these" or "those" would point at nothing.
+// A card shows the tip without its fact, so "these" or "those" would point at nothing.
 const LEANS_ON_FACT = /\b(?:these|those)\b/i;
 
 const ANSWER_THESE = /^Answer these\b/;
 
-// Picked from the English notes; a translation gives the same note's tip in its language.
 export function topTip(
   guide: Pick<HiringSystem, "notes">,
   translated?: { notes: readonly HiringNote[]; screeningTip: string },
@@ -143,7 +154,6 @@ export function readsFiles(guide: AtsGuide): boolean {
   return guide.sections.some((section) => section.topic === "file");
 }
 
-// A guide with a single sourced note stays out of search until Otto has more to say on it.
 const MIN_INDEXED_NOTES = 2;
 
 export function isIndexed(guide: Pick<HiringSystem, "notes">): boolean {
@@ -164,7 +174,6 @@ export function topicList(topics: readonly NoteTopic[], words: GuideWords = IN_E
   );
 }
 
-// The fullest wording that fits a search result wins.
 export function guideDescription(guide: AtsGuide, words: GuideWords = IN_ENGLISH): string {
   const { t, locale } = words;
   const topics = guide.sections.map((section) => section.topic);
@@ -179,7 +188,6 @@ export function guideDescription(guide: AtsGuide, words: GuideWords = IN_ENGLISH
     sourced: plural(t.description.sourced),
     brief: plural(t.description.brief),
   };
-  // In the English order, so a translation can't change which wording is tried first.
   const filled = <K extends string>(english: Record<K, string>, given: Record<K, string>) =>
     (Object.keys(english) as K[]).map((key) => fmt(given[key] as string, values));
   const intros = filled(ENGLISH.description.intros, t.description.intros);

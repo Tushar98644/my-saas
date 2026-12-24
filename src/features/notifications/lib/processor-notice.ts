@@ -16,14 +16,13 @@ import { escapeHtml, FONT, FOREST, INK, MUTED, OTTO_HEAD_EMAIL_PATH, RULE } from
 import { emailLocale, emailMessages, localizedPath, signOff as signOffIn } from "./locale";
 import type { NoticeEmailKind } from "./types";
 
-// The terms and privacy policy promise signed-in users an email before a change like this takes effect: a service notice, not marketing.
+// Promised in the terms and privacy policy: a service notice, not marketing.
 
 const KIND: NoticeEmailKind = "processor_notice";
 
 const NOTICE = {
   // One notice per change, whatever date a rerun names, so nobody gets it twice.
   occasion: "paddle_to_dodo",
-  // A date further out than this is more likely a typo than a plan.
   maxLeadMs: 366 * DAY_MS,
   maxLimit: 10_000,
 } as const;
@@ -209,7 +208,6 @@ ${paragraph(signOff, 24)}
 }
 
 const hasEmail = sql`${users.email} <> ''`;
-// user_settings.notices records each one-time email as "<kind>:<occasion>".
 const NOTICE_KEY = `${KIND}:${NOTICE.occasion}`;
 const notified = sql`exists (select 1 from ${userSettings} s where s.user_id = ${users.id} and s.notices ? ${NOTICE_KEY})`;
 const due = and(hasEmail, sql`not ${notified}`);
@@ -270,7 +268,6 @@ async function claim(db: Db, userId: string, now: number): Promise<Claimed | nul
   });
 }
 
-// Resend took none of the batch, so a later run may send it.
 async function release(db: Db, batch: readonly Claimed[], now: number): Promise<void> {
   await db
     .update(userSettings)
@@ -289,7 +286,6 @@ async function release(db: Db, batch: readonly Claimed[], now: number): Promise<
     );
 }
 
-// Same batch, same key: a retry inside Resend's 24-hour window can't send it twice.
 function batchKey(batch: readonly Claimed[]): string {
   const ids = batch
     .map((item) => item.userId)
@@ -304,11 +300,9 @@ export type NoticeRunInput = {
   limit: number | null;
   now: number;
   sender: EmailSender;
-  // The public site the links open; each reader's links follow their language.
   baseUrl: string;
 };
 
-// refused: Resend took nothing and those accounts were released; failed: a batch failed outright and stays logged, as it may have gone out.
 export type NoticeRun = {
   room: number;
   claimed: number;

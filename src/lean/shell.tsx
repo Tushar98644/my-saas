@@ -22,7 +22,6 @@ export async function shellWords(locale: Locale): Promise<ShellWords> {
   return { skip: common.skipToContent, nav, footer };
 }
 
-// This page in each language it is published in, as the footer's picker lists them.
 export type PageLanguage = { locale: Locale; href: string };
 
 function Brand({ href }: { href: string }) {
@@ -34,9 +33,6 @@ function Brand({ href }: { href: string }) {
   );
 }
 
-// The job board's bar (site-v2/site-nav-menu.tsx) as one nav: on a phone the menu button opens the same links
-// as a panel (src/lean/client/a.ts), which also gives the button its aria-expanded and aria-controls. Signed in
-// (the otto_si hint), Sign in hides and the resume button becomes Dashboard (its data-d label).
 function Header({ nav }: { nav: SiteNavData }) {
   return (
     <header id="hd">
@@ -115,8 +111,7 @@ function Footer({
   );
 }
 
-// A whole lean page: the head, then the public frame (site-v2/site-frame.tsx) around the page's <main> content.
-// data-r is the page's route template for analytics, as routeTemplate() writes it for the App Router page.
+// data-r must be the route template routeTemplate() writes, for analytics.
 export function Document({
   locale,
   head,

@@ -1,5 +1,3 @@
-// Exact only for react-pdf output; other PDFs can compress their object dictionaries.
-
 const PAGE_OBJECT = /\/Type\s*\/Page(?![A-Za-z])/g;
 
 function countPdfPages(bytes: Uint8Array): number {

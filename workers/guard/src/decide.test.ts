@@ -60,7 +60,6 @@ describe("isLoud", () => {
     expect(isLoud([1_400, 1_400, 1_400], null, n)).toBe(true);
     expect(isLoud([700, 700, 700], 347, n)).toBe(true);
     expect(isLoud([700, 700, 700], 1_000, n)).toBe(false);
-    // The pace of 20,000 an hour, whatever it has learned.
     expect(isLoud([1_700, 1_700, 1_700], 30_000, n)).toBe(true);
   });
 
@@ -81,7 +80,6 @@ describe("isLoud", () => {
     for (let day = 0; day < 7; day++) normal = nextNormal(normal, 30_000, n);
     expect(normal).toBeCloseTo(1_000);
     expect(nextNormal(normal, 90, n)).toBe(90);
-    // Below the floor there is nothing to protect.
     expect(nextNormal(1, 300, n)).toBe(300);
   });
 });
@@ -92,7 +90,6 @@ describe("isViral", () => {
   it("is many people at few pages, a few times each", () => {
     expect(isViral(hour, n)).toBe(true);
     expect(isViral({ ...hour, top: 900 }, n)).toBe(false);
-    // A scraper of the API beside our normal pages.
     expect(isViral({ ...hour, all: 300, top: 290 }, n)).toBe(false);
   });
 
@@ -135,7 +132,6 @@ describe("nextForProgram", () => {
 
 it("a check for everybody goes on while it helps", () => {
   expect(nextForCheck({ checked: 9_000, passed: 1_000 }, true, 0, n)).toBe("renew");
-  // A few bots are always there.
   expect(nextForCheck({ checked: 900, passed: 100 }, false, 0, n)).toBe("ended");
   expect(nextForCheck({ checked: 100, passed: 900 }, true, 0, n)).toBe("passes");
   expect(nextForCheck({ checked: 100, passed: 3_000 }, false, 3_000, n)).toBe("passes");
@@ -210,9 +206,7 @@ describe("the guard's rules", () => {
     const until = "until 2026-12-24T11:00Z: x";
     const rules = [
       rule("1", "[guard] scraper", { active: true, description: until }),
-      // The owner switched this one off before its end.
       rule("2", "[guard] scraper 2", { description: until }),
-      // The owner switched this one on by hand.
       rule("3", "[guard] scraper 3", { active: true }),
       rule("4", "Every visitor"),
       rule("5", "[guard] scrapers of mine"),
@@ -225,7 +219,6 @@ describe("the guard's rules", () => {
 
 it("leastAddresses never counts too many", () => {
   expect(leastAddresses([5, 3, 2], 0)).toBe(3);
-  // 90 more visits, at most 2 from each address.
   expect(leastAddresses([5, 3, 2], 100)).toBe(48);
   expect(leastAddresses([], 0)).toBe(0);
 });

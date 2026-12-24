@@ -12,19 +12,16 @@ import { cn } from "@/lib/utils";
 import { HERO_PAD } from "./section";
 import { LegalContents, type ContentsEntry } from "./legal-contents";
 
-// Links inside the hero's lead, drawn like LINK_CLASSES.
 const LEAD_LINKS =
   "[&_a]:rounded-sm [&_a]:font-medium [&_a]:text-(--ink) [&_a]:underline [&_a]:decoration-(--line-2) [&_a]:underline-offset-4 [&_a:hover]:decoration-(--ink)";
 
 export type LegalMessages = Messages["legal"];
 
-// anchor: the English title, so every language shares the same heading ids.
 export type LegalSection = { title: string; anchor?: string; body: ReactNode };
 
 export type LegalPageProps = {
   t: LegalMessages["page"];
   format: Format;
-  // The page's English address, linked from the note on a translation.
   path: string;
   title: string;
   intro?: ReactNode;
@@ -62,7 +59,7 @@ function withHeadingIds<T extends { title: string; anchor?: string }>(
   });
 }
 
-// One message per bullet or paragraph, in the English file's order so a translation can't reorder the list.
+// In the English file's order, so a translation can't reorder the list.
 export function richList<T extends Readonly<Record<string, string>>>(
   english: T,
   messages: T,

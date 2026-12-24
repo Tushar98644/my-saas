@@ -1,7 +1,5 @@
 import { canonicalJobUrl, jobSiteOf, webUrl } from "@/features/extension/lib/urls";
 
-// What stays the same across a job's post, its apply steps and its sign-in page, so the badge keeps the job it found.
-
 const REDIRECT_PARAMS = [
   "redirect",
   "redirect_uri",
@@ -13,7 +11,6 @@ const REDIRECT_PARAMS = [
 const APPLY_TAIL =
   /\/(?:apply|applications?(?:\/new)?|apply-now|applynow|applyManually|autofillWithResume|useMyLastApplication|confirmation|thanks|thank-you)(?:\/.*)?$/i;
 
-// A sign-in step names the job it goes back to: "/login?redirect=/en-US/site/job/…/apply".
 function redirectTarget(url: URL): URL | null {
   for (const name of REDIRECT_PARAMS) {
     const value = url.searchParams.get(name);
@@ -31,7 +28,7 @@ function jobKey(input: string, depth = 0): string | null {
   if (back) return jobKey(back.href, depth + 1);
   const host = url.hostname.toLowerCase();
   if (jobSiteOf(url.href) === "workday") {
-    // Workday rewrites the location part ("US-CA-Remote" to "US%2C-CA%2C-Remote") once applying starts; the job's own part stays.
+    // Workday rewrites the place ("US-CA-Remote" to "US%2C-CA%2C-Remote") once applying starts.
     const slug = /\/(?:job\/[^/]+|details)\/([^/?#]+)/.exec(url.pathname)?.[1];
     return slug ? `${host}|${decodeURIComponent(slug).toLowerCase()}` : null;
   }
@@ -47,7 +44,6 @@ export function sameJob(a: string, b: string): boolean {
   return first !== null && first === jobKey(b);
 }
 
-// The job's own page behind an apply step: "/jobs/12/apply" is "/jobs/12".
 export function jobPageUrl(input: string): string | null {
   const canonical = canonicalJobUrl(input);
   if (!canonical) return null;

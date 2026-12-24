@@ -198,7 +198,6 @@ export function DesignCard({ resume, printed, pageSize }: DesignCardProps) {
   }
 
   const accent: AccentValue = design.accent ?? "format";
-  // Picking the printed format's own kind clears the choice; on Free a Pro format prints in Classic.
   const formatFont = FORMAT_FONT[templateOf(printed)];
   const font = design.font ?? formatFont;
   const density = design.density ?? "normal";

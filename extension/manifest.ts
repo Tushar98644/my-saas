@@ -5,7 +5,7 @@ export const ORIGINS: Record<BuildTarget, string> = {
   prod: "https://www.ottosensei.com",
 };
 
-// Pins the unpacked dev build's id (noofbknlfdjpiihgeghjeoalkjlfafeb), which the dev server lets in.
+// Pins the unpacked dev build's id, which the dev server lets in.
 const DEV_KEY =
   "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1m1TukMOkRcZHOhfXGsOJWkYUmzB50lmReWVuv7RNL9jbBu+g4GaC568H01yM/glaOxJFkQYMqOh6wjZOJ9+zADSfV9aR/RQdEzd9N4L03rKGUcn8y3+X1M8K1545jbQZ6NOK/yiCrtqXXsAA3ywjUCH6seRIL60rQsWao3jyL3P9hsD+H3zk3sezqzmc4qD8XCYEOZWBM6cAtnz4jyJqZqTmCdPsCvXxDga7humL/ml7ktNQqudJbwp/POIky9VmYfK7Am4b5/hE40u8xUc20NRF/LtYOpu1YVqRnuGgf8/AVNiaCwy2G06XgKjS60MuThUqkK4OEAyCo/NbPObDwIDAQAB";
 
@@ -28,7 +28,7 @@ export const JOB_MATCHES = [
 
 export const OPTIONAL_HOSTS = ["https://*/*"];
 
-// Keys that tie a package to Chrome's id or update server; Edge Add-ons takes the package without them.
+// They tie a package to Chrome's id or update server; Edge Add-ons takes it without them.
 export const EDGE_DROPPED_KEYS = ["key", "update_url"] as const;
 
 export function edgeManifest<T extends object>(chromeManifest: T): T {
@@ -41,7 +41,6 @@ export function edgeManifest<T extends object>(chromeManifest: T): T {
 export function manifest(target: BuildTarget, version: string, origin = ORIGINS[target]) {
   return {
     manifest_version: 3,
-    // Words come from _locales in the browser's language (extension/src/i18n.ts); English is the default.
     default_locale: "en",
     name: target === "dev" ? "Otto for Chrome (dev)" : "__MSG_extName__",
     short_name: "Otto",
@@ -62,7 +61,6 @@ export function manifest(target: BuildTarget, version: string, origin = ORIGINS[
     background: { service_worker: "background.js" },
     permissions: ["storage", "activeTab", "scripting"],
     host_permissions: [...JOB_MATCHES, `${origin}/*`],
-    // Asked for only when the person presses "Let Otto open on every job site" (extension/src/all-sites.ts).
     optional_host_permissions: OPTIONAL_HOSTS,
     content_scripts: [
       {
@@ -70,7 +68,6 @@ export function manifest(target: BuildTarget, version: string, origin = ORIGINS[
         js: ["content.js"],
         run_at: "document_idle",
       },
-      // Company sites embed Greenhouse in a frame; the badge runs inside it.
       {
         matches: JOB_MATCHES.filter((match) => match.includes("greenhouse")),
         js: ["content.js"],

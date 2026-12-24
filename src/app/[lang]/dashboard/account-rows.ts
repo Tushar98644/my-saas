@@ -15,8 +15,7 @@ import { WRITINGS_ORDER } from "@/features/letters/lib/records";
 import { WRITING_LIMITS } from "@/features/letters/lib/schema";
 import type { KnownResumes } from "@/features/resume/lib/sync/api-types";
 
-// Opening the app reads the database once (POST /api/start): who is asking, what the frame shows and every list are
-// parts of one statement. Adding a read here means adding a part, not a query of its own.
+// Opening the app is one statement: add a read as a part of it, not as a query of its own.
 
 const CHOICE_ROW = {
   createdAt: users.createdAt,
@@ -24,10 +23,9 @@ const CHOICE_ROW = {
   closedAt: userSettings.marketingPromptClosedAt,
 };
 
-// Bodies past this many bytes stay out, so the answer keeps well under Vercel's 4.5 MB; POST /api/resumes brings them.
+// Keeps the answer well under Vercel's 4.5 MB; POST /api/resumes brings the rest.
 const MAX_BODY_BYTES = 2_500_000;
 
-// `synced`: the version this browser holds of each resume, by id. The others come as POST /api/resumes sends them.
 const resumesPart = (id: AccountId, synced: KnownResumes) =>
   part(
     {
@@ -39,9 +37,6 @@ const resumesPart = (id: AccountId, synced: KnownResumes) =>
     () => listedResumes(id, synced, MAX_BODY_BYTES),
   );
 
-// What the frame around every page shows (allowances, credit, settings, the extension, the email choice), which resumes
-// the account keeps, and the lists of every page. Applications come two pages at once, so a long list is whole when the
-// page hydrates. `application`: the one whose own page is opened.
 export type StartAsk = { synced?: KnownResumes; application?: string | null };
 export const startReads = (
   id: AccountId,

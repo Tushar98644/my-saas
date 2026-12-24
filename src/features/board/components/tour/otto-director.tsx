@@ -46,7 +46,6 @@ function scrollToY(y: number, ms = 900): Promise<void> {
 
 type Spot = { x: number; y: number; flip: boolean };
 
-// Where Otto stands: on the named side of the part he talks about, kept on screen.
 function spotFor(rect: DOMRect, side: Side): Spot {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
@@ -70,21 +69,16 @@ function spotFor(rect: DOMRect, side: Side): Spot {
   return { x: clampX(x), y: clampY(rect.bottom + 10), flip: false };
 }
 
-// Otto runs the real page: his paw moves to real controls and clicks them, he types into the real search box, and
-// the board answers with real jobs. He walks beside whatever he is showing. Any touch, key or wheel from the
-// visitor pauses him.
 export function OttoDirector({ board, onClose }: { board: TourBoard; onClose: () => void }) {
   const t = useMessages("boardHome").tour;
   const [mode, setMode] = useState<"playing" | "paused">("playing");
   const [line, setLine] = useState("");
-  // How much of which line is typed: a new line starts from nothing.
   const [typing, setTyping] = useState({ line: "", n: 0 });
   const typed = typing.line === line ? line.slice(0, typing.n) : "";
   const [pose, setPose] = useState<OttoPose>("wave");
   const [chapter, setChapter] = useState<Chapter>("intro");
   const [spot, setSpot] = useState<Spot>({ x: 0, y: 0, flip: false });
   const [paw, setPaw] = useState({ x: -80, y: -80, on: false, tap: 0 });
-  // The job shown landing in the applications board.
   const [tracking, setTracking] = useState<BoardJob | null>(null);
   const stop = useRef<AbortController | null>(null);
   const boardRef = useRef(board);
@@ -208,7 +202,6 @@ export function OttoDirector({ board, onClose }: { board: TourBoard; onClose: ()
     setMode("paused");
   }, []);
 
-  // It plays as soon as it is here, and stops when the page goes.
   useEffect(() => {
     play();
     return () => stop.current?.abort();
@@ -366,7 +359,6 @@ export function OttoDirector({ board, onClose }: { board: TourBoard; onClose: ()
   );
 }
 
-// The tour's last step: the job lands in the applications board.
 const STAGES = ["saved", "applied", "interview", "offer"] as const;
 
 function Tracker({ job }: { job: BoardJob }) {

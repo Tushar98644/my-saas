@@ -30,8 +30,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return localizedMetadata({ title: meta.title, description, path: PATH });
 }
 
-// The first example's weak lines and a strong one, so the sample shows flags and a clean line. Not the first strong
-// one: that is the example beside the first weak line.
 function sampleLines(examples: readonly RoleExample[]): string[] {
   const lines = examples[0]?.lines ?? [];
   const strong = (lines[1] ?? lines[0])?.strong;
@@ -64,7 +62,8 @@ export default async function BulletCheckerPage() {
     ),
   };
   const sample = sampleLines(examples);
-  const found = lintLines(sample, lang === "en" ? { kind: "work" } : { kind: "work", lang });
+  const shown = [...sample.slice(0, 2), ...sample.slice(-1)];
+  const found = lintLines(shown, lang === "en" ? { kind: "work" } : { kind: "work", lang });
   const link = (chunk: string) => <TextLink href={href(ROUTES.pricing)}>{chunk}</TextLink>;
   return toolPage({
     id: "bullet-checker",
@@ -77,7 +76,7 @@ export default async function BulletCheckerPage() {
         t={t.tool}
         words={words}
         sample={sample.join("\n")}
-        example={lineRows(sample.slice(0, 2), found, words)}
+        example={lineRows(shown, found, words)}
         fixHref={href(loginHref(ROUTES.studio))}
       />
     ),

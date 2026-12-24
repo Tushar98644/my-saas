@@ -22,10 +22,8 @@ import { WRITING_LIMITS } from "@/features/letters/lib/schema";
 
 const day = (at: number) => new Date(at).toISOString().slice(0, 10);
 
-// Far more than anyone makes; the caps only bound the download.
 const FEEDBACK_EXPORT_LIMIT = 1_000;
 
-// Every setting, as stored. The answers have their own file.
 const NOT_SETTINGS = ["userId", "applyAnswers", "applyAnswersAt", "deletedResumes"] as const;
 const SETTINGS_COLUMNS = Object.fromEntries(
   Object.entries(getTableColumns(userSettings)).filter(
@@ -43,7 +41,6 @@ function slug(text: string, fallback: string): string {
   return cleaned || fallback;
 }
 
-// A name used twice gets a number, so no file in the ZIP replaces another.
 function uniqueNamer() {
   const used = new Map<string, number>();
   return (name: string, extension: string) => {
@@ -60,7 +57,6 @@ function csvCell(value: string | number | null): string {
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
-// Everything the ZIP holds, in one statement.
 const exportReads = (userId: string) => ({
   account: part({ creditCents: users.creditCents, plan: users.plan }, (row) =>
     selecting.select(row).from(users).where(eq(users.id, userId)),
@@ -162,7 +158,6 @@ export async function buildDataExport(userId: string, now = Date.now()): Promise
   const { resumes: resumeRows, letters: writingRows, tracked: applicationRows } = read;
   const { posts: postRows, feedback: feedbackRows } = read;
   const [account] = read.account;
-  // An open job as it is now, a closed one as it was when saved; its link only on Pro, as everywhere (paywall.ts).
   const full = seesFullJobs(account);
   const savedJobRows = (await candidatesOf(db, read.savedJobs, { liveLinks: true }))
     .map((job) => (full ? job : lockJob(job)))
@@ -285,7 +280,7 @@ export async function buildDataExport(userId: string, now = Date.now()): Promise
 
 export type ZipStreamEnd = { bytes: number } | { error: unknown };
 
-// Streamed, since Vercel's 4.5 MB limit is only on whole responses and a full account's ZIP can pass it.
+// Streamed: Vercel's 4.5 MB limit is only on whole responses, and a full ZIP can pass it.
 export function zipStream(
   zip: JSZip,
   onEnd?: (end: ZipStreamEnd) => void,

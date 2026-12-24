@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { parseGoogleCareers } from "./google-careers";
 import { FeedShapeError } from "./shared";
 
-// Shaped like Google's careers feed on 2026-12-22 (trimmed).
 const job = (id: number, remote: string, text: string, ...places: string[][]) =>
   `<job><published>2026-12-15T07:36:15.726Z</published><jobid>${id}</jobid><title>R&amp;D Engineer</title>` +
   `<description>&lt;p&gt;${text}&lt;/p&gt;</description>` +

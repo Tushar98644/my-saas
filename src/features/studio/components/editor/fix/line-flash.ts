@@ -18,7 +18,6 @@ export function useLineFlash(bulletId: string): boolean {
   return useFlashed(({ id }) => id === bulletId);
 }
 
-// Whether a line just changed, for the editor's status message.
 export function useLineFlashed(): boolean {
   return useFlashed(({ id }) => id !== null);
 }

@@ -10,10 +10,9 @@ export const dynamic = "force-dynamic";
 
 const SIGN_IN = "Sign in to change your emails.";
 
-// The one-tap opt-in for optional emails: the dashboard card and the account switch.
 function answer(updates: EmailUpdates | null): Response {
   if (updates === null) return fail("unauthorized", SIGN_IN, 401, NO_STORE);
-  // No postal address, no optional emails (owner, 2026-12-16): the card and switch stay hidden until one is set.
+  // No postal address, no optional emails: the card and switch stay hidden until one is set.
   const emailAvailable = emailConfigured() && mailPostalAddress() !== null;
   const body: Omit<EmailUpdatesResponse, "ok"> = { ...updates, emailAvailable };
   return ok(body, { headers: NO_STORE });

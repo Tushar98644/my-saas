@@ -102,7 +102,7 @@
   "faq": {
     "free": {
       "question": "What stays free?",
-      "answer": "Your {matches} closest job matches, your match on job posts with Otto for Chrome, uploading with the basic reader, the recruiter view, editing and fixing by hand, {fix} line fixes and {tailor} tailored versions a month with Otto, {resumes}, the Classic and Compact formats, PDF downloads and up to {applications} with follow-up reminders. No card, no time limit. The full list of job matches with filters, Fill with Otto and Draft with Otto, more line fixes and tailored versions, the rest of Otto's AI help, the other formats, up to {proResumes} resumes, Word downloads and the work-rights check come with Pro. If a paid plan ends, everything you made stays: you can still open, edit and download it."
+      "answer": "Your {matches} closest job matches, your match on job posts with Otto for Chrome, uploading with the basic reader, the recruiter view, editing and fixing by hand, {fix} line fixes and {tailor} tailored versions a month with Otto, {resumes}, the Classic and Compact formats, PDF downloads and up to {applications} with follow-up reminders. No card, no time limit. The full list of job matches with filters, Fill with Otto and Draft with Otto, more line fixes and tailored versions, the rest of Otto's AI help, the other formats, up to {proResumes} resumes, Word downloads and the work-rights check on Otto's own job pages come with Pro. If a paid plan ends, everything you made stays: you can still open, edit and download it."
     },
     "payments": {
       "question": "Who handles payments?",

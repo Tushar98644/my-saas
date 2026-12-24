@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-// A page's title block in the board's one title style: the title, a line under it, actions at the end.
 export function PageHeader({
   title,
   lead,

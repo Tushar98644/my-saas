@@ -40,7 +40,6 @@ async function failure(call: () => Promise<unknown>): Promise<ApiClientError> {
   return error as ApiClientError;
 }
 
-// The client only passes bodies through, so their exact shape doesn't matter here.
 const BODY = { sample: "body" } as never;
 
 describe("api requests", () => {

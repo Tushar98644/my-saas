@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { manatalJobUrl, manatalListUrl, parseManatal } from "./manatal";
 import { FeedShapeError } from "./shared";
 
-// Shaped like api.careers-page.com/open/v1/career-pages/{slug}/job-posts on 2026-12-21 (trimmed).
 const PAGE = {
   items: [
     {

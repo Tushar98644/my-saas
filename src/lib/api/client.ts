@@ -108,8 +108,7 @@ function shortHash(text: string): string {
   return (hash >>> 0).toString(36);
 }
 
-// The id stays in this tab until the answer lands, so asking again after a dropped connection never pays twice.
-// Another input is another run, even if two hashes meet: the server keys a run by its id and its whole input.
+// The id stays in this tab until the answer lands, so asking again never pays twice.
 async function paidOnce<T>(path: string, body: unknown): Promise<T> {
   const key = `otto-paid-run-v1:${path}:${shortHash(JSON.stringify(body))}`;
   const id = readItem(key, "session") ?? crypto.randomUUID();
@@ -126,7 +125,6 @@ function clipForm(clip: Blob, seconds: number): FormData {
   return form;
 }
 
-// The free tools' calls and the sign-in code's are in ./tools.
 export const api = {
   draft: (body: DraftRequestBody) => request<DraftResponse>("/api/draft", postJson(body)),
   fix: (body: FixRequestBody) => paidOnce<FixResponse>("/api/fix", body),
@@ -139,7 +137,6 @@ export const api = {
   tailor: (body: TailorRequestBody, run: MeteredRun) =>
     request<TailorResponse>("/api/tailor", withRun(postJson(body), run)),
   letter: (body: LetterRequestBody) => paidOnce<LetterResponse>("/api/letter", body),
-  // `before`: the last letter shown, for the older ones.
   writings: (before?: Pick<Writing, "createdAt" | "id">) => {
     const path = before ? `/api/writings?before=${before.createdAt}.${before.id}` : "/api/writings";
     const ask = () => request<WritingsResponse>(path, { cache: "no-store" });
@@ -164,7 +161,6 @@ export const api = {
           : {}),
       });
     if (body.view !== "matches" || body.page !== 1) return ask();
-    // The same question only, and logged as seen only where it is seen.
     return seeded("laterMatches", ask, (later) => {
       const { asked, shown, answer } = later as LaterMatches;
       return shown === !prefetch && asked === JSON.stringify(body) ? answer : null;

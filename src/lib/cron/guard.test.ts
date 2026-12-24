@@ -150,7 +150,6 @@ describe("/api/cron/guard", () => {
     expect(await res.json()).toMatchObject({ ai: null });
   });
 
-  // As in production, where 20261222044026_drop_job_tables.sql has taken them away.
   it("needs none of the job tables", async () => {
     const db = await getDb();
     const rename = async (from: string, to: string) => {

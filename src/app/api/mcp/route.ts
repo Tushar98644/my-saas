@@ -21,12 +21,10 @@ const CORS: Record<string, string> = {
 };
 
 const MCP_LIMITS = {
-  // Tool calls per network: ten jobs each, so this is also how fast the list could be copied from here.
+  // Ten jobs a call, so this is also how fast the list could be copied from here.
   calls: { minute: 20, hour: 60, day: 200 },
-  // Every request, handshakes included.
   burstPerMinute: 60,
-  // Claude's own servers, which many people's calls share. ChatGPT calls from hundreds of addresses, so each is a
-  // network like any other.
+  // Claude's own servers, which many people's calls share.
   claudeCalls: { minute: 100, hour: 100, day: 500 },
   claudeBurstPerMinute: 300,
   maxBodyBytes: 64 * 1024,
@@ -35,8 +33,6 @@ const MCP_LIMITS = {
 const KNOWN_ORIGINS =
   /^https:\/\/(?:[\w-]+\.)*(?:ottosensei\.com|claude\.ai|claude\.com|anthropic\.com|chatgpt\.com|openai\.com)$|^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/;
 
-// Only light modules load at the top: a cold start that only shakes hands never loads the SDK, the tool schemas or
-// the database. Tool calls and anything unusual load them here, once per instance.
 const sdk = () => import("@/lib/mcp/handler").then((module) => module.handler);
 
 function withCors(res: Response): Response {
@@ -70,14 +66,13 @@ function parseBody(body: string): { ok: true; value: unknown } | { ok: false } {
   }
 }
 
-// Unknown origins pass: strict checks reject real hosts, and nothing here acts for a signed-in person.
 function noteOrigin(req: Request): void {
   const origin = req.headers.get("origin");
   if (origin && !KNOWN_ORIGINS.test(origin))
     log.info("mcp.unknown_origin", { origin: origin.slice(0, 100) });
 }
 
-// In memory, per instance: the answers come from files, so a database write per call would cost more than the call.
+// In memory: the answers come from files, so a database write would cost more than the call.
 function callLimit(bucket: string, claude: boolean) {
   const most = claude ? MCP_LIMITS.claudeCalls : MCP_LIMITS.calls;
   const key = `mcp:call:${bucket}`;
@@ -87,8 +82,7 @@ function callLimit(bucket: string, claude: boolean) {
   return hour.allowed ? burstLimit(`${key}:day`, most.day, DAY_MS) : hour;
 }
 
-// The fixed addresses Claude calls other servers from (platform.claude.com/docs/en/api/ip-addresses, read 2026-12-23).
-// A name in the user agent can be made up; an address can't.
+// The addresses Claude calls from (platform.claude.com/docs/en/api/ip-addresses).
 const CLAUDE = new BlockList();
 CLAUDE.addSubnet("160.79.104.0", 21);
 CLAUDE.addSubnet("153.61.208.0", 20);
@@ -115,7 +109,7 @@ export async function POST(req: Request): Promise<Response> {
     const parsed = parseBody(body);
     if (!parsed.ok)
       return rpcError(null, -32700, "Parse error: the request body is not valid JSON.", 400);
-    // Batches were dropped from MCP in 2025-06-18, and one would carry many tool calls past the limit.
+    // MCP dropped batches in 2025-06-18, and one would carry many tool calls past the limit.
     if (Array.isArray(parsed.value))
       return rpcError(
         null,
@@ -147,7 +141,6 @@ export async function POST(req: Request): Promise<Response> {
   }
 }
 
-// Stateless serving has no stream or session to open or end: the SDK's own 405, without loading it.
 function methodNotAllowed(): Response {
   return rpcError(null, -32000, "Method not allowed.", 405, { Allow: "POST, OPTIONS" });
 }

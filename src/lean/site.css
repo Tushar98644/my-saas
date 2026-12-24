@@ -1,13 +1,8 @@
-/* The lean pages' one stylesheet (docs/page-weight/architecture.md 4.3), built by scripts/site-build/lean-build.ts with
-   Tailwind and lightningcss into public/_l/a/s.<hash>.css. It ports the public frame (site-v2 site-nav and site-footer,
-   kit.module.css) and each lean page's utilities to short classes and element selectors, with the same tokens
-   (site-v2.css) and values, so a lean page looks like the App Router page it replaced. Rules here sit outside
-   Tailwind's layers, as the board does, and carry the final value where a utility overrode the kit. */
+/* The lean pages' one stylesheet, built by src/lean/build.ts. Its rules sit outside Tailwind's layers, so they win over utilities. */
 @import "../app/globals.css";
 @import "../components/site/site.css";
 
-/* The job board's faces: Geist for text, Newsreader for titles (one weight and size) and Geist
-   Mono for code, each with next/font's size-adjusted fallback. */
+/* Geist for text, Newsreader for titles, Geist Mono for code, each with a fallback of the same size. */
 @font-face {
   font-family: Geist;
   font-style: normal;
@@ -87,7 +82,6 @@
   --ia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E");
   --ig: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20'/%3E%3C/svg%3E");
   --ip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23525252' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E");
-  --id: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23525252' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 body {
@@ -268,16 +262,7 @@ body:has([data-tool-back]) #mn nav a:last-child {
   scroll-margin-top: 88px;
 }
 #main h1,
-#main
-  :is(
-    .qc h2:not(.k *, .hx *),
-    .co section > h2,
-    .gu h2:not(.sp *, aside *, .tb *),
-    .af h2:not(.tb *),
-    .bf h2,
-    .ck h2,
-    .ys h2
-  ) {
+#main :is(.qc h2, .co section > h2, .gu h2:not(.sp *, aside *, .tb *), .ys h2) {
   font-family: var(--title);
   font-size-adjust: 0.425;
   font-weight: 400;
@@ -289,16 +274,7 @@ body:has([data-tool-back]) #mn nav a:last-child {
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
-#main
-  :is(
-    .qc h2:not(.k *, .hx *, .cs *),
-    .co section > h2,
-    .gu h2:not(.sp *, aside *, .tb *),
-    .af h2:not(.tb *),
-    .bf h2,
-    .ck h2,
-    .ys h2
-  ) {
+#main :is(.qc h2, .co section > h2, .gu h2:not(.sp *, aside *, .tb *), .ys h2) {
   font-size: 30px;
   line-height: 1.15;
   letter-spacing: -0.015em;
@@ -307,37 +283,26 @@ body:has([data-tool-back]) #mn nav a:last-child {
   #main h1 {
     font-size: 34px;
   }
-  #main
-    :is(
-      .qc h2:not(.k *, .hx *, .cs *),
-      .co section > h2,
-      .gu h2:not(.sp *, aside *, .tb *),
-      .af h2:not(.tb *),
-      .bf h2,
-      .ck h2,
-      .ys h2
-    ) {
+  #main :is(.qc h2, .co section > h2, .gu h2:not(.sp *, aside *, .tb *), .ys h2) {
     font-size: 27px;
   }
 }
-/* A clicked text box looks the same as before the click: its blinking cursor says where you are. */
-#main
-  :is(input:not([type="checkbox"], [type="radio"]), textarea, select):not([aria-invalid="true"]) {
-  border-color: var(--line-2);
-}
 #main :is(input:not([type="checkbox"], [type="radio"]), textarea):focus-visible {
   outline: none;
-  box-shadow: none;
+}
+/* Every text box and dropdown (docs/design.md, "Fields"). */
+:where(.fs, .wl) :where(input:not([type="checkbox"]), select),
+:where(.ca) :where(input[type="email"]),
+:where(.jl) :where(input) {
+  @apply h-[50px] w-full min-w-0 rounded-[14px] border border-field-line bg-field px-4 text-[16px] font-normal text-ink outline-hidden transition-[border-color,box-shadow] duration-150 placeholder:text-subtle hover:border-field-line-hover aria-invalid:border-fail aria-invalid:bg-fail-soft/50 keys:focus-visible:border-(--deep,var(--color-accent)) keys:focus-visible:ring-4 keys:focus-visible:ring-(--soft,var(--color-wash));
 }
 
-/* ===== Tool pages (tool-parts.tsx, salary-parts.tsx, hiring-signals.tsx, resume-examples.tsx): docs/design.md, "Tool pages" ===== */
-/* The title block (ToolHero in components/marketing/section.tsx): the way back, the title, the lead and one quiet line of
-   facts, with the tool's pen picture on the right. */
+/* ===== Tool pages (tool-parts.tsx, salary-*.tsx, hiring-signals.tsx): docs/design.md, "Tool pages" ===== */
 .h {
-  @apply flex justify-between gap-[40px];
+  @apply flex justify-between gap-[48px];
   width: var(--fw);
   margin-inline: auto;
-  padding: 12px var(--px) 24px;
+  padding: 8px var(--px) 24px;
 }
 .h > div {
   min-width: 0;
@@ -356,212 +321,335 @@ body:has([data-tool-back]) #mn nav a:last-child {
   mask: var(--ic) center / contain no-repeat;
   rotate: 180deg;
 }
-.h h1 {
-  margin-top: 10px;
+#main .h h1 {
+  max-width: 880px;
+  margin-top: 6px;
+  font-size: 44px;
 }
 .h p {
-  @apply mt-[10px] max-w-[800px] text-[16px] text-pretty text-(color:--ink-2);
-  line-height: 1.55;
-}
-.h .ff {
-  @apply mt-[8px] text-[14px];
-  max-width: none;
+  @apply mt-[10px] max-w-[800px] text-[17px] text-pretty text-(color:--ink-2);
   line-height: 1.5;
 }
+.h .ff {
+  @apply mt-[6px] max-w-[1000px] text-[14px];
+}
 .ff b {
-  @apply mr-[9px] text-(color:--ink);
+  @apply mr-[8px] text-(color:--ink);
   font-weight: 500;
 }
-.h .b {
-  margin-top: 16px;
-}
 .hi {
-  @apply w-[96px] flex-none;
+  @apply h-auto w-[140px] flex-none;
   align-self: flex-end;
-  height: auto;
 }
 
-/* The page under it: its parts one below the other, with the same space between them and no lines. */
+/* The page under it: cards, in the colour of the tool's subject. */
+:is(.qc, .mt) {
+  --pad: 28px;
+  --soft: var(--color-wash);
+}
+:is(.qc, .mt)[data-paint="sky"] {
+  --soft: var(--color-paint-sky-soft);
+  --paint: var(--color-paint-sky);
+  --deep: var(--color-paint-sky-ink);
+}
+:is(.qc, .mt)[data-paint="iris"] {
+  --soft: var(--color-paint-iris-soft);
+  --paint: var(--color-paint-iris);
+  --deep: var(--color-paint-iris-ink);
+}
 .qc {
-  @apply flex flex-col gap-[56px];
+  @apply flex flex-col gap-[20px];
   width: var(--fw);
   margin-inline: auto;
   padding: 0 var(--px) 64px;
 }
 .qc > *,
-.hv > *,
-.rx > * {
+.hv > * {
   min-width: 0;
 }
 .qc :is(a, button, summary):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.qc h2 + *,
-.qc h2 + p + * {
+:is(.pc, .qq, .mt) {
+  overflow: clip;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+:is(.pc > h2, .mt > div) {
+  @apply flex min-h-[52px] items-center;
+  background: var(--soft);
+  padding: 10px var(--pad);
+}
+#main :is(.qc :is(.pc, .an) h2, :is(.qc, .gu) .mt h2) {
+  font-size: 22px;
+  line-height: 1.25;
+}
+.pc > div {
+  padding: 20px var(--pad) 24px;
+}
+.pc > div > * + * {
   margin-top: 16px;
 }
-.qc .sr + * {
-  margin-top: 0;
-}
-.qc section > p {
-  @apply text-[15px] text-(color:--ink-2);
-  line-height: 1.6;
-}
-.qc h2 + p {
-  @apply mt-[8px] max-w-[800px] text-[16px] text-pretty text-(color:--ink-2);
+.pc p {
+  @apply max-w-[88ch] text-[15px] text-pretty text-(color:--ink-2);
   line-height: 1.55;
 }
-.qc section > * + h3 {
-  margin-top: 28px;
-}
-.qc h3 + ul,
-.qc section > :is(ul, ol, dl, table) + p {
-  margin-top: 12px;
-}
 .qc h3 {
-  @apply text-[16px] text-pretty text-(color:--ink);
-  line-height: 1.5;
+  @apply text-[15.5px] text-pretty text-(color:--ink);
+  line-height: 1.45;
   font-weight: 600;
 }
-.qc :is(p, td, dd) a:not(.b),
-.ll a,
-.la a {
+.qc :is(p, td, dd) a:not(.b) {
   @apply font-medium text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink;
 }
-/* Two parts side by side, in the halves of the tool above them. */
-.hv {
+.hv,
+.k,
+.pz {
   display: grid;
-  gap: 40px 48px;
+  gap: 20px;
 }
-/* Lists of questions keep their rows together. */
+.hv > :only-child {
+  grid-column: 1 / -1;
+}
 .hv:has(> .fq) {
-  row-gap: 0;
+  gap: 0 48px;
 }
-.hv > .fq:nth-child(n + 3) {
-  border-top: 0;
-}
-/* Small print. */
 .qc .nn {
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 20px;
   font-variant-numeric: tabular-nums;
   text-wrap: pretty;
   color: var(--ink-2);
 }
-.qc * + .nn,
-.qc .nn + p {
-  margin-top: 12px;
+.qc .nn + .nn {
+  margin-top: 10px;
 }
 
-/* A tool (Workbench): one white sheet in two halves, what goes in on the left and the answer on the right, there from
-   the start. `xm`: the answer is the example of an empty box, so its title says so and its number is grey. */
-.k,
-.hx {
-  border-radius: 20px;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
+/* The answer: one white sheet on the subject's colour, the number first. */
+.an {
+  @apply flex min-w-0 flex-col rounded-[20px];
+  background: var(--soft);
+  padding: 0 24px 24px;
 }
-.k {
-  display: grid;
+.an h2 {
+  @apply flex min-h-[52px] flex-wrap items-center gap-x-[10px];
+  padding: 10px 4px;
 }
-.k > *,
-.hx > * {
-  min-width: 0;
-  padding: 24px;
-}
-.k > :nth-child(2) {
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 20px 20px;
-  background: var(--surface-2);
-}
-.k h2,
-.hx h2 {
-  @apply flex items-center gap-[10px] text-[16px] text-(color:--ink);
-  line-height: 24px;
-  font-weight: 600;
-}
-.k h2 span {
+.an h2 span {
   border-radius: 999px;
-  background: var(--accent-soft);
+  background: var(--surface);
   padding: 2px 10px;
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 500;
-  color: var(--accent-ink);
+  font: 500 13px/20px var(--sans);
+  font-size-adjust: none;
+  letter-spacing: 0;
+  color: var(--deep);
 }
 .k:not(.xm) h2 span {
   display: none;
 }
-.k output {
+.an > div {
+  flex: 1;
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 22px 24px;
+}
+:is(.an output, .bg) {
   display: block;
   font-family: var(--title);
-  font-size: 34px;
+  font-size: 46px;
   font-size-adjust: 0.425;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   font-variant-numeric: lining-nums;
   overflow-wrap: anywhere;
   color: var(--ink);
 }
-.k.xm output {
-  color: var(--ink-3);
+.bg small {
+  font: 400 15px/24px var(--sans);
+  font-size-adjust: none;
+  letter-spacing: 0;
+  color: var(--ink-2);
 }
-/* The note's two lines are kept, so a shorter one moves nothing. The first two calculators' notes never change. */
+.an .nn {
+  margin-top: 14px;
+}
+/* A shorter note moves nothing. */
 .k .nn {
   min-height: 40px;
 }
 :is(#pay, #ih) .nn {
   min-height: 0;
 }
-/* Its fields, two to a line (t: three), each in three rows that line up with the ones beside it: its name, itself, and a
-   line whose place is always kept, for its help or for what is wrong with it. a: across the whole line. */
+/* One bar in pieces, each named by the row with its colour. */
+.qc {
+  --c1: var(--deep);
+  --c2: var(--paint);
+  --c3: color-mix(in srgb, var(--paint) 45%, var(--surface));
+  --c4: color-mix(in srgb, var(--ink-3) 60%, var(--surface));
+  --c5: var(--line-2);
+}
+.sb {
+  @apply flex h-[14px] gap-[3px] overflow-hidden rounded-[99px];
+}
+.an .sb {
+  margin-top: 16px;
+}
+[data-c]::before {
+  @apply mr-[10px] inline-block h-[10px] w-[10px] rounded-[3px];
+  content: "";
+  background: var(--c1);
+}
+.sb i {
+  flex: 0 1 0;
+  min-width: 3px;
+  background: var(--c1);
+}
+.sb :nth-child(2),
+[data-c="2"]::before {
+  background: var(--c2);
+}
+.sb :nth-child(3),
+[data-c="3"]::before {
+  background: var(--c3);
+}
+.sb :nth-child(4),
+[data-c="4"]::before {
+  background: var(--c4);
+}
+.sb :nth-child(5),
+[data-c="5"]::before {
+  background: var(--c5);
+}
+.mo {
+  @apply text-[15px];
+  border-top: 1px solid var(--line);
+  line-height: 24px;
+}
+.an .mo {
+  margin-top: 18px;
+}
+.mo > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding-block: 10px;
+  color: var(--ink);
+}
+.mo > div:last-child:where(.pc *, .an > :last-child > .mo:last-child *) {
+  border-bottom: 0;
+}
+.mo dd {
+  flex: none;
+  max-width: 65%;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* A form's fields, two to a line, each in three rows that line up with the ones beside it: name, field, help or error. */
 .fs {
   @apply grid grid-cols-[repeat(2,_minmax(0,_1fr))] gap-x-[16px];
+  align-content: start;
+}
+.pc > .fs {
+  padding-bottom: 8px;
 }
 .fs > div {
   display: grid;
   grid-row: span 3;
   grid-template-rows: subgrid;
+  margin-top: 0;
 }
 .fs .a {
   grid-column: 1 / -1;
 }
 .fs label {
-  @apply pb-[8px] text-[14px] text-(color:--ink);
+  @apply pb-[8px] text-[15px] text-(color:--ink);
   align-self: end;
   line-height: 20px;
   font-weight: 500;
 }
-.k :is(input:not([type="checkbox"]), select) {
-  @apply h-11 w-full min-w-0 rounded-xl border border-border-strong bg-surface px-3.5 text-base font-normal text-ink outline-hidden transition-colors placeholder:text-subtle aria-invalid:border-fail sm:text-sm;
+.pc {
+  --color-field: var(--bg);
 }
-.k .fs select {
-  @apply cursor-pointer appearance-none truncate pr-10;
-  background: var(--color-surface) var(--id) right 0.875rem center / 1rem no-repeat;
+.fs select {
+  @apply field-select pr-10;
 }
-/* A text box has its cursor; a choice has nothing else to say that it is the one in use. */
-.k select:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.fs [type="date"] {
+  @apply field-date;
 }
-.k label:has([type="checkbox"]) {
+.fs [type="number"] {
+  @apply field-number;
+}
+/* A box with something in it: a currency's sign, a percent, or minus and plus. */
+.ix {
+  position: relative;
+  display: block;
+}
+.ix i {
+  position: absolute;
+  inset-block: 0;
+  left: 14px;
+  display: grid;
+  width: 22px;
+  place-items: center;
+  font-style: normal;
+  font-size: 16px;
+  color: var(--ink-2);
+  pointer-events: none;
+}
+.ix i + input {
+  padding-left: 42px;
+}
+.ix input + i {
+  right: 14px;
+  left: auto;
+}
+.iz input {
+  padding-right: 84px;
+}
+.iz button {
+  @apply absolute inset-y-[5px] right-[5px] w-[36px] rounded-[10px];
+  color: var(--ink);
+  transition: background 0.15s;
+}
+.iz button:hover {
+  background: var(--line);
+}
+.iz button::before,
+.iz [data-by="1"]::after {
+  @apply absolute top-1/2 left-1/2 h-[1.6px] w-[12px] -translate-1/2 rounded-[2px];
+  content: "";
+  background: currentColor;
+}
+.iz [data-by="1"]::after {
+  rotate: 90deg;
+}
+.iz [data-by="-1"] {
+  right: 41px;
+}
+:is(.fs, .wl) label:has([type="checkbox"]) {
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: 44px;
+  margin: 0;
   padding-bottom: 0;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 20px;
   font-weight: 400;
   color: var(--ink);
   cursor: pointer;
 }
-.k [type="checkbox"] {
-  @apply size-5 flex-none cursor-pointer accent-ink;
+.qc [type="checkbox"] {
+  @apply size-[22px] field-tick;
 }
-/* The help and the error lie on each other, so the line is as tall as the longer one and changing them moves nothing. */
-.fh {
+/* The help and the error lie on each other, so changing them moves nothing. */
+.fs .fh {
   @apply grid min-h-[30px] text-[14px] text-pretty text-(color:--ink-2);
   padding-block: 4px 6px;
   line-height: 20px;
@@ -575,39 +663,28 @@ body:has([data-tool-back]) #mn nav a:last-child {
 .fh > :has(+ :not(:empty)) {
   visibility: hidden;
 }
-.k .er {
+.fh .er {
   font-weight: 500;
   color: var(--color-fail-ink);
 }
+/* The pay's own error runs on under the choice beside it, which never has one. */
+#pay .o:nth-child(1 of .o) .er {
+  margin-right: calc(-100% - 16px);
+}
 
-/* Labels with their amounts, and tables: rows between hairlines, the amounts at the end of the line. */
-.pl {
-  @apply mt-[16px] text-[14px];
-  border-top: 1px solid var(--line);
-  line-height: 24px;
-}
-.pl > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  border-bottom: 1px solid var(--line);
-  padding-block: 10px;
-  color: var(--ink);
-}
-.pl dd {
-  flex: none;
-  max-width: 65%;
-  overflow-wrap: anywhere;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
+/* Tables: a cell with a size (--n) is drawn as a bar too. */
 .qc table {
-  @apply w-[100%] text-left text-[14px] text-(color:--ink);
+  @apply w-[100%] text-left text-[15px] text-(color:--ink);
   line-height: 24px;
 }
 .qc tr {
   border-bottom: 1px solid var(--line);
+}
+.qc tr:last-child:not(thead *) {
+  border-bottom: 0;
+}
+.pc > div > table:first-child {
+  margin-top: -8px;
 }
 .qc :is(td, th) {
   padding: 10px 16px 10px 0;
@@ -617,6 +694,7 @@ body:has([data-tool-back]) #mn nav a:last-child {
   padding-right: 0;
 }
 .qc th {
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-2);
 }
@@ -632,6 +710,36 @@ body:has([data-tool-back]) #mn nav a:last-child {
   line-height: 20px;
   font-weight: 400;
 }
+.qc td[style] {
+  position: relative;
+  width: 44%;
+}
+.hv td[style] {
+  width: 58%;
+}
+.qc td[style]::before {
+  @apply absolute left-[20px] h-[10px] rounded-[99px];
+  content: "";
+  top: 17px;
+  width: calc((100% - 140px) * var(--n));
+  background: var(--paint);
+}
+/* A row with its own page: all of it opens it. */
+.qc tr:has(td:first-child > a) {
+  position: relative;
+  transition: background-color 0.15s;
+}
+.qc td:first-child > a::after {
+  content: "";
+  position: absolute;
+  inset: 0 calc(var(--pad) * -1);
+}
+.qc tr:has(td:first-child > a):hover {
+  background: var(--surface-2);
+  box-shadow:
+    calc(var(--pad) * -1) 0 var(--surface-2),
+    var(--pad) 0 var(--surface-2);
+}
 /* Sentences instead of amounts. */
 .tv td:first-child {
   font-weight: 600;
@@ -640,99 +748,140 @@ body:has([data-tool-back]) #mn nav a:last-child {
   color: var(--ink-2);
 }
 
-/* Steps and facts in rows, numbered ones with their number; links to nearby pages, on one line where they fit, or many
-   short ones in columns. */
+/* Steps, with their number, and facts; links to other pages in rows, or many short ones as round buttons. */
 .ns {
-  @apply grid gap-x-[48px];
+  @apply grid gap-x-[48px] gap-y-[14px];
   counter-reset: ns;
-}
-/* The line above a row and the one below the row before it are the same line, in one column or in more. */
-.ns li,
-.nl li,
-.qc .rl li {
-  border: 0;
-  box-shadow:
-    0 -1px var(--line),
-    inset 0 -1px var(--line);
 }
 .ns li {
   @apply flex gap-[12px] text-[15px] text-pretty text-(color:--ink-2);
-  padding-block: 12px;
-  line-height: 1.6;
+  line-height: 24px;
+}
+.ns li::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: 9px;
+  border-radius: 99px;
+  background: var(--paint);
 }
 ol.ns > li::before {
   counter-increment: ns;
   content: counter(ns);
-  min-width: 12px;
+  width: 24px;
+  height: 24px;
+  margin-top: 0;
+  background: var(--soft);
+  font-size: 13px;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
+  text-align: center;
+  color: var(--deep);
 }
-.ll {
-  @apply flex flex-wrap text-[15px];
-  gap: 12px 24px;
-  line-height: 24px;
+.qc .ll {
+  margin: -20px calc(var(--pad) * -1) -24px;
+}
+.pc p + .ll {
+  margin-top: 16px;
+}
+.qc .ll:not(:last-child) {
+  margin-bottom: 0;
+  box-shadow: 0 1px var(--line);
+}
+.ll li {
+  box-shadow: 0 -1px var(--line);
+}
+.ll a {
+  @apply flex h-[100%] min-h-[52px] items-center justify-between gap-[16px] text-[15px] text-ink;
+  padding: 12px var(--pad);
+  line-height: 1.45;
+  font-weight: 500;
+  transition: background-color 0.15s;
+}
+.ll a:hover {
+  background: var(--surface-2);
+}
+.qc .ll a:focus-visible {
+  outline-offset: -3px;
+}
+.ll a::after {
+  @apply h-[16px] w-[16px] flex-none;
+  content: "";
+  background: var(--ink-3);
+  mask: var(--ic) center / contain no-repeat;
+}
+.ll a[rel]::after {
+  mask-image: var(--iu);
+}
+.la {
+  @apply flex flex-wrap gap-[8px];
 }
 .la a {
-  white-space: nowrap;
+  @apply inline-flex h-[40px] items-center rounded-[99px] text-[14.5px] whitespace-nowrap text-ink;
+  box-shadow: 0 0 0 1px var(--line-2);
+  padding-inline: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.15s;
 }
-.fq .la {
-  padding-bottom: 24px;
+.la a:hover {
+  background: var(--soft);
 }
-/* The plus itself, not the room around it, ends the line. */
+.pc .fq {
+  margin-bottom: -24px;
+}
+.pc .fq details:last-child,
+.qq .fq details:last-child {
+  border-bottom: 0;
+}
+.pc .fq .la {
+  padding-bottom: 20px;
+}
+/* The plus itself ends the line. */
 .qc .fq summary::after {
   margin-right: -6px;
 }
-.la {
-  @apply grid grid-cols-[repeat(auto-fill,_minmax(128px,_1fr))] text-[15px];
-  gap: 12px 24px;
-  line-height: 24px;
-}
-/* Short notes, each under its own small title: in one column, two (d) or three (t). */
-.nl {
-  @apply grid gap-x-[48px];
-}
-.nl li {
-  padding-block: 16px;
-}
-.nl p {
-  @apply mt-[4px] text-[15px] text-pretty text-(color:--ink-2);
-  line-height: 1.6;
-}
 
-/* Otto's one line and its button at the end (ToolClosing). */
+/* The questions, and Otto's line with its button beside them. */
+.qz {
+  display: grid;
+  gap: 20px;
+}
+.qq {
+  min-width: 0;
+  padding: 24px var(--pad) 8px;
+}
+.qq .fq {
+  margin-top: 8px;
+  border-top: 0;
+}
 .cs {
-  @apply flex flex-wrap items-center rounded-[20px];
-  gap: 16px 20px;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
-  padding: 16px 24px;
+  @apply relative flex flex-col items-start rounded-[20px];
+  background: var(--soft);
+  padding: 24px var(--pad);
+}
+#main .qc .cs h2 {
+  font-size: 26px;
+  line-height: 1.2;
+}
+.cs p {
+  @apply text-[15px] text-pretty text-(color:--ink);
+  margin: 6px 0 16px;
+  line-height: 1.5;
+}
+.cs .b {
+  height: 44px;
 }
 .cs img {
-  @apply ml-[-8px] h-[56px] w-[56px];
-}
-.cs > div {
-  flex: 1;
-  min-width: 0;
-}
-.cs h2 {
-  font-size: 22px;
-  line-height: 1.25;
-}
-.qc .cs p {
-  @apply mt-[2px] max-w-[720px] text-[14px];
-  line-height: 1.45;
+  @apply absolute right-[16px] bottom-[-4px] h-[124px] w-[124px];
 }
 
-/* Hiring signals: the live example on one sheet, a search picked by its button (its table is the one shown). */
-.hx > * + * {
-  padding-top: 0;
-}
+/* Hiring signals: a search picked by its button, its table the one shown. */
 .hx [role="radiogroup"] {
   @apply flex flex-wrap items-center gap-[8px];
 }
 .hx [role="radiogroup"] > span {
-  @apply mr-[4px] text-[14px] text-(color:--ink-2);
+  @apply mr-[4px] text-[15px] text-(color:--ink-2);
 }
 .hx label {
   position: relative;
@@ -742,7 +891,7 @@ ol.ns > li::before {
   border-radius: 999px;
   box-shadow: 0 0 0 1px var(--line-2);
   padding-inline: 18px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--ink-2);
   cursor: pointer;
@@ -755,9 +904,9 @@ ol.ns > li::before {
   box-shadow: 0 0 0 1px var(--ink);
 }
 .hx label:has(:checked) {
-  background: var(--accent-soft);
-  box-shadow: 0 0 0 1px var(--accent-ink);
-  color: var(--accent-ink);
+  background: var(--soft);
+  box-shadow: 0 0 0 1px var(--deep);
+  color: var(--deep);
 }
 .hx label:has(:focus-visible) {
   outline: 2px solid var(--accent);
@@ -767,7 +916,7 @@ ol.ns > li::before {
   position: absolute;
   opacity: 0;
 }
-/* The tables lie on each other, so the sheet is as tall as the tallest and picking one moves nothing. */
+/* The tables lie on each other, so picking one moves nothing. */
 .hx > div + div {
   display: grid;
 }
@@ -776,15 +925,16 @@ ol.ns > li::before {
   min-width: 0;
   visibility: hidden;
 }
-.hx:has(label:nth-child(1) :checked) > div + div > :nth-child(1),
-.hx:has(label:nth-child(2) :checked) > div + div > :nth-child(2),
-.hx:has(label:nth-child(3) :checked) > div + div > :nth-child(3) {
+.hx:has(label:nth-of-type(1) :checked) > div + div > :nth-child(1),
+.hx:has(label:nth-of-type(2) :checked) > div + div > :nth-child(2),
+.hx:has(label:nth-of-type(3) :checked) > div + div > :nth-child(3) {
   visibility: visible;
 }
 .hx table {
   table-layout: fixed;
 }
 .hx tbody th {
+  font-size: 15px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -792,36 +942,45 @@ ol.ns > li::before {
   width: 20%;
 }
 .hx thead th:nth-child(2) {
-  width: 17%;
+  width: 25%;
 }
 .hx thead th:nth-child(4) {
   width: 15%;
 }
-.hx td:nth-child(2) {
+.qc .hx td[style] {
+  width: auto;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+.qc .hx td[style]::before {
+  left: 44px;
+  width: calc((100% - 84px) * var(--n));
 }
 .hx td:nth-child(3) {
   color: var(--ink-2);
 }
 .hx table + p,
 .hx p:only-child {
-  @apply mt-[12px] text-[14px] text-(color:--ink-2);
-  line-height: 24px;
-}
-/* How to use it: the address and the command beside each other, then the question to ask. */
-.us > div {
-  @apply flex flex-col gap-[12px];
-}
-.us p {
-  @apply text-[15px] text-pretty text-(color:--ink-2);
-  line-height: 1.6;
-}
-.us h3:not(:first-child) {
   margin-top: 12px;
 }
+/* Three facts, and the two ways to use it. */
+.nl,
+.us,
+.wl > div {
+  @apply grid gap-x-[56px] gap-y-[20px];
+}
+.nl h3 + p {
+  margin-top: 2px;
+}
+.us > div {
+  @apply flex flex-col gap-[10px];
+}
+.us h3:not(:first-child) {
+  margin-top: 10px;
+}
 .us code {
-  @apply block rounded-xl bg-surface px-4 py-3 text-[13px]/6 wrap-anywhere text-ink ring-1 ring-(--line);
+  @apply block rounded-xl px-4 py-3 text-[13px]/6 wrap-anywhere text-ink;
+  background: var(--soft);
   font-family: var(--mono);
   font-feature-settings: "zero" 0;
 }
@@ -830,40 +989,30 @@ ol.ns > li::before {
   line-height: 1.6;
 }
 /* The waitlist: what we may build, and where to write. */
-.wl > div {
-  @apply flex flex-col gap-[20px];
-}
-.qc .wl > div > * {
+.pc.wl > div > * {
   margin-top: 0;
 }
-.wl h2 + p,
-.wl [id$="-h"] {
-  @apply text-[14px] text-(color:--ink-2);
-  line-height: 20px;
-}
-.qc .wl h2 + p {
-  margin-top: -12px;
-}
-.wl .nn {
-  min-height: 0;
+.wl > div > div {
+  @apply flex flex-col gap-[20px];
 }
 .wl .b {
   align-self: flex-start;
 }
-.wl fieldset label {
-  display: flex;
-}
 .wl legend,
 .wl div > div > label {
-  @apply text-[14px] text-(color:--ink);
+  @apply text-[15px] text-(color:--ink);
   line-height: 20px;
   font-weight: 500;
 }
 .wl legend {
   margin-bottom: 4px;
 }
-.wl div > div {
+.wl div > div > div {
   @apply flex flex-col gap-[8px];
+}
+.wl [id$="-h"] {
+  @apply text-[14px];
+  line-height: 20px;
 }
 .wl [id$="-h"]:has(+ .er) {
   display: none;
@@ -882,168 +1031,210 @@ ol.ns > li::before {
   opacity: 0.7;
   pointer-events: none;
 }
-.qc .wl .dn {
+.wl .dn {
   @apply text-[16px] text-(color:--ink);
   margin-block: auto;
 }
 
-/* Resume examples: the resume as the share page draws it, with its skills and job titles beside it. */
-.rx {
-  display: grid;
-  gap: 40px 48px;
+/* Three more tools, in one card. */
+.mt > div {
+  @apply flex-wrap justify-between;
+  gap: 4px 20px;
 }
-.rv {
-  --pt: 1.45px;
-  overflow-wrap: anywhere;
-  @apply rounded-[20px] bg-surface px-5 py-8 ring-1 ring-(--line) sm:px-12 sm:py-11 sm:[--pt:1.6px];
+.mt > div > a {
+  @apply text-[14.5px] font-medium text-ink underline decoration-(--line-2) underline-offset-4 hover:decoration-ink;
 }
-.rv .r {
-  @apply sm:text-right;
+.mt ul {
+  @apply grid grid-cols-[repeat(3,_minmax(0,_1fr))];
 }
-/* Skills by group, then the titles to use. */
-.dr {
-  border-top: 1px solid var(--line);
-  font-size: 15px;
-  line-height: 1.6;
+.mt li + li {
+  border-left: 1px solid var(--line);
 }
-.dr > div {
-  border-bottom: 1px solid var(--line);
-  padding-block: 14px;
+.mt li a {
+  @apply grid h-[100%] grid-cols-[72px_minmax(0,_1fr)];
+  align-content: center;
+  gap: 2px 20px;
+  padding: 20px var(--pad);
+  transition: background-color 0.15s;
 }
-.dr dt {
-  font-weight: 600;
-  color: var(--ink);
+.mt li a:hover {
+  background: var(--surface-2);
 }
-.dr dd {
-  @apply text-pretty text-(color:--ink-2);
+.mt img {
+  grid-row: 1 / span 2;
+  align-self: center;
+  width: 72px;
+  height: auto;
 }
-/* Weak and strong lines side by side, Otto's line check under the weak one. */
-.ln {
-  border-top: 1px solid var(--line);
-}
-.ln li {
-  display: grid;
-  gap: 16px 48px;
-  border-bottom: 1px solid var(--line);
-  padding-block: 20px;
-}
-.ln li > div {
-  @apply flex flex-col gap-[16px];
-}
-.ln li > div > p,
-.ln li > p {
-  @apply flex flex-col gap-[4px] text-[15px] text-pretty text-(color:--ink-2);
-  line-height: 1.6;
-}
-.ln li > p,
-.ln li > p .km {
-  color: var(--ink);
-}
-/* Pages to read next, in the page's two halves. */
-.qc .rl ul {
-  @apply grid gap-x-[48px];
-  border: 0;
-}
-.qc .rl a {
-  height: 100%;
-  padding-block: 16px;
-}
-.qc .rl b {
+.mt b {
+  align-self: end;
   font-size: 16px;
-  line-height: 24px;
-  letter-spacing: normal;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+.mt li a:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.mt span {
+  @apply text-[14.5px] text-pretty text-(color:--ink-2);
+  line-height: 1.45;
 }
 
-@media (width > 640px) {
-  .fs.t {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  /* The pay's own error runs on under the two choices beside it, which never have one. */
-  .fs.t > :first-child .er {
-    margin-right: calc(-200% - 32px);
-  }
-}
 @media (width >= 1024px) {
   .hv,
   .k,
-  .ln li,
-  .nl.d,
-  .ns,
-  .qc .rl ul {
+  .qc > .pc .ns,
+  .qc > .pc .ll,
+  .us,
+  .wl > div {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .k > :nth-child(2) {
-    border-top: 0;
-    border-left: 1px solid var(--line);
-    border-radius: 0 20px 20px 0;
+  .qc > .pc .ll {
+    display: grid;
   }
-  .nl.t {
+  .qc > .pc .ll li:nth-child(odd) {
+    border-right: 1px solid var(--line);
+  }
+  .nl,
+  .qc > .pc .ns:has(> :nth-child(3):last-child) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-}
-@media (width >= 1200px) {
-  .rx {
-    grid-template-columns: minmax(0, 1fr) 380px;
+  .qz {
+    grid-template-columns: minmax(0, 1fr) 400px;
   }
 }
 @media (width < 1024px) {
+  .hi {
+    width: 112px;
+  }
   /* One list of questions again. */
-  .fq + .fq {
+  .hv > .fq + .fq {
     border-top: 0;
+  }
+  .cs {
+    padding-right: 156px;
+  }
+  /* The answer comes right after its form, the worked example after both. */
+  .k .pz {
+    display: contents;
+  }
+  .k .pz > :last-child {
+    order: 1;
+  }
+}
+@media (width <= 760px) {
+  /* Four amounts leave no room for a bar. */
+  .qc > .pc td[style] {
+    width: auto;
+  }
+  .qc > .pc table:not(.hx *) td[style]::before {
+    display: none;
   }
 }
 @media (width <= 640px) {
+  :is(.qc, .mt) {
+    --pad: 18px;
+  }
   .h {
     padding: 2px var(--px) 20px;
   }
   .ht {
     height: 44px;
   }
-  .h h1 {
+  #main .h h1 {
     margin-top: 2px;
+    font-size: 32px;
+  }
+  .h p {
+    font-size: 16px;
+  }
+  .h .ff {
+    font-size: 14px;
   }
   .hi {
     display: none;
   }
-  .h .b,
-  .cs .b,
+  .qc,
+  .hv:not(:has(> .fq)),
+  .k,
+  .pz,
+  .qz {
+    gap: 16px;
+  }
+  .qc {
+    padding-bottom: 48px;
+  }
+  .an {
+    padding: 0 14px 14px;
+  }
+  .an > div {
+    padding: 18px;
+  }
+  :is(.an output, .bg) {
+    font-size: 34px;
+  }
+  .fs .o {
+    grid-column: 1 / -1;
+  }
+  .k .nn {
+    min-height: 60px;
+  }
+  #pay .o:nth-child(1 of .o) .er {
+    margin-right: 0;
+  }
+  .qc table {
+    font-size: 14px;
+  }
+  .qc :is(td, th) {
+    padding-right: 8px;
+  }
+  .qc td[style]::before {
+    left: 8px;
+    width: calc((100% - 92px) * var(--n));
+  }
+  .qc table:not(.tv, .hx *):has(td:nth-child(4)) {
+    font-size: min(13px, 3.3vw);
+    letter-spacing: -0.01em;
+    :is(td, th) {
+      padding-right: 6px;
+      font-size: inherit;
+    }
+  }
+  .qc table:not(.tv, .hx *):has(td:nth-child(5)) {
+    font-size: min(12px, 3vw);
+    letter-spacing: -0.02em;
+  }
+  .pc > div:has(> table) {
+    overflow-x: auto;
+  }
+  .qc td:first-child > a::after {
+    inset-inline: 0;
+  }
+  .qc tr:has(td:first-child > a):hover {
+    box-shadow: none;
+  }
+  .la a {
+    height: 44px;
+  }
+  .cs {
+    padding: 20px 116px 20px 18px;
+  }
+  .cs img {
+    @apply right-[8px] h-[104px] w-[104px];
+  }
   .wl .b {
     width: 100%;
   }
-  .qc {
-    @apply gap-[40px] pb-[48px];
+  .mt li a {
+    @apply grid-cols-[56px_minmax(0,_1fr)] gap-x-[14px];
+    padding-block: 16px;
   }
-  .k > *,
-  .hx > * {
-    padding: 16px;
-  }
-  .k output {
-    font-size: 26px;
-  }
-  .fs .o,
-  .fs.t > :last-child {
-    grid-column: 1 / -1;
-  }
-  /* Alone on its line and still as short as the numbers above it. */
-  .fs.t > :last-child input {
-    width: calc(50% - 8px);
-  }
-  .ll {
-    row-gap: 0;
-  }
-  .ll a,
-  .la a {
-    @apply inline-flex min-h-[44px] items-center;
-  }
-  .la {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 0 12px;
-  }
-  .la:lang(en) {
-    @apply grid-cols-[repeat(3,_minmax(0,_1fr))] text-[14px];
-  }
-  .cs {
-    padding: 16px;
+  .mt img {
+    width: 56px;
   }
   /* Rows of words, each cell under the last. */
   .tv tr:first-child,
@@ -1068,9 +1259,11 @@ ol.ns > li::before {
     @apply flex justify-between gap-[16px] text-right;
   }
   .tv td[data-h]::before,
-  .hx td[data-h]::before {
+  .qc .hx td[data-h]::before {
+    @apply static h-auto bg-transparent;
     content: attr(data-h);
     flex: none;
+    width: auto;
     max-width: 50%;
     font-size: 13px;
     font-weight: 400;
@@ -1080,154 +1273,6 @@ ol.ns > li::before {
   .hx td a {
     @apply inline-flex min-h-[44px] items-center;
   }
-}
-
-/* One centred column, as toolPage() draws the free tools (components/marketing/tool-page.tsx), for the salary hub: the
-   drawing over a centred title, then 720px with a white card for what goes in, one for the answer, and the rest. */
-.oc .h {
-  flex-direction: column;
-  align-items: center;
-  gap: 0;
-  padding-bottom: 36px;
-  text-align: center;
-}
-.oc .h > div {
-  display: contents;
-}
-.oc :is(.ht, .hi) {
-  order: -1;
-}
-/* In the middle, so not moved out to the page's edge (its own style). */
-.oc .hi {
-  display: block;
-  align-self: center;
-  width: 72px;
-  margin-top: 12px;
-  translate: none !important;
-}
-#main .oc h1 {
-  max-width: 800px;
-  margin-top: 16px;
-  font-size: 44px;
-}
-.oc .h p {
-  max-width: 640px;
-  margin-top: 14px;
-  text-wrap: balance;
-}
-.oc .h .ff {
-  margin-top: 8px;
-}
-.oc .ff b {
-  margin-right: 0;
-}
-.oc .qc > * {
-  width: 100%;
-  max-width: 720px;
-  margin-inline: auto;
-}
-.oc :is(.k, .hv, .mt ul) {
-  grid-template-columns: minmax(0, 1fr);
-}
-.oc .k {
-  gap: 20px;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.oc .k > * {
-  border: 0;
-  border-radius: 20px;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
-  padding: 32px;
-}
-/* The room under its last help is the card's own padding. */
-.oc .fs {
-  margin-bottom: -14px;
-}
-.oc :is(.fs label, .pl) {
-  font-size: 15px;
-}
-.oc .pl > div {
-  padding-block: 12px;
-}
-.oc .k .nn {
-  margin-top: 16px;
-  font-size: 14px;
-}
-/* One list of questions. */
-.oc .fq + .fq {
-  border-top: 0;
-}
-.oc .mt ul {
-  gap: 10px;
-}
-@media (width <= 640px) {
-  .oc .h {
-    padding-bottom: 24px;
-  }
-  .oc .hi {
-    width: 56px;
-    margin-top: 4px;
-  }
-  #main .oc h1 {
-    margin-top: 12px;
-    font-size: 32px;
-  }
-  .oc .k {
-    gap: 16px;
-  }
-  .oc .k > * {
-    padding: 18px;
-  }
-}
-
-/* A part that may be wider than the page, such as a row that scrolls. */
-.w {
-  overflow-x: clip;
-}
-
-/* Three more tools at the end of a tool's page (MoreTools: kit .more). */
-.mt > div {
-  @apply flex flex-wrap items-baseline justify-between;
-  gap: 4px 20px;
-}
-.mt > div > a {
-  @apply text-[14.5px] font-medium text-ink underline decoration-(--line-2) underline-offset-4 hover:decoration-ink;
-}
-.mt ul {
-  @apply mt-[16px] grid grid-cols-[repeat(3,_minmax(0,_1fr))] gap-[14px];
-}
-.mt li a {
-  @apply grid h-[100%] grid-cols-[56px_minmax(0,_1fr)] rounded-[16px];
-  align-content: start;
-  gap: 2px 16px;
-  padding: 16px 18px;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
-  transition: box-shadow 0.15s;
-}
-.mt li a:hover {
-  box-shadow: 0 0 0 1px var(--ink);
-}
-.mt img {
-  grid-row: 1 / span 2;
-  align-self: center;
-  width: 56px;
-  height: auto;
-}
-.mt b {
-  align-self: end;
-  font-size: 15.5px;
-  line-height: 1.4;
-  font-weight: 600;
-  letter-spacing: -0.005em;
-  color: var(--ink);
-}
-.mt span {
-  @apply text-[14px] text-pretty text-(color:--ink-2);
-  line-height: 1.45;
 }
 
 /* Footer (chrome .foot). */
@@ -1401,7 +1446,11 @@ ol.ns > li::before {
 
 @media (width <= 1000px) {
   .mt ul {
-    @apply grid-cols-[minmax(0,_1fr)] gap-[10px];
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mt li + li {
+    border: solid var(--line);
+    border-width: 1px 0 0;
   }
 }
 
@@ -1447,8 +1496,7 @@ ol.ns > li::before {
 }
 
 /* ===== Company pages (src/lean/pages/company.tsx, job-rows.tsx, not-found.tsx; wave 3) ===== */
-/* The App Router page's classes (ats/_components/guide-parts.tsx, startup-jobs/_components/job-parts*), one block
-   per part. */
+/* The parts of the guide and startup job pages, one block each. */
 :root {
   --iu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E");
 }
@@ -1572,148 +1620,6 @@ nav:has(> .bc) + .ph {
   background: currentColor;
   mask: var(--iu) center / contain no-repeat;
 }
-/* Job rows (job-parts.module.css on kit .rows): the title, then where; when and from which board on the right. */
-.jb {
-  border-top: 1px solid var(--line);
-}
-.jb li {
-  display: grid;
-  gap: 6px 32px;
-  padding-block: 20px;
-  border-bottom: 1px solid var(--line);
-}
-.jb li > a,
-.jb li > [data-j] {
-  justify-self: start;
-  border-radius: var(--radius-sm);
-  font-size: 17px;
-  line-height: 28px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  text-wrap: pretty;
-  color: var(--color-ink);
-  text-decoration: underline transparent;
-  text-underline-offset: 4px;
-  transition: text-decoration-color 0.15s;
-}
-@media (hover: hover) {
-  .jb li > a:hover {
-    text-decoration-color: var(--line-2);
-  }
-}
-.jb a + p:not(:last-child),
-.jb [data-j] + p:not(:last-child) {
-  margin-top: -2px;
-  overflow: hidden;
-  font-size: 15px;
-  line-height: 24px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--color-muted);
-}
-.jb p a,
-.jb p button {
-  @apply rounded-sm font-medium text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink;
-}
-/* A company page's tailor button in each job row (JobRows tailor), drawn as a link. */
-.jb p button {
-  cursor: pointer;
-}
-/* A company page's job row actions (a.ts tailorButtons): "See your match", underlined in red pen, then the tailor
-   button. */
-.jb .ja {
-  @apply flex flex-wrap items-center text-[15px];
-  gap: 4px 20px;
-  line-height: 24px;
-}
-.jb .ja a,
-.jb .ja button {
-  @apply inline-flex min-h-[32px] items-center max-sm:min-h-11;
-}
-.jb .ja a {
-  font-weight: 600;
-  text-decoration-color: var(--fail);
-  text-decoration-thickness: 2px;
-}
-/* The jobs paywall under a list (job-rows.tsx UnlockLine): the line, then the way to Pro. */
-.jp {
-  @apply mt-[20px] flex flex-wrap items-center text-[15px] text-(color:--color-muted);
-  gap: 12px 20px;
-  line-height: 24px;
-}
-/* Company pages put the jobs first (2026-12-17): a shorter title block, then the list right under it. */
-.co .jl {
-  margin-top: 36px;
-}
-/* "Email me new <company> jobs" (company.tsx AlertForm): a white card. */
-.ca {
-  margin-block: 24px;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
-  @apply rounded-[16px] p-[20px] sm:p-6;
-}
-.ca h3 {
-  font: 600 16px/1.4 var(--sans);
-  color: var(--ink);
-}
-.ca > p {
-  @apply mt-[6px] max-w-prose text-[15px]/6 text-pretty text-muted;
-}
-.ca form {
-  @apply mt-[16px] flex flex-wrap gap-[8px];
-}
-.ca input[type="email"] {
-  @apply h-11 min-w-0 flex-[1_1_16rem] rounded-xl border border-border-strong bg-surface px-3.5 text-base text-ink outline-hidden transition-colors placeholder:text-subtle aria-invalid:border-fail sm:text-sm;
-}
-.ca .b {
-  height: 44px;
-  padding: 0 20px;
-  color: var(--surface);
-  background: var(--ink);
-  @apply max-sm:w-full;
-}
-.ca .b[aria-busy] {
-  opacity: 0.7;
-  pointer-events: none;
-}
-.ca [role="status"] {
-  flex-basis: 100%;
-  @apply text-sm font-medium text-fail-ink;
-}
-.ca [role="status"]:empty {
-  display: none;
-}
-.ca .dn {
-  @apply mt-[16px] text-base/6 font-medium text-ink;
-}
-.ca form + p {
-  @apply mt-[12px] text-sm/5 text-subtle;
-}
-.ca form + p a {
-  @apply rounded-sm underline decoration-(--line-2) underline-offset-4 hover:text-ink hover:decoration-ink;
-}
-/* The field only bots fill: off screen, out of the tab order and hidden from screen readers. */
-.ca .hp {
-  @apply absolute left-[-10000px] h-[1px] w-[1px] overflow-hidden;
-}
-.jb b {
-  margin-left: 12px;
-  font: 500 14px/1.4 var(--sans);
-  color: var(--ink-3);
-}
-.jb li > p:last-child {
-  @apply text-[14px] text-(color:--color-subtle);
-  line-height: 24px;
-}
-@media (width >= 40rem) {
-  .jb li {
-    @apply grid-cols-[minmax(0,_1fr)_auto] items-baseline;
-  }
-  .jb li > p:last-child {
-    grid-column: 2;
-    grid-row: 1;
-  }
-}
 /* Counts in hairline rows (TallyRows). */
 .tl {
   @apply grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3;
@@ -1726,16 +1632,21 @@ nav:has(> .bc) + .ph {
 }
 /* The A to Z directory's letters (company-directory.tsx LetterLinks): one wrapping line of tap-sized links. */
 .az {
-  @apply mt-8 flex flex-wrap justify-center gap-1 text-[15px]/6;
-}
-.az > * {
-  @apply min-w-9 rounded-sm px-2 py-1.5 text-center font-medium;
+  @apply mb-[20px] flex justify-between gap-[4px] rounded-[29px] p-[8px] text-[14.5px];
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
 }
 .az a {
-  @apply text-ink underline decoration-(--line-2) underline-offset-4 hover:decoration-ink;
+  @apply grid h-[42px] flex-1 place-items-center rounded-[999px] whitespace-nowrap text-(color:--ink);
+  font-weight: 500;
 }
-.az b {
-  @apply bg-(--ink) text-white;
+.az a:hover {
+  background: var(--bg);
+}
+.az a[aria-current] {
+  background: var(--iris-soft);
+  box-shadow: inset 0 0 0 1.5px var(--iris);
+  color: var(--iris-ink);
 }
 /* Related pages (RelatedLinks): title and line on the left, an arrow on the right. */
 .co .rl {
@@ -1780,14 +1691,14 @@ nav:has(> .bc) + .ph {
   background: var(--color-ink);
 }
 /* A lean 404 (not-found-page.tsx: kit .hero .heroCenter, py-24 sm:py-32). */
-#main:has(.nf) {
-  @apply flex items-center;
-}
 .nf {
   width: var(--fw);
   margin-inline: auto;
-  padding: 96px var(--px);
-  @apply flex flex-col items-center gap-[20px] text-center sm:py-32;
+  padding: 40px var(--px) 56px;
+  @apply flex flex-col items-center gap-[16px] text-center;
+}
+.nf + .co {
+  padding-top: 0;
 }
 .nf img {
   @apply size-32 sm:size-40;
@@ -1824,6 +1735,9 @@ nav:has(> .bc) + .ph {
   --iris: #7264d8;
   --iris-soft: #e7e3fb;
   --iris-ink: #463a9c;
+  --pink-soft: #ffeef1;
+  --sky-paint: #8fb5f4;
+  --sky-soft: #eaf2ff;
   --link: #243ea0;
 }
 .sj section,
@@ -1901,10 +1815,9 @@ nav:has(> .bc) + .ph {
 .sf select {
   flex: 1 1 130px;
   min-width: 0;
+  @apply field-select;
   padding: 0 36px 0 16px;
-  appearance: none;
-  background: #f4f5fb var(--id) right 14px center / 15px no-repeat;
-  text-overflow: ellipsis;
+  background-color: #f4f5fb;
   color: var(--ink);
 }
 .sf select:hover {
@@ -1937,7 +1850,8 @@ nav:has(> .bc) + .ph {
 }
 .sl,
 .sa,
-.sg {
+.sg,
+.jc {
   @apply overflow-hidden rounded-[20px];
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
@@ -1960,9 +1874,20 @@ nav:has(> .bc) + .ph {
   letter-spacing: -0.015em;
   color: var(--ink);
 }
+.sl {
+  @apply flex flex-wrap items-baseline justify-between;
+}
+.sl > ul,
+.sl > p:last-child {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+.sl > h2 + ul,
+.sl > .al + ul {
+  border-top: 1px solid var(--line);
+}
 .sj .sl > h2 {
   padding: 16px 20px 14px;
-  border-bottom: 1px solid var(--line);
 }
 .sj .sl > h2 + ul,
 .sj .sa > h2 + *,
@@ -2035,7 +1960,8 @@ img.lo {
   text-underline-offset: 3px;
 }
 .sl em,
-.sa em {
+.sa em,
+.hu em {
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--blue-soft);
@@ -2048,12 +1974,12 @@ img.lo {
   @apply text-[13px] whitespace-nowrap text-(color:--ink-3);
   grid-area: 1 / 3 / span 2;
 }
-.sj .sl > p {
+.sj .sl > p:last-child {
   max-width: none;
   padding: 18px 20px 20px;
   text-align: center;
 }
-.sj.co .sl > p a {
+.sj.co .sl > p:last-child a {
   @apply inline-flex min-h-[42px] items-center rounded-[999px] text-[14.5px] text-(color:--ink);
   padding: 8px 20px;
   background: #fff;
@@ -2064,7 +1990,7 @@ img.lo {
   line-height: 1.3;
   text-decoration: none;
 }
-.sj.co .sl > p a:hover {
+.sj.co .sl > p:last-child a:hover {
   box-shadow:
     0 0 0 1px rgb(114 100 216 / 0.45),
     0 6px 16px rgb(20 30 90 / 0.1);
@@ -2146,6 +2072,12 @@ img.lo {
 }
 .sg[data-paint="iris"] > h2 {
   background: var(--iris-soft);
+}
+.sg[data-paint="pink"] > h2 {
+  background: var(--pink-soft);
+}
+.sg[data-paint="sky"] > h2 {
+  background: var(--sky-soft);
 }
 .sg ul {
   @apply grid grid-cols-[repeat(2,_minmax(0,_1fr))];
@@ -2296,34 +2228,711 @@ img.lo {
     padding: 24px 20px 26px;
   }
 }
+/* ----- The company page (company.tsx): the startup pages' look, with two columns of cards ----- */
+/* Logo and name in one row, then the lead, a quiet line and the numbers. */
+.hm {
+  @apply flex items-center gap-[14px];
+}
+.hm .lo {
+  @apply h-[52px] w-[52px] rounded-[14px] text-[21px];
+}
+.hm i.lo {
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.co .sh p > a {
+  @apply whitespace-nowrap;
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 3px;
+  color: var(--link);
+}
+.co .sh p > a:hover {
+  text-decoration-color: currentcolor;
+}
+.sh .hu {
+  @apply flex flex-wrap items-center text-[14px] text-(color:--ink-3);
+  gap: 4px;
+  margin-top: 6px;
+  max-width: none;
+}
+.hu em {
+  margin-right: 6px;
+}
+.hu > span:first-child:not(:last-child)::after {
+  content: "·";
+  margin-left: 4px;
+}
+.nu {
+  @apply mt-[20px] flex flex-wrap;
+  gap: 14px 44px;
+}
+.nu div {
+  @apply flex flex-col-reverse gap-[2px];
+}
+.nu dt {
+  @apply text-[14px] text-(color:--ink-2);
+  line-height: 1.4;
+}
+.nu dd {
+  @apply text-[25px] text-(color:--ink);
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+/* The first jobs, the side cards, then the rest of the jobs right under the first (1fr: a long side pushes nothing). */
+.cw {
+  gap: 0 20px;
+  grid-template-rows: auto 1fr;
+}
+.cw > aside {
+  grid-area: 1 / 2 / span 2;
+}
+.cw > .jc:not(.jf) {
+  margin-bottom: 16px;
+}
+.cm {
+  @apply grid gap-[16px];
+  min-width: 0;
+}
+.cw > .jf {
+  border-radius: 20px 20px 0 0;
+}
+.jf ~ .cm > .jc {
+  border-radius: 0 0 20px 20px;
+}
+/* A list of jobs: its title and how many are shown on one line, the rows, then the way to the apply links. */
+.jc {
+  @apply flex flex-wrap items-baseline justify-between;
+}
+.sj .jc > * {
+  margin-top: 0;
+}
+.jc > h2 {
+  padding: 15px 20px 0;
+}
+.jc > h2 + p {
+  padding: 4px 20px 0;
+  font-size: 14px;
+}
+.jc > h2 + p:last-child {
+  padding-block: 8px 20px;
+}
+.jb {
+  flex: 0 0 100%;
+}
+.sj .jc > p + .jb {
+  margin-top: 13px;
+  border-top: 1px solid var(--line);
+}
+.jb li {
+  @apply relative grid grid-cols-[minmax(0,_1fr)_auto];
+  grid-template-rows: auto minmax(24px, auto);
+  gap: 1px 24px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #eceef4;
+  transition: background-color 0.15s;
+}
+.jb:last-child li:last-child {
+  border-bottom: 0;
+}
+.jb li:hover {
+  background: #f8f9fd;
+}
+.jb li > a {
+  font-size: 15.5px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+/* The whole row opens the job; what a.ts adds to it stays above. */
+.jb li > a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.sj .jb li > a:focus-visible {
+  outline: 0;
+}
+.jb li:has(> a:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.jb p {
+  @apply text-[14px] text-(color:--ink-3);
+  line-height: 24px;
+}
+.jb a + p:not(:last-child, .ja) {
+  @apply overflow-hidden text-ellipsis whitespace-nowrap;
+}
+.jb p > b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.jb p:last-child {
+  @apply text-[13px] whitespace-nowrap;
+  grid-area: 1 / 2;
+  text-align: right;
+}
+.jb .ja {
+  @apply relative flex flex-wrap justify-end;
+  grid-area: 2 / 2;
+  gap: 0 18px;
+}
+.ja > * {
+  @apply inline-flex min-h-[24px] cursor-pointer items-center rounded-[6px];
+  font-weight: 500;
+  color: var(--link);
+}
+.ja > :hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sj .jp {
+  @apply flex flex-wrap items-center justify-between text-[14.5px];
+  flex: 0 0 100%;
+  max-width: none;
+  gap: 10px 20px;
+  padding: 13px 20px;
+  background: var(--iris-soft);
+  color: #40434f;
+}
+.jp .b {
+  @apply h-[40px] text-[14px];
+  padding: 0 18px;
+}
+/* Text in a card, and links that close one. */
+.sj.co .sg > p {
+  @apply text-[14.5px];
+  max-width: 96ch;
+  margin-top: 0;
+  padding: 14px 20px 0;
+  line-height: 1.6;
+}
+.sj .cw :is(.sa, .sg) > h2 {
+  padding-inline: 20px;
+}
+.cw .sa dl {
+  padding-inline: 20px;
+}
+.sj .cw .sa > p {
+  padding-inline: 20px;
+}
+.cw .sa > ul {
+  padding-inline: 10px;
+}
+.cw .sg > ul:not(.br) {
+  padding-inline: 8px;
+}
+.sj .sg > p:last-child {
+  padding-bottom: 20px;
+}
+.sj .sa > p:not(:last-child) {
+  padding-bottom: 0;
+}
+.sg[data-paint="sky"] {
+  --paint: var(--sky-paint);
+  --soft: var(--sky-soft);
+}
+.sg[data-paint="iris"] {
+  --paint: var(--iris);
+  --soft: var(--iris-soft);
+}
+/* Numbers to compare (list-parts.tsx Bars): the name and the number, a bar under both. */
+.sg .br {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px 36px;
+  padding: 16px 20px 22px;
+}
+.br li {
+  @apply grid grid-cols-[minmax(0,_1fr)_auto] text-[14.5px] text-(color:--ink);
+  gap: 6px 14px;
+  line-height: 1.4;
+}
+.br li > span {
+  @apply min-h-0 p-0 text-[14px] text-(color:--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.br li::before,
+.br li::after {
+  @apply h-[8px] rounded-[99px];
+  content: "";
+  grid-area: 2 / 1 / auto / -1;
+  background: var(--soft);
+}
+.br li::after {
+  width: var(--n);
+  background: var(--paint);
+}
+/* The middle half of the pay on its line, the usual pay marked. */
+.rg {
+  @apply relative grid grid-cols-[20%_1fr_1fr_20%] text-[14px] text-(color:--ink-2);
+  margin: 20px 20px 22px;
+  padding-top: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.rg::before,
+.rg i {
+  @apply absolute top-0 h-[8px] rounded-[99px];
+  content: "";
+  inset-inline: 0;
+  background: var(--soft);
+}
+.rg i {
+  inset-inline: 20%;
+  background: var(--paint);
+}
+.rg i::after {
+  @apply absolute w-[3px] rounded-[2px];
+  content: "";
+  inset-block: -4px;
+  left: calc(var(--m) - 1px);
+  background: var(--link);
+}
+.rg span {
+  grid-column: 2;
+}
+.rg span:last-child {
+  grid-column: 3;
+  text-align: right;
+}
+.sa .fq {
+  margin: 4px 20px 0;
+}
+.sa .fq details:last-child {
+  border-bottom: 0;
+}
+.sa .fq summary {
+  min-height: 52px;
+  padding-block: 12px;
+  font-size: 15px;
+}
+.sa .fq p {
+  padding-bottom: 18px;
+  font-size: 14.5px;
+}
+/* A side card's list in the wide column: its rows two by two. */
+.cm .br,
+.cm .sa > ul {
+  @apply grid grid-cols-[repeat(2,_minmax(0,_1fr))];
+}
+aside .sg > ul {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* "Email me new <company> jobs" (company.tsx AlertForm). */
+.ca form {
+  @apply grid gap-[8px];
+  margin: 12px 20px 0;
+}
+.sj .ca > h2 + p {
+  padding-block: 0;
+}
+.ca {
+  --color-field: var(--bg);
+  --deep: var(--iris-ink);
+  --soft: var(--iris-soft);
+}
+.ca .b {
+  @apply h-[50px] text-[15px];
+  background: var(--iris-soft);
+  color: var(--iris-ink);
+}
+.ca .b:hover {
+  background: #dcd6f8;
+}
+.ca .b[aria-busy] {
+  opacity: 0.7;
+  pointer-events: none;
+}
+.ca [role="status"] {
+  @apply text-[14px];
+  font-weight: 500;
+  color: var(--fail-ink);
+}
+.ca [role="status"]:empty {
+  display: none;
+}
+.sj .ca .dn {
+  padding: 12px 20px 0;
+  color: var(--ink);
+}
+.sj .ca > p:last-child {
+  @apply text-[13px] text-(color:--ink-3);
+  padding-top: 10px;
+}
+.sj.co .ca > p a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* The field only bots fill: off screen, out of the tab order and hidden from screen readers. */
+.ca .hp {
+  @apply absolute left-[-10000px] h-[1px] w-[1px] overflow-hidden;
+}
+/* Pages to go on to (list-parts.tsx NextPages). */
+.sj .np {
+  margin-top: 16px;
+}
+.sj .np > h2 {
+  padding-inline: 20px;
+}
+.sg.np ul {
+  @apply grid-cols-[repeat(3,_minmax(0,_1fr))] gap-0 p-0;
+}
+.np li + li {
+  border-left: 1px solid #eceef4;
+}
+.np li > a {
+  @apply h-[100%] items-start gap-[16px] rounded-none;
+  padding: 20px;
+  transition: background-color 0.15s;
+}
+.np img {
+  @apply h-[55px] w-[48px] flex-none object-contain;
+}
+.np span {
+  @apply text-[14px] text-pretty text-(color:--ink-2);
+  line-height: 1.5;
+}
+.np b {
+  @apply block text-[15.5px] text-(color:--ink);
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+@media (width <= 1000px) {
+  /* The first jobs, the pay and the alert, the rest of the jobs, then the other cards. */
+  .cw {
+    gap: 16px;
+    grid-template-rows: none;
+  }
+  .cw > aside {
+    display: contents;
+  }
+  .cw > .jc:not(.jf) {
+    margin-bottom: 0;
+  }
+  .cw > .jf,
+  .jf ~ .cm > .jc {
+    border-radius: 20px;
+  }
+  .cw > aside > :is(.ca, [data-paint="sky"]) {
+    order: 1;
+  }
+  .cm {
+    order: 2;
+  }
+  .cw > aside > * {
+    order: 3;
+  }
+  .sg.np ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .np li + li {
+    border: 0;
+    border-top: 1px solid #eceef4;
+  }
+}
+@media (width <= 760px) {
+  .hm {
+    @apply items-start gap-[12px];
+  }
+  .hm .lo {
+    @apply mt-[2px] h-[44px] w-[44px] rounded-[12px] text-[18px];
+  }
+  .nu {
+    @apply grid grid-cols-[auto_1fr];
+    gap: 14px 36px;
+  }
+  .nu dd {
+    font-size: 21px;
+  }
+  /* Running text, so its dot never ends a line alone. */
+  .sh .hu {
+    display: block;
+  }
+  .hu > span:first-child:not(:last-child)::after {
+    margin-right: 4px;
+  }
+  .jc > h2,
+  .jc > h2 + p,
+  .sj .np > h2 {
+    padding-inline: 16px;
+  }
+  .np li > a {
+    padding: 18px 16px;
+  }
+  .jb li {
+    grid-template-columns: minmax(40%, 1fr) auto;
+    grid-template-rows: auto auto minmax(44px, auto);
+    align-items: center;
+    padding: 13px 16px 3px;
+  }
+  .jb li > a,
+  .jb a + p:not(:last-child, .ja) {
+    grid-column: 1 / -1;
+  }
+  .jb a + p:not(:last-child, .ja) {
+    white-space: normal;
+  }
+  .jb p:last-child {
+    grid-area: 3 / 1;
+    text-align: left;
+    white-space: normal;
+    line-height: 1.35;
+  }
+  .jb .ja {
+    grid-area: 3 / 2;
+  }
+  .ja > * {
+    min-height: 44px;
+  }
+  .sj .jp {
+    padding: 14px 16px 16px;
+  }
+  .jp .b {
+    @apply h-[44px] w-[100%];
+  }
+  .cw .sa dl,
+  .sj .cw :is(.sa, .sg) > h2,
+  .sj.co .cw :is(.sa, .sg) > p {
+    padding-inline: 16px;
+  }
+  .sg .br {
+    padding: 14px 16px 20px;
+  }
+  .sa .fq,
+  .ca form {
+    margin-inline: 16px;
+  }
+  .cw .sa > ul {
+    padding-inline: 6px;
+  }
+  .cm .br,
+  .cm .sa > ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 /* ===== end company pages ===== */
-/* ===== Guide pages (src/lean/pages/guide-parts.tsx, resume-examples.tsx, blog.tsx, compare.tsx, ats.tsx; waves 4-6) ===== */
-/* The App Router guides' classes (ats/_components/guide-parts.tsx and each page), one block per part. */
+/* ===== List pages (job-list.tsx, visa-sponsors.tsx, company-directory.tsx, not-found.tsx) ===== */
+:root {
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+.sl > .al {
+  padding: 0 20px;
+  font-size: 14px;
+}
+.sj .sl > * {
+  margin-top: 0;
+}
+.sl .py {
+  @apply text-right text-[14.5px] whitespace-nowrap text-(color:--ink);
+  grid-area: 1 / 3;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sl time {
+  text-align: right;
+}
+.sl .py + time {
+  grid-area: 2 / 3;
+}
+.cw > :is(.sl, .sa):has(~ .cm) {
+  margin-bottom: 16px;
+}
+.sg[data-paint="blue"] {
+  --paint: var(--accent);
+  --soft: var(--blue-soft);
+}
+/* The visa answer: the words at the left, the register's entry drawn at the right. */
+.vh {
+  @apply grid-cols-[minmax(0,_1fr)_440px] gap-[48px];
+}
+.sh.vh h1 + p {
+  font-size: 18px;
+  color: var(--ink);
+}
+.sh.vh p + p {
+  font-size: 14.5px;
+}
+.vh > div:first-child > div {
+  @apply mt-[20px] flex flex-wrap gap-[10px];
+}
+.vr {
+  @apply grid gap-[12px] rounded-[20px] p-[16px];
+  background: var(--iris-soft);
+}
+.vr > div {
+  @apply rounded-[14px] bg-white;
+  padding: 16px 20px 18px;
+}
+.vr p {
+  @apply flex items-center gap-[10px] text-[14.5px] text-(color:--ink);
+  line-height: 1.4;
+  font-weight: 600;
+}
+.vr p::before {
+  @apply h-[22px] w-[22px] flex-none rounded-[99px];
+  content: "";
+  background: var(--accent) var(--tick) center / 14px no-repeat;
+}
+.vr .nu {
+  margin-top: 12px;
+}
+.vr .nu dd {
+  font-size: 38px;
+  line-height: 1.15;
+}
+/* What the posts say: one bar in parts, then a row for each part. */
+.sj .sg > .vb {
+  margin-top: 0;
+  padding: 16px 20px 18px;
+}
+.sj .sv {
+  align-items: stretch;
+}
+.vb + .vb {
+  border-top: 1px solid var(--line);
+}
+.vb p {
+  @apply flex justify-between gap-[14px] text-[14.5px] text-(color:--ink);
+  line-height: 1.4;
+}
+.vb i {
+  @apply relative my-[10px] block h-[12px] overflow-hidden rounded-[99px];
+  background: #dfe2ec;
+}
+.vb i::before,
+.vb i::after {
+  @apply absolute inset-y-0 left-0;
+  content: "";
+  width: var(--b);
+  background: var(--color-paint-coral);
+}
+.vb i::after {
+  width: var(--a);
+  background: var(--iris);
+}
+.vb dl > div {
+  @apply flex items-center gap-[9px] text-[14px] text-(color:--ink-2);
+  padding: 4px 0;
+}
+.vb dt {
+  flex: 1;
+}
+.vb dd {
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.vb dl > div::before {
+  @apply h-[10px] w-[10px] rounded-[99px];
+  content: "";
+  background: #cdd2e0;
+}
+.vb dl > div:nth-child(1)::before {
+  background: var(--iris);
+}
+.vb dl > div:nth-child(2)::before {
+  background: var(--color-paint-coral);
+}
+/* Rows that are sentences with one link in them. */
+.sj.co .cw .sa > p {
+  max-width: 96ch;
+}
+.sj.co .sg li > p {
+  @apply block min-h-0 text-[14.5px] text-(color:--ink-2);
+  max-width: none;
+}
+.sj.co .sg li > p a {
+  font-weight: 500;
+  color: var(--link);
+}
+.sg li > p > a:hover {
+  text-decoration: underline;
+}
+.sj.co .vl > .jp {
+  max-width: none;
+  padding: 0 24px 14px;
+  background: var(--iris-soft);
+}
+.sj .cw > .sa {
+  align-self: stretch;
+}
+.vl .lo {
+  @apply h-[32px] w-[32px] rounded-[9px] text-[13px];
+}
+@media (width <= 1000px) {
+  .cw > :is(.sl, .sa):has(~ .cm) {
+    margin-bottom: 0;
+  }
+  .vh {
+    @apply grid-cols-[minmax(0,_1fr)] gap-[20px];
+  }
+}
+@media (width <= 760px) {
+  .sl > .al {
+    display: none;
+  }
+  .sj.co .vl > .jp {
+    padding: 0 18px 16px;
+  }
+  .vl .jp .b {
+    padding: 0 10px;
+  }
+  .sj .sg > .vb {
+    padding-inline: 16px;
+  }
+  .sg li > p {
+    padding-inline: 8px;
+  }
+  .az {
+    @apply grid grid-cols-8 gap-[2px] rounded-[25px];
+  }
+  .az a {
+    height: 44px;
+  }
+  .vr .nu dd {
+    font-size: 32px;
+  }
+  .sl li:has(.py) > h3 {
+    grid-column: 2 / -1;
+  }
+  .sl .py {
+    grid-area: 3 / 2;
+    text-align: left;
+  }
+  .sl .py + time {
+    grid-area: 3 / 3;
+  }
+}
+/* ===== end list pages ===== */
+/* ===== Guide pages (guide-parts.tsx): docs/design.md, "Guide pages" ===== */
 :root {
   --ik: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
 }
-/* The page column, and the guides' type: h2 (H2_CLASSES), h3, the intro under an h2, prose and text links
-   (LINK_CLASSES). */
 .gu {
   width: var(--fw);
   margin-inline: auto;
-  padding-inline: var(--px);
-  padding-block: 2px 96px;
+  padding: 2px var(--px) 96px;
 }
-.gu a:focus-visible,
-.gu button:focus-visible,
-.gu summary:focus-visible {
+.gu.sj > * + * {
+  margin-top: 48px;
+}
+.gu.sj > .sh,
+.gu.sj > .sh + * {
+  margin-top: 0;
+}
+.gu :is(a, button, summary):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.gu h3 {
-  @apply text-base/6 font-semibold text-pretty text-ink;
+.gu h2 + * {
+  margin-top: 18px;
 }
-.gu h2 + .i {
-  @apply mt-2 max-w-prose text-base/[1.55] text-pretty text-muted;
-}
-.gu .t {
-  @apply max-w-prose text-[15px]/[1.65] text-pretty text-muted;
+.gu .sr + * {
+  margin-top: 0;
 }
 .gu p a:not(.b),
 .gu .lk {
@@ -2334,105 +2943,14 @@ img.lo {
   font: 500 14px/1.4 var(--sans);
   color: var(--ink-3);
 }
-/* Sections after the first part. */
-.gu .s {
-  margin-top: 64px;
-}
-/* The title's smaller second line under the lead (PageIntro children), and a company's "Updated" line. */
-.gu .ph h1 + p + p,
-.co .ph h1 + p + p {
-  @apply max-w-160 text-sm/6 text-pretty text-subtle;
-}
-/* A hairline between parts (Band). */
-.bd {
-  margin-block: 56px;
-  border-top: 1px solid var(--line);
-}
-.bd.t {
-  margin-top: 36px;
-}
-/* One white card of cells parted by hairlines (kit .cells .cp): links (LinkCards, .lc) or plain notes (.cn), 1, 2, 3 columns. */
-.lc,
-.cn {
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
-  @apply grid overflow-hidden rounded-[20px] sm:grid-cols-2 lg:grid-cols-3;
-}
-.cn.c2 {
-  @apply lg:grid-cols-2;
-}
-.lc > li,
-.cn > li {
-  @apply relative flex flex-col;
-  min-width: 0;
-}
-.lc > li::after,
-.cn > li::after {
-  content: "";
-  position: absolute;
-  inset: 0 -1px -1px 0;
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  pointer-events: none;
-}
-.lc a,
-.cn li > div {
-  @apply relative flex flex-1 flex-col gap-[5px];
-  padding: 20px 24px 22px;
-}
-.lc a {
-  outline: 0;
-  transition: background-color 0.2s var(--ez);
-}
-.lc a:hover {
-  background: var(--bg);
-}
-:is(.gu, .qc) .lc a:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -3px;
-}
-/* The arrow at the title row's end (mt-1 size-4 text-subtle), nudged and inked on hover. */
-.lc a::after {
-  @apply absolute top-[24px] right-[22px] h-[16px] w-[16px];
-  content: "";
-  background: var(--color-subtle);
-  mask: var(--ia) center / contain no-repeat;
-  transition:
-    transform 0.15s,
-    background-color 0.15s;
-}
-.lc a:hover::after {
-  transform: translateX(2px);
-  background: var(--ink);
-}
-.lc b,
-.cn li > div > :first-child {
-  max-width: calc(100% - 28px);
-  font-size: 16px;
-  line-height: 1.4;
-  font-weight: 600;
-  letter-spacing: -0.005em;
-  text-wrap: balance;
-  color: var(--ink);
-}
-.cn li > div > :first-child {
-  max-width: 30ch;
-}
-.lc span,
-.cn li > div > :last-child {
-  max-width: 56ch;
-  font-size: 14.5px;
+.gu .nn {
+  max-width: 100ch;
+  margin-top: 12px;
+  font-size: 13.5px;
   line-height: 1.5;
-  color: var(--ink-2);
   text-wrap: pretty;
+  color: var(--ink-2);
 }
-.lc small {
-  margin-top: auto;
-  padding-top: 16px;
-  font: 500 14px/1.4 var(--sans);
-  color: var(--ink-3);
-}
-/* Buttons: large (kit .btnLg), full width on a phone; a primary button ends on its arrow. */
 .b.l {
   padding: 0 24px;
   @apply h-[48px] w-full text-[16px] sm:w-auto;
@@ -2443,26 +2961,276 @@ img.lo {
   background: currentColor;
   mask: var(--ia) center / contain no-repeat;
 }
-.cb {
-  @apply mt-6 flex flex-col gap-3 sm:flex-row sm:items-center;
+/* A link to another site (External): plain weight, the arrow up and right after it. */
+.gu .x {
+  @apply rounded-sm font-normal text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink;
 }
-/* A panel with both checks (CheckCta: kit .cta .ctaStart). */
-.ck {
+.gu .x::after {
+  @apply ml-0.5 inline-block h-[13px] w-[13px];
+  content: "";
+  vertical-align: -2px;
+  background: currentColor;
+  mask: var(--iu) center / contain no-repeat;
+}
+/* The title block (Hero): .sh with one quiet line of facts; a tall drawing (n) is narrower. */
+.gh .fx {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.fx b {
+  margin-right: 6px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.gh > .n {
+  width: 160px;
+}
+.gh.v {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 620px);
+  gap: 24px 56px;
+}
+.gh .ha {
+  @apply mt-5 flex flex-col gap-x-5 gap-y-2 sm:flex-row sm:items-center;
+}
+.ha p {
+  @apply text-sm/6 text-subtle;
+}
+/* A card under a soft band (Panel). Its rows make columns by the card's own width. */
+.pn {
+  container-type: inline-size;
+  @apply overflow-hidden rounded-[20px];
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
-  @apply flex flex-col items-start rounded-[20px] px-5 py-6 sm:px-8 sm:py-8;
 }
-.ck > p {
-  @apply mt-2 max-w-prose text-base/[1.55] text-pretty text-(color:--ink-2);
+.pn[data-paint] {
+  --soft: var(--color-wash);
 }
-.ck .cb {
-  width: 100%;
+.pn[data-paint="iris"] {
+  --soft: var(--color-paint-iris-soft);
 }
-/* Related pages (RelatedLinks), as the company pages draw them, here with the guides' title. */
-.gu .rl ul {
-  margin-top: 16px;
+.pn[data-paint="sky"] {
+  --soft: var(--color-paint-sky-soft);
 }
-/* Questions that open in place (FaqList: kit .rows .faqQ .faqIcon .faqA). */
+.pn[data-paint="pink"] {
+  --soft: var(--color-paint-pink-soft);
+}
+.pn[data-paint="coral"] {
+  --soft: var(--color-paint-coral-soft);
+}
+#main .gu .pn > :is(h2, h3):not(.km) {
+  padding: 13px 24px 14px;
+  background: var(--soft);
+  font: 400 22px/1.25 var(--title);
+  font-size-adjust: 0.425;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  color: var(--ink);
+}
+.gu .pn > * + * {
+  margin-top: 0;
+}
+.pn > p {
+  max-width: 82ch;
+  padding: 16px 24px 20px;
+  font-size: 15px;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--ink-2);
+}
+.pn > .i {
+  padding-bottom: 14px;
+}
+/* Cards in two columns (TwoColumns). */
+.c2,
+.c2 > div {
+  @apply grid gap-[16px];
+  align-items: start;
+}
+.c2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* Rows of links (LinkRows) and of notes (NoteRows), parted by hairlines. */
+.en,
+.nr {
+  display: grid;
+}
+.en li,
+.nr li {
+  box-shadow:
+    0 -1px #eceef4,
+    -1px 0 #eceef4;
+}
+.en a {
+  @apply grid h-full min-h-[52px];
+  grid-template: "t m" "s s" / minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 1px 16px;
+  padding: 13px 24px 14px;
+  transition: background-color 0.15s;
+}
+.en a:has(> i, > img) {
+  grid-template: "i t m" "i s s" / 44px minmax(0, 1fr) auto;
+  padding-left: 20px;
+}
+.en a:not(:has(> span)) {
+  align-content: center;
+}
+.en a:has(> i):not(:has(> span)) {
+  grid-template: "i t m" / 44px minmax(0, 1fr) auto;
+  align-items: center;
+}
+.en a:hover {
+  background: #f8f9fd;
+}
+.gu .en a:focus-visible {
+  outline-offset: -3px;
+}
+.en b {
+  grid-area: t;
+  font-size: 15.5px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
+  color: var(--ink);
+}
+.en a:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.en span {
+  grid-area: s;
+  font-size: 14.5px;
+  line-height: 1.45;
+  text-wrap: pretty;
+  color: var(--ink-2);
+}
+.en small {
+  grid-area: m;
+  font-size: 13px;
+  line-height: 22px;
+  white-space: nowrap;
+  color: var(--ink-3);
+}
+.en :is(i, img) {
+  grid-area: i;
+  align-self: center;
+}
+.en img {
+  width: 44px;
+  height: auto;
+}
+.nr li {
+  position: relative;
+  padding: 14px 24px 16px;
+}
+.nr h3 {
+  font-size: 15.5px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
+  color: var(--ink);
+}
+.nr p {
+  margin-top: 2px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  text-wrap: pretty;
+  color: var(--ink-2);
+}
+.nr[data-m] li {
+  padding-left: 56px;
+}
+.nr[data-m] li::before,
+.nr[data-m] li::after {
+  position: absolute;
+  top: 15px;
+  left: 24px;
+  @apply h-[20px] w-[20px] rounded-[50%];
+  content: "";
+  background: var(--accent);
+}
+.nr[data-m] li::after {
+  background: #fff;
+  mask: var(--ik) center / 12px no-repeat;
+}
+.nr[data-m="no"] li::before {
+  background: var(--color-paint-coral-ink);
+}
+.nr[data-m="no"] li::after {
+  mask-image: var(--ix);
+}
+@container (width > 640px) {
+  :is(.en, .nr):not([data-n="1"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (width > 880px) {
+  .en[data-n="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .en[data-n="3"] a:not(:has(> i, > img)) {
+    grid-template: "t" "s" "m" / minmax(0, 1fr);
+    padding-block: 16px 18px;
+  }
+}
+/* The page beside its side column: the contents, the tool, the next reads. */
+.ag {
+  @apply grid grid-cols-[minmax(0,_1fr)_336px] gap-[20px];
+  align-items: start;
+}
+.ag > div {
+  @apply grid gap-[16px];
+}
+.ag > div {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* It stays in view while the page is read; a long list of contents scrolls in its own card. */
+.ag aside {
+  @apply sticky top-[92px] flex flex-col gap-[16px];
+  max-height: calc(100dvh - 108px);
+}
+.ag aside > * {
+  flex: none;
+}
+.ag aside > nav {
+  flex: 0 1 auto;
+  min-height: 150px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.ag aside .pn > .km {
+  padding: 16px 20px 8px;
+}
+.tc {
+  padding: 0 10px 12px;
+}
+.tc a {
+  @apply flex items-center rounded-[10px] text-[14px] text-(color:--ink-2);
+  min-height: 34px;
+  padding: 6px 10px;
+  line-height: 1.4;
+  transition: background-color 0.15s;
+}
+.tc a:hover {
+  background: var(--bg);
+  color: var(--ink);
+}
+.tc a[aria-current] {
+  background: var(--color-paint-iris-soft);
+  font-weight: 500;
+  color: var(--color-paint-iris-ink);
+}
+/* The last call (Closing): the startup pages' soft panel. */
+#main .gu .sc h2 {
+  font-size: 27px;
+}
+.sc > img {
+  width: 120px;
+  height: auto;
+}
+/* Questions that open in place (FaqList), on a white card. */
 .fq {
   border-top: 1px solid var(--line);
 }
@@ -2505,17 +3273,17 @@ img.lo {
   color: var(--ink-2);
   text-wrap: pretty;
 }
-/* A link to another site (ExternalLink): plain weight, the arrow up and right after it. */
-.gu .x {
-  @apply inline-flex items-center gap-0.5 rounded-sm font-normal text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink;
+.qs > .hv {
+  padding-inline: 24px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
 }
-.gu .x::after {
-  @apply h-[13px] w-[13px] flex-none;
-  content: "";
-  background: currentColor;
-  mask: var(--iu) center / contain no-repeat;
+.qs .fq,
+.qs .fq details:last-child {
+  border: 0;
 }
-/* Otto's small note (OttoNote size sm): his mark in a ring, his name and the note. */
+/* Otto's small note: his mark in a ring, his name and the note. */
 .on {
   @apply grid grid-cols-[28px_minmax(0,_1fr)] items-center gap-x-[12px];
 }
@@ -2535,134 +3303,180 @@ img.lo {
 .on p + p {
   @apply mt-1 text-sm/6 text-pretty text-ink;
 }
-@media (width <= 640px) {
-  .lc > li::after,
-  .cn > li::after {
-    border-right: 0;
-  }
-  .lc a,
-  .cn li > div {
-    padding: 16px 18px 18px;
-  }
-  .lc a::after {
-    @apply top-[20px] right-[16px];
-  }
+.on > div {
+  grid-column: 2;
+  margin-top: 8px;
+}
+.on > div a {
+  @apply rounded-sm font-medium text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink;
 }
 /* ----- Resume examples (resume-examples.tsx) ----- */
-/* The part right under the title, and the title's button with its note. */
-.hl {
-  margin-top: 32px;
+/* Three of them as small pictures of themselves, cut off at the card's end. */
+.rs {
+  @apply mb-[16px] grid grid-cols-[repeat(3,_minmax(0,_1fr))] gap-[16px];
 }
-.ha {
-  @apply mt-5 flex flex-col gap-x-5 gap-y-2 sm:flex-row sm:items-center;
+.rs a {
+  @apply block h-full rounded-[20px] p-[8px];
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  transition: box-shadow 0.15s;
 }
-.ha p {
-  @apply max-w-prose text-sm/6 text-pretty text-subtle;
+.rs a:hover {
+  box-shadow: 0 0 0 1px var(--line-2);
+}
+.rs a > div {
+  @apply h-[232px] overflow-hidden rounded-[14px];
+  padding: 22px 28px 0;
+  background: var(--color-wash);
+}
+.rs li:nth-child(2) a > div {
+  background: var(--color-paint-iris-soft);
+}
+.rs li:nth-child(3) a > div {
+  background: var(--color-paint-pink-soft);
+}
+.rs .rv {
+  --pt: 0.86px;
+  border-radius: 10px;
+  padding: 20px 22px;
+}
+.rs a > :is(b, span) {
+  display: block;
+  padding-inline: 16px;
+}
+.rs b {
+  margin-top: 16px;
+  font: 400 22px/1.25 var(--title);
+  font-size-adjust: 0.425;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.rs a:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.rs a > span {
+  padding-block: 4px 14px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+/* The resume as the share page draws it, on a soft ground, its skills and job titles beside it. */
+.ry {
+  @apply rounded-[20px] bg-(--color-wash);
+  padding: 32px 40px 24px;
+}
+.rv {
+  --pt: 1.45px;
+  overflow-wrap: anywhere;
+  @apply rounded-[14px] bg-surface px-5 py-8 sm:px-12 sm:py-11 sm:[--pt:1.6px];
+}
+.rv .r {
+  @apply sm:text-right;
+}
+.dr > div {
+  padding: 13px 20px 14px;
+  border-bottom: 1px solid #eceef4;
+}
+.dr dt {
+  font-size: 14.5px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--ink);
+}
+.dr dd {
+  @apply text-[14.5px] text-pretty text-(color:--ink-2);
+  line-height: 1.5;
+}
+.dr ul {
+  @apply flex flex-wrap gap-[6px];
+  padding-top: 7px;
+}
+.dr li {
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--color-wash);
+  font-size: 13.5px;
+  color: var(--color-pen-700);
+}
+.ag aside .nn {
+  margin: 0;
+  padding: 14px 20px 18px;
+}
+/* A weak line with Otto's note under it, and the line that answers it on a soft ground. */
+.ln {
+  padding: 2px 24px 24px;
+}
+.ln li {
+  @apply grid grid-cols-[repeat(2,_minmax(0,_1fr))] gap-[16px];
+}
+.ln li + li {
+  margin-top: 16px;
+}
+.ln li > * {
+  padding: 16px 20px 18px;
+  border-radius: 14px;
+  background: var(--bg);
+}
+.ln li > p {
+  background: var(--color-wash);
+}
+.ln li > div {
+  @apply grid gap-[14px];
+  align-content: start;
+}
+.ln li > div > p,
+.ln li > p {
+  @apply text-[15px] text-pretty text-(color:--ink);
+  line-height: 1.55;
+}
+.ln .km {
+  display: block;
+  margin-bottom: 3px;
+}
+.ln li > p .km {
+  color: var(--color-pen-700);
 }
 /* ----- Blog (blog.tsx) ----- */
 :root {
   --iv: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
-/* The eyebrows (kit .eyebrow) and the mono notes (kit .note). */
-.ah > p:first-child,
-.tb > div > div > p:first-child,
-.tp > p,
-.bf a > div > p:first-child {
-  font: 500 14px/1.4 var(--sans);
-  color: var(--accent);
-}
-/* The columns above and below the article's frame (container-page pt-8 sm:pt-12, py-24 sm:py-32). */
-.gu.bh {
-  padding-bottom: 0;
-}
-.gu.bt {
-  padding-top: 64px;
-}
-.gu.bi {
-  padding-bottom: 36px;
-}
-/* The article's title block, and its byline. */
-.ah {
-  @apply flex max-w-3xl flex-col items-start gap-2 pb-9;
-}
-.ah h1 + p {
-  max-width: 62ch;
-  font-size: 17px;
-  line-height: 1.55;
-  text-wrap: pretty;
-  color: var(--ink-2);
-}
-.ah h1 + p strong {
-  font-weight: 500;
-  color: var(--ink);
-}
 .am {
-  @apply mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm/6 text-muted;
+  @apply mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm/6 text-muted;
 }
-.am > span:first-child {
+.am > b {
+  padding: 2px 11px;
+  border-radius: 999px;
+  background: var(--color-paint-iris-soft);
+  font-weight: 500;
+  color: var(--color-paint-iris-ink);
+}
+.am > b + span {
   @apply inline-flex items-center gap-2 font-medium text-ink;
 }
 .am img {
-  @apply rounded-[7px] p-[3px];
-  box-sizing: border-box;
-  background: var(--color-surface-muted);
-  box-shadow: var(--ring);
+  @apply h-[24px] w-[24px];
 }
 .am > span[aria-hidden] {
-  color: var(--line-2);
+  color: var(--ink-3);
 }
-.am > span:nth-child(2) {
+.am > b + span + span {
   @apply max-sm:hidden;
 }
-/* The article beside its contents from lg up, and the newest article on the index: a white card each. */
-.af,
-.bf {
-  overflow: clip;
-  width: calc(var(--fw) - 2 * var(--px));
-  margin-inline: auto;
+/* The article: a white card, its text at a reading width, tables and samples as wide as the card. */
+.ar {
+  min-width: 0;
+  padding: 44px 56px 56px;
   border-radius: 20px;
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
 }
-.af {
-  @apply lg:grid lg:grid-cols-[16rem_minmax(0,1fr)];
-}
-.af > div {
-  @apply hidden border-r border-(--line) lg:block;
-}
-.af > div > nav {
-  @apply sticky top-19 max-h-[calc(100dvh-4.75rem)] overflow-y-auto py-10 pr-5 pl-7;
-}
-.af > div .km {
-  padding-bottom: 1rem;
-}
-.af > article {
-  @apply min-w-0 px-5 pt-6 pb-12 sm:px-10 sm:pb-16 lg:px-14 lg:pt-10;
-}
-.af > article > div {
-  max-width: 68ch;
-}
-.af a:focus-visible,
-.af button:focus-visible,
-.af summary:focus-visible,
-.bf a:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-/* The contents (LegalContents): a rule on the left, the section being read marked on it (src/lean/client/blog.ts). */
-.tc {
-  @apply flex flex-col border-l border-(--line);
-}
-.tc a {
-  @apply -ml-px flex min-h-9 items-center border-l border-transparent py-1.5 pl-4 text-[13.5px]/5 text-(--ink-2) transition-colors hover:border-(--line-2) hover:text-(--ink) focus-visible:rounded-sm pointer-coarse:min-h-11;
-}
-.tc a[aria-current] {
-  border-color: var(--accent);
-  color: var(--ink);
-}
 /* On a phone and tablet the contents fold into the top of the article. */
 .td {
-  @apply mb-10 border-y border-(--line) lg:hidden;
+  @apply mb-8 hidden rounded-[14px];
+  padding-inline: 16px;
+  background: var(--bg);
 }
 .td summary {
   @apply flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm/6 font-medium text-ink;
@@ -2680,49 +3494,48 @@ img.lo {
 .td[open] summary::after {
   transform: rotate(180deg);
 }
-.td nav {
-  padding-bottom: 1rem;
+.td .tc {
+  margin-inline: -10px;
+  padding-inline: 0;
 }
-/* The top block on a soft panel: a template or checklist to copy, or a tool. */
+/* What to use today, at the top: a template or checklist to copy, or a tool, on a soft ground. */
 .tb,
 .tp {
-  background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--line);
-  @apply rounded-[16px] p-3 sm:p-4;
+  @apply rounded-[16px] bg-(--color-paint-iris-soft) p-[12px];
+}
+.tb {
+  margin-bottom: 48px;
 }
 .tb > div {
-  @apply flex flex-col gap-4 px-3 pt-3 pb-5 sm:flex-row sm:items-start sm:justify-between sm:px-4 sm:pt-4;
+  @apply flex flex-col gap-4 px-3 pt-2 pb-4 sm:flex-row sm:items-start sm:justify-between;
 }
-.tb > div > div {
-  min-width: 0;
+.tb > div > div > p:first-child,
+.tp > p {
+  font: 500 14px/1.4 var(--sans);
+  color: var(--color-paint-iris-ink);
 }
-.tb > div > div > p:first-child {
-  margin-bottom: 0.75rem;
+#main .tb h2 {
+  margin-top: 4px;
+  font: 400 24px/1.25 var(--title);
+  font-size-adjust: 0.425;
+  letter-spacing: -0.015em;
+  color: var(--ink);
 }
-.tb h2 {
-  @apply text-[22px]/7 font-semibold tracking-[-0.02em] text-ink;
-}
-.tb h2 + p {
-  @apply mt-2 max-w-[52ch] text-[15px]/[1.6] text-pretty text-muted;
+.gu .tb h2 + p {
+  @apply mt-1 max-w-[62ch] text-[15px]/[1.55] text-pretty text-ink;
 }
 .tb.tt {
-  @apply p-6 sm:p-8;
-}
-.tb.tt h2 {
-  @apply text-xl/7;
-}
-.tb.tt h2 + p {
-  max-width: none;
+  padding: 18px 24px 24px;
 }
 .tb.tt .tk {
-  margin-top: 1.5rem;
+  margin-top: 16px;
 }
-/* The copy button (ghost, small), a check before its word once copied. */
+/* The copy button, with a check before its word once copied. */
 .tb button {
-  padding: 0 14px;
-  @apply h-[36px] shrink-0 self-start bg-surface;
+  padding: 0 16px;
+  @apply h-[40px] shrink-0 self-start bg-surface max-sm:h-11;
 }
-.tb button.ok::before {
+.ok::before {
   @apply h-[16px] w-[16px] flex-none;
   content: "";
   background: currentColor;
@@ -2731,29 +3544,38 @@ img.lo {
 .tb > ol,
 .tb > ul,
 .tp ol {
-  @apply divide-y divide-(--line) rounded-xl bg-surface ring-1 ring-(--line);
+  @apply divide-y divide-[#eceef4] overflow-hidden rounded-[12px] bg-surface;
 }
 .tb > ol li {
-  @apply grid gap-3 p-5 sm:grid-cols-[9.5rem_1fr] sm:gap-6 sm:p-6;
+  @apply grid gap-2 px-5 py-4 sm:grid-cols-[11rem_1fr] sm:gap-6;
 }
 .tb > ol li > div {
-  @apply flex items-baseline gap-3 sm:flex-col sm:gap-1;
+  @apply grid grid-cols-[24px_minmax(0,_1fr)] gap-x-[10px];
+  align-content: start;
 }
-.tb > ol i {
-  font: 500 13px/1.5 var(--sans);
-  color: var(--accent);
+.tb > ol i,
+.pr ol > li::before,
+ol.fd li::before {
+  @apply grid h-[24px] w-[24px] rounded-[50%] text-[13px];
+  place-items: center;
+  background: var(--color-paint-iris-soft);
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-paint-iris-ink);
 }
 .tb > ol b {
-  @apply text-[17px]/6 font-semibold tracking-[-0.015em] text-ink;
+  @apply text-[15.5px]/6 font-semibold text-ink;
 }
 .tb > ol span {
-  @apply text-sm/5 text-subtle;
+  @apply text-[13.5px]/5 text-subtle;
+  grid-column: 2;
 }
 .tb > ol p {
-  @apply text-[16px]/[1.75] text-pretty text-ink;
+  @apply text-[15.5px]/[1.65] text-pretty text-ink;
 }
 .tb > ul li {
-  @apply flex gap-3 px-5 py-4 text-[15px]/[1.6] text-ink sm:px-6;
+  @apply flex gap-3 px-5 py-3 text-[15px]/[1.55] text-ink;
 }
 .tb > ul li::before {
   content: "";
@@ -2766,42 +3588,40 @@ img.lo {
 .tp mark {
   padding: 1px 5px;
   border-radius: 5px;
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent-line);
-  color: var(--accent-ink);
+  background: var(--color-wash);
+  color: var(--color-pen-700);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
-/* The article's prose (article.module.css .prose). */
+/* The article's prose. */
 .pr {
-  max-width: 68ch;
-  font-size: 17px;
-  line-height: 1.75;
-  letter-spacing: -0.006em;
-  color: var(--ink-2);
+  font-size: 16.5px;
+  line-height: 1.7;
+  letter-spacing: -0.004em;
+  color: #33363f;
   text-wrap: pretty;
 }
-.pr.pt {
-  @apply mt-16 sm:mt-20;
+.pr > :is(p, ul, ol, h2) {
+  max-width: 68ch;
 }
 .pr > * + * {
-  margin-top: 20px;
+  margin-top: 18px;
 }
 .pr h2 {
-  margin-top: 56px;
+  margin-top: 48px;
   scroll-margin-top: 96px;
 }
 .pr > :first-child {
   margin-top: 0;
 }
 .pr h2 + * {
-  margin-top: 16px;
+  margin-top: 12px;
 }
 .pr strong {
   font-weight: 600;
   color: var(--ink);
 }
-.pr a {
+.pr a:not(.tk) {
   font-weight: 500;
   color: var(--ink);
   text-decoration: underline;
@@ -2810,36 +3630,40 @@ img.lo {
   text-underline-offset: 4px;
   transition: text-decoration-color 0.15s;
 }
-.pr a:hover {
+.pr a:not(.tk):hover {
   text-decoration-color: var(--ink);
 }
-.pr ul,
-.pr ol {
-  padding-left: 1.4em;
-}
 .pr ul {
+  padding-left: 1.3em;
   list-style: disc;
 }
-.pr ol {
-  list-style: decimal;
+.pr ul > li {
+  padding-left: 4px;
 }
 .pr li + li {
-  margin-top: 12px;
-}
-.pr li {
-  padding-left: 6px;
+  margin-top: 10px;
 }
 .pr li::marker {
   color: var(--ink-3);
 }
-.pr ol > li::marker {
-  font: 500 15px/1 var(--sans);
-  color: var(--ink-3);
+/* Steps, numbered in the paint. */
+.pr ol {
+  counter-reset: step;
+}
+.pr ol > li {
+  position: relative;
+  padding-left: 38px;
+}
+.pr ol > li::before {
+  counter-increment: step;
+  content: counter(step);
+  position: absolute;
+  top: 2px;
+  left: 0;
 }
 /* A table that scrolls on its own on a phone instead of the page. */
 .tw {
-  @apply overflow-x-auto rounded-[14px];
-  background: var(--surface);
+  @apply overflow-x-auto rounded-[16px];
   box-shadow: 0 0 0 1px var(--line);
 }
 .tw table {
@@ -2847,24 +3671,26 @@ img.lo {
   min-width: 520px;
   border-collapse: collapse;
   font-size: 15px;
-  line-height: 1.55;
+  line-height: 1.5;
   text-align: left;
 }
 .tw caption {
-  padding: 14px 20px 0;
+  padding: 12px 20px;
+  background: var(--color-wash);
   caption-side: top;
   text-align: left;
-  font: 500 14px/1.4 var(--sans);
-  color: var(--ink-3);
+  font: 500 14.5px/1.4 var(--sans);
+  color: var(--ink);
 }
 .tw th,
 .tw td {
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--line);
+  padding: 11px 20px;
+  border-bottom: 1px solid #eceef4;
 }
 .tw th {
+  font-size: 14px;
   font-weight: 500;
-  color: var(--ink);
+  color: var(--ink-3);
 }
 .tw td {
   vertical-align: top;
@@ -2877,183 +3703,164 @@ img.lo {
   font-weight: 500;
   color: var(--ink);
 }
-/* A sample answer, quoted, with what makes it work. */
+/* A sample answer, quoted, with what makes it work under it. */
 .pr figure {
-  @apply mt-[2rem] rounded-2xl bg-(--bg) p-6 ring-1 ring-(--line) sm:p-8;
+  @apply rounded-[16px] bg-(--bg);
+  padding: 20px 24px 22px;
 }
 .pr figure .km + p {
-  @apply mt-2 text-[15px]/6 font-medium text-ink;
+  @apply mt-1 text-[15px]/6 font-medium text-ink;
 }
 .pr blockquote {
-  @apply relative mt-[1.25rem] pl-[20px] text-[17px] text-(color:--ink);
-  line-height: 1.7;
-}
-.pr blockquote::before {
-  @apply absolute top-[4px] bottom-[4px] w-[2px] rounded-[2px];
-  content: "";
-  left: 0;
-  background: var(--line-2);
+  @apply mt-3 rounded-[12px] bg-surface px-5 py-4 text-[16.5px]/[1.65] text-ink;
+  box-shadow: 0 0 0 1px var(--line);
 }
 .pr figcaption {
-  @apply mt-6 border-t border-(--line) pt-4 text-[15px]/[1.6] text-muted;
+  @apply mt-3 text-[15px]/[1.6] text-muted;
 }
 .pr figcaption > b {
   @apply font-medium text-ink;
 }
-/* A short aside. */
 .pr .nt {
-  @apply rounded-xl bg-(--sand-2) px-5 py-4 text-[15px]/[1.6] text-muted ring-1 ring-(--line);
+  @apply max-w-none rounded-[16px] bg-(--color-paint-sky-soft) px-5 py-4 text-[15px]/[1.6] text-ink;
 }
-/* One of Otto's tools as a card: its name, plan and line, the arrow on the right. */
+/* One of Otto's tools as a card: its drawing, name, plan and line. */
 a.tk {
-  text-decoration: none;
-  @apply flex items-start gap-[16px] rounded-2xl bg-surface p-5 ring-1 ring-(--line) transition-shadow hover:ring-ink;
+  @apply grid grid-cols-[52px_minmax(0,_1fr)] items-center gap-[16px] rounded-[16px] bg-surface;
+  padding: 14px 20px 16px 16px;
+  box-shadow: 0 0 0 1px var(--line);
+  transition: box-shadow 0.15s;
 }
-a.tk::after {
-  content: "";
-  @apply mt-1 size-4 shrink-0;
-  background: var(--color-subtle);
-  mask: var(--ia) center / contain no-repeat;
-  transition:
-    transform 0.15s,
-    background-color 0.15s;
+a.tk:hover {
+  box-shadow: 0 0 0 1px var(--ink);
 }
-a.tk:hover::after {
-  transform: translateX(2px);
-  background: var(--ink);
+.tk > img {
+  @apply h-auto w-[52px];
+  grid-area: 1 / 1;
 }
-.tk > span:first-child {
-  @apply flex flex-1 flex-col gap-[6px];
-  min-width: 0;
+.tk > span {
+  @apply grid gap-[2px];
+  grid-column: 2;
 }
 .tk > span > span:first-child {
   @apply flex flex-wrap items-center gap-2;
 }
 .tk b {
-  @apply text-[17px]/6 font-semibold tracking-[-0.015em] text-ink;
+  @apply text-[16px]/6 font-semibold tracking-[-0.005em] text-ink;
 }
 .tk small {
   font: 500 13px/1.5 var(--sans);
-  color: var(--ink-2);
-  @apply rounded-full bg-(--surface-3) px-2.5 py-0.5;
+  color: var(--color-pen-700);
+  @apply rounded-full bg-(--color-wash) px-2.5;
 }
 .tk > span > span + span {
-  @apply text-[15px]/[1.6] font-normal text-pretty text-muted;
+  @apply text-[14.5px]/[1.5] font-normal text-pretty text-muted;
 }
-/* The questions and the tools after the prose, under the prose's own heading size. */
-.ax {
-  @apply mt-14 sm:mt-18;
+.ar .ax {
+  margin-top: 48px;
 }
 .ax h2 {
   @apply scroll-mt-24;
 }
-.ax .fq,
-.ax ul {
-  margin-top: 2rem;
-}
-.ax ul {
-  @apply flex flex-col gap-3;
-}
-/* More articles: the title with a link to all of them, then the cards. */
-.rh {
-  @apply flex flex-wrap items-end justify-between gap-4;
-}
-.rh .lk {
-  @apply text-sm/6;
-}
-.rh + .lc,
-.ba .lc {
-  margin-top: 16px;
-}
 /* The blog index: the newest article in a white card, its top block beside it from lg up. */
 .bf a {
-  @apply grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)];
+  @apply grid overflow-hidden rounded-[20px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)];
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
 }
 .bf a > div:first-child {
-  @apply relative flex flex-col justify-center px-5 py-7 sm:p-10;
+  @apply flex flex-col justify-center px-5 py-7 sm:px-10;
 }
-#main .bf h2 {
-  @apply mt-[8px] text-[34px];
+.bf a > div > p:first-child {
+  font: 500 14px/1.4 var(--sans);
+  color: var(--color-paint-iris-ink);
+}
+#main .gu .bf h2 {
+  @apply mt-[6px] text-[32px];
   line-height: 1.15;
 }
 .bf h2 + p {
-  @apply mt-4 max-w-[52ch] text-base/7 text-pretty text-(color:--ink-2);
+  @apply mt-3 max-w-[52ch] text-base/[1.6] text-pretty text-(color:--ink-2);
 }
 .bf h2 + p + p {
-  @apply mt-[1rem] text-[14px] text-(color:--ink-2);
-  line-height: 1.5;
+  @apply mt-3 text-[14px] text-(color:--ink-3);
 }
 .bf a > div > span {
-  @apply mt-8 inline-flex items-center gap-1.5 self-start text-[15px]/6 font-medium text-ink;
-}
-.bf a > div > span::after {
-  @apply h-[16px] w-[16px] flex-none;
-  content: "";
-  background: currentColor;
-  mask: var(--ia) center / contain no-repeat;
-  transition: transform 0.15s;
-}
-.bf a:hover > div > span::after {
-  transform: translateX(2px);
+  @apply mt-5 inline-flex h-[42px] items-center self-start rounded-full bg-(--color-paint-iris-soft) px-5 text-[14.5px] font-medium text-(color:--color-paint-iris-ink);
 }
 .bf a > div + div {
-  @apply border-t border-(--line) p-4 sm:p-8 lg:border-t-0 lg:border-l;
+  @apply bg-(--color-paint-iris-soft) p-[12px] sm:p-[20px];
 }
-.tp {
-  height: 100%;
+.bf .tp {
+  @apply p-0;
 }
 .tp > p {
-  @apply px-2 pt-2 pb-4;
+  @apply px-2 pb-3;
 }
 .tp li {
-  @apply flex flex-col gap-1 px-4 py-3.5 sm:px-5;
+  @apply flex flex-col gap-1 px-4 py-3 sm:px-5;
 }
 .tp b {
   @apply text-sm/5 font-semibold text-ink;
 }
 .tp span {
-  @apply line-clamp-2 text-[13.5px]/[1.6] text-muted;
-}
-.ba {
-  margin-top: 56px;
-}
-.gu .fd {
-  @apply mt-10 text-sm/6 text-subtle;
+  @apply line-clamp-2 text-[14px]/[1.55] text-(color:--ink-2);
 }
 .gu .fd a {
-  @apply inline-flex min-h-11 items-center rounded-sm font-normal text-subtle underline decoration-(--line-2) underline-offset-4 transition-colors hover:text-ink hover:decoration-ink;
-}
-@media (width <= 640px) {
-  #main .bf h2 {
-    font-size: 27px;
-  }
-  .pr h2 {
-    margin-top: 44px;
-  }
+  @apply inline-flex min-h-11 items-center text-sm/6 font-normal text-subtle;
 }
 /* ----- Comparisons (compare.tsx) ----- */
-.gu h2:not(.sr) + .lc,
-.cn {
-  margin-top: 20px;
+/* What each costs and what is free, side by side in the title block. */
+.vs {
+  @apply grid grid-cols-[repeat(2,_minmax(0,_1fr))] overflow-hidden rounded-[20px];
+  grid-template-rows: auto auto auto;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
 }
-.gu .mo h2 + .lc {
-  margin-top: 16px;
+.vs > div {
+  @apply grid gap-[16px];
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  padding: 22px 26px 26px;
 }
-.pi {
-  @apply flex max-w-2xl flex-col;
+.vs > div:first-child {
+  background: var(--color-wash);
 }
-/* The parts after the hero, 6rem apart (8rem from sm up). */
-.gp {
-  @apply flex flex-col gap-24 sm:gap-32;
+.vs p {
+  @apply grid grid-cols-[40px_minmax(0,_1fr)] items-center text-[16.5px] text-(color:--ink);
+  column-gap: 12px;
+  line-height: 1.3;
 }
-.gp p.i {
-  max-width: 42rem;
+.vs :is(img, i) {
+  @apply h-[40px] w-[40px];
+  grid-row: 1 / span 2;
 }
-/* Otto and the product side by side; below md each row stacks, each answer under its name (data-name). */
+.vs b {
+  font-weight: 600;
+}
+.vs b:last-child {
+  grid-row: 1 / span 2;
+}
+.vs small {
+  @apply text-[13.5px] text-(color:--color-pen-700);
+}
+.vs dl {
+  display: contents;
+}
+.vs dt {
+  @apply text-[14px] text-(color:--ink-2);
+}
+.vs dd {
+  @apply mt-[2px] text-[21px] text-balance text-(color:--ink);
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+/* Row by row; on a phone each question is a card's part, each answer under its name (data-name). */
 .vt {
-  margin-inline: calc(var(--px) * -1);
-  border-block: 1px solid var(--line);
-  @apply mt-10;
+  @apply overflow-hidden rounded-[20px];
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
 }
 .vt table {
   @apply w-full border-collapse text-left md:table-fixed;
@@ -3061,198 +3868,277 @@ a.tk:hover::after {
 .vt thead {
   @apply max-md:sr-only;
 }
-.vt thead tr {
-  border-bottom: 1px solid var(--line);
+.vt thead :is(td, th) {
+  @apply px-6 py-3.5 text-[15.5px]/6 font-semibold text-ink;
 }
 .vt thead td {
-  @apply w-[22%] py-4 pr-6 pl-(--px);
-}
-.vt thead th {
-  @apply py-4 pr-(--px) pl-6 text-sm/6 font-semibold text-ink;
-}
-.vt thead th:first-of-type {
-  @apply bg-(--mint-2) px-6;
+  width: 20%;
 }
 .vt thead img {
-  @apply mr-[8px] inline-block h-[20px] w-[20px];
+  @apply mr-[8px] inline-block h-[22px] w-[22px];
   vertical-align: -5px;
 }
-.vt tbody tr + tr {
-  border-top: 1px solid var(--color-border);
+.vt :is(thead th:first-of-type, tbody th + td) {
+  background: var(--color-wash);
 }
 .vt tbody tr {
-  @apply max-md:block max-md:px-(--px) max-md:py-4;
+  @apply border-t border-[#eceef4] max-md:block;
 }
 .vt tbody th {
-  @apply py-5 pr-6 pl-(--px) align-top text-[15px]/6 font-semibold tracking-[-0.01em] text-ink max-md:block max-md:px-0 max-md:pt-0 max-md:pb-1;
+  @apply px-6 py-4 align-top text-[15px]/6 font-semibold text-ink max-md:block max-md:px-4.5 max-md:pb-2.5;
 }
-.vt td[data-name] {
-  @apply px-6 py-5 align-top text-sm/6 text-pretty text-muted max-md:block max-md:px-0 max-md:py-2 max-md:before:mb-1 max-md:before:block max-md:before:font-mono max-md:before:text-[11.5px]/4 max-md:before:font-medium max-md:before:tracking-[0.08em] max-md:before:text-subtle max-md:before:uppercase max-md:before:content-[attr(data-name)] md:last:pr-(--px);
+.vt tbody td {
+  @apply px-6 py-4 align-top text-[14.5px]/[1.5] text-pretty text-muted max-md:block max-md:px-4.5 max-md:py-3;
 }
-.vt th + td {
-  @apply md:bg-(--mint-2);
+.vt tbody td::before {
+  @apply text-[13.5px]/5 text-(color:--ink-2) md:hidden;
+  content: attr(data-name);
 }
 .vt td b {
-  @apply block text-[15px]/6 font-medium text-ink;
+  @apply block text-[15.5px]/6 font-semibold text-ink;
 }
 .vt td span {
-  @apply mt-1 block;
+  @apply mt-0.5 block;
 }
-/* Which to pick: the title and line, then both checks (kit .cta .ctaStart, gap-8). */
-.ck.pk {
-  gap: 2rem;
+/* What Otto does besides: one row of three, or one below the other in half the page. */
+.pl {
+  @apply grid;
 }
-.pk > div:first-child {
-  @apply flex max-w-2xl flex-col gap-4;
+.pl li {
+  @apply grid grid-cols-[56px_minmax(0,_1fr)];
+  align-content: start;
+  gap: 2px 16px;
+  padding: 14px 24px 18px 20px;
 }
-.pk > div:first-child > p {
-  max-width: 65ch;
-  font-size: 19px;
+.pl img {
+  @apply h-auto w-[56px];
+  grid-area: 1 / 1 / span 2;
+}
+.pl b {
+  align-self: end;
+  font-size: 15.5px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pl span {
+  grid-column: 2;
+  font-size: 14.5px;
   line-height: 1.5;
-  letter-spacing: -0.008em;
   text-wrap: pretty;
   color: var(--ink-2);
 }
-.ck.pk .cb {
-  margin-top: 0;
-  @apply sm:w-auto;
+@container (width > 860px) {
+  .pl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 /* Where the facts come from: each link with its site and date, then the small print. */
+.ag .so {
+  margin-top: 24px;
+}
 .so ul {
-  @apply mt-5 grid gap-x-8 gap-y-4 text-sm/6 md:grid-cols-2;
+  @apply grid gap-x-8 gap-y-3 text-[14.5px]/6;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
 }
 .so li {
-  @apply flex flex-col;
+  @apply flex flex-col items-start;
 }
 .so li > span {
-  @apply text-xs/5 text-subtle;
+  @apply text-[13px]/5 text-subtle;
 }
 .so > p {
-  @apply mt-6 max-w-prose text-xs/5 text-pretty text-subtle;
+  @apply mt-5 max-w-[100ch] text-[13px]/5 text-pretty text-subtle;
 }
 /* ----- ATS guides (ats.tsx) ----- */
-.ga {
-  max-width: 48rem;
+/* A fact with its source, and beside it what to do about it. */
+.fn li {
+  @apply grid grid-cols-[minmax(0,_1fr)_minmax(0,_0.8fr)];
+  gap: 14px 28px;
+  padding: 20px 24px;
 }
-/* Hairline rows of notes, tips and sources (kit .rows). */
-.tr {
-  border-top: 1px solid var(--line);
-  @apply mt-8;
+.fn li + li {
+  border-top: 1px solid #eceef4;
 }
-.tr li {
-  border-bottom: 1px solid var(--line);
-  @apply flex flex-col gap-2 py-6;
+.fn .fa {
+  @apply text-[16.5px]/[1.5] font-medium text-pretty text-ink;
 }
-.tr.t1 li {
-  gap: 0.25rem;
+.fn .su {
+  @apply mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13.5px]/5 text-subtle;
 }
-.tr .fa {
-  @apply max-w-prose text-[17px]/7 font-medium tracking-[-0.01em] text-pretty text-ink;
+.fn li > p {
+  position: relative;
+  align-self: start;
+  padding: 13px 18px 14px 46px;
+  border-radius: 14px;
+  background: var(--color-wash);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+  color: var(--ink);
 }
-.tr .t b {
-  @apply font-medium text-ink;
+.fn li > p::before {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  @apply h-[17px] w-[17px];
+  content: "";
+  background: var(--accent);
+  mask: var(--ik) center / contain no-repeat;
 }
-.tr .su {
-  @apply mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]/6 text-subtle;
+.fn li > p b {
+  font-weight: 600;
 }
-.tr.ss li {
-  @apply gap-1 py-4 text-[15px]/6;
-}
-.tr.ss li > span {
-  @apply text-[13px]/5 text-pretty text-subtle;
-}
-/* The guide beside its aside from lg up; the guide's parts 4rem apart (5rem from sm up). */
-.ag {
-  @apply grid gap-16 lg:grid-cols-3 lg:gap-12;
-}
-.ag > div {
-  @apply flex flex-col gap-16 sm:gap-20 lg:col-span-2;
-}
-/* How to tell: a white card with the job link check and Otto's answer (kit .pnl .field .label .input). */
+/* How to tell: the job link check and Otto's answer. */
 .sp {
+  padding: 22px 24px 24px;
+  border-radius: 20px;
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
-  @apply rounded-[20px] p-5 sm:p-7;
 }
 #main .sp h2 {
-  font: 600 17px/1.5 var(--sans);
-  letter-spacing: -0.01em;
+  font: 400 22px/1.25 var(--title);
+  font-size-adjust: 0.425;
+  letter-spacing: -0.015em;
 }
-.sp h2 + .t {
-  margin-top: 0.5rem;
+.gu .sp h2 + .t {
+  @apply mt-1.5 max-w-[80ch] text-[15px]/[1.55] text-pretty text-muted;
 }
 .jl {
-  @apply mt-6 flex min-w-0 flex-col gap-2;
+  @apply mt-4 flex min-w-0 flex-col gap-2;
 }
 .jl label {
   @apply text-[14px] text-(color:--ink);
   line-height: 1.4;
   font-weight: 500;
 }
-.jl > div:not(.ca) {
+.jl > div {
   @apply flex flex-col gap-3 sm:flex-row;
 }
 .jl input {
-  width: 100%;
-  min-width: 0;
-  height: 44px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 12px;
-  font: 400 15px/1.4 var(--sans);
-  color: var(--ink);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line-2);
-  @apply max-sm:text-base;
-}
-.jl input::placeholder {
-  color: var(--ink-3);
+  border-radius: 999px;
 }
 .jl .b {
-  @apply w-full shrink-0 sm:w-auto;
+  @apply h-[50px] w-full shrink-0 px-5 sm:w-auto;
 }
 .jl + .on {
-  margin-top: 1.5rem;
+  margin-top: 16px;
 }
-.on > div {
-  grid-column: 2;
-  @apply mt-3 flex flex-wrap gap-2;
+/* The side column's own cards: the check for this system, then the other guides. */
+aside .pn > .b {
+  display: flex;
+  height: 44px;
+  margin-inline: 20px;
 }
-.on > div a {
-  @apply rounded-sm font-medium text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink;
+aside .pn > .b:last-child {
+  margin-block: 8px 20px;
 }
-/* The aside: a check for this system (lg up), the other guides in two columns, then two more links. */
-.ag aside {
-  @apply lg:sticky lg:top-24 lg:self-start;
+#main .gu aside .pn > :is(h2, h3):not(.km),
+aside .pn > p:not(.km, .nn) {
+  padding-inline: 20px;
 }
-.ag aside section {
-  @apply mb-10 hidden flex-col border-y border-border py-6 lg:flex;
+.ml {
+  @apply flex flex-wrap gap-x-7 gap-y-2 border-t border-[#eceef4] text-sm/6;
+  padding: 14px 24px 18px;
 }
-.gu .ag aside section h2 {
-  @apply text-base/6 font-semibold text-pretty text-ink;
+@media (width <= 1000px) {
+  .gh.v,
+  .c2,
+  .ag {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ag aside {
+    position: static;
+    max-height: none;
+  }
+  .ag aside nav {
+    display: none;
+  }
+  .td {
+    display: block;
+  }
+  .tc a {
+    min-height: 44px;
+  }
+  .rs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rs li:nth-child(3) {
+    display: none;
+  }
 }
-.ag aside section p {
-  @apply mt-1 text-sm/6 text-pretty text-muted;
-}
-.ag aside .b {
-  @apply mt-5 w-full;
-}
-.ag aside section .lk {
-  @apply mt-3 inline-flex min-h-9 items-center self-start text-sm/6;
-}
-.ag aside .km + ul {
-  @apply mt-3 grid grid-cols-2 gap-x-6;
-}
-.ag aside .km + ul a {
-  @apply inline-flex min-h-11 items-center rounded-sm text-[15px]/6 text-muted transition-colors hover:text-ink lg:min-h-9;
-}
-.ag aside ul + ul {
-  @apply mt-6 flex flex-col gap-2 border-t border-border pt-6 text-sm/6;
+@media (width <= 760px) {
+  .gu.sj > * + * {
+    margin-top: 40px;
+  }
+  .rs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rs li:nth-child(2) {
+    display: none;
+  }
+  .fn li,
+  .ln li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vs > div {
+    padding: 16px 14px 18px;
+  }
+  .vs p {
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 9px;
+    font-size: 15px;
+  }
+  .vs :is(img, i) {
+    @apply h-[32px] w-[32px];
+  }
+  .vs dd {
+    font-size: 17px;
+  }
+  #main .gu .pn > :is(h2, h3):not(.km) {
+    padding-inline: 18px;
+  }
+  .pn > p,
+  .en a,
+  .nr li,
+  .fn li,
+  .pl li,
+  .qs > .hv,
+  .ln {
+    padding-inline: 18px;
+  }
+  .en a:has(> i, > img) {
+    padding-left: 14px;
+  }
+  .nr[data-m] li {
+    padding-left: 48px;
+  }
+  .nr[data-m] li::before,
+  .nr[data-m] li::after {
+    left: 18px;
+  }
+  .ry {
+    padding: 12px 12px 16px;
+  }
+  .ry .nn {
+    padding-inline: 6px;
+  }
+  .ar {
+    padding: 20px 18px 28px;
+  }
+  .tb {
+    margin-inline: -8px;
+  }
+  .pr {
+    font-size: 16px;
+  }
+  #main .gu .bf h2 {
+    font-size: 27px;
+  }
 }
 /* ===== end guide pages ===== */
-/* ===== Job list pages (src/lean/pages/startup-jobs.tsx, hiring-report.tsx, hiring-signals.tsx,
-   list-parts.tsx; wave 7) ===== */
-/* They sit in the company page's column (.co) and use the guide pages' link cards (.lc) and check panel (.ck). */
+/* ===== Job list pages (startup-jobs.tsx, list-parts.tsx) ===== */
+/* They sit in the company page's column (.co), or in the guide pages' (.gu). */
 /* The title's lead lines (PageIntro children). */
 .ph > div {
   @apply flex max-w-[62ch] flex-col gap-2 text-base/[1.55] text-pretty text-(color:--ink-2);
@@ -3268,18 +4154,6 @@ a.tk:hover::after {
 /* The report's date line under its lead. */
 .ph > div .d {
   @apply text-sm/6 text-subtle;
-}
-.co .lc a:focus-visible {
-  outline-offset: -3px;
-}
-.co .ck {
-  margin-top: 64px;
-}
-.co .ck .p::after {
-  @apply h-[16px] w-[16px] flex-none;
-  content: "";
-  background: currentColor;
-  mask: var(--ia) center / contain no-repeat;
 }
 /* A link line under a section's list (mt-6), and the empty or few-jobs line. */
 .co section > .m {
@@ -3308,11 +4182,6 @@ a.tk:hover::after {
   overflow-x: auto;
 }
 /* The report's tables (report.module.css): label, counts right-aligned, then the share as a bar and its number. */
-.rt {
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
-}
 .rt table {
   width: 100%;
   min-width: 480px;
@@ -3330,7 +4199,7 @@ a.tk:hover::after {
   white-space: nowrap;
 }
 .rt thead th {
-  padding: 12px 20px;
+  padding: 12px 24px;
   border-bottom: 1px solid var(--line);
   font: 500 14px/1.4 var(--sans);
   color: var(--ink-3);
@@ -3338,7 +4207,7 @@ a.tk:hover::after {
 }
 .rt td,
 .rt tbody th {
-  padding: 11px 20px;
+  padding: 11px 24px;
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
   color: var(--ink-2);
@@ -3384,7 +4253,7 @@ a.tk:hover::after {
 }
 .rt td > span > i > i {
   @apply block h-[100%] rounded-[4px];
-  background: var(--brand);
+  background: var(--accent);
 }
 /* The share's number beside its bar: at least 48px, right-aligned. */
 .rt td > span > span {
@@ -3393,31 +4262,28 @@ a.tk:hover::after {
 /* Key findings: numbered rows (ol: the blog's p.fd is another thing). */
 ol.fd {
   counter-reset: finding;
-  display: grid;
 }
 ol.fd li {
   counter-increment: finding;
   display: grid;
-  grid-template-columns: 40px 1fr;
-  gap: 12px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 17px;
-  line-height: 1.6;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 14px;
+  padding: 13px 24px 14px;
+  font-size: 15.5px;
+  line-height: 1.5;
   color: var(--ink);
   text-wrap: pretty;
 }
+ol.fd li + li {
+  border-top: 1px solid #eceef4;
+}
 ol.fd li::before {
-  content: counter(finding, decimal-leading-zero);
-  padding-top: 5px;
-  font: 500 11.5px/1.2 var(--mono);
-  letter-spacing: 0.08em;
-  color: var(--ink-3);
+  content: counter(finding);
 }
 /* How the numbers are made. */
 .md {
-  @apply grid gap-[20px];
-  max-width: 68ch;
+  @apply grid gap-x-[48px] gap-y-[20px] md:grid-cols-2;
+  padding: 20px 24px 26px;
 }
 .md dt {
   font-weight: 600;
@@ -3432,7 +4298,8 @@ ol.fd li::before {
 }
 /* The citation: its label, the quote, then the copy button, the CSV and its note. */
 .cf {
-  @apply flex max-w-3xl flex-col gap-4;
+  @apply flex max-w-3xl flex-col gap-3;
+  padding: 0 24px 24px;
 }
 .cf figcaption {
   font: 500 14px/1.4 var(--sans);
@@ -3441,8 +4308,7 @@ ol.fd li::before {
 .cf blockquote {
   padding: 20px 24px;
   border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--ring), var(--sh-1);
+  background: var(--bg);
   font-size: 15px;
   line-height: 1.65;
   color: var(--ink);
@@ -3451,21 +4317,10 @@ ol.fd li::before {
 .cf div {
   @apply flex flex-wrap items-center gap-3;
 }
-.cf .b {
-  @apply h-[32px] rounded-[8px];
-  padding: 0 12px;
-}
 .cf div > span {
   @apply text-sm/6 text-subtle;
 }
-.cf .ok::before {
-  @apply h-[16px] w-[16px] flex-none;
-  content: "";
-  background: currentColor;
-  mask: var(--ik) center / contain no-repeat;
-}
-/* Job rows on lists of many companies (job-rows.tsx listRow, the React .meta .place .when): items with dots
-   between that wrap, the place cut with an ellipsis. */
+/* Job rows on lists of many companies (job-rows.tsx): items with dots between, the place cut with an ellipsis. */
 .jb a + p.jm,
 .jb [data-j] + p.jm {
   @apply flex flex-wrap items-center overflow-visible whitespace-normal;
@@ -3483,10 +4338,5 @@ ol.fd li::before {
 }
 .jb p > [aria-hidden] {
   color: var(--color-subtle);
-}
-/* The check panel's text in the company column (.co section > p is the sections' muted prose). */
-.co .ck > p {
-  @apply mt-[1rem] text-[1rem] text-(color:--ink-2);
-  line-height: 1.75rem;
 }
 /* ===== end job list pages ===== */

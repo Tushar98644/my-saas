@@ -2,10 +2,7 @@ import { countryName, findPlaces } from "@/features/eligibility/lib/places";
 import { searchAreas } from "@/features/jobs/lib/geo/areas";
 import { cityById } from "@/features/jobs/lib/geo/cities";
 
-// What the board shows of a job's title and place: the stored text, tidied for reading. Matching and search keep
-// the text as posted.
-
-// ---- Titles.
+// For reading only: matching and search keep the text as posted.
 
 // "(m/w/d)", "(f/m/d)", "(w/m/x)", "(H/F)", "m/w/d", "(all genders)", "(gn)".
 const GENDER =
@@ -17,7 +14,6 @@ const PAY =
 const REQ =
   /\s*[([]\s*(?:req(?:uisition)?\.?|job(?:\s*id)?|id|ref\.?)\s*[#:.]?\s*[a-z]?-?\d{3,}\s*[)\]]|\s*(?:^|(?<=\s))#\s?\d{2,}\b|\s*[([]\s*[a-z]{1,2}-?\d{4,}\s*[)\]]/gi;
 
-// Acronyms some boards write as words ("Bi Analyst", "Ux Designer").
 const ACRONYMS: Record<string, string> = {
   bi: "BI",
   ai: "AI",
@@ -73,13 +69,12 @@ function fixCase(title: string): string {
           : word;
       }
       const fixed = ACRONYMS[lower];
-      // Only a word written with a capital (or one alone) is a board's casing slip; "ai" inside prose stays.
+      // Only a word written with a capital is a board's casing slip; "ai" inside prose stays.
       return fixed && /^[A-Z]/.test(word) ? fixed : word;
     })
     .join("");
 }
 
-// Workplace and place words that may trail a title: "| UK | Remote", "- Remote", "(Remote - France)".
 const WORKPLACE_WORDS =
   /\b(?:remote|hybrid|on-?site|onsite|in[- ]office|fully|100%|only|based|first|home|wfh|anywhere|worldwide|global|or|and|in|from|position|role|job|friendly|possible|optional|ok|time ?zones?)\b|[&/+,%:]/gi;
 
@@ -96,11 +91,9 @@ function placeLike(segment: string, cities: boolean): boolean {
 
 export function displayTitle(title: string): string {
   let text = title.replace(GENDER, " ").replace(REQ, " ").replace(PAY, " ");
-  // Parentheses that only say where or how: "(Remote)", "(Hybrid)", "(Remote - France)".
   text = text.replace(/\s*\(([^()]*)\)/g, (whole, inner: string) =>
     placeLike(inner, false) ? " " : whole,
   );
-  // Trailing "| UK | Remote" and "- Remote" parts.
   for (;;) {
     const pipe = /\s+\|\s+([^|]*)$/.exec(text);
     if (pipe && placeLike(pipe[1]!, true)) {
@@ -122,8 +115,6 @@ export function displayTitle(title: string): string {
     .trim();
   return fixCase(text || title.trim());
 }
-
-// ---- Places.
 
 const SHORT_COUNTRY: Record<string, string> = {
   "united states": "US",
@@ -189,7 +180,6 @@ function countryFirst(text: string): string | null {
 
 export type PlaceFacts = { city?: number };
 
-// One short place: "Remote, US or Canada", "Maplewood, MN", "Erfurt, Heilbronn", "Lübeck, Germany +2".
 export function displayPlace(location: string, facts: PlaceFacts = {}): string {
   const raw = location
     .replace(/\(([^()]*)\)/g, (_, inner: string) => ` · ${inner.replace(/\s*\|\s*/g, " · ")} · `)
@@ -208,7 +198,6 @@ export function displayPlace(location: string, facts: PlaceFacts = {}): string {
     let text = part.replace(JUNK_START, "").replace(JUNK_END, "").trim();
     if (!text) continue;
     const original = fold(text);
-    // A cut-off end ("Lübeck-Ci…"): drop the cut part.
     if (text.includes("…")) {
       text = text
         .split(",")
@@ -237,9 +226,7 @@ export function displayPlace(location: string, facts: PlaceFacts = {}): string {
       anywhere = true;
       continue;
     }
-    // The job's city, written as the board writes it ("US, Minnesota, Maplewood", "Cincinnati, OH"): its name.
     if (city && cityNames.some((name) => name && original.includes(name))) {
-      // Among other places, its name alone ("Erfurt, Heilbronn"); alone, with its state or country.
       if (!cityUsed) items.push(places > 1 ? city.name : (cityLabel(city.id) ?? text));
       cityUsed = true;
       continue;
@@ -251,7 +238,6 @@ export function displayPlace(location: string, facts: PlaceFacts = {}): string {
       items.push(reversed);
       continue;
     }
-    // "Austria, Croatia, Germany": one item a country.
     const pieces = text.split(/\s*,\s*/);
     if (pieces.length > 1 && pieces.every(isCountryWord)) items.push(...pieces.map(shortCountry));
     else items.push(shortCountry(text));
@@ -273,8 +259,6 @@ export function displayPlace(location: string, facts: PlaceFacts = {}): string {
   return list || location.replace(JUNK_END, "").trim();
 }
 
-// A title for telling repeats apart: displayTitle without a trailing place ("Dental Assistant - Quincy" in Quincy,
-// "Account Executive, Canada"), folded.
 export function titleKey(title: string, location = ""): string {
   let text = displayTitle(title);
   const where = fold(location);
@@ -289,8 +273,6 @@ export function titleKey(title: string, location = ""): string {
     .trim();
 }
 
-// ---- Role names (O*NET occupation titles) as people say them.
-
 const ROLE_NAMES: Record<string, string> = {
   "computer or information systems manager": "IT manager",
   "general or operations manager": "Operations manager",
@@ -302,8 +284,6 @@ const ROLE_NAMES: Record<string, string> = {
 };
 const KEEP_CASE = /^(?:[A-Z]{2,}s?|[A-Z][a-z]*[A-Z]\w*|iOS)$/;
 
-// "Sales Representative (technical products)" is "Sales representative"; "Business Operations Specialist (other)"
-// is "Business operations specialist".
 export function plainRole(name: string): string {
   const bare = name
     .replace(/\s*\([^)]*\)/g, "")

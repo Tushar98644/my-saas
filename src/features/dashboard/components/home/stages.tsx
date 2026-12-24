@@ -21,7 +21,6 @@ const DOT: Record<string, string> = {
   offer: "bg-(--paint-coral)",
 };
 
-// Where each application stands, as My jobs names the stages. Nothing to show until there's one.
 export function Stages({ resumes }: { resumes: readonly Resume[] }) {
   const { board: t, myJobs } = useMessages("dashboard");
   const format = useFormat();

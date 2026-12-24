@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { FeedShapeError } from "./shared";
 import { parseSoftgarden, softgardenCompanyName, softgardenListUrl } from "./softgarden";
 
-// Shaped like an employer's board at {company}.softgarden.io/de/vacancies (trimmed; made-up company and jobs).
 const row = (id: string, day: string, title: string, places: string[]) => `
   <div class="matchElement" id="job_id_${id}">
     <div class="matchValue date">${day}</div><div target="_blank" class="matchValue title">

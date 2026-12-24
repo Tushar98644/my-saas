@@ -4,7 +4,6 @@ import { workProfileDialog } from "@/features/eligibility/components/lazy-work-p
 import { ROUTES } from "@/components/site/routes";
 import { lazyModule } from "@/components/ui/lazy";
 
-// Each page's split-out parts, in one place so the shell can fetch them before a visit.
 export const resumeSections = lazyModule(() => import("./resume-sections"));
 export const jobCards = lazyModule(() => import("@/features/jobs/components/job-card"));
 

@@ -33,7 +33,6 @@ function sessionCookie(user: SessionUser, expiresAt: number): string {
   return `base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}`;
 }
 
-// Supabase Auth over HTTP, as the real client sees it.
 function supabaseAuth(user: SessionUser) {
   const account = { id: user.id, email: user.email, aud: "authenticated", identities: [] };
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {

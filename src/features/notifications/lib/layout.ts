@@ -5,11 +5,8 @@ import { escapeHtml, FONT, FOREST, INK, MUTED, RULE } from "./email-style";
 import { emailMessages, signOff } from "./locale";
 import { listUnsubscribeHeaders } from "./unsubscribe";
 
-// The optional emails share one plain layout: it escapes all text, and a middle block brings its own escaped HTML. Every one carries the one-click unsubscribe link, its List-Unsubscribe headers and the sender's postal address.
-
 export type EmailLinks = {
   ottoHeadUrl: string;
-  // Null for an email to someone with no account (company job alerts): no settings to link.
   settingsUrl: string | null;
   unsubscribeUrl: string;
 };
@@ -27,7 +24,6 @@ export type LetterInput = {
   middle?: EmailBlock;
   after?: readonly string[];
   button: Link;
-  // A quieter link under the button, such as Pro.
   secondary?: Link;
   reason: string;
   postalAddress: string;

@@ -79,7 +79,6 @@ function months(count: number, { t, format }: Words): string {
   });
 }
 
-// A month index as "Mar 2024", written the reader's way.
 function month(index: number, { format }: Words): string {
   if (format.locale === "en") return monthLabel(index);
   const date = Date.UTC(Math.floor(index / 12), index % 12, 1);

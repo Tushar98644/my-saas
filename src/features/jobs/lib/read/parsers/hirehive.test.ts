@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { hirehiveListUrl, parseHirehive } from "./hirehive";
 import { FeedShapeError } from "./shared";
 
-// Shaped like hirehive-testing-account.hirehive.com/api/v2/jobs on 2026-12-21 (trimmed).
 const PAGE = {
   items: [
     {

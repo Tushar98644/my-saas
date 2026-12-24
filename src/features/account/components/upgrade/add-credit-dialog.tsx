@@ -23,7 +23,6 @@ import { refreshMe, useMe } from "../use-me";
 export type AddCreditDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // Where to come back once paid; without it, the page the dialog opened on.
   next?: string | null;
 };
 

@@ -42,7 +42,6 @@ const PLACE_CHOICE = z
 
 const OccupationCodeSchema = z.string().regex(OCCUPATION_CODE);
 
-// The post languages a list keeps (job-langs.ts).
 const JobLangsSchema = z.array(z.enum(CONTENT_LANGS)).min(1).max(CONTENT_LANGS.length);
 
 export const LookingForSchema = z.object({
@@ -70,10 +69,9 @@ export const LookingForChoiceSchema = z.object({
   langs: JobLangsSchema.nullable().optional(),
 });
 
-// ~1 km: a point from the browser is rounded before it leaves, and again here; it is never stored.
+// ~1 km: a browser's point is rounded before it leaves, and again here; it is never stored.
 const roundPoint = (value: number) => Math.round(value * 100) / 100;
 
-// In a city (a GeoNames id), or within `km` of it or of the person's own rounded point.
 const NearSchema = z
   .object({
     city: z.number().int().positive().max(2_147_483_647).nullable().default(null),
@@ -91,7 +89,6 @@ const NearSchema = z
     message: "Pick how far from you.",
   });
 
-// A state, province or nation by its GeoNames codes ("US" and "CA", "IN" and "19").
 const AreaSchema = z.object({
   country: z.string().regex(/^[A-Z]{2}$/),
   admin: z.string().regex(/^[A-Za-z0-9]{1,20}$/),
@@ -124,14 +121,13 @@ export const JobMatchesRequestSchema = z.object({
   lookingFor: LookingForSchema.nullable().default(null),
 });
 
-// A signed-out visitor's first matches (/api/jobs/guest): the derived signals and a country, never the resume.
+// Derived signals and a country, never the resume.
 export const GuestJobsRequestSchema = z.object({
   profile: MatchProfileSchema,
   place: PLACE_CHOICE,
   deviceTimeZone: z.string().max(64).default(""),
 });
 
-// What the map reads: the list's own inputs, without a page.
 export const JobMapRequestSchema = JobMatchesRequestSchema.omit({ view: true, page: true });
 
 // Ids and labels only: never resume text.
@@ -167,7 +163,6 @@ export const MatchActionSchema = z
     message: "An answer goes with “did you apply?” and nothing else",
   });
 
-// The page a prefetch loaded, logged once the Jobs tab shows it.
 export const ImpressionBatchSchema = z.object({
   kind: z.literal("impressions"),
   requestId: z.uuid(),

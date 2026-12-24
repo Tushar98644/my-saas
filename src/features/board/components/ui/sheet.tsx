@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 import { btn, ICON_BUTTON } from "./ui";
 import { useBoardWords } from "./words";
 
-// Below this width the board is one column: the menu, filters and an open job move into sheets.
 export const NARROW = "(max-width: 1100px)";
 
 const watchWidth = (changed: () => void) => {
@@ -31,8 +30,6 @@ export const useNarrow = (): boolean =>
 
 const SHEET_OUT_MS = 180;
 
-// A modal sheet on the native <dialog>: focus stays inside, Escape closes, the page behind does not scroll.
-// "side" slides in from the right (full width on a phone); "full" covers the screen.
 export function Sheet({
   open,
   onClose,
@@ -49,7 +46,6 @@ export function Sheet({
   className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  // A side sheet slides out with what it held.
   const held = useSettledValue(open, kind === "side" ? SHEET_OUT_MS : 0);
   const close = useRef(onClose);
   useEffect(() => {
@@ -89,7 +85,6 @@ export function Sheet({
         close.current();
       }}
       onClick={(e) => {
-        // A click on the backdrop (the dialog box itself, outside its content) closes a side sheet.
         if (kind === "side" && e.target === e.currentTarget) close.current();
       }}
     >
@@ -106,7 +101,6 @@ export function CloseIcon() {
   );
 }
 
-// The filters on a phone: a title, "Clear all" when something is on, the filters, and a button with the count.
 export function FilterSheet({
   open,
   onClose,

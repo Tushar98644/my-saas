@@ -5,7 +5,6 @@ import type { ApiErrorBody } from "@/lib/api/types";
 
 const FILE_NAME = /filename="([^"]+)"/;
 
-// Fetched rather than linked, so a refusal shows its message instead of saving an error page as a file.
 export async function downloadFile(url: string, fallbackName: string): Promise<void> {
   let res: Response;
   try {

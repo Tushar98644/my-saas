@@ -286,7 +286,6 @@ describe("Resume design", () => {
   });
 });
 
-// A lower limit would cut or refuse resumes people have already saved.
 it("keeps every limit where saved resumes left it", () => {
   expect(Object.entries(LIMITS).map(([name, max]) => `${name} ${max}`)).toEqual(
     (

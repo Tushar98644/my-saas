@@ -21,8 +21,7 @@ import {
 
 const PATH = ABOUT_PAGE.path;
 
-// The founder's photo (a file under public/) and a short story of up to 3 lines, in his own words. Empty for now:
-// the page shows nothing for them until they're filled in. Never invent them.
+// Never invent these: the page leaves them out until they're filled in.
 const FOUNDER: { photo: string | null; story: readonly string[] } = {
   photo: null,
   story: [],

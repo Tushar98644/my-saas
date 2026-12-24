@@ -5,7 +5,6 @@ import { translatedExample } from "../examples/localize";
 
 type Load = () => Promise<{ default: unknown }>;
 
-// One language loads at a time, also in the browser.
 const EXAMPLES: Record<Exclude<Locale, "en">, Load> = {
   es: () => import("@/data/resume-examples/es.json"),
   "pt-BR": () => import("@/data/resume-examples/pt-BR.json"),

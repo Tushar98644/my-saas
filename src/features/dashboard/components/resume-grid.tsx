@@ -24,7 +24,6 @@ export type ResumeGridProps = {
   onShowBase: (id: string) => void;
 };
 
-// One wide card per resume, with the versions made from it listed inside.
 export function ResumeGrid({ resumes, all, actions, onShowBase }: ResumeGridProps) {
   const { library } = useMessages("dashboard");
   const now = useNow();

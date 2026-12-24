@@ -42,18 +42,14 @@ export type JobCardProps = {
   asking?: boolean;
   onAnswer?: (job: MatchedJob, answer: AskedAppliedAnswer) => void;
   onNotFit?: (job: MatchedJob, reason: NotFitReason) => void;
-  // Aim the map at this row: while the pointer is on it, and once it's clicked or reached by keyboard.
   onHover?: (job: MatchedJob | null) => void;
   onPick?: (job: MatchedJob) => void;
-  // The row the map is showing.
   selected?: boolean;
   index?: number;
 };
 
-// A click on one of the card's own controls does that control's job, not the map's.
 const CONTROL = "a, button, input, select, textarea, [role='menuitem'], [role='dialog']";
 
-// The same caps as the reason sentence, so the chips never show more than it says.
 const FOUND_SHOWN = 5;
 const MISSING_SHOWN = 3;
 const STAGGER_MS = 45;
@@ -61,7 +57,6 @@ const STAGGERED = 6;
 
 const META_PART = "min-w-0";
 
-// The row's actions: the site's buttons a step smaller, so they sit on one line beside the map.
 const ROW_BUTTON = "h-8 px-2.5 text-[length:var(--text-13,0.8125rem)]";
 
 function SkillChips({
@@ -155,7 +150,6 @@ export function JobCard({
           : undefined
       }
     >
-      {/* The pointer and focus handlers only aim the map; every action is its own button or link. */}
       <article
         aria-labelledby={titleId}
         aria-describedby={reasonId}
@@ -248,7 +242,6 @@ export function JobCard({
             <p id={reasonId} className="sr-only">
               {job.match.reason}
             </p>
-            {/* Why it fits: the kind of work, or the skills it shares. */}
             <div aria-hidden className="flex flex-col gap-0.5">
               {lead ? (
                 <p className="text-sm/6 font-medium text-pretty text-(--paint-blue-ink)">{lead}</p>
@@ -329,7 +322,7 @@ export function JobCard({
             </Button>
           )}
           <div className="ml-auto flex items-center gap-0.5">
-            {/* A plain followed link: Remote OK's terms ask for one. Free gets no link (paywall.ts). */}
+            {/* A plain followed link: Remote OK's terms ask for one. */}
             <ApplyButton job={job} free={free} onOpen={onOpen} className={ROW_BUTTON} />
             {more.length > 0 ? (
               <Menu

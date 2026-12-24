@@ -1,5 +1,3 @@
-// LinkedIn puts line breaks inside quoted fields, so lines can't be split first.
-
 const MAX_ROWS = 2_000;
 
 function parseCsv(text: string): string[][] {

@@ -7,7 +7,6 @@ import type { AddCreditDialogProps } from "./upgrade/add-credit-dialog";
 import type { SignInDialogProps } from "./sign-in/sign-in-dialog";
 import type { UpgradeDialogProps } from "./upgrade/upgrade-dialog";
 
-// Pages without a provider (marketing) open the dialogs in English, their words downloading with them.
 function inEnglish<P extends object>(importer: () => Promise<ComponentType<P>>) {
   return lazyComponent(async () => {
     const [Dialog, { ENGLISH_CHROME }] = await Promise.all([

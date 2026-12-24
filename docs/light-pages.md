@@ -16,7 +16,7 @@ Every public page a person can use (the job board, companies, map, salaries, pri
 
 ## Switching
 
-The home page, companies, salaries, the map, the tools list, pricing, `/company/<slug>` and `/map/<city>` show each other without a page load (`src/lean/app/switch.ts`; the list is `IN_PAGE_PATTERNS` in `src/lean/paths.ts`). A click takes the next page's HTML, the same file a page load would get, and puts its styles, body and script in place of this page's.
+The home page, companies, salaries, the map, the tools list, pricing, `/company/<slug>` and `/map/<city>` show each other without a page load (`src/lean/app/switch.ts`; the list is `IN_PAGE_PATTERNS` in `src/lean/paths.ts`). A link to a company's finished page, `/companies/<slug>`, opens as `/company/<slug>` (`asCompanyView`); in a new tab it is the finished page. A click takes the next page's HTML, the same file a page load would get, and puts its styles, body and script in place of this page's.
 
 - **Requests:** a page costs one request the first time and none for the next 6 hours (the last 12 pages stay in memory). It is asked for when a mouse rests on its link (65 ms in the top bar, 200 ms elsewhere), on the press for links in long lists, and 40 ms after a finger lands. Every company has the same page, so the second company costs no page at all.
 - **Anything that fails is a normal page load:** no connection, a missing page or script, a page of another release. That last one is also asked for again past the browser's own store; when even the new one differs, this document is the old release, and every click is a normal load from then on. Sign-in, the account, another language and a promo link (`?code=`) are always one.

@@ -73,10 +73,8 @@ function failureFor(error: BillingError, action: Action): Failure {
 }
 
 function refusedFailure({ operation, reason }: BillingErrorDetails, action: Action): Failure {
-  // The provider found a subscription our own check missed: the same answer as that check.
   if (reason === "has_subscription") return ALREADY_SUBSCRIBED;
   const what = action === "portal" ? "open billing" : "start checkout";
-  // An upgrade can end in a billing link, so the call that failed names what is missing.
   const step = operation === "portal" ? "portal" : action;
   const [status, explanation] = refusalCopy(reason, step);
   return {
@@ -123,7 +121,7 @@ export function billingFailure(error: unknown, action: Action): Response {
   return fail("server_error", "Something went wrong. Please try again.", 500);
 }
 
-// Each link is a call to the payment provider: one account mustn't use up the rate limit all customers share.
+// Each link is a call to Dodo: one account mustn't use up the rate limit all customers share.
 export const linkLimits = async (): Promise<AccountLimit[]> => [
   { key: "billing:user:", max: 20, windowMs: HOUR_MS },
 ];

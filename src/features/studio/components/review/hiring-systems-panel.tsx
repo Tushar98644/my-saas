@@ -5,7 +5,6 @@ import { useState } from "react";
 import { Lazy, lazyComponent } from "@/components/ui/lazy";
 import { useMessages } from "@/i18n/client";
 
-// The notes sit in a closed fold, so their table loads when idle or when it opens.
 const hiringSystemsNotes = lazyComponent(() =>
   import("./hiring-systems-notes").then((m) => m.HiringSystemsNotes),
 );

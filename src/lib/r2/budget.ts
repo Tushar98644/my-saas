@@ -1,13 +1,9 @@
-// R2's free plan takes 1M writes (class A operations) a month. Every writer counts its own here, in blocks noted
-// before they are used, so runs side by side and runs that stop half way are all counted. The count is in the note's
-// name (usage/<day>/<writer>-<n>_<writes>), so one listing reads them all. Counted over the last 31 days, which holds
-// for any billing month. Past the limit only the job database's own save still writes.
+// R2's free plan takes 1M writes a month: every writer counts here, before it writes.
 
 export const R2_MONTH_WRITES = 800_000;
 export const USAGE_PREFIX = "usage/";
 const DAY = 24 * 60 * 60 * 1_000;
 const DAYS = 31;
-// Small first, so a run of a few writes isn't counted as a thousand.
 const BLOCKS = [50, 250, 1_000] as const;
 
 export class R2BudgetError extends Error {
@@ -55,7 +51,6 @@ export class R2Budget {
     return sum;
   }
 
-  // Throws when this many writes more would pass the limit: asked before a run's first write, so it is all or nothing.
   async room(planned: number): Promise<void> {
     const used = (await (this.used ??= this.read())) + planned;
     if (used > this.limit) throw new R2BudgetError(used, this.limit);
@@ -72,7 +67,6 @@ export class R2Budget {
     this.left += size;
   }
 
-  // One write, counted before it is sent.
   async spend(essential = false): Promise<void> {
     while (this.left <= 0)
       await (this.reserving ??= this.reserve(essential).finally(() => (this.reserving = null)));

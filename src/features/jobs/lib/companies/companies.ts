@@ -10,7 +10,6 @@ import { rowsOf } from "../read/records";
 import type { CompanySnapshot, JobSourceId } from "../types";
 import { companyKey } from "../facts/visa";
 
-// A company counts as hiring now when it posted a job this recently.
 const HIRING_DAYS = 14;
 const HYBRID = /\bhybrid\b/i;
 const CHUNK = 500;
@@ -56,9 +55,7 @@ function most<T>(counts: ReadonlyMap<T, number>, fallback: T): T {
   return best;
 }
 
-// One board's jobs under one stored name, tallied by the database (match-index.ts): every job counts toward its
-// name, cities and newest; only openings' leads count as roles, remote or hybrid. cities: its most common
-// named cities, [GeoNames id, jobs], the most first (a few are enough to find a company's most common city).
+// Every job counts toward its name, cities and newest; only openings' leads count as roles.
 export type CompanySlot = {
   board: number;
   company: string;
@@ -71,7 +68,6 @@ export type CompanySlot = {
   cities: readonly (readonly [number, number])[];
 };
 
-// One row per board and stored company name, each carrying its whole company's facts.
 export function buildCompanies(
   members: readonly CompanyMember[],
   boardNames: ReadonlyMap<number, string>,
@@ -145,9 +141,7 @@ export function buildCompaniesFromSlots(
   return rows;
 }
 
-// Writes only rows that changed and deletes companies with no open job left; returns how many it touched. The
-// database compares the rows and sends back only those it changed: reading the whole table first sent about
-// 60 bytes a company every build.
+// The database compares the rows: reading the whole table first sent 60 bytes a company.
 export async function writeCompanies(db: Db, rows: readonly CompanyRow[]): Promise<number> {
   let written = 0;
   for (let i = 0; i < rows.length; i += CHUNK) {
@@ -171,7 +165,7 @@ export async function writeCompanies(db: Db, rows: readonly CompanyRow[]): Promi
       .returning({ board: companies.board });
     written += done.length;
   }
-  // Every kept slot as one JSON value, so a big list never runs into the statement's parameter limit.
+  // One JSON value, so a big list never runs into the statement's parameter limit.
   const keep = JSON.stringify(rows.map((row) => [row.board, row.company]));
   const gone = await db.execute(sql`delete from ${companies}
     where (${companies.board}, ${companies.company}) not in (
@@ -191,7 +185,6 @@ type CompanyFacts = {
   slots: { board: number; company: string }[];
 };
 
-// Every company by its name's key (visa.ts companyKey) and by each board and stored name it has.
 export type CompanyIndex = {
   byKey: Map<string, CompanyFacts>;
   bySlot: Map<string, CompanyFacts>;
@@ -201,7 +194,6 @@ let cached: { builtAt: number; index: CompanyIndex } | null = null;
 
 export const companySlot = slotOf;
 
-// Read once per match index build.
 export async function companyIndex(db: Db, builtAt: number): Promise<CompanyIndex> {
   if (cached?.builtAt === builtAt) return cached.index;
   const rows = jobFilesOn()
@@ -250,7 +242,6 @@ export async function companyIndex(db: Db, builtAt: number): Promise<CompanyInde
   return index;
 }
 
-// companyIndex's rows from the job files' meta (src/features/jobs/lib/files).
 async function fileCompanies() {
   const run = await (await import("@/features/jobs/lib/files/read")).jobRun();
   return run.meta.companies.flatMap(

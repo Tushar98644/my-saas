@@ -1,6 +1,4 @@
-// The in-hand salary calculator on India's pages (src/lean/pages/salary-lpa.tsx), bundled by src/lean/build.ts
-// into public/_l/a/in-hand.<hash>.js. A CTC up to 100 is read as lakhs (12 → ₹12,00,000), so "12", "12 lpa" and
-// "12,00,000" all work. data-i on the form says how far a CTC goes.
+// A CTC up to 100 is read as lakhs (12 is ₹12,00,000). data-i says how far a CTC goes.
 import {
   IN_MAX_CTC,
   inHand,

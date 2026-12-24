@@ -24,7 +24,6 @@ const vacancy = (n: number, day = "2026-12-20", region = "") =>
 const fileOf = (records: string[]) =>
   Buffer.from(`<?xml version="1.0"?><vacancies>\n${records.join("")}</vacancies>`);
 
-// The file in chunks of `size` bytes; `cut` says how many bytes a connection sends before it drops, if it does.
 function fake(file: Buffer, size: number, cut: (from: number) => number | null = () => null) {
   const asked: number[] = [];
   const get = {
@@ -71,7 +70,6 @@ describe("readTrudvsem", () => {
   });
 
   it("throws rather than give a short list", async () => {
-    // Every connection drops, or ends early without an error.
     await expect(read(fake(file, 50, () => 100).get, 2)).rejects.toThrow(JobReadError);
     const { get } = fake(file, 50);
     const short: RegisterFetch = {
@@ -82,7 +80,6 @@ describe("readTrudvsem", () => {
       }),
     };
     await expect(read(short, 2)).rejects.toMatchObject({ detail: "trudvsem_short" });
-    // The register is still writing the file.
     await expect(read(fake(file.subarray(0, -20), 50).get, 2)).rejects.toMatchObject({
       detail: "trudvsem_unfinished",
     });

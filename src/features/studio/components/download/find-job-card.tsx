@@ -8,7 +8,6 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { useMessages } from "@/i18n/client";
 import { useStudioStore } from "@/features/resume/lib/store/resume-store";
 
-// After a resume that isn't made for one job yet: find that job.
 export function FindAJobCard() {
   const setStep = useStudioStore((s) => s.setStep);
   const t = useMessages("studioDownload").next;

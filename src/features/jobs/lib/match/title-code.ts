@@ -1,6 +1,4 @@
-// A title's meaning in 64 bytes: the 256-dim int8 vector (scripts/matching/title-vectors.py) turned by a fixed
-// randomized Hadamard rotation, which spreads its weight evenly, then 2 bits a dimension (the best 4 levels
-// for a normal spread). Rotation is integer-only, so every engine stores the same bits (docs/matching.md).
+// A fixed Hadamard rotation, then 2 bits a dimension; integer-only, so every engine agrees.
 export const TITLE_DIMS = 256;
 export const TITLE_CODE_BYTES = TITLE_DIMS / 4;
 
@@ -42,13 +40,11 @@ function rotated(vector: Int8Array): Float64Array {
   return out;
 }
 
-// Lloyd-Max levels for 2 bits of a normal value, in standard deviations; quantizing keeps 1 - 0.1175 of
-// a correlation, which similarity undoes.
+// Lloyd-Max levels in standard deviations: 1 - 0.1175 of a correlation is kept, and undone later.
 const EDGE = 0.9816;
 const LEVELS = [-1.51, -0.4528, 0.4528, 1.51] as const;
 const KEPT = 0.8825;
 
-// The model's int8 vector, as scripts/matching/title-vectors.py sends it, to its stored code.
 export function encodeTitleVector(vector: Int8Array): TitleCode | null {
   if (vector.length !== TITLE_DIMS) return null;
   const values = rotated(vector);
@@ -73,7 +69,6 @@ export function titleCodeFrom(bytes: Uint8Array | null | undefined): TitleCode |
   return null;
 }
 
-// Every byte's four levels, and their sum of squares, read once.
 const BYTE_LEVELS = Float64Array.from(
   { length: 256 * 4 },
   (_, n) => LEVELS[((n >> 2) >> ((n & 3) * 2)) & 3]!,
@@ -95,7 +90,6 @@ const normFor = (code: TitleCode) => {
   return norm;
 };
 
-// The cosine of the two vectors the codes stand for.
 export function codeSimilarity(a: TitleCode, b: TitleCode): number {
   let dot = 0;
   for (let i = 0; i < TITLE_CODE_BYTES; i++) {
@@ -109,8 +103,6 @@ export function codeSimilarity(a: TitleCode, b: TitleCode): number {
 
 export type WeightedCode = { code: TitleCode; weight: number };
 
-// Several weighted titles as one direction, the latest counting most: the cosine with their weighted
-// sum, worked out from the codes' own similarities.
 export function blendSimilarity(parts: readonly WeightedCode[], code: TitleCode): number {
   let dot = 0;
   let norm = 0;

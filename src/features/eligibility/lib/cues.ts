@@ -16,7 +16,6 @@ export function saysOnSite(line: string): boolean {
   if (OCCASIONAL.test(line)) return false;
   return ON_SITE.test(line) || OFFICE_DAYS.test(line) || AT_OFFICE.test(line);
 }
-// A rule about the office ("3 days a week in the office"), not the bare word "hybrid" or "on-site".
 export function saysOfficeRule(line: string): boolean {
   if (OCCASIONAL.test(line)) return false;
   return OFFICE_DAYS.test(line) || AT_OFFICE.test(line);
@@ -47,7 +46,6 @@ const NO_SPONSOR =
 const YES_SPONSOR =
   /\b(?:(?:visa )?sponsorship (?:is )?(?:available|offered|provided|possible)|(?:visa )?sponsorship\s*[:\-–]\s*(?:yes|available|offered|provided|possible)|(?:we|can|will|do|happy to|able to|glad to|open to|willing to)\s+(?:\w+\s+)?sponsor\w*|offer(?:s|ing)? (?:visa )?sponsorship|provides? (?:visa )?sponsorship|(?:visa|immigration|work permit) (?:support|assistance|help)\b(?!\s+(?:is |are )?(?:not|un))|(?:support|help|assist)(?:\s+you)?\s+(?:with|in getting|to get|obtain(?:ing)?)\s+(?:an?\s+|the\s+|your\s+)?(?:\w+\s+){0,2}(?:visas?|blue card|work permit))\b/i;
 
-// "We are unable to provide visa support"; and sponsors of trials, licences and stock, not of people.
 const NO_SUPPORT =
   /\b(?:no|not|unable|cannot|can't|won't|don't|doesn't|without)\b[^.\n]{0,50}\b(?:visa|immigration|work permit) (?:support|assistance|help)\b/i;
 const OTHER_SPONSOR =

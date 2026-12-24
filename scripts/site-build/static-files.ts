@@ -1,6 +1,4 @@
-// Puts the build's scripts, styles, fonts and pictures in the public bucket (docs/static-files.md). Runs after next build; does
-// nothing unless this is a production build with STATIC_FILES_URL set. A failure fails the build, so a deployment whose
-// files aren't there never goes live.
+// A failure fails the build: a deployment whose files aren't up must never go live.
 import { globSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -45,8 +43,7 @@ const pub = path.join(process.cwd(), "public");
 const pictures = `${PICTURES_PREFIX}${picturesVersion(pub)}/`;
 const buildId = (await readFile(path.join(dist, "BUILD_ID"), "utf8")).trim();
 const built = await Promise.all([
-  // Not the lists Next.js writes for the Pages Router: no page here loads them, and each build puts its own rewrites under
-  // the same name (2026-12-24: that stopped a deploy).
+  // Not the Pages Router's lists: each build puts its own rewrites under the same name.
   builtFiles(path.join(dist, "static"), STATIC_PREFIX).then((found) =>
     found.filter(({ key }) => !key.startsWith(`${STATIC_PREFIX}${buildId}/`)),
   ),
@@ -70,9 +67,8 @@ console.log(
   `[static-files] ${files.length} files at ${url}, ${uploaded} new (${Math.round(bytes / 1024)} KB).`,
 );
 
-// The board's own pages, finished (docs/light-pages.md "The day's pages"). Read back, as the new deployment has no others.
 if (folder) {
-  // On Vercel, Next.js keeps the pages it printed in route-cache, under a hash of their source file.
+  // On Vercel, Next.js keeps printed pages in route-cache, under a hash of their source file.
   const read = (file: string) => {
     const [found] = globSync(`server/{app,route-cache/APP_ROUTE/*/$}/${file}`, { cwd: dist });
     if (!found) throw new Error(`The build printed no ${file}.`);
@@ -81,7 +77,7 @@ if (folder) {
   await Promise.all([
     ...DAY_PAGES.map(async (page) => {
       const html = await read(page.built);
-      // Read while the job files were out of reach, it would stay without jobs until the next daily run.
+      // Read while the job files were out of reach, it would stay without jobs until the next run.
       if (page.view === "(site)" && !html.includes("data-job="))
         throw new Error(`${page.address} was printed without jobs. Deploy again.`);
       await putDayPage(store.put, folder, page, html);
@@ -107,6 +103,5 @@ try {
   const gone = await pruneStaticFiles(store);
   if (gone) console.log(`[static-files] ${gone} files of old deploys deleted.`);
 } catch (error) {
-  // The new files are up; the old ones can wait for the next deploy.
   console.warn("[static-files] clean-up failed:", error);
 }

@@ -23,7 +23,6 @@ const LISTS: ListKey[] = ["role", "workplace", "country", "level", "type", "size
 const FLAGS = ["week", "startup", "pay", "visa"] as const;
 type Flag = (typeof FLAGS)[number];
 
-// What each choice and each on-or-off filter is called, in the reader's language.
 const labelsOf = (words: BoardWords, t: Messages["boardCompanies"]) => ({
   list: {
     role: (value) => words.kindOrGroup(value as WorkKind) ?? value,
@@ -53,7 +52,6 @@ const toggled = (query: CompaniesQuery, key: ListKey, value: string): Patch =>
     ? without(query, key, value)
     : { [key]: [...query[key], value] };
 
-// Every filter that is on, each with the change that takes it off.
 export function companyChips(
   query: CompaniesQuery,
   words: BoardWords,
@@ -76,7 +74,6 @@ export function companyChips(
   ];
 }
 
-// The Jobs page's sidebar, asked of companies: the number beside each choice is how many companies it would list.
 export function CompanyFilters({
   query,
   facets,
@@ -94,7 +91,6 @@ export function CompanyFilters({
   const labels = labelsOf(words, t);
   const [find, setFind] = useState("");
   const [all, setAll] = useState<Partial<Record<ListKey, boolean>>>({});
-  // A list's choices that find a company, or are on; null when there are none, and its group goes with them.
   const group = (
     key: ListKey,
     title: string,

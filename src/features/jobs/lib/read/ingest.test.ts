@@ -57,7 +57,6 @@ vi.mock(
   async () => (await import("@/features/jobs/lib/posting/test-network")).transportMock,
 );
 
-// Every stored job as the pages read it, with its kept post text as description.
 async function storedJobs() {
   const db = await getDb();
   const ids = (await packedStore(db)).map((row) => row.id);
@@ -122,8 +121,6 @@ function internet() {
   fakeNet.json("https://jobicy.com/api/jobs?count=100", JOBICY_PAGE);
 }
 
-// Its unit tests hand the feed over as text: only here is it served as XML, which our fetch refuses as a web page. Every
-// site without rows in its search page read as empty until 2026-12-22.
 describe("a SuccessFactors site", () => {
   afterEach(() => vi.useRealTimers());
 
@@ -138,7 +135,6 @@ describe("a SuccessFactors site", () => {
       body: "User-agent: *\nDisallow: /services/",
     });
     fakeNet.html(sfSearchUrl(host), '<script src="/platform/js/j2w/j2w.js"></script>');
-    // One day's read; the feed says every job ends 30 days from today.
     const read = async (day: number, text: string) => {
       vi.setSystemTime(NOW + day * DAY_MS);
       const ends = new Date(NOW + (day + 30) * DAY_MS).toISOString().slice(0, 10);
@@ -161,7 +157,6 @@ describe("a SuccessFactors site", () => {
     const job = { title: "Buyer", location: "Berlin, Germany", postedAt: NOW };
     expect(await read(0, "Buys things.")).toMatchObject({ ...job, added: 1 });
     expect(await read(1, "Buys things.")).toMatchObject({ ...job, added: 0, updated: 0 });
-    // The feed has no day of posting: the job keeps the day we first saw it, also when its text changes.
     expect(await read(2, "Buys more.")).toMatchObject({ ...job, added: 0, updated: 1 });
   });
 });
@@ -175,7 +170,6 @@ describe("readHimalayas", () => {
     vi.useRealTimers();
   });
 
-  // A job every 6 hours for 60 days, newest first, 20 a page.
   const page = (cursor: string | null) => {
     const before = cursor ? Date.parse(atob(cursor).split("|")[0]!) : NOW;
     const start = Math.ceil((NOW - before) / (6 * HOUR_MS));
@@ -496,7 +490,6 @@ describe("runJobsIngest", () => {
         open -= 1;
       }
     };
-    // A transaction's own queries run on its connection, so only top-level calls count.
     const pool = {
       query: (...args: Parameters<PGlite["query"]>) => counted(() => client.query(...args)),
       transaction: (...args: Parameters<PGlite["transaction"]>) =>
@@ -508,7 +501,6 @@ describe("runJobsIngest", () => {
     expect(outcome.stats.boards).toBe(6);
     expect(most).toBeGreaterThan(1);
     expect(most).toBeLessThanOrEqual(ingestConnections(workers));
-    // The site's cron call runs the default workers on the app's own pool.
     const appPool = appPoolOptions(connectionTarget("postgres://me@localhost/otto")).max!;
     expect(ingestConnections(INGEST_LIMITS.workers)).toBeLessThanOrEqual(appPool);
   });
@@ -736,7 +728,6 @@ describe("runJobsIngest on a Workday career site", () => {
     vi.setSystemTime(NOW + 45 * 60 * 60 * 1_000);
     const again = await runJobsIngest(long(), options);
     expect(again.stats).toMatchObject({ boards: 1, added: 0, updated: 0, closed: 0 });
-    // The two that failed last time are tried again; the two saved ones aren't.
     expect(postReads()).toBe(2);
   });
 

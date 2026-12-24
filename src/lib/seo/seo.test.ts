@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { pageMetadata } from "@/components/site/page-metadata";
 import { BRAND, BRAND_PROFILES } from "@/config/brand";
 import { PRICES_USD } from "@/config/plans";
 import { CHROME_STORE_URL } from "@/features/extension/lib/store";
@@ -11,6 +12,8 @@ import {
   softwareJsonLd,
   websiteJsonLd,
 } from "./json-ld";
+import { changedUrls, nextState } from "./indexnow";
+import { startupJobsSitemap } from "./job-sitemaps";
 import { nodeText } from "./node-text";
 import { absoluteUrl } from "./urls";
 
@@ -26,6 +29,58 @@ describe("absoluteUrl", () => {
   it("joins other paths with exactly one slash and never adds a trailing one", () => {
     expect(absoluteUrl("/pricing", BASE)).toBe("https://www.ottosensei.com/pricing");
     expect(absoluteUrl("p/maya-chen", BASE)).toBe("https://www.ottosensei.com/p/maya-chen");
+  });
+});
+
+describe("pageMetadata", () => {
+  it("names the page to list instead, and leaves hreflang to that one", () => {
+    const page = { title: "Jobs in Berlin", description: "", path: "/map/berlin" };
+    const locales = ["en", "de"] as const;
+    const { alternates, openGraph } = pageMetadata({
+      ...page,
+      locale: "de",
+      locales,
+      canonical: "/jobs/in/berlin",
+    });
+    expect(alternates).toEqual({ canonical: "/jobs/in/berlin" });
+    expect(openGraph?.url).toBe("/de/map/berlin");
+    expect(pageMetadata({ ...page, locales }).alternates?.languages).toHaveProperty("de");
+  });
+  const titleOf = (title: string) => pageMetadata({ title, description: "", path: "/x" }).title;
+
+  it("drops the brand from a title a search result would cut", () => {
+    expect(titleOf("Job map")).toBe("Job map");
+    const long = "Software engineer jobs in Germany: 1,200+ open now";
+    expect(titleOf(long)).toEqual({ absolute: long });
+  });
+});
+
+describe("startupJobsSitemap", () => {
+  it("dates the hub by its newest job, and a facet by that week's Monday", async () => {
+    const postedAt = Date.parse("2026-12-24T09:00:00Z");
+    const hub = { jobs: [{ postedAt }], families: [], cities: [], remote: 3, yc: 0, total: 3 };
+    const entries = await startupJobsSitemap({ ...hub, builtAt: postedAt } as never);
+    const dateOf = (path: string) =>
+      entries.find(({ url }) => new URL(url).pathname === path)?.lastModified;
+    expect(dateOf("/startup-jobs")).toBe("2026-12-24");
+    expect(dateOf("/startup-jobs/remote")).toBe("2026-12-21");
+    expect(dateOf("/startup-jobs/yc")).toBeUndefined();
+  });
+});
+
+describe("IndexNow", () => {
+  const page = (url: string, lastmod = "2026-12-21") => ({ url, lastmod });
+  const before = nextState({ "/a.xml": [page("/1"), page("/2")], "/b.xml": [page("/3")] });
+
+  it("sends new, moved and removed pages alone", () => {
+    const now = { "/a.xml": [page("/1"), page("/4")], "/b.xml": [page("/3", "2026-12-28")] };
+    expect(changedUrls(now, before)).toEqual(["/4", "/2", "/3"]);
+  });
+
+  it("remembers a sitemap it couldn't read as it was, and sends none of its pages", () => {
+    const now = { "/a.xml": [page("/1"), page("/2")] };
+    expect(changedUrls(now, before)).toEqual([]);
+    expect(nextState(now, before)).toEqual(before);
   });
 });
 

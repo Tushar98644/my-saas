@@ -25,12 +25,11 @@ import {
 } from "./parsers/trudvsem";
 import type { RegisterSource } from "../types";
 
-// The public job registers (REGISTER_SOURCES): each read gives the whole current list, saved as one board's snapshot,
-// so an ad the register drops closes as a board's job does (docs/job-sources.md, "Worldwide round").
+// Each read is the whole list, saved as a snapshot, so an ad the register drops closes.
 
 export type RegisterFetch = {
   json: (url: URL) => Promise<unknown>;
-  // xml: what the feed is served as; a host may refuse a request that doesn't accept it (NHS Jobs answers 403).
+  // xml: a host may refuse a request that doesn't accept it (NHS Jobs answers 403).
   text: (url: URL, kind: "text" | "xml") => Promise<string>;
   bytes: (url: URL, maxBytes: number) => Promise<Buffer>;
   // A file's bytes from `from` on as they arrive (below 0: its last ones), and its whole size.
@@ -41,27 +40,21 @@ export const REGISTER_LIMITS = {
   // JobSearch answers at most offset 2,000 + 100 a query, so a window holding more is split in two.
   jobtechPage: 100,
   jobtechMaxOffset: 2_000,
-  // The oldest ad still open is well inside this.
   jobtechDays: 400,
   jobtechRequests: 1_500,
-  // 181 MB of JSON for 39,000 jobs (2026-12-22): the server packs its .gz again and fetch unpacks both. Read whole, it
-  // takes about 1 GB of memory.
+  // 181 MB of JSON: read whole, it takes about 1 GB of memory.
   mpsvMaxBytes: 512 * 1024 * 1024,
   seasonalMaxBytes: 96 * 1024 * 1024,
   // A day's file appears the next morning, US time.
   seasonalDaysBack: 4,
   teachingPages: 400,
-  // About 130 pages of 100.
   nhsPages: 400,
-  // Taiwan's list keeps ads for years; one not updated for this long is hidden here anyway, so it isn't stored.
   taiwanDays: 90,
   trudvsemDays: 90,
-  // About 2.9 GB at 1.5 MB/s a connection: some 8 minutes.
   trudvsemParts: 4,
-  // Each part carries on from its last whole record.
   trudvsemTries: 6,
   trudvsemListBytes: 4 * 1024 * 1024,
-  // The largest of 1,576 records was 28 KB: far more without a closing tag is another file.
+  // The largest record seen was 28 KB: far more without a closing tag is another file.
   trudvsemRecordBytes: 4 * 1024 * 1024,
   // One failed answer of hundreds must not lose the whole register.
   tries: 3,
@@ -88,7 +81,6 @@ const totalOf = (data: unknown): number => {
   return typeof total === "number" ? total : 0;
 };
 
-// Every open ad, by publication windows small enough for the API's offset limit. No key; "Ads are licensed under CC0".
 export async function readJobtech(
   get: RegisterFetch,
   now: number,
@@ -108,7 +100,6 @@ export async function readJobtech(
     const total = totalOf(first);
     if (total > REGISTER_LIMITS.jobtechMaxOffset + REGISTER_LIMITS.jobtechPage) {
       const middle = Math.floor((after + before) / 2);
-      // A second can't be split further; take what the API gives for it.
       if (before - after > 1_000) {
         windows.push([after, middle], [middle, before]);
         continue;
@@ -127,7 +118,6 @@ export async function readJobtech(
   return [...out.values()];
 }
 
-// The nightly dump, after its host's robots.txt. One request a day, about 18 MB.
 export async function readMpsv(get: RegisterFetch): Promise<RawJob[]> {
   const url = new URL(MPSV_DUMP_URL);
   let robots = "";
@@ -143,7 +133,6 @@ export async function readMpsv(get: RegisterFetch): Promise<RawJob[]> {
   return parseMpsv(JSON.parse(json.toString("utf8")) as unknown);
 }
 
-// Every open job in one file, after its host's robots.txt.
 export async function readGoogleCareers(get: RegisterFetch): Promise<RawJob[]> {
   const robots = await get.text(new URL("/robots.txt", GOOGLE_FEED_URL), "text");
   if (!robotsAllows(robots, USER_AGENT.split("/")[0]!, GOOGLE_FEED_URL.pathname))
@@ -156,7 +145,7 @@ export async function readGoogleCareers(get: RegisterFetch): Promise<RawJob[]> {
 
 const DAY_MS = 86_400_000;
 
-// Asked again when an answer fails, except a refusal, which is final.
+// A refusal is final and never asked again.
 async function again<T>(
   ask: () => Promise<T>,
   deadline: number,
@@ -177,7 +166,6 @@ async function again<T>(
   }
 }
 
-// About 80 pages of 100.
 export async function readTeachingVacancies(
   get: RegisterFetch,
   deadline: number,
@@ -213,7 +201,6 @@ export async function readNhsJobs(
   return [...out.values()];
 }
 
-// The newest day's file of each kind: each holds every open job, so one request a kind.
 export async function readSeasonalJobs(
   get: RegisterFetch,
   now: number,
@@ -243,7 +230,6 @@ export async function readSeasonalJobs(
   return out;
 }
 
-// District by district; a district at the answer's limit is asked again by job category.
 export async function readTaiwanJobs(
   get: RegisterFetch,
   now: number,
@@ -272,8 +258,7 @@ export async function readTaiwanJobs(
 const OPEN = Buffer.from("<vacancy ");
 const CLOSE = Buffer.from("</vacancy>");
 
-// The jobs of each region. One file, read in parts side by side as bytes; a record belongs to the part its opening tag
-// starts in. Whatever can't be read to its end throws: a short list would close every job missing from it.
+// Whatever can't be read to its end throws: a short list would close every job missing from it.
 export async function readTrudvsem(
   get: RegisterFetch,
   now: number,
@@ -314,10 +299,8 @@ export async function readTrudvsem(
   };
   let failed = false;
   const readPart = (from: number, to: number) => {
-    // Everything before it is read, so a new connection starts here.
     let at = from;
     const read = async () => {
-      // Another part gave up, and the whole read with it.
       if (failed) return;
       const file = await get.range(url, at);
       if (file.size !== size) throw new JobReadError("unreachable", { detail: "trudvsem_changed" });
@@ -358,7 +341,6 @@ export async function readTrudvsem(
   return out;
 }
 
-// One register's whole current list.
 export function readRegister(
   source: Exclude<RegisterSource, "trudvsem">,
   get: RegisterFetch,

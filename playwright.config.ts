@@ -13,7 +13,6 @@ export default defineConfig({
   forbidOnly: CI,
   retries: CI ? 1 : 0,
   workers: 2,
-  // next dev compiles each page on its first visit, which can take half a minute.
   timeout: 90_000,
   expect: { timeout: 15_000 },
   reporter: CI
@@ -21,7 +20,6 @@ export default defineConfig({
     : [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: E2E_BASE_URL,
-    // Every test is a returning visitor, so Otto's first-visit welcome never covers the page; board.spec.ts tests it.
     storageState: {
       cookies: [],
       origins: [{ origin: E2E_BASE_URL, localStorage: [{ name: TOUR_SEEN_KEY, value: "1" }] }],
@@ -30,7 +28,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
     actionTimeout: 15_000,
     navigationTimeout: 60_000,
-    // No hostname but localhost resolves, so nothing the routes can't see (preconnects, sockets) leaves the machine either.
+    // Only localhost resolves, so preconnects and sockets the routes can't see stay here too.
     launchOptions: { args: ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost"] },
   },
   projects: [

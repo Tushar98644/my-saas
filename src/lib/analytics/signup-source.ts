@@ -1,6 +1,4 @@
-// Pure and safe in the browser: where a visitor first came from, kept in one first-party cookie for 30 days
-// and saved to the account when it signs up (src/features/auth/lib/users.ts). Only the first page's path, the other site's
-// host and the campaign tags: never the full address, a query string or anything about the person.
+// Only the first path, the other site's host and campaign tags: nothing about the person.
 import { cleanUrl } from "./privacy";
 
 export const SOURCE_COOKIE = "otto_src";
@@ -15,7 +13,6 @@ export type SignupSource = {
   ref?: string;
 };
 
-// Short keys keep the cookie small; the params each field is read from on the landing address.
 const FIELDS = [
   ["path", "p", null],
   ["referrer", "r", null],
@@ -42,7 +39,6 @@ function cleanHost(value: string | null | undefined): string | undefined {
   return host && host.length <= MAX_TAG && HOST.test(host) ? host : undefined;
 }
 
-// Anything outside the allowed characters becomes "_"; a value that looks like an email is dropped.
 function cleanTag(value: string | null | undefined): string | undefined {
   if (!value || value.includes("@")) return undefined;
   const tag = value.trim().slice(0, MAX_TAG).replace(TAG_CHAR, "_");
@@ -70,7 +66,6 @@ function sameSite(host: string, own: string): boolean {
   return a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`);
 }
 
-// The landing page's path, the referring site's host (not ours) and its tags.
 export function landingSource(href: string, referrer: string): SignupSource {
   const url = new URL(href);
   const source: SignupSource = { path: url.pathname };
@@ -86,7 +81,6 @@ export function landingSource(href: string, referrer: string): SignupSource {
   return cleanSignupSource(source);
 }
 
-// Characters every field is limited to need no escaping in a cookie, but the "&" and "=" between them do.
 export function formatSourceCookie(source: SignupSource): string {
   const params = new URLSearchParams();
   for (const [field, key] of FIELDS) {
@@ -96,7 +90,6 @@ export function formatSourceCookie(source: SignupSource): string {
   return encodeURIComponent(params.toString());
 }
 
-// Takes the cookie's value as sent (escaped) or as Next's cookie reader hands it back (unescaped).
 export function parseSourceCookie(value: string | null | undefined): SignupSource | null {
   if (!value) return null;
   let text = value;
@@ -114,7 +107,6 @@ export function parseSourceCookie(value: string | null | undefined): SignupSourc
   return Object.keys(cleaned).length ? cleaned : null;
 }
 
-// The browser side: once per visitor, on the first page it opens; a visitor who refuses tracking gets none.
 export function captureSignupSource(
   doc: Pick<Document, "cookie" | "referrer">,
   href: string,

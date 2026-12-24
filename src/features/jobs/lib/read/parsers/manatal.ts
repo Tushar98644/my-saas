@@ -10,10 +10,7 @@ import {
   type RawJob,
 } from "./shared";
 
-// A Manatal careers page's job list, `api.careers-page.com/open/v1/career-pages/{slug}/job-posts`: Manatal's "Career
-// Page Public API" (developers.manatal.com), which sets no security, unlike its core API. api.careers-page.com has no
-// robots.txt. Every published post with its whole text, place and salary; no date. Each post's page is
-// `{slug}.careers-page.com/jobs/{id}`.
+// The public Career Page API sets no security, unlike the core API, and gives no date.
 
 export const manatalListUrl = (slug: string) =>
   `https://api.careers-page.com/open/v1/career-pages/${encodeURIComponent(slug)}/job-posts?size=250`;
@@ -48,7 +45,6 @@ export function parseManatal(json: unknown, company: string, slug: string): RawJ
   return eachItem(page.data.items, ManatalJob).flatMap((job): RawJob[] => {
     if (job.status && job.status !== "published") return [];
     if (job.visibility && job.visibility !== "public") return [];
-    // The English text when the post has one, else its first language.
     const text =
       job.translations.find(
         (t) => t.language_code?.toLowerCase().startsWith("en") && t.name?.trim(),
@@ -72,7 +68,6 @@ export function parseManatal(json: unknown, company: string, slug: string): RawJ
         validThrough: null,
         url: manatalJobUrl(slug, job.id.toLowerCase()),
         text: htmlToText(text?.description ?? ""),
-        // Manatal's own salary fields unless the employer hid them; else the text is read.
         pay: job.is_hide_salary
           ? undefined
           : (payFromFields({

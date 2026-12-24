@@ -7,7 +7,6 @@ export type InlinePart =
 
 const TOKEN = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
 
-// An article's inline text as runs of plain words, bold words and links.
 export function inlineParts(text: Inline): InlinePart[] {
   const parts: InlinePart[] = [];
   let at = 0;
@@ -22,7 +21,6 @@ export function inlineParts(text: Inline): InlinePart[] {
   return parts;
 }
 
-// The words a reader sees, for JSON-LD, the feed and llms-full.txt.
 export function inlineText(text: Inline): string {
   return inlineParts(text)
     .map((part) => part.text)

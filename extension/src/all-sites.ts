@@ -1,8 +1,6 @@
 import { JOB_MATCHES, OPTIONAL_HOSTS } from "../manifest";
 import type { ChromeApi, RegisteredScript } from "./chrome";
 
-// "Let Otto open on every job site": an optional permission, and while it's granted, a small scout script on every page.
-
 export const ALL_SITES = OPTIONAL_HOSTS;
 export const SCOUT_ID = "otto-scout";
 
@@ -22,7 +20,6 @@ const sameScript = (a: RegisteredScript, b: RegisteredScript) =>
   JSON.stringify([a.matches, a.excludeMatches, a.js, a.allFrames]) ===
   JSON.stringify([b.matches, b.excludeMatches, b.js, b.allFrames]);
 
-// The scout is registered exactly while the permission is granted; an older registration is replaced.
 export async function syncScout(
   api: Pick<ChromeApi, "permissions" | "scripting">,
   ottoOrigin: string,
@@ -39,7 +36,6 @@ export async function syncScout(
   return granted;
 }
 
-// Chrome's match pattern ("https://*.indeed.com/*") as a test on one address.
 function matches(pattern: string, url: URL): boolean {
   const parts = /^(https?):\/\/([^/]+)(\/.*)$/.exec(pattern);
   if (!parts || url.protocol !== `${parts[1]}:`) return false;
@@ -52,7 +48,6 @@ function matches(pattern: string, url: URL): boolean {
   return hostOk && glob.test(url.pathname + url.search);
 }
 
-// Pages the manifest's own content script already runs on; the scout leaves those to it.
 export function manifestCovers(href: string, framed: boolean): boolean {
   let url: URL;
   try {

@@ -57,18 +57,16 @@ export function sponsorRegions(facts: VisaFacts | null, now: number): WorkRegion
   return regions;
 }
 
-// What the visas ask of the work itself: a degree in the job's own subject (US 8 CFR 214.2(h)(4)(ii); UK skill level RQF
-// 6, since 22 July 2025). O*NET codes by their start.
+// US 8 CFR 214.2(h)(4)(ii) and UK level RQF 6 ask for a degree in the job's own subject.
 const DEGREE_WORK =
   /^(?:11-(?:2021|3021|3031|9041|9111|9121)|13-(?:1111|20[1-4])|15-(?!123)|17-[12]|19-[1-3]|23-1|25-(?:1(?!194)|20[2-5])|27-3042|29-1(?!126|292)|41-9031)/;
-// Titles read as such work that ask for less: "Accounts Receivable Representative", "Field Service Engineer".
 const LESSER_TITLE =
   /\b(?:representative|rep|clerk|technician|(?<!research )coordinator|specialist|advis[oe]r|supervisor|abstractor|runner|receivable|payable|bookkeeper|marketing (?:executive|associate|assistant)|service engineer|field service|care manager|document control|manufacturing tech|mortgage|coding|credit controller|trainee|apprentice|co-?op|per[- ]diem|prn|banker|practice assistant|adjunct|provider network|(?:branch|financial cent(?:er|re)) manager)s?\b/i;
 // The US asks no degree of a nurse; the UK's visa takes them.
 const NURSE = /\b(?:RN|nurs(?:e|ing))\b/i;
 const NURSE_WORK = /^(?:29-1141|11-9111)/;
 
-// A job's visa mark, two bits of the scan (packs.ts): its post offers one or refuses, or the work can get one.
+// Two bits of the scan (packs.ts).
 export const VISA_MARK = { none: 0, degree: 1, offers: 2, refuses: 3 } as const;
 
 export function visaMark(job: {
@@ -89,8 +87,7 @@ export function visaMark(job: {
 
 const REGISTER_OF: Record<string, WorkRegion> = { GB: "uk", US: "us" };
 
-// Whether a job may be listed under "Visa sponsor": its post offers one, or the work can get one and its employer is on
-// the register of the job's own country.
+// The employer must be on the register of the job's own country.
 export function sponsorsJob(
   facts: VisaFacts | null,
   mark: number,
@@ -102,8 +99,7 @@ export function sponsorsJob(
   return region !== undefined && sponsorRegions(facts, now).includes(region);
 }
 
-// Work behind a security clearance or export rules is for citizens and residents, though the post may not say so in the
-// words eligibility reads.
+// Clearance and export-rule work is for citizens and residents, though the post may not say so.
 const CLEARANCE_WORDS = [
   "ts/sci",
   "top secret",
@@ -119,11 +115,8 @@ const CLEARANCE_WORDS = [
 ];
 const CLEARANCE =
   /\b(?:security|secret|sc|dv|dod|ts|nv1) clearance|\bclearance[^.\n]{0,20} secret\b|\bcleared\b[^\n]{0,60}\b(?:ts|sci|poly|secret)\b|\b(?:ts|fs|ci) poly\b|\bfull[- ]scope poly\b/;
-// The first line is the title: "Systems Engineer (Cleared)", "Software Engineer - TS/SCI w/ Poly".
 const CLEARED_TITLE = /^[^\n]*(?:\bcleared\b|\bpoly\b|\bclearance\b)/;
 const US_CITIZEN = String.raw`(?:u\.?s\.?a?|united states|american) citizen(?:s|ship)?`;
-// Refusals the eligibility check doesn't know: "not eligible for visa support", "without the need for company
-// sponsorship", "Is sponsorship available? No", "US Citizen" on a line of its own.
 const NO_VISA = new RegExp(
   [
     String.raw`\b(?:not|never|no|cannot|unable|without|neither)\b[^.\n]{0,90}\b(?:visa|immigration|work permit)[- ](?:support|sponsor\w*|assistance|transfer)`,
@@ -139,7 +132,6 @@ const NO_VISA = new RegExp(
   ].join("|"),
 );
 
-// Without their first letters, which may be capitals: one search each.
 const VISA_HINTS = [
   "visa",
   "Visa",
@@ -156,10 +148,8 @@ const SPEAKS_OF_VISAS = /visa|sponsor|work permit|immigration|h-?1b|citizen/;
 const VISA_WORDS =
   /\bvisas?\b|\bimmigration\b|\bwork permits?\b|\bh-?1-?b\b|\bblue card\b|\bgreen card\b|\bskilled worker\b|\blmia\b/i;
 const SPONSORSHIP = /(?<!financial )\bsponsorship (?:is )?(?:available|offered|provided)\b/i;
-// "Visa sponsorship and relocation to London" in a list of benefits.
 const LISTED_OFFER =
   /^\W*visa sponsorship (?:and|&|\+|for)\s|\b(?:relocation|package|assistance|benefits)\b[^.\n]{0,30}\bincluding visa sponsorship\b/i;
-// "Visa support" the post denies or leaves to clients, students or a law team is no offer to the person hired.
 const OFFER_DENIED =
   /\bwithout\b[^.\n]{0,80}\b(?:visa|sponsor)|(?:\bnot|n['’]t)\s+(?:currently\s+)?(?:require|need)\b[^.\n]{0,40}\b(?:visa|sponsor|immigration)|\bnot\s+(?:currently\s+)?(?:offered|available|provided|apply|able)\b|\bavailable\s*[:\-–]\s*no\b|\b(?:visa|immigration)\b[^.\n]{0,20}\b(?:to|for)\b[^.\n]{0,20}\b(?:clients|customers|patients|students|guests)\b|\b(?:clients?|customers?|patients?|students?|employees['’]?|cases?|law|attorneys?|petitions?|applications?)\b[^.\n]{0,40}\b(?:visas?|immigration)\b/i;
 
@@ -168,8 +158,7 @@ const offersVisa = (line: string): boolean =>
     ((VISA_WORDS.test(line) || SPONSORSHIP.test(line)) && offersSponsorship(line))) &&
   !OFFER_DENIED.test(line);
 
-// What a whole post says of a visa, as a last mark on its work-rights facts (eligibility/facts.ts), which go by its
-// rules alone: "C" for a clearance or a refusal (read only for work that could get a visa), "S" for an offer.
+// A last mark on the facts: "C" for a clearance or a refusal, "S" for an offer.
 export function withVisaWords(
   facts: string,
   { title, occupation, text }: { title: string; occupation: string | null; text: string },
@@ -188,13 +177,11 @@ export function withVisaWords(
     ((post.includes("clearance") || post.includes("cleared") || post.includes("poly")) &&
       (CLEARANCE.test(post) || CLEARED_TITLE.test(post))) ||
     said.some(refusesSponsorship) ||
-    // A refusal may run over two lines ("Is sponsorship available?\nNo").
     NO_VISA.test(all.filter((_, i) => on[i] || on[i - 1] || on[i + 1]).join("\n"));
   const mark = closed ? "C" : offered ? "S" : "";
   return mark && facts ? `${facts};${mark}` : facts || mark;
 }
 
-// What those facts say of a visa: the last mark, or a rights line "n" for no sponsorship or "c" for citizens only.
 function visaSaid(facts: string): "offers" | "refuses" | null {
   if (/(?:^|;)(?:C$|U(?:c|a?n))/.test(facts)) return "refuses";
   return /(?:^|;)S$/.test(facts) ? "offers" : null;

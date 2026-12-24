@@ -8,10 +8,7 @@ import type { R2Client } from "@/lib/r2/client";
 import { bucketName } from "../files/layout";
 import type { FileSink } from "../files/sink";
 
-// The collectors' files (collect.ts) on their way to the merge job: through the private bucket, never as an Actions
-// artifact, which anyone signed in to GitHub can download from a public repository (they hold every job's apply link
-// and post). One gzipped object a collector, v/collect/<run>-<attempt>/<file>.gz: the bucket's 3-day rule on v/
-// clears what dropCollected never did, and with no day after v/ it is no job files run to prune.ts.
+// Never an Actions artifact, which anyone can download: these files hold apply links and posts.
 
 const PREFIX = "v/collect/";
 
@@ -29,7 +26,7 @@ async function partsUnder(store: Store, prefix: string): Promise<Part[]> {
   return items.flatMap(({ key }) => partOf(key) ?? []);
 }
 
-// Returns the object's size. Tried again when the connection drops: a file is up to 100 minutes of reading.
+// Tried again when the connection drops: a file is up to 100 minutes of reading.
 export async function sendCollected(
   sink: FileSink,
   file: string,
@@ -51,8 +48,7 @@ export async function sendCollected(
   }
 }
 
-// A collector's newest file of this run into the folder, or null when it sent none: when only the failed jobs ran again,
-// the others' files are an earlier attempt's.
+// When only the failed jobs ran again, the others' files are an earlier attempt's.
 async function fetchCollected(
   store: Store,
   run: number,
@@ -75,10 +71,9 @@ async function fetchCollected(
   }
 }
 
-// How each collector's job that is over ended ("success", "failure", ...), by its number.
 export type Ended = ReadonlyMap<number, string>;
 
-// As GitHub lists the run's jobs, of every attempt: a job that ran again counts as its newest. Needs `actions: read`.
+// Needs `actions: read`; a job that ran again counts as its newest.
 export async function endedJobs(env = process.env, ask: typeof fetch = fetch): Promise<Ended> {
   const reply = await ask(
     `${env.GITHUB_API_URL ?? "https://api.github.com"}/repos/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}/jobs?filter=all&per_page=100`,
@@ -102,11 +97,7 @@ export async function endedJobs(env = process.env, ask: typeof fetch = fetch): P
   );
 }
 
-// The collectors' files in the collectors' order, each as soon as its collector's job is over, so the merge saves the
-// first while the last still read. The order never changes: which of two employers' copies of one new job is kept is
-// the first one's. A collector that sent none is passed over, and after `until` none is waited for. `trouble` hears of
-// each whose job failed, was still reading then, or whose file could not be fetched: running the failed jobs again
-// saves it. `meanwhile` runs before each file, at every look while waiting, and after the last file.
+// The order never changes: of two employers' copies of one new job, the first one's is kept.
 export async function* arriving(
   store: Store,
   {
@@ -132,7 +123,6 @@ export async function* arriving(
   },
 ): AsyncGenerator<string> {
   const nameOf = (id: number) => `collector-${id}.jsonl`;
-  // When GitHub doesn't answer: a collector sends its file once, when it has read.
   const sent = async (): Promise<Ended> => {
     const names = (await partsUnder(store, `${PREFIX}${run}-${attempt}/`)).map(({ name }) => name);
     return new Map(ids.flatMap((id) => (names.includes(nameOf(id)) ? [[id, "success"]] : [])));
@@ -162,8 +152,7 @@ export async function* arriving(
   await meanwhile();
 }
 
-// This run's files named (those its merge saved; one that came too late stays for a re-run), and what earlier runs
-// left: a later run has read their boards again.
+// Only files this merge saved: one that came too late stays for a re-run.
 export async function dropCollected(
   store: Store,
   run: number,

@@ -1,4 +1,4 @@
-// Stands in for next/root-params under vitest (vitest.config.mts aliases it here); Next's compiler provides the real one.
+// Stands in for next/root-params under vitest; Next's compiler provides the real one.
 let current: string | undefined = "en";
 
 export async function lang(): Promise<string | undefined> {

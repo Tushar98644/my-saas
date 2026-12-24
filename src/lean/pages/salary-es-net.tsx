@@ -1,8 +1,5 @@
 /** @jsxImportSource @/lean */
-// Spain's sueldo neto calculator (/es/salary-to-hourly-calculator/calculadora-sueldo-neto) as plain HTML: gross to
-// net pay with the 2026 Seguridad Social and IRPF withholding (src/features/salaries/lib/es-net.ts), a worked example, a table of
-// common salaries linking their yearly pages, and the tables themselves. Spanish only, written to public/_l/p by
-// scripts/site-build/lean-build.ts beside the salary amount pages; src/lean/client/es-net.ts runs the form.
+import { keptIn } from "@/content/kept";
 import { SEO_PATHS } from "@/content/paths";
 import { money, payNumber } from "@/features/salaries/lib/amount-copy";
 import { payAmountPath } from "@/features/salaries/lib/amounts";
@@ -42,14 +39,14 @@ const eur = (value: number) => money(value, LOCALE, true);
 const whole = (value: number) => money(value, LOCALE, false);
 const percent = percentIn("es-ES", 2);
 
-// The example salary, and the salaries the table lists after the 2026 SMI (Real Decreto 126/2026, 17.094 € a year,
-// which has no page of its own): yearly amounts that each have a page (src/features/salaries/lib/amounts.ts).
+// The table lists these after the 2026 SMI (Real Decreto 126/2026, 17.094 € a year).
 const EXAMPLE = 30_000;
 const SMI_2026 = 17_094;
 const SALARIES = [
   20_000, 22_000, 24_000, 25_000, 28_000, 30_000, 32_000, 35_000, 40_000, 45_000, 50_000, 60_000,
   70_000, 80_000, 100_000,
 ];
+const GROSS = [SMI_2026, ...SALARIES];
 const SS_ITEMS = ["common", "unemployment", "training", "mei"] as const;
 
 export function renderSalaryEsNet(assets: LeanAssets): Promise<string> {
@@ -113,9 +110,10 @@ export function renderSalaryEsNet(assets: LeanAssets): Promise<string> {
     values,
     metaValues: each(whole, { gross: EXAMPLE, net: pay.net }),
     form: {
+      currency: "EUR",
       id: "sn",
       says: { e: form.empty, r: notes.rate, x: notes.exempt },
-      name: form.title,
+      title: form.title,
       fields: [
         { name: "b", label: form.gross, value: payNumber(EXAMPLE, LOCALE) },
         {
@@ -143,9 +141,9 @@ export function renderSalaryEsNet(assets: LeanAssets): Promise<string> {
         { name: "s", label: form.alone, type: "check" },
       ],
       main: "month14",
+      parts: ["net", "ss", "irpf"],
       labels: w.rows,
       rows: amounts,
-      // The tipo and its base, or the amount below which nothing is withheld.
       note: irpf.tax === 0 ? fmt(notes.exempt, { exempt: eur(none) }) : fmt(notes.rate, values),
     },
     sections: (href) => [
@@ -153,14 +151,18 @@ export function renderSalaryEsNet(assets: LeanAssets): Promise<string> {
         title={w.tableTitle}
         intro={w.tableIntro}
         head={w.tableHead}
-        rows={[SMI_2026, ...SALARIES].map((gross) => {
+        bars={{ column: 4, sizes: GROSS.map((gross) => esNet2026({ gross }).net) }}
+        rows={GROSS.map((gross) => {
           const row = esNet2026({ gross });
           const salary = whole(gross);
+          const page = payAmountPath(`${gross}-a-year`);
           return [
             gross === SMI_2026 ? (
               fmt(w.minimum, { salary })
+            ) : keptIn("en", page) ? (
+              <a href={href(page)}>{salary}</a>
             ) : (
-              <a href={href(payAmountPath(`${gross}-a-year`))}>{salary}</a>
+              salary
             ),
             ...[row.ss, row.irpf.tax, row.month14, row.net].map(eur),
           ];
@@ -186,6 +188,7 @@ export function renderSalaryEsNet(assets: LeanAssets): Promise<string> {
             table: {
               head: w.irpfHead,
               rows: IRPF_SCALE_2026.map(({ rate }, i) => [bands[i], percent(rate)]),
+              bars: { column: 1, sizes: IRPF_SCALE_2026.map(({ rate }) => rate) },
             },
           },
         ]}

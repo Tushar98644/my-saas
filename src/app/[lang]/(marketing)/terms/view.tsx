@@ -64,7 +64,6 @@ const MAILTO = `mailto:${BRAND.supportEmail}`;
 
 type TermsMessages = LegalMessages["terms"];
 
-// "5 million".
 const LONG_COMPACT: Intl.NumberFormatOptions = {
   notation: "compact",
   compactDisplay: "long",
@@ -128,7 +127,6 @@ function termsSections({ t, format, href }: TermsProps): LegalSection[] {
   const pageLink = (path: string) => ({
     link: (chunk: string) => <Link href={href(path)}>{chunk}</Link>,
   });
-  // In the sentence's order: each source, then its licence.
   const dataLinks = {
     link: (chunk: string, index: number) => <a href={OPEN_DATA_LINKS[index]}>{chunk}</a>,
   };

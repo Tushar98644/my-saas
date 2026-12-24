@@ -4,15 +4,12 @@ import type { Step } from "./rules";
 import type { Row } from "./services";
 import type { Mail } from "./state";
 
-// Every word the owner reads. Easy English, no technical word without what it means, numbers with commas.
-
 type Words = Omit<Mail, "key">;
 
 export const FIREWALL_URL =
   "https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Ffirewall&title=Go+to+Firewall";
 
 const USAGE_URL = "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fusage&title=Go+to+Usage";
-// The addresses that become links in an email, and what they are called there.
 export const PAGES: [url: string, name: string][] = [
   [FIREWALL_URL, "Vercel's Firewall page"],
   [USAGE_URL, "Vercel's Usage page"],
@@ -20,7 +17,6 @@ export const PAGES: [url: string, name: string][] = [
 
 export const NOT_TOLD = `Look here once a day: ${USAGE_URL} . Vercel tells no program how many ISR reads (free: 1,000,000 a month), ISR writes (200,000) and gigabytes sent (100) we have used. ISR is Vercel's store of finished pages.`;
 
-// The two rows of the files at Cloudflare.
 const runOnGitHub = (name: string) =>
   `To make them now: GitHub, Actions, "${name}", "Run workflow".`;
 export const answersGone = `The files are gone, so every search costs a request to Vercel. ${runOnGitHub("Company pages")}`;
@@ -49,7 +45,7 @@ export const called = (target: Target): string => {
     : "programs with the same kind of connection that name no phone, Windows or Mac (most often Linux)";
 };
 
-// Anybody can ask for any path, so of its text only letters, numbers, / and - are shown, and never a link.
+// Anybody can ask for any path: only letters, numbers, / and - are shown, and never a link.
 const plain = (path: string) => path.replace(/[^\w/-]+/g, " ").slice(0, 40);
 
 const undo = (rule: string) =>
@@ -66,7 +62,6 @@ export function blocked(
   seen: { count: number; of: number; period: string },
   rule: string,
   now: number,
-  // Set when the block is a group in the owner's own rule.
   mark = "",
 ): Words {
   const howToUndo = mark ? undoGroup(rule, mark) : undo(rule);
@@ -170,7 +165,6 @@ export const sharedAddress = (target: Target, count: number): Words => ({
   ],
 });
 
-// On the free plan nobody can get a check alone, and nobody is refused who has not had one.
 export const busyAddress = (target: Target, count: number, people: boolean): Words => ({
   subject: "Otto: one address asks us very often",
   lines: [
@@ -187,7 +181,7 @@ export const usageHigh = ({ name, used, limit }: Row): Words => ({
   lines: [
     `What happened: ${used}. The limit is ${limit}.`,
     "Why it matters: past the limit of a free plan the service can stop, and the site with it.",
-    "What I do: when one scraper or one address makes it, I stop that one and tell you in an email of its own. If no such email comes, it is our own work, like the daily run, or many real visitors.",
+    "What I do: when one scraper or one address makes it, I stop that one and say so here. If I don't, it is our own work, like the daily run, or many real visitors.",
     `Where to look: ${USAGE_URL}`,
   ],
 });
@@ -238,7 +232,7 @@ export const changeFailed = (target: Target): Words => ({
   subject: "Otto: please look, Vercel did not take my change",
   lines: [
     `I wanted to stop ${called(target)}, but Vercel's firewall did not take the change. I try again in 5 minutes.`,
-    `If this email comes again, look at ${FIREWALL_URL} and check that the guard's Vercel key has not run out.`,
+    `If this comes again tomorrow, look at ${FIREWALL_URL} and check that the guard's Vercel key has not run out.`,
   ],
 });
 

@@ -14,10 +14,17 @@ import { breadcrumbJsonLd } from "@/content/json-ld";
 import { RESUME_TEMPLATES_PAGE } from "@/content/pages";
 import { appUrl } from "@/lib/env";
 import { cn } from "@/lib/utils";
-import { FaqColumns } from "@/components/marketing/faq-list";
-import { NoteColumns } from "@/components/marketing/note-rows";
+import { Pill } from "@/features/tools/components/shared/drawn";
+import { NoteCard } from "@/components/marketing/note-rows";
 import { freeFormats } from "@/components/marketing/product-copy";
-import { MoreTools, ToolClosing, ToolHero, ToolSection } from "@/components/marketing/section";
+import {
+  MoreTools,
+  TOOL_BODY,
+  ToolClosing,
+  ToolHero,
+  ToolQuestions,
+} from "@/components/marketing/section";
+import { PAINT_CLASS } from "@/components/site/tool-art";
 import { seoRelated, templatesMeta } from "@/components/marketing/seo-copy";
 import { RelatedLinks } from "@/components/marketing/guide-parts";
 import { formatInfo, proCount, templatesContent } from "./content";
@@ -32,9 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return localizedMetadata(templatesMeta(await getMessages("resumeTemplates"), await getFormat()));
 }
 
-// The drawn widths: a third, a half or all of the page, less its padding and the gaps.
-const IMAGE_SIZES =
-  "(min-width: 1360px) 411px, (min-width: 1024px) calc(33vw - 43px), (min-width: 640px) calc(50vw - 40px), calc(100vw - 32px)";
+const IMAGE_SIZES = "(min-width: 1024px) 331px, (min-width: 640px) 45vw, 80vw";
 
 export default async function ResumeTemplatesPage() {
   const locale = await getLocale();
@@ -65,7 +70,7 @@ export default async function ResumeTemplatesPage() {
     { name: t.crumb, path: href(RESUME_TEMPLATES_PAGE.path) },
   ];
   return (
-    <>
+    <div className={PAINT_CLASS[frame.paint]}>
       <JsonLd data={breadcrumbJsonLd(crumbs, appUrl(), locale)} />
       <ToolHero
         frame={frame}
@@ -80,52 +85,51 @@ export default async function ResumeTemplatesPage() {
       >
         {t.intro}
       </ToolHero>
-      <div className="container-page flex flex-col gap-14 pb-16 max-sm:gap-10 max-sm:pb-12">
+      <div className={cn("container-page", TOOL_BODY)}>
         <section aria-labelledby="formats-title">
           <h2 id="formats-title" className="sr-only">
             {t.formatsTitle}
           </h2>
-          <ul
-            role="list"
-            className="grid gap-x-6 gap-y-12 max-sm:gap-y-9 sm:grid-cols-2 lg:grid-cols-3"
-          >
+          <ul role="list" className="grid gap-5 max-sm:gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {formats.map(({ info, pro: comesWithPro }) => {
               const titleId = `format-${info.id}`;
               return (
                 <li key={info.id} id={info.id} className="scroll-mt-24">
                   <article
                     aria-labelledby={titleId}
-                    className="group relative flex h-full flex-col"
+                    className={cn(k.panel, "group flex h-full flex-col p-2")}
                   >
-                    <span
-                      className={cn(
-                        k.panel,
-                        "block h-80 overflow-hidden transition-shadow group-hover:shadow-[0_0_0_1px_var(--ink)] has-[[data-format-failed]]:z-10 max-sm:h-56",
-                      )}
-                    >
-                      <FormatImage
-                        info={info}
-                        sizes={IMAGE_SIZES}
-                        late
-                        alt={fmt(t.imageAlt, { name: info.name })}
-                        words={gallery}
-                      />
+                    <span className="block h-76 overflow-hidden rounded-[14px] bg-(--soft) px-8 pt-6 max-lg:px-6 max-lg:pt-5 max-sm:h-64">
+                      <span className="block overflow-hidden rounded-t-md transition-[translate] duration-200 group-hover:-translate-y-1.5">
+                        <FormatImage
+                          info={info}
+                          sizes={IMAGE_SIZES}
+                          late
+                          alt={fmt(t.imageAlt, { name: info.name })}
+                          words={gallery}
+                        />
+                      </span>
                     </span>
                     <PreviewFormatButton id={info.id} name={info.name} label={t.preview} />
-                    <div className="mt-4 flex items-baseline justify-between gap-4">
-                      <h3 id={titleId} className="text-[16px]/6 font-semibold text-ink">
-                        {info.name}
-                      </h3>
-                      <span className="text-[14px]/6 text-muted">
-                        {PLANS[comesWithPro ? "pro" : "free"].name}
-                      </span>
-                    </div>
-                    <p className="text-[15px]/6 text-pretty text-ink">{info.bestFor}</p>
-                    <p className="mt-1.5 text-[14.5px]/[1.5] text-pretty text-muted">
-                      {info.description}
-                    </p>
-                    <div className="mt-auto flex pt-4">
-                      <UseFormatButton id={info.id} name={info.name} label={t.use} />
+                    <div className="flex flex-1 flex-col px-4 pt-4.5 pb-3 max-sm:px-3">
+                      <div className="flex items-center justify-between gap-4">
+                        <h3
+                          id={titleId}
+                          className="font-display text-[25px]/[1.15] tracking-[-0.015em] text-ink"
+                        >
+                          {info.name}
+                        </h3>
+                        <Pill className={cn(comesWithPro && "bg-(--surface-3) text-ink")}>
+                          {PLANS[comesWithPro ? "pro" : "free"].name}
+                        </Pill>
+                      </div>
+                      <p className="mt-2 text-[15px]/[1.5] text-pretty text-ink">{info.bestFor}</p>
+                      <p className="mt-1.5 text-[14.5px]/[1.5] text-pretty text-muted">
+                        {info.description}
+                      </p>
+                      <div className="mt-auto flex pt-4">
+                        <UseFormatButton id={info.id} name={info.name} label={t.use} />
+                      </div>
                     </div>
                   </article>
                 </li>
@@ -135,28 +139,28 @@ export default async function ResumeTemplatesPage() {
           <FormatPreviewHost formats={formats} labels={labels} />
         </section>
 
-        <ToolSection id="common-title" title={t.commonTitle}>
-          <NoteColumns notes={content.common} />
-        </ToolSection>
+        <NoteCard id="common-title" title={t.commonTitle} notes={content.common} columns />
 
-        <ToolSection id="templates-faq-title" title={product.common.questions}>
-          <FaqColumns items={content.faq} />
-        </ToolSection>
-
-        <ToolClosing
-          titleId="templates-end-title"
-          title={seo.checkCta.title}
-          art={product.builder.closing.otto}
-          note={product.builder.closing.note}
-          href={href(ROUTES.studio)}
-          action={product.common.checkButtons.check}
-        />
+        <ToolQuestions
+          id="templates-faq-title"
+          title={product.common.questions}
+          items={content.faq}
+        >
+          <ToolClosing
+            titleId="templates-end-title"
+            title={seo.checkCta.title}
+            art={product.builder.closing.otto}
+            note={product.builder.closing.note}
+            href={href(ROUTES.studio)}
+            action={product.common.checkButtons.check}
+          />
+        </ToolQuestions>
         <MoreTools frame={frame} />
         <RelatedLinks
           title={product.common.keepReading}
           links={await seoRelated(product, seo, format, href, ["ats", "compare", "pricing"])}
         />
       </div>
-    </>
+    </div>
   );
 }

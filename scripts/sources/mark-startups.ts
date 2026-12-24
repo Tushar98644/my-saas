@@ -1,15 +1,4 @@
-// Finds which employers on our lists are startups or other companies investors backed, by proof and not by the look of
-// their board, and writes them to src/data/employers/startup-evidence.tsv (docs/job-sources.md, "Startups by proof").
-//   bun scripts/sources/mark-startups.ts --companies FILE [--portfolios FILE] [--ask] [--write]
-// The companies are People Data Labs' free file (CC BY 4.0), the .json.gz copy company-details.yml downloads. Portfolios
-// is a TSV of employers (ats, token) whose name is on a venture investor's portfolio page. Funding rounds (Fundraising
-// Fox, CC BY 4.0), Y Combinator's list and Wikidata's owned companies (CC0) are read from their sites, one request each.
-// Job counts come from the job files (JOB_FILES_DIR, or R2 with the read key).
-//
-// Proof is a funding round, Y Combinator or a venture portfolio, of any year, and the company behind it must be the
-// employer: the website on its own hiring page (--ask reads that page, once an employer, kept in
-// node_modules/.cache/startups) is the backed company's. Without a website there, the company file must know one company
-// by that name. When unsure, the answer is no.
+// When unsure, the answer is no: the backed company must be the employer itself.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { readPdl, type PdlRow } from "@/features/companies/lib/facts/bulk";
@@ -29,7 +18,6 @@ const ROUNDS =
   "https://huggingface.co/datasets/fundraisingfox/venture-capital/resolve/main/rounds.csv";
 const YC = "https://yc-oss.github.io/api/companies/all.json";
 const SITES = path.resolve("node_modules/.cache/startups/sites.tsv");
-// A name one company in the file has is its own from this length; shorter ones need a website that says the same.
 const OWN_NAME = 6;
 
 export type Employer = {
@@ -37,15 +25,11 @@ export type Employer = {
   token: string;
   company: string;
   jobs: number;
-  // Engineering, data, design and product roles among them.
   builders: number;
-  // Jobs that treat, care for or teach people.
   carers: number;
-  // Where its jobs are, the most first.
   countries: string[];
 };
-// stage: the furthest one it reached, and the year it first did. unstaged: rounds that name no stage; filed ones are
-// known only from filings with the SEC, which a clinic or a property fund makes too.
+// filed: known only from filings with the SEC, which a clinic or a property fund makes too.
 export type Backing = {
   name: string;
   batch?: string;
@@ -68,9 +52,7 @@ const COUNTRIES = new Map(
   COUNTRY_CODES.map((code) => [compact(countryName(code)), code as string]),
 );
 
-// The one company in the file this employer is, or null: the same name, in a country it hires in, with more people than
-// open jobs and a website that reads like the name or the board's address. Of two such companies, only one 20 times the
-// size of the other.
+// Of two companies with the same name, only one 20 times the size of the other counts.
 export function companyOf(employer: Employer, named: readonly PdlRow[]): PdlRow | null {
   const { company, token, jobs, countries } = employer;
   const here = named.filter(({ country, size }) => {
@@ -90,20 +72,16 @@ export function companyOf(employer: Employer, named: readonly PdlRow[]): PdlRow 
   return alone ? (here[0] ?? null) : null;
 }
 
-// Never one, whoever backed it: staffing, care, schools, charities, government, investors, and parts of a company.
 const NOT_BY_NAME =
   /staffing|recruit|recrut|talent|\bhir(?:e|ing)\b|personnel|manpower|outsourc|consult|agency|agentur|clinic|hospital|health system|medical (?:center|group)|dental|dentist|physician|therapy\b|school|academy|college|universit|\bcounty\b|city of|state of|government|ministry|church|charit|foundation\b|association\b|society\b|council\b|museum|institute|law firm|\bllp\b|restaurant|hotel|casino|realty|credit union|franchis|cooperative|(?:capital|asset) management|investment|family office|private equity|ventures\b|advisors|home ?care|senior living|hospice|autism|dealership|freelance|\b(?:part of|an?) .+ company\b|\bpart of\b/i;
 const NOT_BY_INDUSTRY =
   /staffing|law practice|medical practice|mental health|primary\/secondary|higher education|religious|government|military|civic|non-?profit|philanthropy|fund-raising|museums|libraries|judiciary|law enforcement|legislative|public policy|political|think tanks|venture capital|investment management/i;
-// Clinics and course providers as often as software for them: a quarter of the jobs must build a product.
 const CARE = /health|medicine|veterinary|family services|training|education/i;
-// A round without a stage proves a venture investor only for a company that makes a product.
 const PRODUCT =
   /software|internet|information services|network|biotech|pharma|games|semiconductors|electronics|hardware|renewables|devices|nanotech|automation|aerospace|defense|e-learning|online media|wireless|telecom|financial services|machinery|robotics|research/i;
 
 const PORTFOLIO = "Backed by a venture investor";
 
-// What proves investors backed this employer, or null when nothing does.
 export function backedWhy(
   { company, jobs, builders, carers }: Employer,
   row: PdlRow | null,
@@ -116,11 +94,10 @@ export function backedWhy(
   if (CARE.test(industry) && builders <= jobs / 4) return null;
   if (carers > 0 && carers >= jobs / 4 && builders < jobs / 2) return null;
   if (batch) return `Y Combinator ${batch}`;
-  // The rounds' own websites are wrong at times, so the company file must know the company by name and website too.
+  // The rounds' own websites are wrong at times, so the company file must agree on name and website.
   if (!row) return null;
   const founded = row.founded ?? 0;
   if (stage) {
-    // An early round of an old company, or long after its first money, is a namesake's or a part's.
     const early = stage.is !== "Growth";
     const most = /^(?:Pre-Seed|Seed|Series A)$/.test(stage.is) ? 15 : early ? 18 : 40;
     const late =
@@ -129,18 +106,15 @@ export function backedWhy(
     if (!late) return `Raised ${early ? stage.is : "growth funding"} ${stage.year}`;
   }
   if (portfolio) return PORTFOLIO;
-  // A listed or a family company raises money without a stage too.
   const maker = PRODUCT.test(industry) && builders >= jobs / 10;
   return unstaged && maker && founded >= (unstaged.filed ? 2000 : 1995)
     ? `Raised private funding ${unstaged.last}`
     : null;
 }
 
-// The occupation groups of clinicians, counsellors, care aides and teachers (codes.ts packOccupation without its last
-// digits: 291 is 29-1).
+// SOC groups as packOccupation gives them, without the last digits: 291 is 29-1.
 const CARERS = new Set([211, 251, 252, 253, 254, 259, 291, 311, 312, 319]);
 
-// ---- What the sites say, by website.
 const read = async (url: string, init?: RequestInit) => {
   const res = await fetch(url, {
     ...init,
@@ -157,7 +131,6 @@ const cellsOf = (line: string) =>
 
 const STAGES = ["Pre-Seed", "Seed", "Series A", "Series B", "Series C", "Growth"];
 
-// Each company's rounds as one, by website.
 export function backingOf(csv: string): Map<string, Backing> {
   const [head = "", ...lines] = csv.trimEnd().split(/\r?\n/);
   const names = cellsOf(head);
@@ -203,7 +176,7 @@ type YcCompany = {
   nonprofit?: boolean;
 };
 
-// "Winter 2024" is "W24"; Spring and Fall are X and F. A company that closed or was bought is null, and so is a charity.
+// "Winter 2024" is "W24"; Spring and Fall are X and F.
 export function ycBacking({ name, batch, status, nonprofit }: YcCompany): Backing | null {
   const [, season, year] = /^(Winter|Summer|Spring|Fall) (\d{4})$/.exec(batch) ?? [];
   if (!season || nonprofit || !/^(?:Active|Public)$/.test(status)) return null;
@@ -211,7 +184,6 @@ export function ycBacking({ name, batch, status, nonprofit }: YcCompany): Backin
   return { name, batch: short };
 }
 
-// Companies owned by another one.
 const OWNED = `PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 SELECT ?site WHERE { ?company wdt:P749 ?owner ; wdt:P856 ?site }`;
 
@@ -222,7 +194,6 @@ async function readBacking(): Promise<Map<string, Backing>> {
   });
   for (const line of (await owned.text()).split("\n"))
     backing.delete(siteOf(line.replace(/[<>"]/g, "")) ?? "");
-  // Y Combinator knows best which of its own were bought.
   for (const company of (await (await read(YC)).json()) as YcCompany[]) {
     const site = siteOf(company.website);
     if (!site) continue;
@@ -233,7 +204,6 @@ async function readBacking(): Promise<Map<string, Backing>> {
   return backing;
 }
 
-// ---- The website each employer names on its hiring page; "" when it names none.
 const keyOf = ({ ats, token }: { ats: string; token: string }) => `${ats}:${token}`;
 
 const readSites = () =>
@@ -244,8 +214,6 @@ const readSites = () =>
     }),
   );
 
-// Four pages of a system side by side, each host at the fetcher's pace; a system that refuses is left alone from then on.
-// So many pages in a row that can't be read: the system itself says no.
 const REFUSALS = 25;
 
 async function askSites(employers: readonly Employer[], sites: Map<string, string>) {
@@ -266,7 +234,6 @@ async function askSites(employers: readonly Employer[], sites: Map<string, strin
         site = statedDomain(ats, body, url) ?? named?.domain ?? "";
         refused = 0;
       } catch (error) {
-        // Its page is gone, or leads to the company's own careers site and that one refuses: no website then.
         const gone = error instanceof JobReadError && error.reason === "not_found";
         if (gone) refused = 0;
         else if (++refused === REFUSALS)
@@ -287,8 +254,6 @@ async function askSites(employers: readonly Employer[], sites: Map<string, strin
   await Promise.all([...Map.groupBy(employers, ({ ats }) => ats)].map(ask));
 }
 
-// Every employer on our lists, with its open jobs in the newest job files (0 when it isn't read yet); a job posted in
-// more places counts once.
 async function readEmployers(): Promise<Employer[]> {
   const { boards, scan } = await jobFiles();
   const employers = new Map<string, Employer & { at: Map<string, number> }>(
@@ -320,7 +285,7 @@ async function readEmployers(): Promise<Employer[]> {
     if (repeat) repeats.add(repeat);
     employer.jobs += 1;
     if (CARERS.has(Math.floor(scan.occ[i]! / 100_000))) employer.carers += 1;
-    // packs.ts hotFacts: the role family is bits 14 to 18.
+    // Bits 14 to 18 hold the role family (packs.ts hotFacts).
     if (builders.has((scan.facts[i]! >> 14) & 31)) employer.builders += 1;
     const country = /^[A-Z]{2}\b/.exec(scan.dicts.places[scan.places[i]!] ?? "")?.[0];
     if (country) employer.at.set(country, (employer.at.get(country) ?? 0) + 1);
@@ -331,8 +296,7 @@ async function readEmployers(): Promise<Employer[]> {
   }));
 }
 
-// Bought by another company, or not a company investors backed: found by hand in the new marks and in the employers' own
-// job ads ("a Siemens company"), 2026-12-22. The sources above don't know.
+// Found by hand: bought by another company, or not investor-backed. The sources don't know.
 const LEFT_OUT = new Set(
   `
     ashby:deliveroo ashby:farfetch ashby:listenlabs ashby:supercell greenhouse:deliveroo greenhouse:dotmatics
@@ -347,7 +311,6 @@ const LEFT_OUT = new Set(
     .split(/\s+/),
 );
 
-// Systems of big companies with no page that names the website: a small company of the name is another one.
 const BIG = new Set(["workday", "successfactors"]);
 
 const optionOf = (name: string) => {
@@ -359,7 +322,6 @@ async function main() {
   const file = optionOf("--companies");
   if (!file) throw new Error("--companies FILE is missing");
   const out = new URL("startup-evidence.tsv", seedFile("startups"));
-  // Those in the file already stay candidates, so the list of portfolio names is needed only for new ones.
   const portfolios = optionOf("--portfolios");
   const inPortfolio = new Set(
     [

@@ -2,7 +2,6 @@ import { answerQuestion } from "@/lib/ai/writing";
 import { AnswerRequestSchema } from "@/lib/api/types";
 import type { MeteredRoute } from "../fix/metered";
 
-// Otto for Chrome's answer flow (/api/extension/answer): its plan rule, allowance and limits.
 export const ANSWER_ROUTE = {
   feature: "answer",
   schema: AnswerRequestSchema,

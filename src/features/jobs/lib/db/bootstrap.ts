@@ -1,8 +1,5 @@
 import type { PGlite } from "@electric-sql/pglite";
 
-// Copies the job tables from the app's database (Supabase) into a new job database, once (docs/job-files.md,
-// "Job database in the workflow"). Binary COPY: about the tables' size on the wire, the one read of them this costs.
-
 // Parents first (job_packs and companies name job_boards).
 export const JOB_TABLES = [
   "job_boards",
@@ -21,11 +18,9 @@ export const JOB_TABLES = [
 
 export type JobTable = (typeof JOB_TABLES)[number];
 
-// A column to copy. vectors: an int2vector[] (job_packs.skills), which crosses as text[], since COPY binary sends an
-// empty int2vector (a job with no skills) but can't read it back ("invalid int2vector data").
+// vectors: crosses as text[], since COPY binary can't read an empty int2vector back.
 export type CopyColumn = { name: string; vectors: boolean };
 
-// The source's whole table as COPY binary, the columns in the order given.
 export type CopySource = (table: JobTable, columns: readonly CopyColumn[]) => Promise<Uint8Array>;
 
 const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
@@ -36,7 +31,6 @@ const listOf = (columns: readonly CopyColumn[], cast = "") =>
 export const copyOutSql = (table: string, columns: readonly CopyColumn[]) =>
   `copy (select ${listOf(columns, "::text[]")} from public.${quote(table)}) to stdout with (format binary)`;
 
-// The target has every migration applied (local.ts), so its columns are the source's; generated ones are left out.
 async function columnsOf(target: PGlite, table: string): Promise<CopyColumn[]> {
   const { rows } = await target.query<CopyColumn>(
     `select column_name as name, udt_name = '_int2vector' as vectors from information_schema.columns
@@ -82,7 +76,6 @@ export async function copyJobTables(
     rows[table] = counted[0]?.n ?? 0;
     log(`${table}: ${rows[table]} rows, ${(data.byteLength / 1048576).toFixed(1)} MB`);
   }
-  // Sequences (job_boards.id) carry on after the copied ids.
   const { rows: serials } = await target.query<{ t: string; c: string; s: string }>(
     `select table_name as t, column_name as c, pg_get_serial_sequence('public.' || quote_ident(table_name), column_name) as s
      from information_schema.columns

@@ -1,18 +1,16 @@
 "use client";
 
-import type { ReactNode, RefObject } from "react";
-import { Field } from "@/components/ui/field";
-import { TabPanel, Tabs } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
+import type { RefObject } from "react";
+import { TabPanel } from "@/components/ui/tabs";
 import type { Format } from "@/i18n/intl";
 import type { MatchCheckMessages } from "@/features/match-check/lib/copy";
 import { formatBytes } from "@/components/ui/file-check";
-import { UPLOAD_LIMITS } from "@/config/plans";
+import { TEXT_LIMITS, UPLOAD_LIMITS } from "@/config/plans";
 import { UPLOAD_ACCEPT } from "@/features/studio/components/upload/upload-handoff";
-import { UploadBox } from "@/features/tools/components/shared/upload-box";
-import { WORK_BOX } from "@/features/tools/components/shared/workbench";
+import { PasteText } from "@/features/tools/components/shared/paste-box";
+import { UploadArea } from "@/features/tools/components/shared/upload-box";
 import { fmt } from "@/i18n/format";
-import { InputHead } from "./input-head";
+import { InputCard } from "./input-head";
 import type { ResumeMode } from "./inputs";
 import type { ResumeFile } from "./resume-file";
 
@@ -22,7 +20,6 @@ export type ResumeCardProps = {
   text: string;
   onTextChange: (text: string) => void;
   error: string | null;
-  hint: ReactNode;
   textRef: RefObject<HTMLTextAreaElement | null>;
   uploadRef: RefObject<HTMLDivElement | null>;
   upload: ResumeFile;
@@ -39,7 +36,6 @@ export function ResumeCard({
   text,
   onTextChange,
   error,
-  hint,
   textRef,
   uploadRef,
   upload,
@@ -50,34 +46,37 @@ export function ResumeCard({
   format,
 }: ResumeCardProps) {
   return (
-    <Tabs
+    <InputCard
+      title={t.resume.title}
+      label={t.resume.tabs}
+      tabs={[
+        { value: "paste", text: t.pasteText },
+        { value: "upload", text: t.resume.upload, warm: () => void import("@/lib/api/tools") },
+      ]}
+      invalid={Boolean(error) || (mode === "upload" && upload.status === "failed")}
       value={mode}
       onValueChange={(value) => onModeChange(value === "upload" ? "upload" : "paste")}
-      className="min-w-0 gap-3"
+      onDragEnter={(event) => {
+        if (mode === "paste" && event.dataTransfer.types.includes("Files")) onModeChange("upload");
+      }}
     >
-      <InputHead
-        title={t.resume.title}
-        label={t.resume.tabs}
-        tabs={[
-          { value: "paste", text: t.pasteText },
-          { value: "upload", text: t.resume.upload, warm: () => void import("@/lib/api/tools") },
-        ]}
-      />
-      <TabPanel value="paste" tabIndex={-1}>
-        <Field label={t.resume.label} hideLabel error={error} hint={error ? null : hint}>
-          <Textarea
-            ref={textRef}
-            value={text}
-            spellCheck={false}
-            placeholder={t.resume.placeholder}
-            className={WORK_BOX}
-            onFocus={onFocus}
-            onChange={(event) => onTextChange(event.target.value)}
-          />
-        </Field>
+      <TabPanel value="paste" tabIndex={-1} className="flex flex-1 flex-col">
+        <PasteText
+          ref={textRef}
+          label={t.resume.label}
+          hint={t.resume.hint}
+          error={error}
+          value={text}
+          max={TEXT_LIMITS.resumeChars}
+          format={format}
+          spellCheck={false}
+          placeholder={t.resume.placeholder}
+          onFocus={onFocus}
+          onText={onTextChange}
+        />
       </TabPanel>
-      <TabPanel value="upload" tabIndex={-1}>
-        <UploadBox
+      <TabPanel value="upload" tabIndex={-1} className="flex flex-1 flex-col">
+        <UploadArea
           ref={uploadRef}
           state={upload}
           words={t.upload}
@@ -90,6 +89,6 @@ export function ResumeCard({
           format={format}
         />
       </TabPanel>
-    </Tabs>
+    </InputCard>
   );
 }

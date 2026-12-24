@@ -46,15 +46,12 @@ const NO_JOBS: SavedJob[] = [];
 export type WriteDialogProps = {
   open: boolean;
   resumes: readonly Resume[];
-  // Offered in the For list; left out when `start` already names the job.
   applications?: readonly Application[];
   savedJobs?: readonly SavedJob[];
   onClose: () => void;
   onWritten: (written: Written) => void;
   start?: WriteStart;
-  // Opens on the paste form for a job not in the list.
   fresh?: boolean;
-  // Writes as soon as it opens: only for a press made elsewhere, such as Letter in Otto for Chrome.
   autoWrite?: boolean;
 };
 
@@ -101,7 +98,6 @@ export function WriteDialog({
   const [resumeId, setResumeId] = useState<string | null>(start?.resumeId ?? null);
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<string | null>(fresh ? ANOTHER_JOB : null);
-  // Posts read for a picked job, so writing again doesn't read the post again.
   const [posts, setPosts] = useState<Readonly<Record<string, string>>>({});
   const [pasteFor, setPasteFor] = useState<{ value: string; note: string } | null>(null);
   const [reading, setReading] = useState(false);
@@ -148,7 +144,6 @@ export function WriteDialog({
   const busy = writing.busy !== null || saving || reading;
   const allowance = loading ? null : otto.writing(user?.plan, me?.usage?.letter, me?.period);
 
-  // A post read for the picked job lands in state first, so the write sends it.
   useEffect(() => {
     if (queued.current === null || queued.current !== target?.value || !known) return;
     queued.current = null;
@@ -171,7 +166,6 @@ export function WriteDialog({
 
   function edit(next: TailorDraft) {
     setDraft(next);
-    // Once something is typed, jobs that load later never swap the form for the list.
     if (picked === null && target === null) setPicked(ANOTHER_JOB);
   }
 

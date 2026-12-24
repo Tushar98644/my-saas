@@ -5,7 +5,7 @@ import type { RoleExample } from "./types";
 
 type Other = Exclude<ContentLang, "en">;
 
-// Short months and "Present" as CVs in each language print them; the import parser and the line check read them back.
+// The import parser and the line check read these spellings back.
 const MONTHS: Record<Other, readonly string[]> = {
   es: [
     "Ene.",
@@ -72,7 +72,6 @@ const PRESENT: Record<Other, string> = {
   de: "heute",
 };
 
-// "Apr 2024" and "Present" in the resume's language; a year alone reads the same everywhere.
 function resumeDate(text: string, lang: ContentLang): string {
   if (lang === "en") return text;
   if (text === "Present") return PRESENT[lang];
@@ -89,7 +88,6 @@ const dated = <T extends Dated>(entry: T, lang: ContentLang): T => ({
   ...(entry.endDate === undefined ? {} : { endDate: resumeDate(entry.endDate, lang) }),
 });
 
-// An example in another language: its words put into the English example, its dates and headings in that language.
 export function translatedExample(english: RoleExample, words: unknown, lang: Other): RoleExample {
   const example = withWords(english, words);
   const { resume } = example;

@@ -13,12 +13,9 @@ import {
   waitingTitles,
 } from "./title-vectors";
 
-// The daily workflow's title vector and match index steps (scripts/matching/title-vectors-ci.ts). They run on
-// GitHub's runner straight against the database, so Vercel's small daily CPU allowance isn't spent on them.
+// On GitHub's runner, so Vercel's small daily CPU allowance isn't spent on it.
 
-// app: the app's database (APP_DATABASE_URL) once the jobs live in the workflow's own (JOB_DB_DIR): only the titles
-// people chose wait there, and prune drops those nobody chose for 14 days and job titles no longer common
-// (title-vectors.ts shareTitles, docs/job-files.md).
+// app: the app's own database, where only the titles people chose wait for a code.
 export type TitleVectorsStep =
   | { step: "waiting"; out: string; limit: number; app?: boolean }
   | { step: "save"; file: string; app?: boolean }
@@ -28,10 +25,8 @@ export type TitleVectorsStep =
 export const TITLE_VECTORS_USAGE =
   "Say which step: waiting OUT.json [--limit N] [--app], save VECTORS.json [--app], prune --app or rebuild [--full].";
 
-// What scripts/matching/title-vectors.py embed writes; it also writes "dims", which saving doesn't need.
 const VectorsFile = z.object({ vectors: z.array(titleVectorRowSchema) });
 
-// null when the words don't name a step, so the script can show how to call it.
 export function parseTitleVectorsStep(args: readonly string[]): TitleVectorsStep | null {
   const app = args.includes("--app");
   const [step, ...rest] = args.filter((arg) => arg !== "--app");
@@ -51,13 +46,12 @@ export function parseTitleVectorsStep(args: readonly string[]): TitleVectorsStep
   if (at !== -1) return null;
   if (step === "save" && files.length === 1) return { step, file: files[0]! };
   if (step === "rebuild" && files.length === 0) return { step };
-  // --full reads every job again, as the monthly build does (match-index.ts FULL_REBUILD_DATE).
   if (step === "rebuild" && files.length === 1 && files[0] === "--full")
     return { step, full: true };
   return null;
 }
 
-// Throws on a file title-vectors.py didn't write, before anything is saved, as the route's 400 did.
+// Throws on a file title-vectors.py didn't write, before anything is saved.
 export async function saveVectorsFile(
   db: Db,
   file: string,
@@ -72,9 +66,7 @@ export async function saveVectorsFile(
   return saveTitleVectors(db, parsed.data.vectors, options);
 }
 
-// Titles embedded while the jobs are read and saved (daily.yml "Jobs"). Only one process may open the job database, so
-// the merge and title-vectors.py follow meet in a folder: each time this saves the blocks of titles done since, and
-// lists those still waiting.
+// Only one process may open the job database, so the merge and title-vectors.py meet in a folder.
 export async function tradeTitles(db: Db, dir: string): Promise<number> {
   const blocks = readdirSync(dir).filter((name) => /^block-\d+\.json$/.test(name));
   let saved = 0;
@@ -88,7 +80,6 @@ export async function tradeTitles(db: Db, dir: string): Promise<number> {
   return saved;
 }
 
-// Runs one step and returns the line the workflow log shows.
 export async function runTitleVectorsStep(
   db: Db,
   step: TitleVectorsStep,
@@ -96,7 +87,6 @@ export async function runTitleVectorsStep(
 ): Promise<string> {
   if (step.step === "waiting") {
     const keys = await waitingTitles(db, step.limit);
-    // scripts/matching/title-vectors.py embed reads {"keys": [...]}.
     writeFileSync(step.out, JSON.stringify({ keys }));
     return `${keys.length} titles waiting`;
   }

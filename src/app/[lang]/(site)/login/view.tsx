@@ -7,7 +7,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return loginMetadata();
 }
 
-// Static: a ?next= that changes the heading is served its own prerendered page by src/proxy.ts.
+// Static: a ?next= that changes the heading gets its own prerendered page from src/proxy.ts.
 export default async function LoginPage() {
   await requirePublished(ROUTES.login);
   return <LoginScreen variant={null} />;

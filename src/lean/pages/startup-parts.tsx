@@ -1,7 +1,5 @@
 /** @jsxImportSource @/lean */
-// The startup jobs pages' own parts (startup-jobs.tsx), in the job board's look: the title beside its drawing, the round
-// links under it, the white list of jobs with each company's logo, and the cards beside and under the list. Plain HTML:
-// the output depends only on the arguments, so the same data prints the same bytes.
+import { DEFAULT_INTERVAL, PRO_FROM_USD } from "@/config/plans";
 import { picture } from "@/lib/assets/pictures";
 import { shortDay } from "@/features/board/components/ui/format";
 import { logoLetter } from "@/features/board/components/ui/logo-letter";
@@ -20,8 +18,7 @@ import { companyPath, companyViewPath } from "@/content/paths";
 import type { Child, Html } from "../jsx-runtime";
 import { NEW_TAB_NOTE, type JobWords } from "./job-rows";
 
-// A company's logo, else its first letter.
-function Mark({ company, slug }: { company: string; slug: string }): Html {
+export function Mark({ company, slug }: { company: string; slug: string }): Html {
   const logo = logoOf(slug);
   return logo ? (
     <img class="lo" src={logo} alt="" width={40} height={40} loading="lazy" decoding="async" />
@@ -73,15 +70,12 @@ export function Pills({ label, pills }: { label: string; pills: readonly Pill[] 
 export type FilterField = {
   name: string;
   label: string;
-  // What it says with nothing chosen: the field's own name, so the row needs no second line of labels.
   any: string;
   options: readonly { value: string; label: string }[];
-  // Chosen already: the page's own role or workplace.
   value?: string;
 };
 
-// The board's filters as one row of menus. A plain form: it opens the board with the choices in the address, and the
-// board does the search, so the page stays a file with no script.
+// A plain form: it opens the board with the choices in the address, so the page needs no script.
 export function FilterBar({
   label,
   action,
@@ -115,7 +109,6 @@ export function FilterBar({
   );
 }
 
-// "San Carlos, CA · Hayward, CA" as "San Carlos, CA +1", with remote or hybrid said once, beside it.
 function wherePlain(job: Pick<ListedJob, "location" | "remote">): {
   place: string;
   more: number;
@@ -133,8 +126,7 @@ function wherePlain(job: Pick<ListedJob, "location" | "remote">): {
   return { place, more: Math.max(0, places.length - 1), way };
 }
 
-// One job: its title opens it on the board, where its description and its apply link are (src/features/jobs/lib/match/paywall.ts).
-// A source whose terms ask for it (Remote OK) keeps a link to its own post, and its name.
+// A source whose terms ask for it (Remote OK) keeps a link to its own post.
 function Row({
   job,
   t,
@@ -188,6 +180,49 @@ function Row({
   );
 }
 
+const FIRST_ROWS = 5;
+
+export function JobTable({
+  title,
+  rows,
+  more,
+  pro,
+  t,
+  format,
+}: {
+  title: string;
+  rows: readonly Html[];
+  more: { href: string; label: string };
+  pro: string | null;
+  t: JobWords;
+  format: Format;
+}): Html {
+  const all = (
+    <a href={more.href} rel="nofollow">
+      {more.label}
+    </a>
+  );
+  const price = format.currency(PRO_FROM_USD, "USD", { trailingZeroDisplay: "stripIfInteger" });
+  const rest = rows.slice(FIRST_ROWS);
+  return (
+    <section aria-labelledby="newest-title" class="sl">
+      <h2 id="newest-title">{title}</h2>
+      {rest.length > 0 ? <p class="al">{all}</p> : null}
+      <ul role="list">{rows.slice(0, FIRST_ROWS)}</ul>
+      {pro ? (
+        <p class="jp">
+          <span>{t.card.unlockNote}</span>
+          <a class="b p" href={pro} rel="nofollow">
+            {fmt(t.card.unlock, { price })}
+          </a>
+        </p>
+      ) : null}
+      {rest.length > 0 ? <ul role="list">{rest}</ul> : null}
+      <p>{all}</p>
+    </section>
+  );
+}
+
 export function JobCard({
   title,
   jobs,
@@ -196,31 +231,66 @@ export function JobCard({
 }: {
   title: string;
   jobs: readonly ListedJob[];
-  // The way to the rest of them on the board.
-  more: { href: string; label: string };
+  more: { params: Record<string, string>; label: string };
   t: JobWords;
   format: Format;
   href: Localize;
   boardHref: (params: Record<string, string>) => string;
 }): Html {
+  const held = jobs.some((job) => !linkRequired(job.source));
   return (
-    <section aria-labelledby="newest-title" class="sl">
-      <h2 id="newest-title">{title}</h2>
-      <ul role="list">
-        {jobs.map((job) => (
-          <Row job={job} {...row} />
-        ))}
-      </ul>
-      <p>
-        <a href={more.href} rel="nofollow">
-          {more.label}
-        </a>
-      </p>
-    </section>
+    <JobTable
+      title={title}
+      rows={jobs.map((job) => (
+        <Row job={job} {...row} />
+      ))}
+      more={{ href: row.boardHref(more.params), label: more.label }}
+      pro={held ? row.boardHref({ ...more.params, pro: DEFAULT_INTERVAL }) : null}
+      t={row.t}
+      format={row.format}
+    />
   );
 }
 
-// The startups with the most open jobs, beside the list.
+export type Block = { tall: readonly [wide: number, side: number]; html: Html };
+export const companiesTall = (rows: number) =>
+  [110 + Math.ceil(rows / 2) * 44, 110 + rows * 44] as const;
+export const barsTall = (rows: number, text = 0) =>
+  [92 + text + Math.ceil(rows / 2) * 47, 92 + text * 2 + rows * 47] as const;
+export const linksTall = (rows: number) => [85 + Math.ceil(rows / 2) * 38, 85 + rows * 38] as const;
+
+const sum = (numbers: readonly number[]) => numbers.reduce((all, n) => all + n, 0);
+
+export function Columns({
+  rows,
+  list,
+  blocks,
+}: {
+  rows: number;
+  list: Html;
+  blocks: readonly (Block | false)[];
+}): Html {
+  const cards = blocks.filter((block) => !!block);
+  const listTall = rows > 0 ? 206 + rows * 70 : 230;
+  let best = { apart: Infinity, inSide: 0 };
+  // Every way to share them out, all in the side column first (a bit for each card).
+  for (let inSide = 2 ** cards.length - 1; inSide >= 0; inSide--) {
+    const side = cards.map(({ tall }, at) => (inSide & (1 << at) ? tall[1] + 16 : 0));
+    const wide = cards.map(({ tall }, at) => (inSide & (1 << at) ? 0 : tall[0] + 16));
+    const apart = Math.abs(listTall + sum(wide) - sum(side));
+    if (apart < best.apart) best = { apart, inSide };
+  }
+  const side = cards.filter((_, at) => best.inSide & (1 << at)).map(({ html }) => html);
+  const wide = cards.filter((_, at) => !(best.inSide & (1 << at))).map(({ html }) => html);
+  return (
+    <div class="sw cw">
+      {list}
+      <aside>{side}</aside>
+      {wide.length > 0 ? <div class="cm">{wide}</div> : null}
+    </div>
+  );
+}
+
 export function TopCompanies({
   title,
   companies,
@@ -260,31 +330,8 @@ export function TopCompanies({
   );
 }
 
-export function Glance({
-  title,
-  rows,
-}: {
-  title: string;
-  rows: readonly { label: string; value: string }[];
-}): Html {
-  return (
-    <section aria-labelledby="glance-title" class="sa">
-      <h2 id="glance-title">{title}</h2>
-      <dl>
-        {rows.map((row) => (
-          <div>
-            <dt>{row.label}</dt>
-            <dd>{row.value}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
-
 export type Choice = { label: string; count: string; href?: string | null };
 
-// A card of links with their counts, under a soft band; `wide` takes the whole row.
 export function Group({
   id,
   title,
@@ -322,7 +369,6 @@ export function Group({
   );
 }
 
-// The resume checks, on a soft panel.
 export function ResumeCard({
   title,
   text,

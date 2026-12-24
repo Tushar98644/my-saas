@@ -67,13 +67,10 @@ const PAGE_CHROME = new Set([
   "svg",
 ]);
 const FRAGMENT_CHROME = new Set(["button", "form", "select", "svg"]);
-// Plain tags that hold a part of a page and are always closed.
 const BOXES = new Set(["div", "section", "span", "td", "ul"]);
-// The class or id of a cookie notice, not of a page that says it has one ("has-cookie-banner").
 const COOKIES =
   /(?<!(?:^|\s)(?:has|hide|no|show|with|without)[-_]?)cookies?[-_]?(?:policy|manager|consent|notice|banner|bar|popup|modal|dialog|info|message|law|overlay|settings)s?(?:\s|$)|(?:^|\s)(?:onetrust-|cybotcookiebot)/i;
 const POSTING_TYPE = /schema\.org\/JobPosting\b/i;
-// schema.org's names for the rest of a post, on a page that doesn't put all of it in the description.
 const OTHER_PARTS =
   /^(?:responsibilities|qualifications|skills|experiencerequirements|educationrequirements)$/;
 
@@ -314,7 +311,6 @@ function addBreaks(builder: TextBuilder, token: Token) {
   }
 }
 
-// A cookie notice or a menu made of plain boxes.
 function isNotice(token: Token): boolean {
   if (token.type !== "open" || !BOXES.has(token.name)) return false;
   if (!/cookie|onetrust|navigation/i.test(token.attrs)) return false;
@@ -358,8 +354,6 @@ class Skipper {
   }
 }
 
-// What a page's own markup calls the job's description: schema.org's name for it inside a JobPosting, or the class
-// SuccessFactors gives it. A page that names other parts of the post beside it is read whole.
 class PostFinder {
   private readonly parts: string[] = [];
   private text: TextBuilder | null = null;
@@ -433,7 +427,6 @@ export type ScannedPage = {
   h1: string | null;
   meta: ReadonlyMap<string, string>;
   jsonLd: readonly string[];
-  // The description by the page's own markup, or "".
   post: string;
   main: string;
   article: string;

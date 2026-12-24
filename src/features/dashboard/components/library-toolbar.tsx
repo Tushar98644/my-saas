@@ -39,7 +39,6 @@ export function LibraryToolbar({
   const { library } = useMessages("dashboard");
   const format = useFormat();
   const parts = toolbarParts(counts, { query, filter, sort });
-  // A short list is read at a glance, so the filters come with the search box.
   const filters = parts.filters && (parts.search || filter !== "all");
   if (!filters && !parts.search) return null;
   return (

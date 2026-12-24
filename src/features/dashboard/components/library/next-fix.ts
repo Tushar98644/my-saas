@@ -7,11 +7,9 @@ import { linesChip, reportChip } from "../resume-status";
 export type NextFix = {
   tone: "fix" | "check" | "good" | "empty";
   label: string;
-  // Where its button goes; none when there's nothing to do.
   cta?: { label: string; to: "line" | "file" | "page" };
 };
 
-// One thing to fix per resume, the most serious first: the file itself, then weak lines, then the file's warnings.
 export function nextFix(
   {
     blank,

@@ -14,7 +14,6 @@ import { placeOnly } from "./view";
 
 const NOTICE = "flex flex-wrap items-center gap-3 text-[15.5px] text-muted";
 
-// The job post itself, read here: free for everyone, so a card can be decided on without leaving My jobs.
 export function JobReader({
   job,
   details,
@@ -23,7 +22,6 @@ export function JobReader({
   onClose,
 }: {
   job: MatchedJob | null;
-  // What we know about the job, above its post, and what can be done with it, below.
   details?: ReactNode;
   end?: ReactNode;
   footer: ReactNode;

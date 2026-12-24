@@ -8,14 +8,13 @@ type Provided = { locale: Locale; messages: Partial<Messages> };
 
 export const MessagesContext = createContext<Provided | null>(null);
 
-// The providers mounted in the browser, for helpers that run outside React (they share a locale).
+// For helpers in the browser that run outside React.
 const mounted: Provided[] = [];
 
 export function pageMessages(): Provided | null {
   return mounted.at(-1) ?? null;
 }
 
-// Rendered by MessagesFor (./server), which passes only the namespaces it names; a nested one adds to its parent's.
 export function MessagesProvider({
   locale,
   messages,

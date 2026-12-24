@@ -691,15 +691,15 @@
           "otto": "free",
           "them": {
             "answer": "Kostenlos zum Start",
-            "detail": "Seine Seiten laden zum kostenlosen Testen ein; welche Funktionen und Limits du bekommst, hängt von deinem Tarif ab."
+            "detail": "Jobs ansehen, Match-Werte und das Verfolgen von Bewerbungen sind kostenlos. Bezahlfunktionen sind in der App gekennzeichnet."
           }
         },
         {
           "label": "Bezahltarife",
           "otto": "paid",
           "them": {
-            "answer": "Im Konto angezeigt",
-            "detail": "Seine Seiten nennen verschiedene Tarife und bitten dich, Details, Preis und Verlängerung dort zu prüfen."
+            "answer": "Beim Bezahlen angezeigt",
+            "detail": "Turbo gibt es pro Woche, Monat, Quartal oder für 6 Monate. Laut den Nutzungsbedingungen steht der Preis beim Bezahlen."
           }
         },
         {
@@ -736,6 +736,12 @@
         },
         {
           "label": "Jobright-Seite zu Remote-Jobs"
+        },
+        {
+          "label": "Jobright im App Store"
+        },
+        {
+          "label": "Jobright-Regeln zu Erstattung und Kündigung (29. Juli 2026)"
         }
       ]
     },
@@ -762,7 +768,7 @@
           "otto": "paid",
           "them": {
             "answer": "Ab {usd:99} pro Jahr",
-            "detail": "Basic: {usd:99} pro Jahr für {number:15} Bewerbungen am Tag. Premium: {usd:149} für {number:150} am Tag. Ultimate: {usd:999} für {number:1500} am Tag. Erstattung innerhalb von 30 Tagen."
+            "detail": "Basic: {usd:99} pro Jahr für {number:15} Bewerbungen am Tag. Premium: {usd:149} für {number:150} am Tag. Ultimate: {usd:999} für {number:1500} am Tag. Erstattung innerhalb von 30 Tagen, nur beim ersten Abo und mit weniger als {number:100} Bewerbungen."
           }
         },
         {
@@ -788,6 +794,9 @@
       "sources": [
         {
           "label": "LazyApply-Preisseite"
+        },
+        {
+          "label": "LazyApply-Regeln zur Erstattung"
         }
       ]
     },
@@ -813,8 +822,8 @@
           "label": "Kostenloser Tarif",
           "otto": "free",
           "them": {
-            "answer": "Basic, mit Limits",
-            "detail": "Die Chrome-Erweiterung, Recruiter-Suche und Ratgeber, mit begrenztem Bewerbungs-Tracker, Autofill, Lebenslauf-Editor und Skill-Gap-Analyse sowie einer einfachen LinkedIn- und Lebenslauf-Analyse."
+            "answer": "Ein Lebenslauf und Tracker",
+            "detail": "Ein Lebenslauf, eine einfache LinkedIn- und Lebenslauf-Analyse, ein Bewerbungs-Tracker, ein Kontakte-Tracker und Autofill. Laut Tarifseite werden die letzten drei bald begrenzt."
           }
         },
         {
@@ -836,6 +845,9 @@
       "sources": [
         {
           "label": "Careerflow-Startseite mit Tarifen und Preisen"
+        },
+        {
+          "label": "Careerflow-Tarifseite"
         }
       ]
     },
@@ -927,6 +939,119 @@
       "sources": [
         {
           "label": "Reactive-Resume-Startseite"
+        }
+      ]
+    },
+    "jobcopilot": {
+      "rows": [
+        {
+          "label": "Was es ist",
+          "otto": "what",
+          "them": {
+            "answer": "Automatisches Bewerben",
+            "detail": "Es sucht jeden Tag nach Jobs und bewirbt sich für dich auf den Karriereseiten der Firmen, mit Bewerbungs-Tracker, KI für Lebenslauf und Anschreiben und KI-Probeinterviews."
+          }
+        },
+        {
+          "label": "Kostenloser Tarif",
+          "otto": "free",
+          "them": {
+            "answer": "Keiner aufgeführt",
+            "detail": "Die Preisseite zeigt zwei Bezahltarife und keinen kostenlosen."
+          }
+        },
+        {
+          "label": "Bezahltarife",
+          "otto": "paid",
+          "them": {
+            "answer": "Ab {usd:0.93} am Tag",
+            "detail": "Premium: bis zu {number:20} passende Jobs am Tag. Elite, ab {usd:1.05} am Tag: bis zu {number:50}. Beide gibt es pro Woche, Monat oder Quartal."
+          }
+        },
+        {
+          "label": "Bewerben",
+          "otto": "apply",
+          "them": {
+            "answer": "Bewirbt sich für dich",
+            "detail": "Es schickt bis zu {number:50} Bewerbungen am Tag ab."
+          }
+        }
+      ],
+      "differences": [
+        {
+          "title": "Ein kostenloser Tarif",
+          "text": "Ottos Free-Tarif prüft, korrigiert und lädt einen Lebenslauf kostenlos herunter. Auf der Preisseite von JobCopilot stehen nur Bezahltarife."
+        },
+        {
+          "title": "Du schickst jede Bewerbung ab",
+          "text": "Otto füllt das Formular aus und überlässt dir die letzte Prüfung und den Klick auf Senden. JobCopilot schickt Bewerbungen für dich ab."
+        }
+      ],
+      "extras": ["employerJobs", "shownScore"],
+      "sources": [
+        {
+          "label": "JobCopilot-Preisseite"
+        },
+        {
+          "label": "JobCopilot-Startseite"
+        },
+        {
+          "label": "Nutzungsbedingungen von JobCopilot"
+        }
+      ]
+    },
+    "aiapply": {
+      "rows": [
+        {
+          "label": "Was es ist",
+          "otto": "what",
+          "them": {
+            "answer": "Ein KI-Karriere-Agent",
+            "detail": "Es findet Jobs, passt deinen Lebenslauf an jeden an und bewirbt sich für dich, mit KI-Anschreiben, Probeinterviews und Interview Buddy, das dir im Gespräch Antworten vorschlägt."
+          }
+        },
+        {
+          "label": "Kostenloser Tarif",
+          "otto": "free",
+          "them": {
+            "answer": "Kostenlos zum Start",
+            "detail": "Die Startseite nennt mehr als {number:40} kostenlose Tools."
+          }
+        },
+        {
+          "label": "Bezahltarife",
+          "otto": "paid",
+          "them": {
+            "answer": "Beim Bezahlen angezeigt",
+            "detail": "Der volle Zugang ist ein Monats- oder Jahresabo. Auto Apply läuft über Credits, die du in Paketen kaufst."
+          }
+        },
+        {
+          "label": "Bewerben",
+          "otto": "apply",
+          "them": {
+            "answer": "Bewirbt sich für dich",
+            "detail": "Auto Apply findet passende Jobs und schickt die Bewerbungen ab."
+          }
+        }
+      ],
+      "differences": [
+        {
+          "title": "Preise auf der Seite",
+          "text": "Ottos Preise sind öffentlich: Pro kostet {proMonthly} pro Monat, {proWeek} für 1 Woche oder {proThreeMonths} für 3 Monate. Die Nutzungsbedingungen von AIApply verweisen auf den Preis beim Bezahlen."
+        },
+        {
+          "title": "Du schickst jede Bewerbung ab",
+          "text": "Otto füllt das Formular aus und überlässt dir die letzte Prüfung und den Klick auf Senden. AIApply schickt Bewerbungen für dich ab."
+        }
+      ],
+      "extras": ["freePdfs", "shownScore"],
+      "sources": [
+        {
+          "label": "AIApply-Startseite"
+        },
+        {
+          "label": "Nutzungsbedingungen von AIApply (Version 2.3, 26. Oktober 2026)"
         }
       ]
     }

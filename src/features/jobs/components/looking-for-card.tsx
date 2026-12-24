@@ -29,7 +29,6 @@ import {
 import { OccupationSearch } from "./occupation-search";
 
 export type LookingForCardProps = {
-  // The place question stands beside the matches, so the line doesn't name the place a second time.
   placeAsked?: boolean;
   value: LookingFor;
   occupation: OccupationOption | null;
@@ -39,12 +38,10 @@ export type LookingForCardProps = {
   onChange: (next: LookingForChoice) => void;
   tone?: "card" | "plain" | "inset";
   note?: string;
-  // The jobsShared words; the setup card and /account read the English ones until they're translated.
   words?: JobsSharedWords;
   regionName?: RegionName;
 };
 
-// Each language in its own words, as language pickers usually show them.
 const LANGUAGE_NAMES: Record<ContentLang, string> = {
   en: "English",
   es: "Español",
@@ -56,7 +53,6 @@ const LANGUAGE_NAMES: Record<ContentLang, string> = {
 const TRIGGER =
   "inline-flex min-w-0 items-center gap-0.5 rounded-lg px-1.5 py-0.5 font-medium text-ink underline decoration-ink/30 decoration-dotted underline-offset-4 transition-colors hover:bg-ink/5 pointer-coarse:py-1.5 [&>svg]:shrink-0";
 
-// Above My jobs' cards each part is a chip, so the line reads as the search it is.
 const CHIP =
   "inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 sm:px-3.5 text-left text-[15px] font-medium text-ink transition-colors hover:border-(--line-2) aria-expanded:border-(--paint-blue) pointer-coarse:min-h-11 [&>svg]:shrink-0";
 
@@ -99,7 +95,6 @@ export function LookingForCard({
         ]),
   ];
 
-  // Only jobs from the list and the kinds of work: a resume's titles can be anything, like a program or a site.
   const roleItems: MenuEntry[] = [
     {
       label: card.otherJob,
@@ -165,7 +160,6 @@ export function LookingForCard({
         ]),
   ];
 
-  // Hidden until the app's language setting ships (job-langs.ts); a saved choice still applies.
   const langs = choice.langs ?? null;
   const langItems: MenuEntry[] = [
     ...CONTENT_LANGS.map((lang) => {
@@ -275,7 +269,6 @@ export function LookingForCard({
           />
         ) : null}
       </div>
-      {/* My jobs says it at the foot of its page. */}
       {tone === "inset" ? null : (
         <p className="text-xs/5 text-subtle">
           {footnote}

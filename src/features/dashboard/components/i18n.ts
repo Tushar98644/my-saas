@@ -18,7 +18,6 @@ const UNITS: readonly [Intl.RelativeTimeFormatUnit, number][] = [
 
 const AUTO = { numeric: "auto" } as const;
 
-// "2 hours ago" in the reader's language, or `justNow` under 45 seconds.
 export function relativeTime(
   format: Format,
   justNow: string,
@@ -36,13 +35,11 @@ export function relativeTime(
 const SAME_YEAR = { month: "short", day: "numeric" } as const;
 const OTHER_YEAR = { month: "short", day: "numeric", year: "numeric" } as const;
 
-// A label inside a sentence: "Last edited" reads "last edited", but German keeps its nouns capitalized.
 export function midSentence(format: Format, label: string): string {
   if (format.locale === "de") return label;
   return label.charAt(0).toLocaleLowerCase(format.locale) + label.slice(1);
 }
 
-// "Nov 3", with the year only when it isn't this one.
 export function formatDay(format: Format, timestamp: number, now: number): string {
   const sameYear = new Date(timestamp).getFullYear() === new Date(now).getFullYear();
   return format.date(timestamp, sameYear ? SAME_YEAR : OTHER_YEAR);

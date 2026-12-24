@@ -16,7 +16,6 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { themeColor: "#f7f7fb" };
 
 export default function StudioLayout({ children }: { children: ReactNode }) {
-  // The signed-in app's frame, so the studio draws in the board's tokens and faces (app/globals.css).
   return (
     <div data-app-shell className={cn(SITE_V2_FONT_CLASSES, "site-v2", "app-v3", "app-studio")}>
       <script dangerouslySetInnerHTML={{ __html: askStartOr(signedOutMe()) }} />

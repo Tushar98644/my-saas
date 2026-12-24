@@ -1,7 +1,7 @@
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-// The English object with each translated string put in its place; keys a translation leaves out keep their English value.
+// Keys a translation leaves out keep their English value.
 export function withWords<T>(english: T, words: unknown): T {
   if (typeof english === "string") return (typeof words === "string" ? words : english) as T;
   if (Array.isArray(english)) {
@@ -20,7 +20,6 @@ export function withWords<T>(english: T, words: unknown): T {
   return english;
 }
 
-// Fills {name} and {name:argument} in every text of a data file; one without a value stays as written.
 export function fillWords<T>(
   words: T,
   values: Readonly<Record<string, string | ((argument: string) => string)>>,

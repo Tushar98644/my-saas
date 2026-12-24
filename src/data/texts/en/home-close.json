@@ -1,7 +1,6 @@
 {
   "cta": {
-    "check": "Add my resume",
-    "continueWith": "Continue with {title}"
+    "check": "Add my resume"
   },
   "footer": {
     "tagline": "Your whole job hunt, in one place. Otto drafts. You decide.",

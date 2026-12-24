@@ -407,7 +407,6 @@ describe("PATCH /api/applications/:id", () => {
       jobUrl: "",
       resumeId: null,
     });
-    // At most two round trips a request: who is asking, then the work.
     expect(asked.mock.calls.length).toBeLessThanOrEqual(2);
     asked.mockRestore();
     const edited = await updated(changed);

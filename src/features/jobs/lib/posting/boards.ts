@@ -289,14 +289,13 @@ export function gemPosting(json: unknown, board: string, url: URL): JobPosting {
   });
 }
 
-// "/{board}/{job}" on Gem's own site.
 export function gemJob(url: URL): { board: string; id: string } | null {
   if (url.hostname !== "jobs.gem.com") return null;
   const match = /^\/([\w.-]{1,100})\/([\w-]{8,100})(?:\/|$)/.exec(url.pathname);
   return match ? { board: match[1]!, id: match[2]! } : null;
 }
 
-// Its job pages are empty until their scripts run, and answer 404 to a plain reader; its API gives the one job.
+// Gem's job pages answer 404 to a plain reader; its API gives the one job.
 export async function readGem(
   { board, id }: { board: string; id: string },
   url: URL,
@@ -343,7 +342,7 @@ export async function readPersonio(
     const res = await safeFetch(at, { kind: "xml", deadline, maxBytes: ACCOUNT_FEED_MAX_BYTES });
     return personioPosting(res.body, host, id, url);
   };
-  // Every job is in both feeds, but its text only in the one of its language: English, or the employer's own.
+  // Every job is in both feeds, but its text only in the one of its own language.
   try {
     return await read("xml?language=en");
   } catch (error) {

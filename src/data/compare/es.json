@@ -691,15 +691,15 @@
           "otto": "free",
           "them": {
             "answer": "Gratis para empezar",
-            "detail": "Sus páginas te invitan a probarlo gratis; qué funciones y límites tienes depende de tu plan."
+            "detail": "Ver empleos, las puntuaciones de compatibilidad y el seguimiento de postulaciones son gratis. Las funciones de pago están marcadas en la app."
           }
         },
         {
           "label": "Planes de pago",
           "otto": "paid",
           "them": {
-            "answer": "Se ven en tu cuenta",
-            "detail": "Sus páginas dicen que ofrece distintos planes y piden revisar allí los detalles, el precio y las condiciones de renovación."
+            "answer": "Se ve al pagar",
+            "detail": "Turbo se vende por semana, mes, trimestre o 6 meses. Los términos dicen que el precio se muestra al pagar."
           }
         },
         {
@@ -736,6 +736,12 @@
         },
         {
           "label": "Página de empleos remotos de Jobright"
+        },
+        {
+          "label": "Jobright en el App Store"
+        },
+        {
+          "label": "Política de reembolso y cancelación de Jobright (29 de julio de 2026)"
         }
       ]
     },
@@ -762,7 +768,7 @@
           "otto": "paid",
           "them": {
             "answer": "Desde {usd:99} al año",
-            "detail": "Basic: {usd:99} al año por {number:15} postulaciones al día. Premium: {usd:149} por {number:150} al día. Ultimate: {usd:999} por {number:1500} al día. Política de reembolso de 30 días."
+            "detail": "Basic: {usd:99} al año por {number:15} postulaciones al día. Premium: {usd:149} por {number:150} al día. Ultimate: {usd:999} por {number:1500} al día. Reembolso en 30 días, solo en la primera suscripción y con menos de {number:100} postulaciones enviadas."
           }
         },
         {
@@ -788,6 +794,9 @@
       "sources": [
         {
           "label": "Página de precios de LazyApply"
+        },
+        {
+          "label": "Política de reembolso de LazyApply"
         }
       ]
     },
@@ -813,8 +822,8 @@
           "label": "Plan gratis",
           "otto": "free",
           "them": {
-            "answer": "Basic, con límites",
-            "detail": "La extensión de Chrome, búsqueda de reclutadores y guías, con seguimiento de empleos, autocompletado, creador de currículum y análisis de brechas de habilidades limitados, y análisis básico de LinkedIn y del currículum."
+            "answer": "Un currículum y seguimiento",
+            "detail": "Un currículum, análisis básico de LinkedIn y del currículum, seguimiento de empleos y de contactos, y autocompletado. La página de planes dice que estos tres últimos tendrán límites pronto."
           }
         },
         {
@@ -836,6 +845,9 @@
       "sources": [
         {
           "label": "Página de inicio de Careerflow, con planes y precios"
+        },
+        {
+          "label": "Página de planes de Careerflow"
         }
       ]
     },
@@ -927,6 +939,119 @@
       "sources": [
         {
           "label": "Página de inicio de Reactive Resume"
+        }
+      ]
+    },
+    "jobcopilot": {
+      "rows": [
+        {
+          "label": "Qué es",
+          "otto": "what",
+          "them": {
+            "answer": "Postulación automática",
+            "detail": "Busca empleos cada día y se postula por ti en las páginas de empleo de las empresas, con seguimiento de postulaciones, currículum y carta de presentación con IA y entrevistas de práctica con IA."
+          }
+        },
+        {
+          "label": "Plan gratis",
+          "otto": "free",
+          "them": {
+            "answer": "No aparece ninguno",
+            "detail": "La página de precios muestra dos planes de pago y ninguno gratis."
+          }
+        },
+        {
+          "label": "Planes de pago",
+          "otto": "paid",
+          "them": {
+            "answer": "Desde {usd:0.93} al día",
+            "detail": "Premium: hasta {number:20} empleos compatibles al día. Elite, desde {usd:1.05} al día: hasta {number:50}. Los dos se venden por semana, mes o trimestre."
+          }
+        },
+        {
+          "label": "Postulación",
+          "otto": "apply",
+          "them": {
+            "answer": "Se postula por ti",
+            "detail": "Envía hasta {number:50} postulaciones al día."
+          }
+        }
+      ],
+      "differences": [
+        {
+          "title": "Un plan gratis",
+          "text": "El plan Free de Otto revisa, corrige y descarga un currículum sin costo. La página de precios de JobCopilot solo muestra planes de pago."
+        },
+        {
+          "title": "Tú envías cada solicitud",
+          "text": "Otto rellena el formulario y te deja a ti la revisión final y el botón Enviar. JobCopilot envía las solicitudes por ti."
+        }
+      ],
+      "extras": ["employerJobs", "shownScore"],
+      "sources": [
+        {
+          "label": "Página de precios de JobCopilot"
+        },
+        {
+          "label": "Página de inicio de JobCopilot"
+        },
+        {
+          "label": "Términos de JobCopilot"
+        }
+      ]
+    },
+    "aiapply": {
+      "rows": [
+        {
+          "label": "Qué es",
+          "otto": "what",
+          "them": {
+            "answer": "Un agente de carrera con IA",
+            "detail": "Encuentra empleos, adapta tu currículum a cada uno y se postula por ti, con cartas de presentación con IA, entrevistas de práctica e Interview Buddy, que sugiere respuestas durante la entrevista."
+          }
+        },
+        {
+          "label": "Plan gratis",
+          "otto": "free",
+          "them": {
+            "answer": "Gratis para empezar",
+            "detail": "Su página de inicio menciona más de {number:40} herramientas gratis."
+          }
+        },
+        {
+          "label": "Planes de pago",
+          "otto": "paid",
+          "them": {
+            "answer": "Se ve al pagar",
+            "detail": "El acceso completo es una suscripción mensual o anual. Auto Apply usa créditos que compras en paquetes."
+          }
+        },
+        {
+          "label": "Postulación",
+          "otto": "apply",
+          "them": {
+            "answer": "Se postula por ti",
+            "detail": "Auto Apply encuentra empleos compatibles y envía las postulaciones."
+          }
+        }
+      ],
+      "differences": [
+        {
+          "title": "Precios a la vista",
+          "text": "Los precios de Otto son públicos: Pro cuesta {proMonthly} al mes, {proWeek} por 1 semana o {proThreeMonths} por 3 meses. Los términos de AIApply remiten al precio que se muestra al pagar."
+        },
+        {
+          "title": "Tú envías cada solicitud",
+          "text": "Otto rellena el formulario y te deja a ti la revisión final y el botón Enviar. AIApply envía las solicitudes por ti."
+        }
+      ],
+      "extras": ["freePdfs", "shownScore"],
+      "sources": [
+        {
+          "label": "Página de inicio de AIApply"
+        },
+        {
+          "label": "Términos de servicio de AIApply (versión 2.3, 26 de octubre de 2026)"
         }
       ]
     }

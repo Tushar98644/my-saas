@@ -1,12 +1,10 @@
-// Fails the build when the printed HTML of a dashboard page (features/dashboard/components/views.tsx) names no script
-// of its own: the browser would ask for that page's code only once everything else has loaded and run. Fails too when it
-// names a script that isn't there.
+// Without its script named in the HTML, a page's code loads only after everything else has run.
 import { existsSync, globSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { KEPT_VIEWS } from "@/features/dashboard/components/open-view";
 
 const DIST = process.env.OTTO_NEXT_DIST_DIR?.trim() || ".next";
-// On Vercel (NEXT_ADAPTER_PATH) Next.js keeps the printed pages in route-cache, under a hash of their source file.
+// On Vercel, Next.js keeps printed pages in route-cache, under a hash of their source file.
 const PAGES = "server/{app,route-cache/APP_PAGE/*/$}/en";
 
 const scripts = KEPT_VIEWS.map((view) => {

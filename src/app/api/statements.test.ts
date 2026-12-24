@@ -10,10 +10,7 @@ import { GET as fit } from "./board/fit/route";
 import { GET as me } from "./me/route";
 import { POST as start } from "./start/route";
 
-// What each question a page asks costs the database. A page may cost 3 statements at most (docs/architecture.md), and
-// e2e/requests.spec.ts counts how many of these questions it asks. The matches and job facts that come with POST
-// /api/start are counted from the job files, as in production, in src/app/api/jobs/from-files.test.ts: one more
-// statement for the matches, none for the facts.
+// A page may cost 3 statements at most (docs/architecture.md).
 
 vi.mock(
   "next/headers",
@@ -95,7 +92,6 @@ describe("one statement for each question a page asks", () => {
 
 describe("POST /api/activity", () => {
   it("marks the day with the first app page of it, and otherwise only looks who is here", async () => {
-    // The tests' sign-in is a row; in production the session names the person itself, so a later page asks nothing.
     const [, session] = await countStatements(() => currentUserIdHint());
     const [, first] = await countStatements(() => activity(view({ timeZone: "Asia/Tokyo" })));
     const [, later] = await countStatements(() => activity(view()));

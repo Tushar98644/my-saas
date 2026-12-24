@@ -41,12 +41,7 @@ import { LEAVE_MS, likeParts, useDeck, type DeckLabel, type DeckProps } from "./
 import { payLine, useJobFacts } from "./use-job-facts";
 import { historyLabel, matchLead, placeOnly, postedLabel } from "./view";
 
-// My jobs' matches as real cards: the one being decided on, what's next and the person's picks beside it. Its
-// state is kept in use-deck.ts.
-
-// Most jobs drawn as steps beside "Job 3 of 11".
 const STEPS = 12;
-// The card is read in seconds: a few skills of each kind, and the rest wait in the job itself.
 const SKILLS = 3;
 const NEXT_SHOWN = 5;
 
@@ -61,7 +56,6 @@ const NOTE =
   "flex gap-[7px] text-[13.5px]/5 text-muted [&>svg]:mt-[3px] [&>svg]:size-3.5 [&>svg]:flex-none [&>svg]:text-subtle";
 const PICK_LOGO = "size-8.5 rounded-[9px] text-[14px] [&_img]:size-6.5";
 
-// How far across a card starts to fade, so it never covers the list beside it.
 const FADE_FROM = 160;
 const fadeOf = (offset: number) =>
   1 - Math.min(1, Math.max(0, (Math.abs(offset) - FADE_FROM) / 320));
@@ -98,12 +92,10 @@ export function MatchDeck({
     jobs.map(({ id }) => id),
     jobs.map(({ company }) => company),
   );
-  // The job being asked about still counts, so the line above never jumps.
   const total = deck.total + (asking ? 1 : 0);
   const done = deck.total - deck.deck.length;
   const upNext = deck.deck.slice(1, 1 + NEXT_SHOWN);
 
-  // The arrow keys work anywhere on the page, not only inside the card, unless something else is open or being typed in.
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target || document.querySelector("dialog[open], :popover-open")) return;
@@ -116,8 +108,7 @@ export function MatchDeck({
     return () => window.removeEventListener("keydown", listen);
   }, []);
 
-  // A decided card, its question or the fit moment leaves the page with the focus on it, so the card that comes next
-  // takes it: the keyboard never starts over.
+  // The next card takes the focus of a decided one, so the keyboard never starts over.
   const topRef = useRef<HTMLElement>(null);
   const shown = asking || fit ? null : job?.id;
   const seen = useRef(shown);
@@ -128,7 +119,6 @@ export function MatchDeck({
       topRef.current?.focus({ preventScroll: true });
   }, [shown]);
 
-  // The picks scroll inside their own box, so a job just kept is brought into view there; the page itself stays put.
   const picksRef = useRef<HTMLUListElement>(null);
   const chosenIds = chosen.map(({ id }) => id).join(" ");
   const before = useRef<string | null>(null);
@@ -140,7 +130,6 @@ export function MatchDeck({
     const row = added && list?.querySelector<HTMLElement>(`[data-pick="${CSS.escape(added)}"]`);
     if (row && list) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
   }, [chosenIds]);
-  // Back from tailoring one of the picks: it's shown where it waits.
   useEffect(() => {
     const row =
       returned &&
@@ -173,8 +162,6 @@ export function MatchDeck({
   const applyButton = (target: MatchedJob) => (
     <ApplyButton job={target} free={free} onOpen={onOpen} />
   );
-  // With its resume ready, a job opens where that resume is taken and sent. On Free the employer's link is Pro's, so
-  // there the button names the resume.
   const goButton = (target: MatchedJob, variant: "primary" | "secondary", short = false) => {
     const words = free ? (short ? cards.resume : card.openTailored) : cards.apply;
     return (
@@ -490,7 +477,6 @@ export function MatchDeck({
   );
 }
 
-// What letting go now would do, said while the card moves.
 function Lean({ shown, yes, no }: { shown: number; yes: string; no: string }) {
   if (shown === 0) return null;
   return (
@@ -549,7 +535,6 @@ function Likes({
   );
 }
 
-// What a job's post says in single words, for the card's one line and for the table above the post.
 function useJobWords(job: MatchedJob, facts: JobFacts | null) {
   const t = useMessages("jobs");
   const shared = useMessages("jobsShared");
@@ -559,7 +544,6 @@ function useJobWords(job: MatchedJob, facts: JobFacts | null) {
   return {
     pay: payLine(facts?.pay ?? null, t),
     workplace: workplace ? t.cards[workplace] : null,
-    // The first place and how many more; the dialog names them all under its title.
     place: placeOnly({
       location: job.location,
       morePlaces: job.otherPlaces.length + job.morePlaces,
@@ -569,7 +553,6 @@ function useJobWords(job: MatchedJob, facts: JobFacts | null) {
   };
 }
 
-// The card's face, read in a few seconds: which job, its facts in one line, a ring for the fit and the skills behind it.
 function Face({
   job,
   now,
@@ -590,7 +573,6 @@ function Face({
   const posted = postedLabel(job.postedAt, now, t, format);
   const past = historyLabel(job.history, now, t, format);
   const { found, missing, notes, reason } = job.match;
-  // With no skills to compare, the reason is said instead; one thing to watch out for is said too.
   const why =
     found.length + missing.length > 0 ? null : (matchLead(job.match, card.notFound) ?? reason);
   const watch = past || notes[0];
@@ -598,7 +580,6 @@ function Face({
     { Icon: Banknote, text: words.pay },
     { Icon: MapPin, text: [words.workplace, words.place].filter(Boolean).join(", ") },
     { Icon: ChartNoAxesColumnIncreasing, text: words.level },
-    // Full-time is what most posts are, so only another type is worth a word here.
     { Icon: BriefcaseBusiness, text: job.employmentType === "full_time" ? null : words.type },
   ];
   return (
@@ -656,7 +637,6 @@ function Face({
   );
 }
 
-// How well it fits as a ring: the skills the post names, and how many of them are on the resume.
 function Fit({ job }: { job: MatchedJob }) {
   const { cards, deck: d } = useMessages("jobs");
   const format = useFormat();
@@ -700,7 +680,6 @@ function Fit({ job }: { job: MatchedJob }) {
   );
 }
 
-// Everything the card leaves out, above the post it comes from.
 function Details({ job, now, facts }: { job: MatchedJob; now: number; facts: JobFacts | null }) {
   const t = useMessages("jobs");
   const { cards } = t;
@@ -798,7 +777,6 @@ function Skills({
   );
 }
 
-// Why not: a reason is one tap, and giving none is fine (it teaches the ranking nothing).
 function WhyNot({
   job,
   onPick,
@@ -850,7 +828,6 @@ function WhyNot({
   );
 }
 
-// Right after the first strong match is kept: a cheer, and its tailored resume one tap away.
 function FitMoment({
   job,
   tailor,
@@ -897,7 +874,6 @@ function FitMoment({
   );
 }
 
-// A kept job: what it is, the one thing to do next, and the rest behind a small menu.
 function Pick({
   job,
   logo,
@@ -916,7 +892,6 @@ function Pick({
   logging: boolean;
   action: ReactNode;
   onRead: () => void;
-  // Null where the person has no way to apply from here.
   onApply: (() => void) | null;
   onOpenTailored: () => void;
   onMarkApplied: () => void;
@@ -951,7 +926,6 @@ function Pick({
         </b>
         <span className="truncate">{job.company}</span>
       </span>
-      {/* Small and tinted: the one thing to do next. */}
       <span className="*:h-[30px]! *:min-h-0! *:border-transparent! *:bg-wash! *:px-3! *:text-[13px]! *:text-pen-700! *:shadow-none! *:hover:bg-[#dde5fb]! max-md:*:h-9!">
         {label?.applied ? (
           <ViewLink

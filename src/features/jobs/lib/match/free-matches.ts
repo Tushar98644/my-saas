@@ -2,8 +2,7 @@ import { FREE_JOB_MATCHES } from "@/config/plans";
 import { dayIn, knownTimeZone, startOfDay } from "@/lib/day-start";
 import type { Pass } from "../store/events";
 
-// Free's 5 best matches a day, counted once for the dashboard's deck and the public board: a job passed today still
-// counts, so passing never shows more.
+// A job passed today still counts, so passing never shows more.
 export function freeMatchesLeft(
   passes: readonly Pass[],
   timeZone: string | null | undefined,

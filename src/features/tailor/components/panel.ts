@@ -1,4 +1,3 @@
-// The columns, cards and titles every part of a tailored result shares.
 export const RESULTS = "grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-5";
 export const RESULTS_MAIN = "grid min-w-0 content-start gap-3.5";
 export const CARD = "rounded-[18px] border border-(--line) bg-white";

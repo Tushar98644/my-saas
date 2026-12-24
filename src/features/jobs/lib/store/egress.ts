@@ -1,6 +1,4 @@
-// About how many bytes the database sent this process, for the daily log: Supabase Free allows 5 GB of egress a
-// month (2026-12-18). Postgres sends each row as text: 7 bytes a row and 4 a value, plus the value's own text.
-// Counted at the big daily reads only (the job read, the match index, the company pages), so it is a floor.
+// Supabase Free allows 5 GB of egress a month; only the big daily reads count, so it is a floor.
 
 let bytes = 0;
 
@@ -14,7 +12,6 @@ function valueBytes(value: unknown): number {
   return 4 + String(value).length;
 }
 
-// Notes rows as they came from the database and gives them back.
 export function noteRead<T extends object>(rows: readonly T[]): readonly T[] {
   for (const row of rows) {
     bytes += 7;
@@ -29,7 +26,6 @@ export function noteBytes(n: number): void {
 
 export const readBytes = (): number => bytes;
 
-// "about 12.3 MB read from the database (about 0.37 GB a month at this rate; Supabase Free allows 5 GB)".
 export function egressLine(read: number = bytes): string {
   const mb = read / 1_048_576;
   const month = (read * 30) / 1_073_741_824;

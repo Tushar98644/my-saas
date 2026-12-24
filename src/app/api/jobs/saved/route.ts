@@ -16,7 +16,7 @@ export const GET = userRoute(
   },
   async (user) => {
     const jobs = await listSavedJobs(await getDb(), user.id);
-    // Kept from a Pro month: an account back on Free keeps the jobs, not their links.
+    // An account back on Free keeps the jobs it saved on Pro, not their links.
     const response: Omit<SavedJobsResponse, "ok"> = {
       jobs: seesFullJobs(user) ? jobs : lockJobs(jobs),
     };

@@ -14,7 +14,6 @@ import { createListeners } from "@/lib/listeners";
 
 type Area = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-// The save this tab last read or wrote; another tab's save is measured against it.
 type Known = { raw: string | null; state: SavedStudio | null; removed: Removals };
 
 export type StudioStorageOptions = {
@@ -23,7 +22,6 @@ export type StudioStorageOptions = {
   delayMs: number;
   maxWaitMs: number;
   migrate: (state: unknown, fromVersion: number) => unknown;
-  // Applies another tab's save here and returns what to save back when this tab holds more.
   absorb: (
     theirs: SavedStudio | null,
     base: SavedStudio | null,
@@ -32,7 +30,6 @@ export type StudioStorageOptions = {
   warn: (message: string) => void;
 };
 
-// "failed": the last save didn't fit in storage, or storage is blocked.
 export type LocalSave = "pending" | "saved" | "failed";
 
 export type StudioStorage = PersistStorage<PersistedStudio> & {
@@ -40,7 +37,6 @@ export type StudioStorage = PersistStorage<PersistedStudio> & {
   sync: () => void;
   saveState: () => LocalSave;
   subscribeSaves: (listener: () => void) => () => void;
-  // The next save takes these away because the account keeps them, not because someone deleted them.
   letGo: (ids: readonly string[]) => void;
 };
 
@@ -52,12 +48,10 @@ const FULL_WARNINGS = [
 
 let absorbing = false;
 
-// True while another tab's save is applied, so its removals aren't taken for this tab's own.
 export function isApplyingAnotherTab(): boolean {
   return absorbing;
 }
 
-// Writes the latest value once typing pauses, merging in whatever another tab saved meanwhile.
 export function createStudioStorage(options: StudioStorageOptions): StudioStorage {
   let name: string | null = null;
   let pending: StorageValue<PersistedStudio> | null = null;
@@ -87,7 +81,6 @@ export function createStudioStorage(options: StudioStorageOptions): StudioStorag
     }
   }
 
-  // undefined: storage can't be read at all.
   function read(key: string): string | null | undefined {
     const storage = area();
     if (!storage) return undefined;
@@ -143,7 +136,6 @@ export function createStudioStorage(options: StudioStorageOptions): StudioStorag
     }
     const parsed = parse(raw);
     const theirs = parsed ? savedOf(parsed.value) : null;
-    // Unreadable, or saved by a newer version of the app: this tab stays as it is.
     if (!parsed || !theirs) return;
     const base = known?.state ?? null;
     known = { raw, state: theirs, removed: parsed.removed };

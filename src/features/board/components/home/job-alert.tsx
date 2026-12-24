@@ -1,6 +1,5 @@
 "use client";
 
-// The job alert: a role, a place and a level, saved as the person's "Looking for", with the weekly jobs email turned on.
 import { IntentLink } from "@/components/site/intent-link";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -33,7 +32,6 @@ import { useBoardWords } from "../ui/words";
 const ROLES = ["role"] as const;
 const LEVEL_CHOICES = ["", ...SENIORITIES] as const;
 
-// Mounted only while it is open, so a visit that never opens it reads no profile and loads none of this.
 export function JobAlert({
   onClose,
   before,
@@ -44,12 +42,9 @@ export function JobAlert({
   emailsOn,
 }: {
   onClose: () => void;
-  // Just back from signing in: the choices made before it, saved at once.
   before: LookingForChoice | null;
-  // The board's search words start the role box, over what was saved before.
   prefill: string;
   countries: string[];
-  // Where a signed-out person signs in, the last step; they come back to the board with `before`.
   signInHref: () => string;
   // The weekly email goes only to people with a resume, and to nobody while the emails are off.
   hasResume: boolean | null;
@@ -66,7 +61,7 @@ export function JobAlert({
   const kept = work.status === "ready" ? work.lookingFor : NO_CHOICE;
   const optedIn = useEmailUpdates(userId).data?.optedIn ?? false;
 
-  // What the person changed here; until then the form follows what is saved, also when that arrives late.
+  // Until the person changes something the form follows what is saved, also when that arrives late.
   const [edited, setEdited] = useState<LookingForChoice | null>(before);
   const [typedNow, setTyped] = useState(before?.role?.title);
   const [noRole, setNoRole] = useState(false);
@@ -98,7 +93,6 @@ export function JobAlert({
     return () => el?.close();
   }, []);
 
-  // Back from signing in: once the account's own choices are read, the ones made before are saved over them.
   const read = work.status === "ready" || work.status === "error";
   const sent = useRef(false);
   const { mutate } = save;
@@ -131,7 +125,6 @@ export function JobAlert({
       document.getElementById("alert-role")?.focus();
       return;
     }
-    // What the form shows is what is saved: no place picked reads "Anywhere".
     const next = { ...choice, role, place: choice.place ?? ("anywhere" as const) };
     setEdited(next);
     if (userId) return save.mutate({ id: userId, next });

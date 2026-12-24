@@ -179,14 +179,12 @@ function spaced(text: string): string {
   return ` ${(text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(" ")} `;
 }
 
-// A stock word inside a term the resume itself uses ("dynamic pricing") is the person's own.
 function ownTerm(text: string, hit: RegExpExecArray, sources: () => string): boolean {
   const next = NEXT_WORD.exec(text.slice(hit.index + hit[0].length))?.[1];
   if (!next || next.length < 3 || STOP.has(next.toLowerCase())) return false;
   return sources().includes(spaced(`${hit[0]} ${next}`));
 }
 
-// English stock phrases are checked in every language, as a model can slip into them.
 export function clichesIn(
   text: string,
   sources: readonly string[] = [],

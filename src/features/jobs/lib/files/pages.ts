@@ -13,17 +13,14 @@ import {
 import type { RoleFamily } from "@/features/jobs/lib/types";
 import type { PagesFile } from "./export";
 
-// The public job pages' data, worked out by the daily export from the job database (public-pages.ts), so in files
-// mode no page reads jobs when it renders (public-pages-load.ts reads this file). Private: the lists hold apply links,
-// which only the server strips (paywall.ts).
+// Private: the lists hold apply links, which only the server strips (paywall.ts).
 export async function buildPages(
   db: Db,
   now: number,
   repeats: readonly number[] = [],
 ): Promise<PagesFile> {
   const slices = await withTimeout(db, async (tx) => {
-    // The startups' jobs unpacked once for all these pages: a temporary table under the view's own name is what
-    // startupSlice's queries then read. It goes with the transaction, so the report and the companies read every job.
+    // A temporary table under the view's own name, which startupSlice's queries then read.
     await tx.execute(sql`
       create temporary table packed_jobs on commit drop as
       select p.* from public.packed_jobs p join ${jobBoards} b on b.id = p.board where b.startup`);
@@ -33,7 +30,6 @@ export async function buildPages(
     slices[JSON.stringify({ kind: "all" })] = { ...hub, builtAt: now };
     const keys: FacetKey[] = [
       ...startupFacets(hub).map(facetKey),
-      // Every family has a page even with no jobs today (facetBySlug).
       ...(Object.keys(FAMILY_SLUGS) as RoleFamily[]).map((family) => ({
         kind: "family" as const,
         family,

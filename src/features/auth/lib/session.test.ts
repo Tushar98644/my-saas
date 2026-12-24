@@ -37,7 +37,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// Supabase takes until answer() to check the session.
 function slowCheck() {
   const getUser = fakeAuth.server.getUser;
   const { promise, resolve } = Promise.withResolvers<void>();

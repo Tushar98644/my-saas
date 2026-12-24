@@ -21,14 +21,12 @@ import {
 } from "../data/types";
 import { useSettledValue } from "./use-settled";
 
-// Names held here show at once; the API waits for a pause in the typing, as a cold server reads every job to answer.
+// A cold server reads every job to answer, so the API waits for a pause in the typing.
 const WAIT_MS = 400;
 const MIN = 2;
-// With fewer than this found among the names held here, the API, which knows every name, is asked as well.
 const ENOUGH = 3;
 const NONE: SuggestItem[] = [];
 
-// The names with the most jobs: most typing in a search box is answered from them. Null in development, or late.
 const NAMES_WAIT_MS = 2_000;
 const namesQuery = () =>
   queryOptions({
@@ -53,8 +51,7 @@ const suggestQuery = (field: SuggestField, q: string) =>
     ...SHARED,
   });
 
-// Whether a shorter form of these words already found no name at all: names are found by how they start, so more letters
-// find none either. Letters that fold into another word ("saint" to "st") are asked anew.
+// Letters that fold into another word ("saint" to "st") are asked anew.
 function foundNothing(client: QueryClient, field: SuggestField, q: string): boolean {
   const words = wordsOf(field, q);
   for (let end = MIN; end < q.length; end++) {
@@ -68,14 +65,11 @@ function foundNothing(client: QueryClient, field: SuggestField, q: string): bool
   return false;
 }
 
-// What a search box offers for the words typed so far; an empty box gets the popular ones. While the next answer
-// loads, the last one stays, so the list never blinks. A failed request offers nothing.
 export function useSuggest(field: SuggestField, typed: string, on: boolean): SuggestItem[] {
   const client = useAppQueryClient();
   const q = typed.trim().toLowerCase();
   const ask = on && (q.length === 0 || q.length >= MIN);
   const names = useQuery({ ...namesQuery(), enabled: ask }, client);
-  // Typed, but nothing a name could start with ("+++").
   const words = useMemo(() => wordsOf(field, q), [field, q]);
   const held = useMemo(() => {
     if (!names.data || (q && !words)) return NONE;

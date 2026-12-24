@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils";
 
-// The account's initial on a mint disc: the sidebar's account row, the phone bar and the menus' header.
 function AccountAvatar({ email, className }: { email: string; className?: string }) {
   return (
     <span
@@ -15,7 +14,6 @@ function AccountAvatar({ email, className }: { email: string; className?: string
   );
 }
 
-// The top of the account menus: who is signed in and on which plan. Spans only, so it can sit in a role="menu".
 export function AccountHeader({
   email,
   plan,

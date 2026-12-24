@@ -41,7 +41,6 @@ import { useBillingRedirect } from "./use-billing-redirect";
 import { useMe } from "../use-me";
 import { useSignInWords } from "../sign-in/use-sign-in-words";
 
-// The pen drawing beside Otto's words, by what the person was doing.
 const ART: Record<Feature | ProTool, string> = {
   fix: "line-checker",
   tailor: "job-match",
@@ -65,15 +64,12 @@ export type UpgradeDialogProps = {
   onOpenChange: (open: boolean) => void;
   feature?: Feature;
   budget?: boolean;
-  // Otto's line when the feature isn't used up, only part of it is on Pro.
   reason?: string;
   tool?: ProTool;
   plan?: PaidPlanId;
   interval?: BillingInterval;
   replace?: ReplaceOffer;
-  // How many resumes or applications a paid plan at its number holds.
   held?: number;
-  // Where to go back once the plan is active; without it, the page the dialog opened on.
   next?: string | null;
   startAtSignIn?: boolean;
 };
@@ -81,7 +77,6 @@ export type UpgradeDialogProps = {
 type Stage = "pitch" | "sign-in";
 
 type View = {
-  // Otto's line beside the drawing.
   message: string | null;
   title: string;
   description?: string;
@@ -105,7 +100,6 @@ export function UpgradeDialog({
   startAtSignIn = false,
 }: UpgradeDialogProps) {
   const { me, user, loading } = useMe();
-  // The feature whose allowance ran out; with a reason of its own, nothing has.
   const feature = reason ? undefined : about;
   const t = useMessages("upgrade");
   const signInWords = useSignInWords();
@@ -141,7 +135,6 @@ export function UpgradeDialog({
     offer.cards[0] ??
     null;
   const period = me?.period;
-  // A paid plan at its number of resumes or applications: its line names the next plan itself.
   const full = tool && isKeptTool(tool) && isPaidPlan(current);
   let limitLine: string | null = reason ?? null;
   if (tool && current === "free") limitLine = otto.limit.tool(tool);
@@ -157,7 +150,6 @@ export function UpgradeDialog({
           : otto.limit.reached(feature, me?.usage?.[feature].limit, period);
   }
   const close = () => onOpenChange(false);
-  // Past the allowance or the AI budget, a paid plan can also add credit.
   const credit = me?.billing.credit;
   const creditOffer = feature !== undefined && credit?.usable === true;
   const creditLine = creditOffer ? (
@@ -190,7 +182,7 @@ export function UpgradeDialog({
       {fmt(t.replace, { title: replacing.title, days: TRASH_DAYS })}
     </p>
   ) : null;
-  // Closed first: the modal leaves the page inert, and the replacement may open a file picker there.
+  // Closed first: the modal leaves the page inert, and the replacement may open a file picker.
   const replaceKey = replacing ? (
     <Button
       variant="secondary"
@@ -218,11 +210,9 @@ export function UpgradeDialog({
   }
 
   function handleSignedIn(signedIn: SessionUser) {
-    // As shown before signing in: the checkout refuses it if this account can't have it.
     const firstMonth = first && target?.interval === "month";
     setStage("pitch");
     if (!target || isPaidPlan(signedIn.plan)) {
-      // A host that names next goes back there and says this on the way.
       if (!next) {
         toast({
           title: fmt(t.toast.alreadyOn, { plan: PLANS[signedIn.plan].name }),
@@ -338,8 +328,6 @@ export function UpgradeDialog({
           </a>
         </>
       ) : replaceKey || creditOffer ? (
-        // No "Not now": the close button and Esc already do that, and with
-        // nothing else to offer the dialog stays one white card.
         <>
           {replaceKey}
           {addCredit("secondary")}

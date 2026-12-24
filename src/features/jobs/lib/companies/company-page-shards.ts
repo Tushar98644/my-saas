@@ -19,9 +19,7 @@ import type { CompanyPageData } from "./company-pages";
 import { noteRead } from "../store/egress";
 import { rowsOf } from "../read/records";
 
-// The company page shards in the database (company_page_shards): SHARDS rows, each the pages of the companies whose
-// slug falls in it as Brotli'd JSON, {slug: page}, and apart from them the build's own signatures, {slug: [sig,
-// rsig]}, which only the daily run reads. Read as base64 (4 bytes a 3), not bytea's hex text (2 a byte).
+// Read as base64 (4 bytes for 3), not bytea's hex text (2 for 1).
 
 export type ShardPages = Record<string, CompanyPageData>;
 export type ShardSigs = Record<string, [sig: string, rsig: string]>;
@@ -30,7 +28,6 @@ type StoredShard = { pages: ShardPages; sigs: ShardSigs; sum: string };
 const sumOf = (data: Uint8Array, sigs: Uint8Array) =>
   createHash("md5").update(data).update(sigs).digest("base64url");
 
-// Postgres's "relation does not exist", through drizzle's wrapper or not.
 function undefinedTable(error: unknown): boolean {
   let found = error;
   while (found && typeof found === "object") {
@@ -42,7 +39,7 @@ function undefinedTable(error: unknown): boolean {
 
 const bytesOf = (base64: string) => Buffer.from(base64, "base64");
 
-// A cached shard is one file: the data's length (4 bytes), the data, then the signatures.
+// A cached shard's file: the data's length (4 bytes), the data, then the signatures.
 const cacheFile = (dir: string, shard: number) => path.join(dir, `${shard}.bin`);
 
 async function cached(
@@ -62,8 +59,7 @@ async function cached(
   }
 }
 
-// Every shard's pages from the cache folder alone, as the Company pages step left it: the database is one process's at
-// a time, and the pages' files are written while the job files read it.
+// From the cache folder alone: the job database is one process's at a time.
 export async function cachedShardPages(dir: string): Promise<ShardPages[]> {
   const files = await Promise.all(
     Array.from({ length: SHARDS }, (_, shard) => readFile(cacheFile(dir, shard)).catch(() => null)),
@@ -81,11 +77,8 @@ async function cache(dir: string | null, shard: number, data: Uint8Array, sigs: 
   await writeFile(cacheFile(dir, shard), Buffer.concat([length, data, sigs]));
 }
 
-// 32 shards (~1 MB) a query.
 const READ_BATCH = 32;
 
-// Every stored shard, by number. With a cache folder (the daily workflow keeps one between runs), only the shards
-// whose sum differs from the copy there are read: most days none, as the last run wrote both.
 export async function loadShards(
   db: Db,
   { cacheDir = null }: { cacheDir?: string | null } = {},
@@ -134,10 +127,9 @@ export async function loadShards(
 
 type ShardWrite = { shard: number; pages: ShardPages; sigs: ShardSigs };
 
-// 16 shards (~500 KB) a statement, each in its own transaction with a 2-minute limit.
 const WRITE_BATCH = 16;
 
-// Writes the shards whose bytes changed; returns how many. A run that started earlier never replaces a newer shard.
+// A run that started earlier never replaces a newer shard.
 export async function writeShards(
   db: Db,
   shards: readonly ShardWrite[],
@@ -147,7 +139,7 @@ export async function writeShards(
 ): Promise<number> {
   const rows: (typeof companyPageShards.$inferInsert)[] = [];
   for (const { shard, pages, sigs } of shards) {
-    // Slug order, so the same pages give the same bytes and an unchanged shard is never written again.
+    // Slug order: the same pages give the same bytes, so an unchanged shard is never written again.
     const slugs = Object.keys(pages).sort();
     const data = encodeJson(Object.fromEntries(slugs.map((slug) => [slug, pages[slug]])));
     const sigBytes = encodeJson(Object.fromEntries(slugs.map((slug) => [slug, sigs[slug]])));
@@ -177,7 +169,6 @@ export async function writeShards(
   return rows.length;
 }
 
-// One company's page from the database (the shard it falls in, ~25 KB); null when no company has that slug.
 export async function readShardPage(db: Db, slug: string): Promise<CompanyPageData | null> {
   const [row] = rowsOf<{ data: string }>(
     await db.execute(sql`select encode(${companyPageShards.data}, 'base64') as data
@@ -187,8 +178,7 @@ export async function readShardPage(db: Db, slug: string): Promise<CompanyPageDa
   return decodeJson<ShardPages>(bytesOf(row.data))[slug] ?? null;
 }
 
-// The pages from before the shards (public_company_pages, dropped by 20261218140000 right after the first build that
-// reads shards), so that build still has every page: Vercel runs the migrations after the build.
+// Vercel runs the migrations after the build, so the first build still reads the old rows.
 async function legacyShards(db: Db): Promise<Map<number, ShardPages>> {
   const shards = new Map<number, ShardPages>();
   let after = "";
@@ -217,14 +207,10 @@ async function legacyShards(db: Db): Promise<Map<number, ShardPages>> {
   }
 }
 
-// The deployment's company page files (company-page-files.ts), from the stored shards: each shard's bytes as they
-// are, the directory and the count. A missing or empty table (the first deploy: the build runs before the
-// migration) falls back to the old rows, else writes empty shards; any other failed read fails the build, so the
-// last deployment stays live rather than one with no company pages.
+// A failed read fails the build, so the last deployment stays live, not one without pages.
 export async function exportCompanyPages(
   db: Db | null,
   dir: string,
-  // In files mode (src/features/jobs/lib/files), the shards come from the run's private files, not the database.
   fromFiles: (() => Promise<{ shard: number; data: string; built_at: string }[]>) | null = null,
 ): Promise<CompanyPageFilesMeta> {
   let rows: { shard: number; data: string; built_at: string }[] = [];
@@ -249,7 +235,6 @@ export async function exportCompanyPages(
   if (db && !fromFiles && rows.length === 0)
     for (const [shard, legacy] of await legacyShards(db)) {
       pages.set(shard, legacy);
-      // Quality 9: a one-off, ~10 times faster than 10 on the build's machine.
       files.set(shard, encodeJson(legacy, 9));
     }
   await mkdir(dir, { recursive: true });

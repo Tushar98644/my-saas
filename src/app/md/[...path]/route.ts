@@ -4,8 +4,6 @@ import { appUrl } from "@/lib/env";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { pageMarkdown } from "@/content/page-markdown";
 
-// Each page's plain markdown copy, at its address plus .md (next.config.ts rewrites /x.md here; /index.md is
-// the home page). Printed at build time; an address with no page is the 404.
 export const dynamic = "force-static";
 export const dynamicParams = false;
 

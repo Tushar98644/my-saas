@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { faqItems } from "@/components/marketing/product-copy";
-import { ToolSection } from "@/components/marketing/section";
+import { ToolCard } from "@/components/marketing/section";
 import { toolPage } from "@/components/marketing/tool-page";
 import { SCAM_CHECK_PAGE } from "@/content/pages";
 import { ScamCheckTool } from "@/features/tools/components/scam-check/scam-check-tool";
@@ -27,15 +27,21 @@ export default async function ScamCheckPage() {
     privacy: t.tool.privacy,
     stage: <ScamCheckTool t={t.tool} locale={locale} />,
     section: (
-      <ToolSection id="scam-check-next-title" title={t.tool.next.title}>
-        <ol className="list-decimal space-y-3 text-[16px]/[1.6] text-pretty text-ink marker:text-muted">
-          {STEPS.map((step) => (
-            <li key={step} className="ml-5 pl-1">
+      <ToolCard id="scam-check-next-title" title={t.tool.next.title}>
+        <ol
+          role="list"
+          className="grid gap-x-7 gap-y-4 text-[15px]/6 text-pretty text-ink lg:grid-cols-5"
+        >
+          {STEPS.map((step, index) => (
+            <li key={step} className="flex gap-3.5 lg:flex-col lg:gap-3">
+              <span className="grid size-7 flex-none place-items-center rounded-full bg-(--soft) text-[14px] font-semibold text-(--deep)">
+                {index + 1}
+              </span>
               {t.tool.next.steps[step]}
             </li>
           ))}
         </ol>
-      </ToolSection>
+      </ToolCard>
     ),
     faq: faqItems(en.faq, t.faq),
     extension: true,

@@ -1,6 +1,4 @@
 /** @jsxImportSource @/lean */
-// The 404 of a lean page printed at request time (an unknown company, or a language that doesn't publish the page),
-// with the words and links of the App Router's not-found page (components/site/not-found-page.tsx). Never indexed.
 import { ROUTES } from "@/components/site/routes";
 import type { Locale } from "@/i18n/config";
 import { loadMessages } from "@/i18n/messages";
@@ -10,16 +8,17 @@ import { headTags, withRootMetadata } from "../head";
 import { Fragment } from "../jsx-runtime";
 import { keptLinks } from "@/content/kept";
 import { Document, shellWords } from "../shell";
+import { jobRelated, NextPages } from "./list-parts";
 
 export async function renderNotFound(
   locale: Locale,
   route: string,
   assets: LeanAssets,
-  // What to say instead of "page not found", and where to send people first.
   said?: { title: string; text: string; link: { label: string; path: string } },
 ): Promise<string> {
-  const [site, words, published] = await Promise.all([
+  const [site, t, words, published] = await Promise.all([
     loadMessages(locale, "site"),
+    loadMessages(locale, "jobPages"),
     shellWords(locale),
     publishedPages(locale),
   ]);
@@ -44,6 +43,12 @@ export async function renderNotFound(
           </a>
         </div>
       </div>
+      <div class="co sj">
+        <NextPages
+          title={t.related.title}
+          links={jobRelated(t, href, ["startupJobs", "companies", "jobMatch"])}
+        />
+      </div>
     </Fragment>
   );
   return Document({
@@ -51,7 +56,6 @@ export async function renderNotFound(
     head: headTags({ meta: metadata, assets }),
     route,
     words,
-    // No languages: a 404's address isn't a page in any language.
     languages: [],
     children: main,
   });

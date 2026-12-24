@@ -6,7 +6,6 @@ import { PRODUCT_PAGES_UPDATED } from "../paths";
 
 const BULLET_CHECKER_PATH = "/resume-bullet-checker";
 
-// The free bullet checker, for the sitemap, llms.txt and the footer to pick up once they're wired.
 export const BULLET_CHECKER_PAGE: SeoPage = {
   path: BULLET_CHECKER_PATH,
   title: en.meta.title,

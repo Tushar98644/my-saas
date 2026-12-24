@@ -4,8 +4,6 @@ import { Lock } from "lucide-react";
 import { useWordsOr } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
-// Quiet on purpose: Free should read as the product, not a demo of it.
-// short: the lock alone, where the word has no room; screen readers still hear it.
 export function ProMark({
   className,
   label,

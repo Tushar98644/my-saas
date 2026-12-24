@@ -1,5 +1,3 @@
-// What the pay calculator answers, as text: the same code prints a page's answer (src/lean/pages/salary-parts.tsx) and
-// writes the next one in the browser (src/lean/client/calc.ts).
 import { fmt } from "@/i18n/fmt";
 import { PAY_PERIODS, payIn, type PayPeriod, type WorkSchedule } from "./convert";
 
@@ -8,25 +6,17 @@ export type PayQuestion = {
   from: PayPeriod;
   schedule: WorkSchedule;
   currency: string;
-  // The page's Intl locale.
   tag: string;
-  // Brazil's CLT week (./clt.ts), which its pages name the hour and the month by.
   divisor?: number;
 };
 
 type Asked = "hour" | "month" | "year";
 export type PayWords = {
-  // "{amount} an hour", "{amount} a month", "{amount} a year".
   labels: Record<Asked, string>;
-  // What an hour's pay and a year's are answered in; any other is answered by the hour.
   asks: { hour: Asked; year: Asked };
-  // The small print, with {hours}, {weeks} and the {total} of hours in a year.
   note: string;
 };
 
-// `rows` by period, `main` for the one thing it comes down to, `month14` for Spain's 14 payments a year, `cltHour` and
-// `cltMonth` for Brazil. `twin`: the period's row that would only say the main answer again. Brazil's main answer is the
-// CLT's, so none of its periods do.
 export function payAnswer(
   { amount, from, schedule, currency, tag, divisor }: PayQuestion,
   { labels, asks, note }: PayWords,

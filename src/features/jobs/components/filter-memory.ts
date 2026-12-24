@@ -19,20 +19,16 @@ export type FilterMemory = {
   workMode: WorkMode | null;
   hiring: boolean;
   startup: boolean;
-  // A city or a state is kept; the person's own location never is (it lives in the page while it's open).
+  // A city or a state is kept; the person's own location never is.
   nearCity: CityOption | null;
   area: AreaOption | null;
-  // How far from the city or from the person; none keeps the city's own jobs.
   nearKm: NearKm | null;
-  // A country picked in the Location box; the request reads it from the Looking for line's place.
   country: string | null;
-  // The Looking for place before a picked place moved it (null: the work profile's), put back when that place goes.
   moved: PlaceMove | null;
 };
 
 export type PlaceMove = { from: PlaceChoice | null; to: PlaceChoice };
 
-// "Near me" always measures a distance; this is it until the person picks another.
 export const POINT_KM: NearKm = 25;
 
 export const NO_MEMORY: FilterMemory = {
@@ -136,7 +132,6 @@ export const roundPoint = (point: Point): Point => ({
   lng: Math.round(point.lng * 100) / 100,
 });
 
-// Role, level and country come from the Looking for line, so the request never narrows by them.
 export function memoryFilters(
   memory: FilterMemory,
   {
@@ -179,7 +174,6 @@ export function searchedOrNarrowed(filters: JobFilters): boolean {
   );
 }
 
-// One removable chip per filter that narrows the list; remote-only shows in the Looking for line instead.
 type FilterChipId =
   | "place"
   | "country"
@@ -190,12 +184,10 @@ type FilterChipId =
   | "hiring"
   | "startup"
   | "eligible";
-// A place chip's ✕ clears the place and puts back the Looking for place it moved (jobs-page.tsx).
 export type FilterChip = { id: FilterChipId; clear: Partial<FilterMemory>; place?: true };
 
 export const NO_PLACE = { nearCity: null, area: null, country: null, nearKm: null } as const;
 
-// `country` is a country picked in the Location box while it's still the Looking for place.
 export function filterChips(filters: JobFilters, country: string | null = null): FilterChip[] {
   const chips: FilterChip[] = [];
   const near = filters.near;

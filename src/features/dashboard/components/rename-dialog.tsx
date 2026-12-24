@@ -70,7 +70,6 @@ function RenameForm({
     <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
       <Field label={rename.name} error={error}>
         <Input
-          className="focus-visible:[box-shadow:inset_0_0_0_1px_var(--line-2)]!"
           value={draft}
           maxLength={TITLE_MAX}
           onChange={(event) => {

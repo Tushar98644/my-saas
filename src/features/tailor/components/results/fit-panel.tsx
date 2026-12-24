@@ -27,7 +27,6 @@ const STATE: Record<RequirementRow["status"], FitState> = {
   declined: "off",
 };
 
-// What the post asks for at a glance. A skill that shows opens the line that shows it; one that doesn't is asked above.
 export function FitPanel({ rows, counts, reasons, choices, onAsk, onUndo, onJump }: FitPanelProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   if (rows.length === 0) return null;

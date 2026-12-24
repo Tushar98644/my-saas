@@ -1,7 +1,7 @@
 import { all, firstBlock, firstScope, firstText, oneLine, type PageNode } from "../dom";
 import type { SiteReader } from "../post";
 
-// Signed-in LinkedIn can't be saved as a fixture, so each field tries the current names, then older ones.
+// Signed-in LinkedIn can't be saved as a fixture: each field tries the current names, then older.
 const PANE = [
   ".jobs-search__job-details--container",
   ".jobs-search__job-details",
@@ -54,8 +54,7 @@ function workplace(pane: Parameters<typeof all>[0]): string {
   return "";
 }
 
-// The 2026 layout has no stable class names. The tab reads "Title | Company | LinkedIn"
-// (after any "(3) " count), and the job's text is the first expandable box.
+// The 2026 layout has no stable class names, so the tab's title and test ids are read.
 const BOX = "[data-testid='expandable-text-box']";
 const WORK = /^(Remote|Hybrid|On-site)$/i;
 
@@ -67,7 +66,6 @@ function fromTab(tab: string): { title: string; company: string } | null {
   return { title: parts[0] ?? "", company: parts[1] ?? "" };
 }
 
-// Inside the job's text, or inside a card in the list beside it.
 function aside(node: PageNode): boolean {
   for (let up: PageNode | null = node; up; up = up.parentElement) {
     if (up.getAttribute("data-testid") === "expandable-text-box") return true;
@@ -81,7 +79,6 @@ const lineOf = (node: PageNode) =>
     .map((n) => oneLine(n.textContent))
     .find((t) => t.includes(" · ") && !/^promoted\b/i.test(t));
 
-// The top card: the title's nearest block with its "Bengaluru, India · 1 week ago" line.
 function topCard(root: PageNode, title: string): PageNode | null {
   for (const named of all(root, "p, a, h1, h2, span")) {
     if (oneLine(named.textContent) !== title || aside(named)) continue;
@@ -114,7 +111,9 @@ function readNew(root: PageNode, tab: string) {
   return {
     title: named.title,
     company: named.company,
-    location: [workplaceNear(card), lineOf(card)?.split(" · ")[0] ?? ""].filter(Boolean).join(" · "),
+    location: [workplaceNear(card), lineOf(card)?.split(" · ")[0] ?? ""]
+      .filter(Boolean)
+      .join(" · "),
     text: firstBlock(root, [BOX]),
   };
 }
@@ -131,7 +130,6 @@ export const linkedin: SiteReader = {
       const found = readNew(root, tab);
       if (found) return found;
     }
-    // The first line reads "Bengaluru, Karnataka, India · 2 weeks ago · 100 applicants".
     const place = firstText(pane, LOCATION).split(" · ")[0] ?? "";
     const where = workplace(pane);
     return {

@@ -25,7 +25,6 @@ import type { CompanyEntry } from "./public-pages";
 import { saveJobs, syncBoards } from "../store/store";
 import type { RawJob } from "../read/parsers";
 
-// Every company and amount has its page here (kept.test.ts checks the real list).
 vi.mock("@/content/kept", () => import("@/content/kept-all"));
 
 const DAY = 24 * 60 * 60 * 1_000;
@@ -116,12 +115,18 @@ describe("the company page shards", () => {
       expect.objectContaining({ name: "San Francisco", n: 2 }),
       expect.objectContaining({ name: "Berlin", n: 1 }),
     ]);
-    expect(rocket?.month).toBe(new Date(NOW).toISOString().slice(0, 7));
-    // The day for the "Updated" line comes from built_at, and every system its jobs come from is kept.
+    expect(rocket?.detail).toMatchObject({
+      countries: [
+        { key: "US", n: 3 },
+        { key: "DE", n: 1 },
+      ],
+      remoteIn: [{ key: "US", n: 1 }],
+      newWeek: 4,
+      pay: null,
+    });
     expect(rocket?.built).toBe(new Date(NOW).toISOString().slice(0, 10));
     expect(rocket?.sources?.[0]).toBe(rocket?.source);
-    expect(rocket?.related).toEqual([{ slug: "bigco", name: "BigCo", jobs: 1 }]);
-    // The deploy's copy: the same pages, and the directory's light lines for every company with an open job.
+    expect(rocket?.related).toEqual([{ slug: "bigco", name: "BigCo" }]);
     const dir = tempDir();
     expect(await exportCompanyPages(db, dir)).toMatchObject({ companies: 2 });
     setCompanyPageFiles(dir);
@@ -149,7 +154,6 @@ describe("the company page shards", () => {
     expect(built).toMatchObject({ companies: 2, written: 2, deleted: 1 });
     expect(await readCompanyPage(db, "gone-co")).toBeNull();
 
-    // A second run finds nothing changed: it reads and writes no company, and has nothing left to remove.
     const before = await shardXmins(db);
     expect(await buildCompanyPages(db, NOW + 1_000)).toMatchObject({
       written: 0,
@@ -158,9 +162,7 @@ describe("the company page shards", () => {
       shards: 0,
     });
     expect(await shardXmins(db)).toEqual(before);
-    // The build's own keys never reach the page.
     expect(await readCompanyPage(db, "bigco")).not.toHaveProperty("sig");
-    // Asked, it reads and writes every company again.
     expect(await buildCompanyPages(db, NOW + 2_000, { full: true })).toMatchObject({
       written: 2,
       deleted: 0,
@@ -192,9 +194,7 @@ describe("the company page shards", () => {
     const stored = await loadShards(db, { cacheDir });
     expect(stored.size).toBe(256);
     expect(stored.get(shardOf("bigco"))?.pages.bigco).toMatchObject({ name: "BigCo" });
-    // Only the 256 sums: no shard's bytes.
     expect(readBytes() - before).toBeLessThan(256 * 60);
-    // A copy that differs from the database is read again.
     await buildCompanyPages(db, NOW + 1_000, { full: true });
     await db.execute(
       sql`update company_page_shards set sum = 'changed' where shard = ${shardOf("bigco")}`,
@@ -255,7 +255,6 @@ describe("the company page shards", () => {
     const db = await seed();
     await buildCompanyPages(db, NOW);
     const read = publicPages.companyDetail;
-    // Read in groups; a group that fails is read one by one.
     const groups = vi.spyOn(publicPages, "companyDetails").mockRejectedValue(new Error("group"));
     const flaky = vi
       .spyOn(publicPages, "companyDetail")
@@ -282,7 +281,6 @@ describe("the company page shards", () => {
   it("reports the database's own reason for a failed read, on one line, without the query's params", async () => {
     const db = await seed();
     const read = publicPages.companyDetail;
-    // Read in groups; a group that fails is read one by one.
     const groups = vi.spyOn(publicPages, "companyDetails").mockRejectedValue(new Error("group"));
     const flaky = vi
       .spyOn(publicPages, "companyDetail")
@@ -312,71 +310,66 @@ describe("the company page shards", () => {
   });
 });
 
-const entry = (slug: string, jobs: number, city: number, source: string): CompanyEntry => ({
+const entry = (
+  slug: string,
+  { city = 0, family = 1, startup = false, jobs = 5 } = {},
+): CompanyEntry => ({
   slug,
   name: slug.toUpperCase(),
   jobs,
   remote: 0,
   hybrid: 0,
   city,
-  startup: false,
+  startup,
   yc: null,
-  sources: [source as CompanyEntry["sources"][number]],
+  sources: ["greenhouse"],
   boards: [],
   names: [slug],
   careers: null,
   newest: 0,
+  family,
 });
 
 describe("each company's related companies", () => {
-  // The most jobs first, as companyEntries lists them: three cities, two hiring systems.
-  const entries = Array.from({ length: 30 }, (_, index) =>
-    entry(
-      `co-${String(index).padStart(2, "0")}`,
-      100 - index,
-      [1, 2, 3][index % 3]!,
-      index % 2 === 0 ? "greenhouse" : "lever",
-    ),
+  const entries = Array.from({ length: 72 }, (_, index) =>
+    entry(`co-${String(index).padStart(2, "0")}`, {
+      city: (index % 3) + 1,
+      family: (index % 2) + 1,
+      startup: index % 4 < 2,
+    }),
   );
-  const related = relatedCompanies(entries);
-  const slugs = (slug: string) => related.get(slug)!.map((other) => other.slug);
+  const countryOf = (city: number) => (city === 3 ? "DE" : "US");
+  const related = relatedCompanies(entries, countryOf);
+  const bySlug = new Map(entries.map((company) => [company.slug, company]));
 
-  it("links 8 others: the next in its city and on its system, then its alphabetical neighbours", () => {
-    // co-00: city 1 (co-03, co-06, co-09...), greenhouse (co-02, co-04, co-06...), neighbours co-29 (none) and co-01.
-    expect(slugs("co-00")).toEqual([
-      "co-03",
-      "co-06",
-      "co-09",
-      "co-02",
-      "co-04",
-      "co-08",
-      "co-01",
-      "co-10",
-    ]);
+  it("links 8 others: the same field and city first, then its country, then the field anywhere", () => {
     for (const [slug, others] of related) {
-      expect(others.length, slug).toBe(8);
-      expect(new Set(others.map((other) => other.slug)).size, slug).toBe(8);
-      expect(
-        others.map((other) => other.slug),
-        slug,
-      ).not.toContain(slug);
+      const own = bySlug.get(slug)!;
+      const found = others.map((other) => bySlug.get(other.slug)!);
+      expect(new Set(found).size, slug).toBe(8);
+      expect(found, slug).not.toContain(own);
+      for (const other of found)
+        expect([other.startup, other.family], slug).toEqual([own.startup, own.family]);
+      for (const other of found.slice(0, 4)) expect(other.city, slug).toBe(own.city);
+      if (own.city !== 3)
+        for (const other of found.slice(0, 6)) expect(countryOf(other.city), slug).toBe("US");
     }
-    expect(related.get("co-00")![0]).toEqual({ slug: "co-03", name: "CO-03", jobs: 97 });
+    expect(related.get("co-00")![0]).toEqual({ slug: "co-12", name: "CO-12" });
   });
 
-  it("wraps round each list, so every company is linked from others, not only the biggest", () => {
-    const inbound = new Map<string, number>();
-    for (const others of related.values())
-      for (const other of others) inbound.set(other.slug, (inbound.get(other.slug) ?? 0) + 1);
-    for (const company of entries)
-      expect(inbound.get(company.slug) ?? 0, company.slug).toBeGreaterThanOrEqual(3);
-    expect(slugs("co-27")).toContain("co-00");
+  it("wraps round each list, so every company is linked from others", () => {
+    const linked = new Set([...related.values()].flat().map(({ slug }) => slug));
+    expect(linked.size).toBe(entries.length);
   });
 
-  it("links what there is for a company alone in its city and on its system", () => {
-    const alone = relatedCompanies([entry("solo", 3, 0, "himalayas")]);
-    expect(alone.get("solo")).toEqual([]);
-    const two = relatedCompanies([entry("a-co", 3, 0, "lever"), entry("b-co", 2, 9, "ashby")]);
-    expect(two.get("a-co")).toEqual([{ slug: "b-co", name: "B-CO", jobs: 2 }]);
+  it("stays the same when only the numbers of jobs change", () => {
+    const busier = entries.map((company, index) => ({ ...company, jobs: 200 - index }));
+    expect(relatedCompanies(busier, countryOf)).toEqual(related);
+  });
+
+  it("links what there is for a company with none like it", () => {
+    expect(relatedCompanies([entry("solo")]).get("solo")).toEqual([]);
+    const two = relatedCompanies([entry("a-co"), entry("b-co", { city: 9, startup: true })]);
+    expect(two.get("a-co")).toEqual([{ slug: "b-co", name: "B-CO" }]);
   });
 });

@@ -6,8 +6,7 @@ import { E2E_BASE_URL, E2E_DIST_DIR, E2E_PORT } from "./env";
 
 type DevServerLock = { pid?: number; port?: number };
 
-// Kept pages, opened one at a time: next dev writes one shared list of them (prerender-manifest.json) after each, and
-// two written at once leave a file it can't read, so every page after that answers 500.
+// One at a time: next dev breaks prerender-manifest.json when two pages are written at once.
 const KEPT_PAGES = [
   "/",
   "/login",
@@ -18,7 +17,6 @@ const KEPT_PAGES = [
   "/free-tools",
   "/chrome-extension",
 ];
-// Pages and API routes the specs use; GETs render them, and writes with an empty body only compile the route.
 const WARM_CALLS: ReadonlyArray<readonly ["get" | "post" | "put" | "patch", string]> = [
   ...[
     "/account",
@@ -69,7 +67,6 @@ function assertOwnServer() {
   );
 }
 
-// next dev compiles each route on its first visit; doing it once here keeps that out of every test's timeouts.
 async function warmRoutes() {
   const api = await request.newContext({
     baseURL: E2E_BASE_URL,
@@ -83,7 +80,6 @@ async function warmRoutes() {
     ).json()) as RequestCodeResponse;
     await api.post("/api/auth/verify", { data: { email, code: sent.devCode } });
     for (const page of KEPT_PAGES) await api.get(page, { maxRedirects: 0 });
-    // One at a time: next dev rewrites prerender-manifest.json for a page with no lock, and two at once broke the file.
     for (const [method, url] of WARM_CALLS) {
       if (method === "get") await api.get(url, { maxRedirects: 0 });
     }
@@ -98,7 +94,7 @@ async function warmRoutes() {
   }
 }
 
-// A server Playwright reuses on port 3100 must be ours: any other next dev may hold real keys and the owner's data.
+// Any other next dev on this port may hold real keys and the owner's data.
 export default async function globalSetup() {
   assertOwnServer();
   await warmRoutes();

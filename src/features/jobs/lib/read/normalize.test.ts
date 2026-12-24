@@ -207,9 +207,7 @@ describe("BOARD_SEEDS", () => {
         expect(seed.startup).toBe(true);
       }
       if (seed.ats === "workday") {
-        // Marked only by proof (startup-evidence.tsv): these are big companies' sites.
         if (seed.startup) expect(seed.why).toMatch(/^(?:Raised|Backed by|Y Combinator) /);
-        // One site per tenant host, so each host gets one request at a time.
         const { host } = workdayBoard(seed.token);
         expect(workdayHosts.has(host)).toBe(false);
         workdayHosts.add(host);

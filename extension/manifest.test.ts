@@ -10,7 +10,6 @@ describe("the extension's manifest", () => {
     expect(JSON.stringify(required)).not.toMatch(/<all_urls>|\*:\/\/\*\/\*|https:\/\/\*\/\*/);
     expect(prod).not.toHaveProperty("key");
     expect(prod.version).toBe("1.2.3");
-    // Every site only when the person asks, and https only.
     expect(optional).toEqual(["https://*/*"]);
   });
 

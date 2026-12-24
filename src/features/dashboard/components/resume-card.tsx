@@ -31,19 +31,15 @@ export type CardActions = {
 
 export type ResumeCardProps = {
   resume: Resume;
-  // Its tailored versions, listed under it.
   versions: readonly Resume[];
   now: number;
   actions: CardActions;
   onShowBase: (id: string) => void;
-  // The resume a lone tailored version was made from, when that one isn't on the page right now.
   base: Resume | null;
 };
 
-// Past this many, the rest wait behind one button.
 const VERSIONS = 3;
 
-// A resume's page stands in a file of its kind's colour, as in the page's drawing, and its tag matches.
 const FILES: Record<Resume["source"], { folder: string; tag: string }> = {
   import: {
     folder: "bg-(--paint-sky)",
@@ -100,13 +96,11 @@ export function jobOf(
   return role || company || null;
 }
 
-// The job a version was made for, or the kind of work a resume is about.
 function roleOf(resume: Resume, t: DashboardMessages): string | null {
   if (resume.tailor) return jobOf(resume.tailor, t);
   return resume.basics.headline.trim() || resume.experience[0]?.title.trim() || null;
 }
 
-// The person's name, when the title doesn't already say it.
 function personOf(resume: Resume, title: string): string | null {
   const name = resume.basics.name.trim();
   return name && titleKey(name) !== titleKey(title) ? name : null;
@@ -140,14 +134,12 @@ export function ResumeCard({ resume, versions, now, actions, onShowBase, base }:
   const titleId = useId();
   const [all, setAll] = useState(false);
   const justApplied = useJustApplied(resume.id);
-  // Free only, never while the plan loads: tailoring opens the plans before any work.
   const tailorLocked = useTailorLocked();
   const title = resumeTitle(resume);
   const role = roleOf(resume, t);
   const lines = [personOf(resume, title), role && titleKey(role) !== titleKey(title) ? role : null];
   const { studio } = actions;
   const file = FILES[resume.source];
-  // An empty page can only be filled in: there's nothing to tailor or download yet.
   const blank = useMemo(() => ownPage(resume).blank, [resume]);
   const open = () => studio.open(resume.id, "fix");
   const tailor = () =>
@@ -312,7 +304,6 @@ function Version({ resume, now, actions }: { resume: Resume; now: number; action
   const { card } = t;
   const titleId = useId();
   const title = resumeTitle(resume);
-  // The studio names a version by its job, so the job is said once unless it was renamed.
   const job = roleOf(resume, t);
   return (
     <li
@@ -371,7 +362,6 @@ function Version({ resume, now, actions }: { resume: Resume; now: number; action
   );
 }
 
-// The shared button, drawn as the card's own keys.
 function Applied({
   resume,
   describedBy,

@@ -71,7 +71,6 @@ export type WebhookConfig = {
   productIds: readonly string[];
   planForProduct: (productId: string) => ProductPlan | null | undefined;
   topupProductId?: string | null;
-  // Asks Dodo whether a payment we hold no credit for is a top-up, so its refund waits for the credit.
   isTopupPayment?: (paymentId: string) => Promise<boolean>;
   customerEmail?: (customerId: string) => Promise<string | null>;
 };
@@ -79,7 +78,6 @@ export type WebhookConfig = {
 type ReadyConfig = WebhookConfig & { secret: string; signingSecret: string };
 
 const MAX_BODY_CHARS = 256 * 1024;
-// A subscription still being set up, or one whose first charge failed: neither changes a plan.
 const QUIET_STATUSES: ReadonlySet<string> = new Set(["dodo:pending", "dodo:failed"]);
 
 type Context = { eventId: string; eventType: string };
@@ -91,7 +89,6 @@ export async function processWebhook(
   now = Date.now(),
 ): Promise<WebhookResult> {
   const { secret, signingSecret } = config;
-  // A secret that can't be a key would refuse every delivery as unsigned, so it counts as unset.
   const key = secret ? webhookKey(secret) : null;
   if (!secret || !key || !signingSecret) {
     log.warn("billing.webhook_not_configured", {
@@ -109,7 +106,6 @@ export async function processWebhook(
     log.warn("billing.webhook_invalid", { reason: verified.check });
     return { status: 401, message: "invalid_signature" };
   }
-  // webhook-id is signed and stays the same across Dodo's retries.
   const envelope = readEnvelope(rawBody);
   if (!envelope.ok) {
     log.error("billing.webhook_malformed", `unreadable ${envelope.problem}`, {
@@ -136,7 +132,6 @@ export async function processWebhook(
   }
 }
 
-// Every subscription.* event carries the subscription's current state, so its status decides.
 async function recordSubscription(
   event: DodoEvent,
   context: Context,
@@ -160,7 +155,6 @@ async function recordSubscription(
     log.error("billing.webhook_failed", error, context);
     return { status: 500, message: "retry" };
   }
-  // Accounts exist before any checkout, so in production a verified id with no row was deleted.
   const orphanOf =
     isProduction() &&
     result.outcome === "ignored" &&
@@ -185,8 +179,6 @@ type CheckoutChoice = {
   promo?: string;
 };
 
-// Subscription payments carry no product, so the plan comes from the metadata our checkout set.
-// Checkouts opened before 2026-12-18 may say max or year: those read as Pro, 3 months for a year.
 function checkoutChoice(metadata: DodoPayment["metadata"]): CheckoutChoice | null {
   const plan = [...PAID_PLANS, "max" as const].find((candidate) => candidate === metadata?.plan);
   const interval = asInterval(
@@ -225,7 +217,6 @@ async function recordPayment(
     log.error("billing.webhook_failed", error, context);
     return { status: 500, message: "retry" };
   }
-  // A subscription's first payment is its checkout; renewals have their own subscription event.
   if (payment.charge_type !== "new") return ignore("not_checkout");
   const choice = checkoutChoice(payment.metadata);
   if (!choice) return ignore("other_product");
@@ -240,7 +231,6 @@ async function recordPayment(
       subscriptionId,
     });
     if (!userId) return ignore("no_user");
-    // Keyed by subscription, so a replay with a new webhook-id still counts once.
     if (!(await claimBillingEvent(`checkout:${subscriptionId}`, context.eventType, now))) {
       log.info("billing.webhook_duplicate", context);
       return { status: 200, message: "duplicate" };
@@ -254,14 +244,13 @@ async function recordPayment(
   return { status: 200, message: "applied" };
 }
 
-// Our top-up checkout names its record in the metadata; the product alone marks one bought some other way.
 function isTopup(object: unknown, payment: DodoPayment, config: ReadyConfig): boolean {
   const product = config.topupProductId;
   if (payment.metadata?.[TOPUP_METADATA_KEY] != null) return true;
   return Boolean(product) && cartProducts(object).includes(product ?? "");
 }
 
-// Credits exactly the dollars our own record of the checkout holds, once per payment; anything else is logged, not credited.
+// Credits only what our own record of the checkout holds, once per payment.
 async function recordTopup(
   object: unknown,
   context: Context,
@@ -279,7 +268,6 @@ async function recordTopup(
   }
   const payment = parsed.data;
   const [item, ...more] = payment.product_cart;
-  // Unset, the flag only stops new sales: a checkout already signed and recorded still lands.
   const product = config.topupProductId;
   if (!item || more.length > 0 || (product && item.product_id !== product)) {
     return refuse("cart", { items: payment.product_cart.length });
@@ -312,7 +300,6 @@ async function recordTopup(
   if (currency === "USD" && preTax !== checkout.cents) {
     return refuse("amount", { preTax, cents: checkout.cents });
   }
-  // Adaptive Currency is off, so another currency is unexpected; the quantity still says what was bought.
   if (currency !== "USD") log.warn("billing.topup_currency", { ...fields, currency });
   try {
     const result = await creditTopup(
@@ -347,7 +334,6 @@ async function recordTopup(
   return { status: 200, message: "applied" };
 }
 
-// A plan is only changed by hand in Dodo's dashboard; the owner hears here when that charge is declined.
 async function recordPaymentFailure(
   object: unknown,
   context: Context,
@@ -402,7 +388,6 @@ async function recordPaymentFailure(
   return { status: 200, message: "applied" };
 }
 
-// A checkout names the plan it tried to buy; later charges are for the plan the account is on.
 function failedPlan(payment: DodoPayment, current: PlanId): PaidPlanId | null {
   const tried = checkoutChoice(payment.metadata)?.plan ?? null;
   const held = isPaidPlan(current) ? current : null;
@@ -411,7 +396,6 @@ function failedPlan(payment: DodoPayment, current: PlanId): PaidPlanId | null {
 
 const DISPUTE_LOSSES: ReadonlySet<string> = new Set(["dispute.lost", "dispute.accepted"]);
 
-// Refunds and disputes change no plan; they're logged for the owner, and a top-up's take its credit back.
 async function recordAdjustment(
   event: DodoEvent,
   context: Context,
@@ -421,7 +405,6 @@ async function recordAdjustment(
   let fields: Record<string, string | number | boolean | null>;
   let takeBack: TakeBack | null = null;
   let paymentId: string;
-  // What PostHog hears of it, once the event is claimed.
   let track: ((owner: AdjustmentOwner) => void) | null = null;
   let lossKey: string | null = null;
   if (event.kind === "refund") {
@@ -481,10 +464,10 @@ async function recordAdjustment(
   }
   let owner: AdjustmentOwner | null;
   try {
-    // Keyed by the refund or dispute, so it runs before the event's own claim and a retry repeats nothing.
+    // Runs before the event's own claim, keyed by the refund or dispute, so a retry repeats nothing.
     if (takeBack) {
       const taken = await takeBackTopup(takeBack, now);
-      // A top-up refunded before its credit landed: Dodo's retry takes it back once the credit is in.
+      // A top-up refunded before its credit landed: Dodo's retry takes it back later.
       if (
         taken.outcome === "not_topup" &&
         config.isTopupPayment &&
@@ -522,7 +505,6 @@ async function recordAdjustment(
 
 type AdjustmentOwner = { userId: string | null; kind: BillingKind };
 
-// Our own top-up record names a credit's buyer; anything else is a subscription charge, found by its customer.
 async function adjustmentOwner(paymentId: string, data: unknown): Promise<AdjustmentOwner> {
   const buyer = await topupBuyer(paymentId);
   if (buyer) return { userId: buyer, kind: "credit" };
@@ -542,7 +524,6 @@ async function cancelOrphan(
   try {
     outcome = await settleOrphan(subscriptionId, userId, now);
   } catch (error) {
-    // Nothing marks a failed cancel for the cron, so Dodo's redelivery is the retry.
     log.error("billing.orphan_cancel_failed", error, fields);
     return { status: 500, message: "retry" };
   }

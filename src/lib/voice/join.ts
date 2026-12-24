@@ -13,7 +13,6 @@ export function joinDictation(current: string, chunk: string): string {
   return LEADING_PUNCTUATION.test(next) ? before + next : `${before} ${next}`;
 }
 
-// Cuts at a word boundary so a full box never ends in half a word, and never touches what was there.
 export function appendDictation(
   current: string,
   chunk: string,

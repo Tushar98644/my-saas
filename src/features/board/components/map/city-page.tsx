@@ -1,7 +1,5 @@
 "use client";
 
-// One city: a photo, the companies hiring there (left), the city's jobs (middle), and the picked company or job
-// on the right. Opened from the Map page's globe and city list.
 import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
@@ -10,7 +8,7 @@ import { LateImage } from "@/components/ui/late-image";
 import { Lazy, lazyComponent, whenUsed } from "@/components/ui/lazy";
 import { cn } from "@/lib/utils";
 import { JobSheet, LazyJobPanel } from "../job/job-sheet";
-import { BOARD_PATHS, useBoardHref } from "../ui/links";
+import { BOARD_PATHS, useBoardHref, useCompanyHref } from "../ui/links";
 import { ListFind } from "../search/list-find";
 import { Pages } from "../search/pages";
 import { useNarrow } from "../ui/sheet";
@@ -34,9 +32,7 @@ import { btn, H1, CARD, LIST_CARD, PAGE, BackLink, Facts, EmptyState } from "../
 
 type Hiring = NonNullable<BoardResponse["topCompanies"]>[number];
 
-// So few jobs that the page should say where else to look right under them.
 const FEW_JOBS = 8;
-// Two jobs have nothing to filter, and no kind of work a city hires for "mostly".
 const MOSTLY_FROM = 3;
 function OtherCities({
   found,
@@ -108,7 +104,7 @@ function CompanyCard({
   cityName: string;
   onClear: () => void;
 }) {
-  const linkTo = useBoardHref();
+  const companyHref = useCompanyHref();
   const { t: board, count } = useBoardWords();
   const t = useMessages("boardCity");
   const company = useCompany(slug);
@@ -146,10 +142,7 @@ function CompanyCard({
             </svg>
           </button>
         </div>
-        <a
-          className={btn("light", "md", "w-full")}
-          href={linkTo(`${BOARD_PATHS.company}/${company.slug}`)}
-        >
+        <a className={btn("light", "md", "w-full")} href={companyHref(company.slug, company.page)}>
           {t.openCompany}
         </a>
       </section>
@@ -158,7 +151,7 @@ function CompanyCard({
   );
 }
 
-// A city's page keeps the search it was opened with (?q=), which its static file can't know.
+// The page is one static file, which can't know the search it was opened with (?q=).
 const wordsOf = () => (new URLSearchParams(window.location.search).get("q") ?? "").slice(0, 100);
 
 export function CityFromAddress(props: Omit<ComponentProps<typeof CityPage>, "q">) {
@@ -174,14 +167,13 @@ function CityPage({
   q = "",
 }: {
   name: string;
-  // The words that ask the board for this city ("Portland, ME").
   where: string;
   at: Spot;
   photo: CityPhoto | null;
-  // The job searched for on the map, kept on this page.
   q?: string;
 }) {
   const linkTo = useBoardHref();
+  const companyHref = useCompanyHref();
   const format = useFormat();
   const { t: board, n, count, countRich, yearly, kindInText } = useBoardWords();
   const t = useMessages("boardCity");
@@ -208,14 +200,12 @@ function CityPage({
   const ids = useMemo(() => jobs.map((job) => job.id), [jobs]);
   const fit = useFit(data || !state.loading ? ids : null, viewer.user?.id ?? null);
   const words = state.applied.q;
-  // This city among all of them, with the same words: its week, its pay, and where else to look.
   const cities = useCitiesAround(where, words);
   const here = cities?.find((each) => each.id === at.id) ?? null;
   const elsewhere = cities ? citiesAround(cities, at) : null;
   const picked = query.company;
   const pickedName = hiring.find((c) => c.slug === picked)?.name ?? "";
 
-  // Keep the city's whole list of companies while one of them is picked.
   if (data && !state.loading && !query.company && city.of !== data)
     setCity({ of: data, hiring: data.topCompanies ?? [], total: data.total });
 
@@ -404,9 +394,8 @@ function CityPage({
                       fit={fit.fits.get(job.id)?.score ?? null}
                       selected={job.id === openId}
                       companyHref={
-                        // On a phone the row is one target; the open job links to the company.
                         job.companySlug && !narrow
-                          ? linkTo(`${BOARD_PATHS.company}/${job.companySlug}`)
+                          ? companyHref(job.companySlug, job.companyPage)
                           : undefined
                       }
                       compact={!!openJob && !narrow}
@@ -470,7 +459,6 @@ function CityPage({
             <Rail
               data={data}
               one={data?.total === 1}
-              companyHref={(company) => linkTo(`${BOARD_PATHS.company}/${company}`)}
               hiring={false}
               more={
                 elsewhere && !few && !narrow ? <OtherCities found={elsewhere} q={words} /> : null

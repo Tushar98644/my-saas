@@ -10,13 +10,10 @@ import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { carriesFiles, droppedResume } from "../drop-upload";
 
-// The big place to add a resume. It's the file input's own label, so a click anywhere, Space or Enter opens the
-// picker; a file dropped beside it lands in the page's drop-anywhere overlay instead (file-drop-overlay.tsx).
 export function ResumeDrop() {
   const t = useMessages("dashboard");
   const { fileCheck } = useMessages("ui");
   const router = useRouter();
-  // dragenter and dragleave fire for every child too, so they're counted.
   const depth = useRef(0);
   const [over, setOver] = useState(false);
   const [opening, setOpening] = useState<string | null>(null);
@@ -30,7 +27,6 @@ export function ResumeDrop() {
     const { file } = given;
     setOpening(file.name);
     try {
-      // The hand-off loads with the first file, not with the page.
       const { openStudioWithFile } = await import("@/features/match-check/components/open-studio");
       if (await openStudioWithFile(file, () => void take([file]))) {
         router.push(ROUTES.studio);

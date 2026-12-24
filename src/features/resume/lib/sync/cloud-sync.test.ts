@@ -475,7 +475,6 @@ describe("startCloudSync with other tabs", () => {
 
     expect(api.deleteResume).not.toHaveBeenCalled();
     expect(ledger.buried(USER)).toEqual([]);
-    // The tab that took it out strikes it off the shared ledger, or keeps it there when it only let go.
     expect(ledger.ownerOf(released.id)).toBe(USER);
     expect(cloud.has(released.id)).toBe(true);
   });
@@ -645,7 +644,6 @@ describe("startCloudSync as the page closes", () => {
     const sync = start(api, createLedger(memoryStorage()));
     await sync.flush();
 
-    // Both requests wait, so the first lands before the second, which names the same base.
     const send = api.putResume.getMockImplementation()!;
     let open = () => {};
     const gate = new Promise<void>((resolve) => {

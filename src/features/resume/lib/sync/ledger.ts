@@ -11,7 +11,6 @@ export type SyncLedger = {
   bury: (id: string, owner: string) => void;
   unbury: (id: string, owner: string) => void;
   buried: (owner: string) => string[];
-  // The version this browser last knew the account to hold, so a reload can tell unsynced edits.
   syncedAt: (id: string) => number | undefined;
   markSynced: (entries: readonly (readonly [string, number])[]) => void;
   refresh: () => void;
@@ -27,7 +26,6 @@ type LedgerData = {
 export const SYNC_LEDGER_KEY = "otto-sync-v1";
 const MAX_TOMBSTONES = 200;
 
-// Changes a full storage couldn't save, shared so every ledger in the page, like sign-out's, sees them.
 const unsaved = new WeakMap<LedgerStorage, LedgerData>();
 
 export function createLedger(storage: LedgerStorage | null): SyncLedger {

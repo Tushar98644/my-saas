@@ -8,6 +8,7 @@ import { Logo } from "../ui/logo";
 import { openProSheet } from "../pro/pro-sheet";
 import type { BoardResponse } from "../data/types";
 import { useViewer } from "./use-viewer";
+import { useCompanyHref } from "../ui/links";
 import { useBoardWords } from "../ui/words";
 import { btn, CARD, CardHead, PayBars } from "../ui/ui";
 
@@ -16,28 +17,22 @@ const PAY_LEAST = 10;
 export function Rail({
   data,
   note,
-  companyHref,
   companiesHref,
   hiring = true,
   more,
   one = false,
 }: {
   data: BoardResponse | null;
-  // Otto's word to the reader, above the rest (the Jobs page only).
   note?: ReactNode;
-  companyHref: (slug: string) => string;
   companiesHref?: string;
-  // A city's page lists every company beside its jobs already.
   hiring?: boolean;
-  // A last card of the page's own, before the one about Pro.
   more?: ReactNode;
-  // The list beside it holds a single job.
   one?: boolean;
 }) {
   const viewer = useViewer();
   const words = useBoardWords();
   const t = words.t.rail;
-  // A level with only a few jobs posting pay says little about it, so it is left out.
+  const companyHref = useCompanyHref();
   const pay = (
     Object.entries(data?.payByLevel ?? {}) as [
       Seniority,
@@ -75,7 +70,7 @@ export function Rail({
           <ol className="-mx-2 mt-3.5 [&_.b-logo]:size-9 [&_.b-logo]:rounded-[10px] [&_.b-logo_img]:size-6.5 [&_a]:flex [&_a]:items-center [&_a]:gap-3 [&_a]:rounded-[10px] [&_a]:px-2 [&_a]:py-2.5 [&_a]:text-[14.5px] [&_a]:transition-[background-color] [&_a]:duration-150 [&_a]:hover:bg-pen-50 [&_a:hover_svg]:[transform:translateX(2px)] [&_a:hover_svg]:text-neutral-950 [&_a>span+span]:flex [&_a>span+span]:min-w-0 [&_a>span+span]:flex-1 [&_a>span+span]:flex-col [&_a>span+span]:gap-px [&_li+li]:border-t [&_li+li]:border-rule [&_small]:text-[12.5px] [&_small]:text-soft [&_small]:tabular-nums [&_span_span]:truncate [&_span_span]:text-[14.5px] [&_span_span]:font-medium [&_span_span]:text-neutral-950 [&_svg]:flex-none [&_svg]:text-[var(--slate-3,#b4bac6)] [&_svg]:transition-[color,transform] [&_svg]:duration-150">
             {data.topCompanies.slice(0, 5).map((c) => (
               <li key={c.name}>
-                <a href={c.slug ? companyHref(c.slug) : undefined}>
+                <a href={c.slug ? companyHref(c.slug, c.page) : undefined}>
                   <Logo company={c.name} src={c.logo} />
                   <span>
                     <span>{c.name}</span>
@@ -112,7 +107,7 @@ export function Rail({
           <button
             type="button"
             className={btn("light", "sm", "w-full shadow-none hover:shadow-none")}
-            onClick={() => openProSheet()}
+            onClick={() => openProSheet("rail")}
           >
             {fmt(t.seePro, { price: `$${PRO_FROM_USD}` })}
           </button>

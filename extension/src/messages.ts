@@ -8,7 +8,6 @@ import type {
 import type { FormPlatform } from "./forms/platforms";
 import type { JobPost } from "./page/post";
 
-// A form Otto filled, kept per tab until its thank-you page shows (or it goes stale).
 export type Pending = {
   applicationId: string;
   platform: FormPlatform;
@@ -24,7 +23,6 @@ export type Pending = {
 
 export type DraftJob = { text: string; title: string; company: string };
 
-// Messages from the page scripts to the background worker, and what each gets back.
 export type Request =
   | { type: "state" }
   | { type: "connect"; token: string; expiresAt: number }
@@ -45,27 +43,21 @@ export type Request =
   | { type: "armed" }
   | { type: "applied" }
   | { type: "undo-applied"; id: string }
-  // The scout found a job page: bring the badge into this frame.
   | { type: "inject" }
-  // The job this tab last showed, kept through its apply steps and sign-in pages.
   | { type: "remember-job"; post: JobPost }
   | { type: "recall-job" }
   | { type: "top-page" }
-  // Opens the small window whose button lets Otto open on every job site.
   | { type: "all-sites" }
-  // From that window once the person allowed it; tab is the page they asked from.
   | { type: "all-sites-ready"; tab: number | null };
 
 export type State = {
   connected: boolean;
   profile: ExtensionProfile | null;
   resumeId: string | null;
-  // The person let Otto open by itself on job pages on every site.
   allSites: boolean;
 };
 
 export type RecallReply = { ok: true; post: JobPost | null };
-// The page a frame sits in, for a hiring system's form framed in a company's job page.
 export type TopPageReply = { ok: true; page: { html: string; url: string; title: string } | null };
 
 export type Failure = { ok: false; code: string; message: string };
@@ -80,7 +72,6 @@ export type ArmedReply = { ok: true; pending: Pending | null };
 export type AppliedReply =
   { ok: true; id: string; company: string; role: string; boardPath: string } | Failure;
 
-// The background worker's message to a tab when the toolbar button is pressed.
 export type TabMessage = { type: "toggle" };
 
 export function isTabMessage(value: unknown): value is TabMessage {

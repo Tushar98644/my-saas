@@ -20,7 +20,7 @@ const paddleUser = and(
   notMock,
 );
 
-// Dodo test and live ids look alike, so going live clears every row with billing state of any kind.
+// Dodo test and live ids look alike, so going live clears every row with any billing state.
 const billedUser = and(
   or(
     isNotNull(users.billingCustomerId),

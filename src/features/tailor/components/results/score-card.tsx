@@ -14,7 +14,6 @@ const BAND: Record<ScoreBand, string> = {
   gaps: "bg-(--paint-coral-soft) text-(--paint-coral-ink)",
 };
 
-// What a change is about, short enough for a chip; its whole sentence is the chip's title.
 function fixName(fix: ScoreFix, t: MatchCheckMessages): string {
   switch (fix.kind) {
     case "add":
@@ -31,7 +30,6 @@ function fixName(fix: ScoreFix, t: MatchCheckMessages): string {
   }
 }
 
-// The score out of 100 as a gauge, a bar for each part that counted, and what would raise it most.
 export function ScoreCard({ score }: { score: MatchScore }) {
   const t = useMessages("matchCheck");
   const format = useFormat();

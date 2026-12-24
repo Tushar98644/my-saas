@@ -22,7 +22,7 @@ export default async function Companies() {
     getLocalize(),
     firstCompanies(),
   ]);
-  // Plain links to every company's own page, letter by letter: the list above is drawn from a search.
+  // Plain links, because the list above is drawn from a search.
   const letters = LETTERS.map((letter) => ({
     href: href(companyLetterPath(letter)),
     label: letter === DIGITS ? directory.digits : letter.toUpperCase(),

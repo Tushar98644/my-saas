@@ -6,8 +6,6 @@ import type { SessionUser } from "@/features/auth/lib/types";
 import { budgetAllows, settleCall, takeCall, undoCall, type Payer } from "./call";
 import { periodCounts, publicPeriod, resolvePeriod } from "./usage";
 
-// For tests: the metering calls for an account that no sign-in has just read.
-
 export async function payerFor(user: SessionUser, now = Date.now()): Promise<Payer> {
   const db = await getDb();
   const { key } = resolvePeriod(user, now, { quiet: true });

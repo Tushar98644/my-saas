@@ -15,16 +15,11 @@ export const RETENTION = {
   tombstonesMs: TOMBSTONE_MAX_AGE_MS,
   // Dodo stops retrying a webhook after about 27 hours, so an id this old can never arrive again.
   billingEventsMs: 400 * DAY_MS,
-  // Two weeks, not 30 days (2026-12-18): one row per job shown, ~300-440 bytes with its keys, would be 120-360 MB
-  // at 1,000 daily users against the owner's 200 MB. The ranking never reads them; a weight fit needs a few weeks.
+  // One row per job shown: 30 days would outgrow the database at 1,000 daily users.
   impressionsMs: 14 * DAY_MS,
-  // Open, save, tailor, applied, not a fit: enough to compare ranking variants over a quarter.
   matchActionsMs: 90 * DAY_MS,
-  // Past periods' allowance counts are never read; kept as long as billing events, a yearly plan and its disputes.
   usagePeriodsMs: 400 * DAY_MS,
-  // A paid checkout's credit is its own row by then, and an unpaid one has long expired.
   creditCheckoutsMs: 30 * DAY_MS,
-  // The spend history, as long as the allowance counts beside it.
   creditSpendsMs: 400 * DAY_MS,
   matchCacheMs: MATCH_CACHE_MAX_AGE_MS,
 } as const;
@@ -110,7 +105,6 @@ export async function runCleanup({ now, deadline }: CronContext): Promise<CronOu
         return deleted.length;
       },
     },
-    // One batch a run: a plan that stays late is read again tomorrow, not in a loop.
     { name: "stalePlans", batchSize: Infinity, run: () => rereadStalePlans({ now, deadline }) },
     {
       name: "matchCache",
@@ -169,7 +163,6 @@ export async function runCleanup({ now, deadline }: CronContext): Promise<CronOu
       run: async () => {
         const cutoff = now - RETENTION.usagePeriodsMs;
         const iso = new Date(cutoff).toISOString();
-        // Keys sort by time within each kind: "YYYY-MM", "cycle:<start>", and the old "week:<end>".
         const over = or(
           and(sql`${usage.period} ~ '^[0-9]{4}-[0-9]{2}$'`, lt(usage.period, monthKey(cutoff))),
           and(sql`${usage.period} like 'cycle:%'`, lt(usage.period, cycleKey(cutoff))),

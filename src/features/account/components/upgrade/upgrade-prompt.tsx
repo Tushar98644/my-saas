@@ -15,14 +15,12 @@ type Prompt = {
 };
 
 const usePrompt = create<Prompt>(() => ({ open: false }));
-// Replaced whole, so nothing of the last prompt stays in the next.
 const show = (prompt: Omit<Prompt, "open">) => usePrompt.setState({ ...prompt, open: true }, true);
 
 export function openUpgradePrompt(tool: ProTool, replace?: ReplaceOffer): void {
   show({ tool, replace });
 }
 
-// A paid plan at its number of resumes or applications; `held` is how many the account has.
 export function openFullPrompt(tool: KeptTool, held: number): void {
   show({ tool, held });
 }

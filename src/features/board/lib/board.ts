@@ -17,6 +17,7 @@ import {
   type Seniority,
 } from "@/features/jobs/lib/types";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
+import { hasCompanyPage, loadCompanyPages } from "@/features/jobs/lib/files/company-pages";
 import { jobFilesOn } from "@/features/jobs/lib/files/layout";
 import { isFromCode, isOteCode } from "@/features/jobs/lib/facts/pay";
 import { HOT_ONSITE } from "@/features/jobs/lib/store/packs";
@@ -61,9 +62,7 @@ import {
   oldestShown,
 } from "./search";
 
-// The public job board (GET /api/board, /api/board/[id]): anyone may search every open job. Only what a public
-// page may show leaves here: never an apply link, a board job id, the job's board or more of its post than the first
-// lines (src/features/jobs/lib/match/paywall.ts). Each job is built field by field, so nothing else can slip in.
+// Built field by field: never an apply link, board job id, the job's board or more of its post.
 
 export type { BoardPay } from "./pay";
 
@@ -72,33 +71,26 @@ export type BoardJob = {
   title: string;
   company: string;
   companySlug: string | null;
-  // The address of its company's logo; null when its website gives none.
+  companyPage?: true;
   logo: string | null;
   place: string;
   country: string | null;
   workplace: Workplace | null;
   level: Seniority | null;
   type: EmploymentType | null;
-  // The pay range as posted (its currency and period), null when the post states none.
   pay: BoardPay | null;
   postedAt: string;
   skills: string[];
   isNew: boolean;
   visa: boolean;
-  // The same job (company, title and pay) posted in this many other places, shown as this one row.
   places?: number;
-  // Its past (history.ts), only when there is something to say: posted 2+ times (7+ days apart) since `since`, or
-  // open since `since` for HISTORY_SAYS_MS or longer.
   history?: BoardHistory;
-  // Its pay against the usual pay for its occupation, level and currency (usual-pay.ts), when 10+ jobs make a median.
   usual?: UsualPay;
-  // Its description's first lines and whether there is more (paywall.ts openingOf): never the rest of it.
   first?: [text: string, cut: boolean];
 };
 
 export type BoardHistory = { posts: number; since: string };
 
-// A job open this long says "Open since"; the dashboard's cards wait 60 days (history.ts LONG_OPEN_MS).
 export const HISTORY_SAYS_MS = 30 * DAY_MS;
 
 export function boardHistory(
@@ -121,33 +113,25 @@ export type BoardResponse = {
   countries: number;
   companies: number;
   facets: BoardFacets;
-  // The 5 companies with the most jobs matching the filters, most first.
   topCompanies: BoardCompany[];
-  // Median yearly pay (midpoint) per level among matching jobs that post pay in the result's main currency (the one
-  // most of them use), levels with 5 or more only.
   payByLevel: PayByLevel;
   jobs: BoardJob[];
-  // A role query with few jobs (under RELATED_UNDER): jobs in roles close to it (the same O*NET minor group), when
-  // the query clearly names an occupation. `role` is the occupation the query reads as.
   related?: { role: string; jobs: BoardJob[] };
-  // Few or no jobs and a misspelled word: the query with it corrected, which has jobs (suggest.ts).
   didYouMean?: string;
-  // The role and place `q` was read as, when it held both and no `where` was given (understand.ts).
   understood?: { what: string; where: string };
-  // No jobs: the single filters whose removal gives some, most first, at most 3.
   relax?: { filter: RelaxFilter; count: number }[];
 };
 
 export type BoardCompany = {
   name: string;
   slug: string | null;
+  page?: true;
   logo: string | null;
   count: number;
 };
 
 const SKILLS = 5;
 
-// What a row says beside its title, from the scan; a board file keeps it with the titles (board-file.ts).
 export function rowFacts(prep: Prepared, row: number, location = ""): RowFacts {
   const { scan, skillNames } = prep.data;
   const skills: string[] = [];
@@ -184,9 +168,9 @@ export function boardJobOf(
   const { scan } = prep.data;
   const facts = card?.facts ?? rowFacts(prep, row, card?.location);
   const name = plainName(facts.company);
+  const slug = companySlug(name) || null;
   const posted = scan.posted[row]!;
   const said = WORKPLACES[prep.workplace[row]! - 1] ?? null;
-  // The job's own first sighting stands in for a history key the cap dropped (history.ts historyFor).
   const own = fromMinutes(posted);
   const first = card?.first ? Math.min(fromMinutes(card.first), own) : own;
   const history = boardHistory(card?.posts ?? 1, first, now);
@@ -196,8 +180,9 @@ export function boardJobOf(
     id: publicJobId(facts.id),
     title: card ? displayTitle(card.title) : "",
     company: name,
-    companySlug: companySlug(name) || null,
-    logo: logoOf(companySlug(name)),
+    companySlug: slug,
+    companyPage: hasCompanyPage(slug) || undefined,
+    logo: logoOf(slug),
     place: facts.place,
     country: prep.country[row]! >= 0 ? COUNTRY_CODES[prep.country[row]!]! : null,
     workplace: said === "onsite" && !facts.onsite ? null : said,
@@ -214,8 +199,6 @@ export function boardJobOf(
   };
 }
 
-// ---- The board's answers.
-
 export async function boardPage(
   db: Db,
   asked: BoardQuery,
@@ -224,7 +207,6 @@ export async function boardPage(
   return boardPageOf(db, preparedFor(await boardData(db, partsFor(asked)), now), asked, now);
 }
 
-// The searches asked last, whole: the next page of one is a slice of it. An hour, as "last 24 hours" moves on.
 const LISTED = 40;
 const listed = new WeakMap<Prepared, Map<string, { at: number; listing: BoardListing }>>();
 
@@ -284,7 +266,7 @@ export async function boardPageOf(
     topCompanies: result.topCompanies.map(({ company, count }) => {
       const name = plainName(prep.companyList[company]!.name);
       const slug = companySlug(name) || null;
-      return { name, slug, logo: logoOf(slug), count };
+      return { name, slug, page: hasCompanyPage(slug) || undefined, logo: logoOf(slug), count };
     }),
     payByLevel: result.payByLevel,
     jobs: shownJobs(prep, shown, cards, now),
@@ -295,7 +277,6 @@ export async function boardPageOf(
   };
 }
 
-// A page's rows with their repeats folded, and the cards of those it shows.
 async function shownRows(
   db: Db,
   prep: Prepared,
@@ -334,7 +315,6 @@ function shownJobs(
   });
 }
 
-// These rows of a result as board jobs, in their order, repeats folded as on a page of the search (fit.ts).
 export async function jobsOfRows(
   db: Db,
   prep: Prepared,
@@ -346,7 +326,6 @@ export async function jobsOfRows(
   return shownJobs(prep, shown, cards, now);
 }
 
-// The database load's cards carry no history: reposts from job_history (history.ts historyFor).
 async function withDbHistory(
   db: Db,
   prep: Prepared,
@@ -364,21 +343,16 @@ async function withDbHistory(
   }
 }
 
-// With repeats numbered in the scan, searchBoard already folded them across all results: each listed row with the
-// count of other places among its folded postings (by city, else by place text).
 export function foldedRows(prep: Prepared, result: Pick<BoardResult, "rows" | "folded">): Shown[] {
   const { scan } = prep.data;
   return result.rows.map((row) => {
     const others = result.folded.get(row);
     if (!others) return { row, places: 0 };
     const places = new Set([row, ...others].map(prep.spotOf));
-    // A leader without pay shows a folded posting's (the same job, so the same range).
     const paid = scan.payCode[row] !== 0 ? row : (others.find((o) => scan.payCode[o] !== 0) ?? row);
     return { row, places: places.size - 1, ...(paid !== row ? { payFrom: paid } : {}) };
   });
 }
-
-// ---- One row for a job posted again: the same company, title (titleKey) and pay, shown once.
 
 type Shown = { row: number; places: number; payFrom?: number };
 
@@ -392,9 +366,6 @@ const samePay = (prep: Prepared, a: number, b: number) => {
   );
 };
 
-// The page's rows with repeats folded into the first (newest) one, which takes a repeat's pay when it has none; a row
-// repeating one just before the page was shown there. `places` counts the other places (its repeats on the page and
-// just after it, by their place text). Totals and facets count every posting.
 export function groupRepeats(
   prep: Prepared,
   result: Pick<BoardResult, "rows" | "before" | "after">,
@@ -443,8 +414,6 @@ export function groupRepeats(
   });
 }
 
-// ---- Few jobs for a role: jobs in roles close to it.
-
 export const RELATED_UNDER = 10;
 const RELATED_JOBS = 10;
 
@@ -457,7 +426,6 @@ async function relatedJobs(
   now: number,
 ): Promise<{ role: string; jobs: BoardJob[] } | undefined> {
   if (rank.occupation <= 0) return undefined;
-  // Only a clear role has nearby ones: every other word must be one that jobs use.
   const beside = wordsBesideOccupation(query.q);
   if (!beside) return undefined;
   const uses = await Promise.all(beside.map((word) => prep.data.postings(word)));
@@ -491,7 +459,6 @@ async function relatedJobs(
   };
 }
 
-// One job as the board shows it, by its public id; null for anything the board wouldn't list.
 export async function boardJobById(
   db: Db,
   publicId: string,
@@ -512,8 +479,7 @@ async function listedJob(prep: Prepared, id: number, now: number): Promise<Board
   return card ? boardJobOf(prep, row, card, now) : null;
 }
 
-// The same for a page that opens this one job: from the job's own card, as the whole list takes a cold server a second
-// or more to load. Only a job the card can't say everything of is looked up in the list.
+// From the job's own card, as the whole list takes a cold server a second or more to load.
 export async function boardJobAlone(
   db: Db,
   publicId: string,
@@ -531,7 +497,6 @@ export async function boardJobAlone(
   return boardJobById(db, publicId, now);
 }
 
-// The board's data with this job alone in it, so it is read by the very code that reads the list; null when it's gone.
 async function dataOfOne(id: number): Promise<BoardData | null> {
   const { fileJobsByIds, jobRun } = await import("@/features/jobs/lib/files/read");
   const { scanOf } = await import("@/features/jobs/lib/files/export");
@@ -539,6 +504,7 @@ async function dataOfOne(id: number): Promise<BoardData | null> {
     jobRun(),
     fileJobsByIds([id], { withLinks: false }),
     loadLogos(),
+    loadCompanyPages(),
   ]);
   if (!job) return null;
   const board = run.boards.get(boardOfId(id));
@@ -562,8 +528,6 @@ async function dataOfOne(id: number): Promise<BoardData | null> {
   });
 }
 
-// What only the other jobs tell of the one in `prep`: how its pay compares (usual-pay.ts), and the country of a place
-// that names none (search.ts prepareBoard, from its employer's other jobs).
 function needsTheList({ data: { scan }, country, region, workplace }: Prepared): boolean {
   const pay = scan.payCode[0]!;
   const compared = pay !== 0 && !isOteCode(pay) && !isFromCode(pay) && scan.occ[0]! > 0;

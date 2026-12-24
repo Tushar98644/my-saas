@@ -20,7 +20,6 @@ import { useViewer } from "../search/use-viewer";
 import { useSlow } from "../ui/waiting";
 import { useBoardWords } from "../ui/words";
 
-// A saved job in the board's row shape.
 const savedRow = (job: SavedJob): BoardJob => ({
   id: job.id,
   title: job.title,
@@ -39,20 +38,16 @@ const savedRow = (job: SavedJob): BoardJob => ({
   visa: false,
 });
 
-// Everything the home page knows: the search, saved jobs, "Best fit" and the open job. The parts only draw it.
 export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivElement | null>) {
   const board = useBoard(initial, undefined, { correct: true, address: true });
   const { state, setQuery, setExact, draft } = board;
-  // The tour's sample resume is on: cards show its fit and sort by it.
   const [sample, setSample] = useState(false);
   const words = useBoardWords();
   const t = words.t.jobs;
   const viewer = useViewer();
-  // The job alert's box, open; `before` is what was chosen in it before signing in.
   const [alert, setAlert] = useState<{ before: LookingForChoice | null } | null>(null);
   const [alertNo, setAlertNo] = useState("");
   const [fitAsk, setFitAsk] = useState(false);
-  // "Best fit" with the person's own resume: the page's jobs, closest first.
   const [fitSort, setFitSort] = useState(false);
   const client = useAppQueryClient();
   const [savedOpen, setSavedOpen] = useState(false);
@@ -67,7 +62,6 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
     () => (savedOpen && userId ? (savedList?.map(savedRow) ?? null) : null),
     [savedOpen, userId, savedList],
   );
-  // The list opens once its jobs are here; until then the board's own stay.
   const loadFailed = useCallback(
     () => toast({ title: t.failed, description: words.t.checkConnection, variant: "error" }),
     [t.failed, words.t.checkConnection],
@@ -82,18 +76,15 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
     else if (userId) void loadSaved(userId);
   };
   const { pro } = viewer;
-  // Back from signing in to set an alert: ?alert=1 opens it.
   useEffect(() => {
     if (!userId || takeFromAddress("alert") === null) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
     setAlert({ before: takeAlert() });
   }, [userId]);
-  // The nav's Saved link on the other pages opens the board with ?saved=1.
   useEffect(() => {
     if (userId && takeFromAddress("saved") !== null) void loadSaved(userId);
   }, [userId, loadSaved]);
 
-  // "/" jumps to the search box, as on most boards.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
@@ -115,10 +106,7 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
 
   const searching =
     !!applied.q.trim() || !!applied.where.trim() || filterChips(applied, words).length > 0;
-  // The last search's jobs stay only for a moment: past it, placeholders say the next ones are coming.
   const waiting = useSlow(byFit ? best.loading : state.loading && !savedJobs);
-  // Best fit is Free's matches of the day, or on Pro every open job or the whole search. The last keeps the
-  // search's own pills and count around the list.
   const bestSearch = byFit && pro && searching;
   const bestList = byFit && !bestSearch;
   const bestData = byFit ? best.data : null;
@@ -136,7 +124,6 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
 
   const sortBy = (mode: "new" | "pay" | "fit") => {
     if (mode === "fit") {
-      // Fit needs a resume: the person's own (fit.hasResume), or the tour's sample (setSample); else a click asks.
       if (sample) return;
       if (fit.hasResume) {
         setFitAsk(false);
@@ -155,7 +142,6 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
   };
   const sortNow = sample || byFit ? "fit" : query.sort;
 
-  // A new search or filter shows its own jobs: by fit still on Pro, newest first again when Free's day was on.
   const search = (patch: Partial<BoardQuery>) => {
     setSavedOpen(false);
     if (byFit && pro) best.load(1);
@@ -180,7 +166,6 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
   const pageCount = savedJobs ? 1 : byFit ? (bestData?.pages ?? 1) : (data?.pages ?? 1);
 
   const chips = filterChips(applied, words);
-  // A pressed pill already shows its filter, so only the other filters get a removable chip.
   const facets = useOwnCounts(state, initial);
   const pills = filterPills(applied, facets, words);
   const otherChips = chips.filter((chip) => !NOT_PILLS.has(chip.key));
@@ -200,7 +185,6 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
     setQuery,
     search,
     turn,
-    // The saved and the best-match lists are here whole.
     near: byFit || savedOpen ? undefined : board.near,
     toTop,
     open,
@@ -221,7 +205,6 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
     best: { ...best, on: byFit, list: bestList, search: bestSearch, data: bestData },
     sortBy,
     sortNow,
-    // The job alert: its box, and the line under a search offering one.
     alert: {
       box: alert,
       line: showAlertLine,
@@ -229,7 +212,6 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
       show: () => setAlert({ before: null }),
       close: () => setAlert(null),
     },
-    // The person's own words, after the search corrected them.
     searchExactly: () => {
       if (byFit) best.load(1);
       void setExact(state.instead ?? "");

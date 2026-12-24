@@ -10,8 +10,7 @@ import { plainRole } from "./display";
 import { COUNTRY_ALIASES, placeLabel, type Prepared, oldestShown } from "./search";
 import { byText, type Entry, type Key } from "./suggest-match";
 
-// What the search boxes can offer, worked out once per run from the prepared scan: the role names, companies, cities
-// and countries with open jobs, by every word they can be found by. A keystroke is then a binary search, not a scan.
+// Worked out once per run, so a keystroke is a binary search, not a scan.
 
 export type SuggestIndex = {
   what: Key[];
@@ -19,7 +18,6 @@ export type SuggestIndex = {
   words(): Spellings;
 };
 
-// Words a query may use rightly: role, skill and company words, with the jobs behind them.
 export type Spellings = ReadonlyMap<string, { weight: number; known: boolean }>;
 
 const SHORT_NAMES: Record<string, string> = {
@@ -83,7 +81,6 @@ const labelOf = (name: string) =>
     )
     .join(" ");
 
-// Short forms people type for a role name.
 const ROLE_ALIASES: Record<string, string> = {
   swe: "software engineer",
   sde: "software engineer",
@@ -113,8 +110,6 @@ const CITY_ALIASES: Record<string, string[]> = {
   "ho chi minh city": ["hcmc"],
 };
 
-// Names for an O*NET occupation the board's own role names lack: "Registered Nurse" as it is, and each whole name in
-// "Zoologist or Wildlife Biologist"; names nobody types into a search box are left out.
 function occupationLabels(name: string): string[] {
   const plain = plainRole(name);
   const parts = plain.split(" or ");
@@ -125,8 +120,6 @@ function occupationLabels(name: string): string[] {
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1));
 }
 
-// main: its occupation's most used name, the one an empty box offers.
-// One word that finds every kind of it: "designer" is product, brand and graphic designers.
 const PLAIN_ROLES = new Set(
   (
     "engineer developer designer manager analyst scientist researcher architect consultant accountant recruiter " +
@@ -142,7 +135,6 @@ function allRoleNames(): RoleName[] {
   if (roleNames) return roleNames;
   const out = new Map<string, RoleName>();
   const place = new Map<string, number>();
-  // An occupation's names come most used first.
   for (const [name, code] of TECH_NAMES) {
     const at = place.get(code) ?? 0;
     place.set(code, at + 1);
@@ -168,7 +160,6 @@ function allRoleNames(): RoleName[] {
   return roleNames;
 }
 
-// Role names, whole ("chief of staff"), and the words in them.
 let known: { roles: ReadonlySet<string>; words: ReadonlySet<string> } | null = null;
 export function knownRoles() {
   if (known) return known;
@@ -185,7 +176,6 @@ export function knownRoles() {
   return known;
 }
 
-// The names of the companies with open jobs, a line each, as search words.
 const companyTexts = new WeakMap<Prepared, string>();
 export function companyText(prep: Prepared): string {
   let text = prep.ready?.companyText ?? companyTexts.get(prep);
@@ -206,7 +196,6 @@ export function companyText(prep: Prepared): string {
 }
 
 const MAX_START = 6;
-// Whether these words, two or more, start a company's name or are all of it: "bank of", "bank of london".
 export function startsCompany(prep: Prepared, words: string): boolean {
   const size = words.split(" ").length;
   if (size < 2 || size > MAX_START) return false;
@@ -240,7 +229,6 @@ export function buildSuggestIndex(prep: Prepared): SuggestIndex {
 
   const what: Key[] = [];
   const where: Key[] = [];
-  // Findable by its name and from each later word of it; and by its other names, whole or from their start.
   const add = (keys: Key[], entry: Entry, name: string, others: readonly string[] = []) => {
     if (!name || entry.label.length > MAX_LABEL) return;
     const words = name.split(" ");
@@ -299,12 +287,10 @@ export function buildSuggestIndex(prep: Prepared): SuggestIndex {
       ...others,
     ]);
   });
-  // Cities of one name in one country read as one place ("Springfield, IL" and "Springfield, MA" stay two).
   const cities = new Map<string, { name: string; weight: number }>();
   for (const [id, weight] of perCity) {
     const city = cityById(id)!;
     const label = placeLabel(id)!;
-    // "Singapore" is the country's own entry.
     if (cityKey(city.name) === cityKey(countryName(city.country))) continue;
     const known = cities.get(label);
     if (known) known.weight += weight;
@@ -355,7 +341,6 @@ const built = new WeakMap<Prepared, SuggestIndex>();
 export const spellings = (prep: Prepared): Spellings =>
   prep.ready?.spellings ?? suggestIndexFor(prep).words();
 
-// The run's index, built on its first use.
 export function suggestIndexFor(prep: Prepared): SuggestIndex {
   let index = built.get(prep);
   if (!index) built.set(prep, (index = buildSuggestIndex(prep)));

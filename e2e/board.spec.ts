@@ -3,21 +3,17 @@ import { expect, stubMap, test } from "./fixtures";
 import { BOARD_JOBS, ENGINEER_REMOTE, NURSE_BERLIN } from "./fixtures/board-jobs";
 import { signIn, subscribe, uniqueEmail } from "./helpers";
 
-// What a visitor does on the job board, on the sample jobs in fixtures/board-jobs.ts.
-
 const PER_PAGE = 20;
 
 function header(page: Page): Locator {
   return page.getByRole("banner");
 }
 
-// The bar asks who is signed in once the page's script runs, so Sign in showing means the page answers to clicks.
 async function open(page: Page, path: string) {
   await page.goto(path);
   await expect(header(page).getByRole("link", { name: "Sign in" })).toBeVisible();
 }
 
-// The jobs of the search itself, without the nearby roles under a short list.
 function results(page: Page): Locator {
   return page.locator("#main").getByRole("article");
 }
@@ -50,7 +46,6 @@ test.describe("a first visit", () => {
     const welcome = page.getByRole("dialog", { name: "Hi, I'm Otto." });
     await page.goto("/");
     await expect(welcome).toBeVisible();
-    // Longer than the count of a tour someone asked for: this one starts only when told to.
     await page.waitForTimeout(4_000);
     await expect(welcome).toBeVisible();
     await welcome.getByRole("button", { name: "I'll look around myself" }).click();
@@ -185,7 +180,6 @@ test.describe("finding a job", () => {
     expect(params(page)).toEqual({ q: "nurse" });
     await expect(results(page)).toHaveCount(3);
 
-    // The link someone was sent opens the same job.
     await page.goto(shared);
     await expect(panel).toBeVisible();
     await page.keyboard.press("Escape");
@@ -324,11 +318,9 @@ test.describe("companies, places and pay", () => {
     await where.fill("Nairobi");
     await where.press("Enter");
     await expect(page).toHaveURL((url) => url.pathname === "/");
-    // The list writes its words in small letters once it has loaded.
     await expect.poll(() => params(page)).toEqual({ where: "nairobi" });
     await expect(page.getByRole("heading", { level: 1, name: "Jobs in Nairobi" })).toBeVisible();
 
-    // A title and a place in one go: both count.
     await page.goto("/map");
     await expect(places.getByRole("listitem")).toHaveCount(6);
     await page.getByRole("combobox", { name: "Job title" }).fill("nurse");
@@ -391,7 +383,6 @@ test.describe("windows over the board", () => {
     await tour.getByRole("button", { name: "Pause" }).click();
     await expect(tour).toContainText("Paused");
     await tour.getByRole("button", { name: "Play" }).click();
-    // He types his search into the real box.
     await expect(page.getByRole("search").getByLabel("What", { exact: true })).toHaveValue(
       "product designer",
     );
@@ -427,7 +418,6 @@ test.describe("windows over the board", () => {
     await saved.getByRole("button", { name: "Done" }).click();
     await expect(saved).toHaveCount(0);
 
-    // What was saved is there the next time it opens.
     await page.goto("/");
     await page.getByRole("button", { name: "Job alert", exact: true }).click();
     await expect(alert.getByRole("combobox", { name: "Role" })).toHaveValue("data analyst");
@@ -468,7 +458,6 @@ test.describe("signing in from the board", () => {
 
     await expect(page).toHaveURL((url) => url.pathname === "/");
     await expect(header(page).getByRole("button", { name: `Account, ${email}` })).toBeVisible();
-    // Best fit needs a resume of their own.
     await page
       .getByRole("group", { name: "Sort" })
       .getByRole("button", { name: "Best fit" })
@@ -506,7 +495,6 @@ test.describe("when something goes wrong", () => {
   }) => {
     const { email } = await signIn(page);
     await subscribe(page, "pro", "month");
-    // The board asks who is signed in only in a browser that has been.
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/dashboard/);
     await page.goto("/");
@@ -634,14 +622,12 @@ test.describe("when something goes wrong", () => {
     page.on("request", (request) => ofJob(request) && asked.push(request.url()));
     page.on("requestfinished", (request) => ofJob(request) && answered++);
     const names = results(page).getByRole("heading", { level: 3 }).getByRole("button");
-    // Reads a job down to its end, where the others like it are asked for.
     const read = async (at: number) => {
       const name = await names.nth(at).innerText();
       await names.nth(at).click();
       await jobPanel(page, name).hover();
       await page.mouse.wheel(0, 5_000);
     };
-    // A job left before its answer came is asked again, so each is waited for.
     for (const at of [0, 1]) {
       await read(at);
       await expect
@@ -653,7 +639,6 @@ test.describe("when something goes wrong", () => {
     }
     await read(0);
     await page.waitForTimeout(1_500);
-    // Only the others like each: a job's first lines came with the list.
     expect(asked.map((url) => url.split("/").at(-1))).toEqual(["more", "more"]);
     expect(new Set(asked).size).toBe(2);
   });
@@ -665,7 +650,6 @@ test.describe("on a 390px phone", () => {
   test("search, filter and read a job in sheets over the list @mobile", async ({ page }) => {
     await page.goto("/");
     await expect(results(page)).toHaveCount(PER_PAGE);
-    // The menu and filter buttons answer only once the page's script runs, so an early press is tried again.
     const filterSheet = page.getByRole("dialog", { name: "Filters" });
     await expect(async () => {
       await search(page, "nurse");

@@ -15,7 +15,6 @@ import {
   type ProductMessages,
 } from "@/components/marketing/product-copy";
 
-// The plan limits the page and its plan note quote.
 export function trackerLimits(t: ProductMessages["tracker"], format: Format) {
   return {
     ...PLAN_NAMES,

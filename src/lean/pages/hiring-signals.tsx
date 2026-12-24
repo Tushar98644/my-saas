@@ -1,9 +1,4 @@
 /** @jsxImportSource @/lean */
-// Hiring signals (/hiring-signals) as plain HTML: the words, live example tables and links of the App Router page
-// it replaced, printed from the day's examples by the ISR route handler in
-// src/app/[lang]/(marketing)/hiring-signals/route.ts (docs/page-weight/architecture.md, "D" pages). The waitlist
-// form is the page's own script (src/lean/client/waitlist.ts). The output depends only on the examples and the
-// language, so unchanged examples print the same bytes.
 import { toolFrame } from "@/components/site/tool-frame";
 import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
@@ -15,7 +10,7 @@ import { loadMessages, type Messages } from "@/i18n/messages";
 import { localizedPath } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
 import { keptLinks } from "@/content/kept";
-import { companyPath } from "@/content/paths";
+import { companyViewPath } from "@/content/paths";
 import { HIRING_SIGNALS_LIMITS } from "@/features/jobs/lib/companies/hiring-signals";
 import { companySlug } from "@/features/jobs/lib/companies/public-pages";
 import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
@@ -46,12 +41,10 @@ const HOW_ITEMS = ["count", "titles", "link"] as const;
 
 type Words = Messages["hiringSignals"];
 
-// The App Router route this page replaced, as routeTemplate() names it for analytics.
 function hiringSignalsRoute(locale: Locale): string {
   return locale === "en" ? PATH : `/[lang]${PATH}`;
 }
 
-// A message's <link>…</link> as a link to href (src/i18n/rich.tsx's rule: tags are read before values go in).
 function linked(template: string, href: string): Html {
   const parts: (Html | string)[] = [];
   let last = 0;
@@ -64,8 +57,7 @@ function linked(template: string, href: string): Html {
   return <Fragment>{parts}</Fragment>;
 }
 
-// The live example as the tool itself: pick one of the day's searches, and see who posted the most openings. The picks
-// are radio buttons and the sheet does the switching, so the page needs no script for it.
+// The picks are radio buttons and the sheet does the switching: no script.
 function ExampleSheet({
   examples,
   t,
@@ -78,10 +70,10 @@ function ExampleSheet({
   href: (path: string) => string;
 }): Html {
   return (
-    <section class="hx" aria-labelledby="hiring-example-title">
-      <div>
-        <h2 id="hiring-example-title">{t.title}</h2>
-        {examples ? (
+    <section class="pc" aria-labelledby="hiring-example-title">
+      <h2 id="hiring-example-title">{t.title}</h2>
+      {examples ? (
+        <div class="hx">
           <div role="radiogroup" aria-labelledby="hiring-example-title">
             <span>{t.query.slice(0, t.query.indexOf(":") + 1)}</span>
             {examples.map((example, index) => (
@@ -91,10 +83,6 @@ function ExampleSheet({
               </label>
             ))}
           </div>
-        ) : null}
-      </div>
-      {examples ? (
-        <Fragment>
           <div>
             {examples.map((example) => (
               <ExampleTable example={example} t={t} format={format} href={href} />
@@ -104,9 +92,11 @@ function ExampleSheet({
             {fmt(t.intro, { rows: EXAMPLE_ROWS, brand: BRAND.name })}{" "}
             {fmt(t.note, { brand: BRAND.name })}
           </p>
-        </Fragment>
+        </div>
       ) : (
-        <p>{t.unavailable}</p>
+        <div>
+          <p>{t.unavailable}</p>
+        </div>
       )}
     </section>
   );
@@ -125,6 +115,7 @@ function ExampleTable({
 }): Html {
   const more = example.totalCompanies - example.companies.length;
   const roles = fmt(t.roles, { days });
+  const most = Math.max(...example.companies.map((company) => company.roles));
   return (
     <div>
       {example.companies.length === 0 ? (
@@ -144,10 +135,12 @@ function ExampleTable({
               {example.companies.map((company) => (
                 <tr>
                   <th scope="row">{company.company}</th>
-                  <td data-h={roles}>{format.number(company.roles)}</td>
+                  <td data-h={roles} style={`--n:${(company.roles / most).toFixed(3)}`}>
+                    {format.number(company.roles)}
+                  </td>
                   <td>{format.list(company.titles, { type: "unit", style: "short" })}</td>
                   <td>
-                    <a href={href(companyPath(companySlug(company.company)))}>
+                    <a href={href(companyViewPath(companySlug(company.company)))}>
                       <span class="sr">{fmt(t.careersLink, { company: company.company })} </span>
                       {fmt(t.via, { source: SOURCE_INFO[company.source].name })}
                     </a>
@@ -163,8 +156,6 @@ function ExampleTable({
   );
 }
 
-// The waitlist, one sheet: which parts on the left, where to write on the right. The script does the rest
-// (src/lean/client/waitlist.ts). Its messages ride on the form: the bad email line, the thank-you and the failure line.
 function WaitlistForm({
   t,
   pagePath,
@@ -176,7 +167,7 @@ function WaitlistForm({
 }) {
   return (
     <form
-      class="k wl"
+      class="pc wl"
       aria-labelledby="hiring-waitlist-title"
       novalidate
       data-p={pagePath}
@@ -184,48 +175,50 @@ function WaitlistForm({
       data-d={t.done}
       data-f={t.failed}
     >
-      <div>
-        <h2 id="hiring-waitlist-title">{t.title}</h2>
-        <p>{t.intro}</p>
-        <fieldset>
-          <legend>{t.pick}</legend>
-          {WAITLIST_FEATURES.map((feature) => (
-            <label>
-              <input type="checkbox" name="features" value={feature} />
-              {t.features[feature]}
-            </label>
-          ))}
-        </fieldset>
-      </div>
+      <h2 id="hiring-waitlist-title">{t.title}</h2>
       <div>
         <div>
-          <label for="we">{t.email}</label>
-          <input
-            type="email"
-            name="email"
-            autocomplete="email"
-            required
-            maxlength={WAITLIST_LIMITS.emailChars}
-            id="we"
-            aria-describedby="we-h"
-          />
-          <p id="we-h">{t.emailHint}</p>
+          <p>{t.intro}</p>
+          <fieldset>
+            <legend>{t.pick}</legend>
+            {WAITLIST_FEATURES.map((feature) => (
+              <label>
+                <input type="checkbox" name="features" value={feature} />
+                {t.features[feature]}
+              </label>
+            ))}
+          </fieldset>
         </div>
         <div>
-          <label for="wn">{t.note}</label>
-          <input
-            name="note"
-            maxlength={WAITLIST_LIMITS.noteChars}
-            id="wn"
-            aria-describedby="wn-h"
-          />
-          <p id="wn-h">{t.noteHint}</p>
+          <div>
+            <label for="we">{t.email}</label>
+            <input
+              type="email"
+              name="email"
+              autocomplete="email"
+              required
+              maxlength={WAITLIST_LIMITS.emailChars}
+              id="we"
+              aria-describedby="we-h"
+            />
+            <p id="we-h">{t.emailHint}</p>
+          </div>
+          <div>
+            <label for="wn">{t.note}</label>
+            <input
+              name="note"
+              maxlength={WAITLIST_LIMITS.noteChars}
+              id="wn"
+              aria-describedby="wn-h"
+            />
+            <p id="wn-h">{t.noteHint}</p>
+          </div>
+          <button type="submit" class="b p l">
+            {t.submit}
+          </button>
+          <p role="status" aria-live="polite"></p>
+          <p class="nn">{linked(t.privacy, href)}</p>
         </div>
-        <button type="submit" class="b p l">
-          {t.submit}
-        </button>
-        <p role="status" aria-live="polite"></p>
-        <p class="nn">{linked(t.privacy, href)}</p>
       </div>
     </form>
   );
@@ -268,45 +261,49 @@ async function renderHiringSignals(
           </Fragment>
         }
         lead={fmt(t.intro, { days })}
-        free={t.eyebrow}
+        free={`${t.eyebrow}.`}
         facts={t.audience}
       />
-      <div class="qc">
+      <div class="qc" data-paint={frame.paint}>
         <ExampleSheet examples={examples} t={t.example} format={format} href={href} />
-        <section aria-labelledby="hiring-how-title">
+        <section class="pc" aria-labelledby="hiring-how-title">
           <h2 id="hiring-how-title">{t.how.title}</h2>
-          <p>{t.how.intro}</p>
-          <ul role="list" class="nl t">
-            {HOW_ITEMS.map((key) => (
-              <li>
-                <h3>{t.how.items[key].title}</h3>
-                <p>{fmt(t.how.items[key].text, { days, titles: maxTitles })}</p>
-              </li>
-            ))}
-          </ul>
+          <div>
+            <p>{t.how.intro}</p>
+            <ul role="list" class="nl">
+              {HOW_ITEMS.map((key) => (
+                <li>
+                  <h3>{t.how.items[key].title}</h3>
+                  <p>{fmt(t.how.items[key].text, { days, titles: maxTitles })}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
-        <section aria-labelledby="hiring-use-title">
+        <section class="pc" aria-labelledby="hiring-use-title">
           <h2 id="hiring-use-title">{t.use.title}</h2>
-          <p>
-            {fmt(t.use.intro, {
-              tool: COMPANIES_HIRING_TOOL,
-              connector: OTTO_JOBS_SERVER.title,
-              brand: BRAND.name,
-            })}
-          </p>
-          <div class="hv us">
-            <div>
-              <h3>{t.use.url}</h3>
-              <code>{mcpUrl}</code>
-              <p>{t.use.claude}</p>
-              <p>{t.use.chatgpt}</p>
-            </div>
-            <div>
-              <h3>{t.use.code}</h3>
-              <code>{claudeCodeCommand(mcpUrl)}</code>
-              <h3>{t.use.ask}</h3>
-              <blockquote>{fmt(t.use.prompt, { tool: COMPANIES_HIRING_TOOL })}</blockquote>
-              <p>{fmt(t.use.limit, { companies: maxCompanies })}</p>
+          <div>
+            <p>
+              {fmt(t.use.intro, {
+                tool: COMPANIES_HIRING_TOOL,
+                connector: OTTO_JOBS_SERVER.title,
+                brand: BRAND.name,
+              })}
+            </p>
+            <div class="us">
+              <div>
+                <h3>{t.use.url}</h3>
+                <code>{mcpUrl}</code>
+                <p>{t.use.claude}</p>
+                <p>{t.use.chatgpt}</p>
+              </div>
+              <div>
+                <h3>{t.use.code}</h3>
+                <code>{claudeCodeCommand(mcpUrl)}</code>
+                <h3>{t.use.ask}</h3>
+                <blockquote>{fmt(t.use.prompt, { tool: COMPANIES_HIRING_TOOL })}</blockquote>
+                <p>{fmt(t.use.limit, { companies: maxCompanies })}</p>
+              </div>
             </div>
           </div>
         </section>
@@ -336,9 +333,6 @@ async function renderHiringSignals(
 
 export type ExamplesReader = () => Promise<readonly HiringExample[] | null>;
 
-// What the route handler answers for /<lang>/hiring-signals: a 404 in a language that doesn't publish it (route
-// handlers get no layouts), before the read. The examples read never throws: when the database can't answer,
-// the page says the live example isn't available, as the App Router page did.
 export async function hiringSignalsFor(
   segment: string,
   read: ExamplesReader,

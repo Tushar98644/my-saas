@@ -10,7 +10,6 @@ import { openingMatchesRequest } from "@/features/jobs/components/match-request"
 import { prefetchedMatches } from "@/features/jobs/components/use-job-matches";
 import { defaultResumeId } from "@/features/jobs/components/view";
 
-// The same request and cache entry as the Jobs tab's opening list, so opening Jobs after this is instant.
 export async function loadHomeMatches(
   client: QueryClient,
   userId: string,

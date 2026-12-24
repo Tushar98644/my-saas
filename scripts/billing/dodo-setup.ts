@@ -1,4 +1,3 @@
-// Sets up a Dodo Payments account for the app and writes the ids to its env file. bun --env-file=.env.dodo.local scripts/billing/dodo-setup.ts (live: .env.dodo.live.local)
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import {
   DEFAULT_APP_URL,
@@ -147,7 +146,7 @@ async function ensureProduct(entry: ProductTarget, active: DodoProductSummary[])
     return chosen.product_id;
   } else {
     id = chosen.product_id;
-    // PATCH keeps the id, so the env and existing subscriptions stay on it; those keep their old price.
+    // PATCH keeps the id, so the env and existing subscriptions stay on it, at their old price.
     await send("PATCH", `/products/${encodeURIComponent(id)}`, {
       ...spec,
       ...(chosen.addons.length > 0 ? { addons: [] } : {}),

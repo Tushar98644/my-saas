@@ -5,8 +5,6 @@ import { pageFromHtml } from "../testing/mini-dom";
 import { formPlatformOf, formRoot } from "./platforms";
 import { scanQuestions } from "./scan";
 
-// Tests only: one person's fill data and the saved forms.
-
 export function profile(overrides: Partial<FillProfile> = {}): FillProfile {
   const answers = {
     ...emptyAnswers(),

@@ -42,7 +42,7 @@ const SORTS = [
 ] as const;
 type Sort = (typeof SORTS)[number][0];
 
-// Best usual pay: one currency at a time, the one most of these cities pay in first, never converted.
+// One currency at a time, never converted.
 function sorted(cities: readonly PlaceCity[], sort: Sort): PlaceCity[] {
   const list = [...cities];
   if (sort === "jobs") return list;
@@ -60,7 +60,6 @@ function sorted(cities: readonly PlaceCity[], sort: Sort): PlaceCity[] {
   });
 }
 
-// Where a city is, beside its name: "CA, United States", "Germany", and nothing for Singapore.
 function landOf(city: PlaceCity, country: (code: string) => string): string {
   const land = country(city.country);
   const area = /, ([A-Z]{2})$/.exec(city.where)?.[1];
@@ -76,7 +75,6 @@ function CityCard({
   onHover,
 }: {
   city: PlaceCity;
-  // The list's first city has its photo across the card.
   first: boolean;
   href: string;
   onPick: () => void;
@@ -97,7 +95,6 @@ function CityCard({
       )}
       href={href}
       onClick={(event) => {
-        // A new tab gets the city's own page.
         if (event.metaKey || event.ctrlKey || event.shiftKey) return;
         event.preventDefault();
         onPick();
@@ -187,11 +184,9 @@ function CountryRow({ place, onPick }: { place: PlaceCountry; onPick: () => void
   );
 }
 
-// A picked city's panel, and the filters' sheet: both only after a click.
 const cityPeek = lazyComponent(() => import("./city-peek").then((m) => m.CityPeek));
 const filterSide = lazyComponent(() => import("../search/filters").then((m) => m.FilterSide));
 
-// What the page says of a city it only draws.
 const UNTOLD = {
   slug: "",
   where: "",
@@ -209,17 +204,14 @@ export function MapPage({
   initial = null,
   others = [],
 }: {
-  // Where all the jobs are, with the list's first cities; and what the map draws of the others.
   initial?: PlacesResponse | null;
   others?: CityPoint[];
 }) {
-  // The globe's shapes, asked for while the page's own script still loads.
   preload(GLOBE_URL, { as: "fetch", crossOrigin: "anonymous" });
   const linkTo = useBoardHref();
   const words = useBoardWords();
   const { count, n: num, country: countryName } = words;
   const t = useBoardMap();
-  // Null until the page's address is read, so a shared map opens as it was.
   const [query, setQuery] = useState<BoardQuery | null>(null);
   const [typed, setTyped] = useState("");
   const [find, setFind] = useKept("find", "");
@@ -231,9 +223,7 @@ export function MapPage({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const side = useRef<HTMLElement>(null);
   const router = useRouter();
-  // The page comes with the details of the first cities; the rest are fetched once it is used.
   const [used, setUsed] = useState(false);
-  // What was asked for before they came: a place's name, or a city tapped on the map.
   const waiting = useRef<{ value: string | PlaceCity; from: BoardQuery } | null>(null);
   const opening = useMemo(() => {
     const rest = others.map(([name, lat, lon, jobs], at) => ({
@@ -273,12 +263,10 @@ export function MapPage({
     address(next, open);
     return next;
   };
-  // from: the search it is picked under, when that changed in the same moment.
   const pick = (slug: string | null, from = now) => {
     setOpen(slug);
     setHover(null);
     address(from, slug);
-    // The list and the city take turns in one place: each starts at its top. On a phone that is the page's own scroll.
     const el = side.current;
     el?.scrollTo({ top: 0 });
     if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
@@ -336,8 +324,6 @@ export function MapPage({
     setShownN(CITIES_LISTED);
     address(next, null);
   };
-  // A place from the search box: a country's cities, a city on the map, or the job list for anywhere else. Asked while
-  // the page still has only what it came with, it waits for the rest.
   const toPlace = (value: string, from = now) => {
     const text = value.trim().toLowerCase();
     if (!text) return;
@@ -570,7 +556,7 @@ export function MapPage({
                     <span className="sr-only">{t.sort}</span>
                     <select
                       className={
-                        "[field-sizing:content] h-8.5 max-w-45 cursor-pointer appearance-none rounded-full bg-caret bg-[position:right_6px_center] bg-no-repeat pr-6 pl-2 text-[14px] text-neutral-600 hover:text-neutral-950"
+                        "field-select [field-sizing:content] h-8.5 max-w-45 rounded-full bg-[position:right_6px_center] pr-6 pl-2 text-[14px] text-neutral-600 hover:text-neutral-950"
                       }
                       value={sort}
                       onChange={(event) => setSort(event.target.value as Sort)}

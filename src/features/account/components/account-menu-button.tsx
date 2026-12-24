@@ -27,13 +27,11 @@ function planLine(user: SessionUser, t: Copy): string {
   return fmt(t.plan, { plan: PLANS[user.plan].name });
 }
 
-// Free sees what the plan row can lead to, when that plan is on sale.
 function planHint(user: SessionUser, me: Me | null, t: Copy): string | undefined {
   const next = nextPlan(user.plan);
   return me && next && me.billing.offer[next].length > 0 ? t.upgrade : undefined;
 }
 
-// The sidebar's account row and the phone and studio avatar share this menu.
 export function AccountMenuButton({
   user,
   me,
@@ -51,14 +49,12 @@ export function AccountMenuButton({
   const router = useRouter();
   const signedOutNote = useSignedOutNote();
   const [signingOut, setSigningOut] = useState(false);
-  // Lives outside the menu, which drops its rows when it closes.
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const plan = planLine(user, t);
 
   async function signOut() {
     setSigningOut(true);
     // Also clears the account's backed-up resumes from this browser, for shared computers.
-    // Loaded on the click: it carries the resume store and its sync, which a visitor never needs.
     const signedOut = await import("@/features/resume/lib/sync/use-cloud-sync")
       .then((m) => m.signOutAndRelease(user.id))
       .catch((error: unknown) => {

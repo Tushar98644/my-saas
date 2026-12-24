@@ -38,7 +38,6 @@ export function hoverIntent(delayMs = HOVER_INTENT_MS) {
 const SETTLE_DELAY_MS = 1_000;
 const SETTLE_TIMEOUT_MS = 3_000;
 
-// True a moment after the page opens, once the browser is idle, so prefetching never competes with it.
 export function useSettled(): boolean {
   const [settled, setSettled] = useState(false);
   useEffect(() => {

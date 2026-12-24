@@ -9,8 +9,6 @@ import {
   type RawJob,
 } from "./shared";
 
-// A careers site's Atom feed, `feed.homerun.co/{subdomain}`, which Homerun offers "for job boards or other tools"
-// (help.homerun.co/en/articles/5013627-how-to-generate-an-xml-feed) and each careers page links as its alternate.
 // Entries carry only an updated time, which stands in for the posted date.
 
 function xmlText(raw: string): string {

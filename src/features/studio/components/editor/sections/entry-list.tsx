@@ -19,7 +19,6 @@ export type EntryItem = {
 
 export type EntryProps = { resumeId: string; entryId: string; index: number; count: number };
 
-// One list of entries on the resume: how to read it, change it and add to it.
 export type EntryStore<T extends EntryItem> = {
   addId: string;
   limit: number;

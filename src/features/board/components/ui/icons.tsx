@@ -1,4 +1,3 @@
-// The board's one icon set: lucide, one line weight. Beside a text label, so screen readers skip them.
 import type { LucideIcon } from "lucide-react";
 import {
   Banknote,

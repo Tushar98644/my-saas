@@ -3,8 +3,6 @@
 import { useSyncExternalStore } from "react";
 import { MAX_JOB_PAGE } from "@/features/jobs/lib/types";
 
-// The list's page sits in the address, so a refresh, Back or a return from tailoring keeps the place.
-
 const listeners = new Set<() => void>();
 
 function read(): number {
@@ -23,7 +21,6 @@ function subscribe(listener: () => void) {
 
 export const usePageNumber = () => useSyncExternalStore(subscribe, read, () => 1);
 
-// push: a step of its own, so Back goes to the page before.
 export function setPageNumber(page: number, push = false) {
   const url = new URL(window.location.href);
   if (page > 1) url.searchParams.set("page", String(page));

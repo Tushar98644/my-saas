@@ -7,13 +7,10 @@ import { boardData, type BoardCard } from "./data";
 import { titleKey } from "./display";
 import { preparedFor, type Prepared, oldestShown } from "./search";
 
-// GET /api/board/[id]/more: jobs like this one at other companies, and the same company's other jobs.
-
 export const MORE_MAX = 4;
 // Read for each list, so repeats found by their titles leave enough.
 const READ = 16;
 
-// What moreRows and a row of the board read.
 const MORE_PARTS: BoardPart[] = [
   ...PARTS.list,
   ...(["id", "byId", "occ", "city", "facts", "company", "names"] as const),
@@ -21,8 +18,6 @@ const MORE_PARTS: BoardPart[] = [
 
 export type BoardMore = { similar: BoardJob[]; company: BoardJob[] };
 
-// The rows closest to a job: the same occupation (its exact O*NET detail before the others), then the same kind of role; within each the same level, then the
-// same city, country or both remote; newest first on a tie. And its company's other rows, newest first.
 export function moreRows(prep: Prepared, row: number): { similar: number[]; company: number[] } {
   const { scan } = prep.data;
   const fresh = oldestShown(prep.data);
@@ -97,7 +92,6 @@ export async function boardMore(
   if (scan.posted[row]! < oldestShown(data)) return null;
   const { similar, company } = moreRows(prep, row);
   const cards = await data.cards([row, ...similar, ...company]);
-  // One row a company and title, as the board folds its pages (board.ts groupRepeats).
   const keyOf = (i: number, card: BoardCard) =>
     `${prep.companyOf[i]! >= 0 ? prep.companyOf[i] : prep.nameOf(i)}|${titleKey(card.title, card.location)}`;
   const own = cards.get(row);

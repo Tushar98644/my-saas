@@ -5,7 +5,6 @@ import { FEED_JOBS, fakeJobFeed } from "./fixtures/jobs-feed";
 import { sampleResume, seedResume, signIn, subscribe } from "./helpers";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-// A page's first visit compiles it and the routes it calls, which can take a while on a cold build.
 const FIRST_LOAD = { timeout: 45_000 };
 
 const sameYear = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
@@ -15,7 +14,6 @@ const otherYear = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
 });
 
-// Dates as the tracker writes them: "Nov 28", with the year only when it isn't the current one.
 function day(at: number, now = Date.now()): string {
   const format = new Date(at).getFullYear() === new Date(now).getFullYear() ? sameYear : otherYear;
   return format.format(at);
@@ -38,7 +36,6 @@ function escaped(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// A new account that has already passed the first-run "What are you looking for?" step.
 async function signedIn(page: Page): Promise<void> {
   await signIn(page);
   const response = await page.request.put("/api/setup", { data: { step: "skipped" } });
@@ -47,7 +44,6 @@ async function signedIn(page: Page): Promise<void> {
 
 async function withResume(page: Page): Promise<string> {
   const title = `Marketing resume ${Math.random().toString(36).slice(2, 7)}`;
-  // An upload: Home and the tracker leave a sample resume out.
   await seedResume(page, { ...sampleResume(), title, source: "import" });
   return title;
 }
@@ -84,7 +80,6 @@ async function showList(page: Page): Promise<void> {
   await expect(view.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
 }
 
-// The button flips at once; the save itself is waited for, so leaving the page can't cut it off.
 async function saveJob(page: Page, title: string, options?: { timeout: number }): Promise<void> {
   const saved = page.waitForResponse(
     (response) =>
@@ -94,7 +89,6 @@ async function saveJob(page: Page, title: string, options?: { timeout: number })
   expect((await saved).ok()).toBe(true);
 }
 
-// Runs the action and waits for the tracker write it starts, so a reload right after can't cut the write off.
 async function andSaved(page: Page, act: () => Promise<unknown>): Promise<void> {
   const answered = page.waitForResponse(
     (response) =>
@@ -106,14 +100,12 @@ async function andSaved(page: Page, act: () => Promise<unknown>): Promise<void> 
   expect(response.ok(), `${response.request().method()} ${response.url()}`).toBe(true);
 }
 
-// Otto's line on Jobs sets its first sentence apart, so in the page text the two sentences meet with no space.
 function ottoLine(page: Page, lead: string, rest: string): Locator {
   return page.getByText(new RegExp(`^${escaped(lead)}\\s*${escaped(rest)}$`));
 }
 
 // Chrome puts a space before the link's visually hidden ": open this application".
 const APPLIED_LINK = /^Applied ?: open this application$/;
-// A background refresh can still be inside the fake feed's handler when a test ends.
 test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
@@ -130,11 +122,24 @@ test.describe("Jobs tab", () => {
     await expect(page.getByRole("article")).toHaveCount(0);
   });
 
+  test("a job picked to tailor for waits for the first resume", async ({ page }) => {
+    await signedIn(page);
+    const job = FEED_JOBS[0]!;
+    const text = `${job.title}\n\nRequirements\n- Strong positioning and messaging skills\n`;
+    await page.route(`**/api/jobs/${job.id}`, (route) =>
+      route.fulfill({ json: { ok: true, job, text, posting: null } }),
+    );
+    await page.goto(`/dashboard/jobs?tailor=${job.id}`);
+    await expect(
+      page.getByRole("heading", { name: `Tailor your resume for ${job.company}` }),
+    ).toBeVisible(FIRST_LOAD);
+    await expect(page.getByText(`I've kept the job ${job.title} for you.`)).toBeVisible();
+  });
+
   test("with a resume no open job fits, Jobs says so", async ({ page }) => {
     await signedIn(page);
     await withResume(page);
     await page.goto("/dashboard/jobs");
-    // The sample jobs are nurses, engineers and drivers; the resume is in marketing.
     await expect(
       page.getByText("No open jobs match this resume yet. I check the boards every day."),
     ).toBeVisible(FIRST_LOAD);
@@ -153,7 +158,6 @@ test.describe("Jobs tab", () => {
       FIRST_LOAD,
     );
     await expect(page.getByRole("heading", { level: 2, name: "Job 1 of 5" })).toBeVisible();
-    // One card at a time; the next one waits under it, out of reach.
     await expect(page.getByRole("article")).toHaveCount(1);
 
     const top = FEED_JOBS[0]!;
@@ -171,7 +175,6 @@ test.describe("Jobs tab", () => {
     await page.getByRole("button", { name: "Keep swiping" }).click();
     await expect(page.getByRole("heading", { name: "Your picks (1)" })).toBeVisible();
 
-    // The arrow keys decide too: left asks why.
     const second = FEED_JOBS[1]!;
     await expect(jobCard(page, second.title)).toBeVisible();
     await page.keyboard.press("ArrowLeft");
@@ -203,7 +206,6 @@ test.describe("Jobs tab", () => {
     const [first, second] = FEED_JOBS;
     await expect(jobCard(page, first!.title)).toBeVisible();
 
-    // Passed, so the list kept in this browser leaves it out too.
     await page.keyboard.press("ArrowLeft");
     await page.getByRole("button", { name: "Wrong level" }).click();
     await expect(jobCard(page, second!.title)).toBeVisible();
@@ -212,7 +214,6 @@ test.describe("Jobs tab", () => {
     await page.reload();
     await expect(jobCard(page, second!.title)).toBeVisible();
     await expect(page.getByText("Otto is matching you with the best jobs.")).toHaveCount(0);
-    // The newer list has the passed job on top again (this feed forgets passes): the one being read stays.
     const newer = page.waitForResponse("**/api/jobs/matches");
     release();
     await (await newer).finished();
@@ -251,7 +252,6 @@ test.describe("Jobs tab", () => {
     await withResume(page);
     await subscribe(page, "pro", "month");
     await fakeJobFeed(page);
-    // Each post names one tool of its own, so a result shown beside the wrong job gives itself away.
     const tools = ["Marketo", "Tableau"];
     await page.route(/\/api\/jobs\/e2e0b000-[0-9a-f-]+$/, (route) => {
       const at = FEED_JOBS.findIndex(({ id }) => route.request().url().endsWith(id));
@@ -272,7 +272,6 @@ test.describe("Jobs tab", () => {
       FIRST_LOAD,
     );
     await results.getByRole("button", { name: "Use this resume" }).click();
-    // The last step is for applying: this job on top, its resume ready, and the tools out of the way.
     const apply = page.getByRole("region", { name: "Apply for this job" });
     await expect(apply).toContainText("Your resume is ready");
     await expect(bar).toContainText(first.company);
@@ -281,14 +280,12 @@ test.describe("Jobs tab", () => {
     await page.getByRole("button", { name: "Design, Word file and checks" }).click();
     await expect(page.getByRole("heading", { name: "Design" })).toBeVisible();
 
-    // Back on that very job, which now has its resume.
     await page.getByRole("link", { name: "Back to the job" }).click();
     await expect(jobCard(page, first.title)).toContainText(
       "Your resume for this job is ready",
       FIRST_LOAD,
     );
 
-    // The next job starts on its own: nothing of the last one shows beside it.
     await page.getByRole("button", { name: `Look at ${second.title} now`, exact: true }).click();
     await tailor(second.title).click();
     await expect(bar).toContainText(second.company, FIRST_LOAD);
@@ -312,7 +309,6 @@ test.describe("Jobs tab", () => {
       .click(FIRST_LOAD);
     await saveJob(page, job.title);
 
-    // By the nav: a full load answers saved jobs from the page itself, past fakeJobFeed's stand-in.
     await page
       .getByRole("navigation", { name: "Main" })
       .getByRole("link", { name: "My jobs", exact: true })
@@ -376,7 +372,6 @@ test.describe("Jobs tab", () => {
     await expect(page.getByRole("heading", { level: 1, name: first.company })).toBeVisible(
       FIRST_LOAD,
     );
-    // The page left stays in the document, hidden.
     const shown = page.getByText(first.title, { exact: true }).filter({ visible: true });
     await expect(shown.first()).toBeVisible();
     await expect(
@@ -392,7 +387,6 @@ test.describe("Application tracking", () => {
   test("adding an application by hand puts it on the board and in the list", async ({ page }) => {
     await signedIn(page);
     const resume = await withResume(page);
-    // The dialog opens "More options" only if the resumes have arrived, so they're shown first.
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { name: resume, exact: true })).toBeVisible(FIRST_LOAD);
     await page
@@ -499,7 +493,6 @@ test.describe("Application tracking", () => {
     const leaf = `^${leafMonth.format(interview)}\\s*${interview.getDate()}$`;
     await expect(interviewing.getByText(new RegExp(leaf))).toBeVisible();
     await expect(interviewing.getByText("In 5 days", { exact: true })).toBeVisible();
-    // The calendar leaf is hidden from screen readers, which hear the full date instead.
     await expect(
       interviewing.getByText(`, ${spokenDay.format(interview)}`, { exact: true }),
     ).toBeAttached();

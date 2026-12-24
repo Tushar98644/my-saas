@@ -9,7 +9,6 @@ export type JobLinkRead =
 
 export type SystemNames = Readonly<Record<HiringSystemId, string>>;
 
-// The job link check's words: the ats namespace in the page's language.
 export type JobLinkWords = Translation<typeof ENGLISH.jobLink>;
 
 const LOOKS_LIKE_LINK = /^\S+\.[a-z]{2,}(?:[/?#:]\S*)?$/i;

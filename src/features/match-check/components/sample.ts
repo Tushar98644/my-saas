@@ -1,7 +1,6 @@
 import { resumeToText } from "@/features/resume/lib/ops";
 import { createSampleResume } from "@/features/resume/lib/sample";
 
-// Written for the sample resume: some skills in a line, some only listed, some missing.
 export const SAMPLE_POST = `Senior Product Marketing Manager
 Fernway · Remote (US)
 

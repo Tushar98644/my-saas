@@ -39,7 +39,6 @@ export function WorkProfileForm({ userId, initial, saved, footer }: WorkProfileF
   const timer = useRef<number | undefined>(undefined);
   const pending = useRef<WorkProfile | null>(null);
   const guess = useSetupGuess();
-  // Undefined until the country changes here; till then the home region is the one Otto guessed.
   const [moved, setMoved] = useState<WorkRegion | null | undefined>(undefined);
   const home = moved === undefined ? guessedRegion(guess, draft) : moved;
   const words = useMessages("workProfile");

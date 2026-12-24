@@ -29,7 +29,6 @@ function planName(t: Messages["promo"], { plan, interval }: PromoPlan): string {
   return interval ? fmt(t.planInterval[interval], { plan: name }) : name;
 }
 
-// One line, every fact from the offer: no expiry, cap or audience unless Dodo set one.
 export function promoLine(t: Messages["promo"], format: Format, offer: PromoOffer): string {
   const plans = format.list(offer.plans.map((plan) => planName(t, plan)));
   const deal = dealText(t, format, offer.off, plans);

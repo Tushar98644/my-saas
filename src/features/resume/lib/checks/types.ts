@@ -22,7 +22,6 @@ export type CheckId =
 export type CheckResultKey = keyof typeof fileChecks.results;
 export type CheckFixKey = keyof typeof fileChecks.fixes;
 
-// What rebuilds a check's words in the reader's language (text.ts); reports saved before it have none and stay English.
 export type CheckCopy = {
   key: CheckResultKey;
   fix: CheckFixKey | null;

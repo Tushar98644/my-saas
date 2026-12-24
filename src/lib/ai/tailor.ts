@@ -162,7 +162,6 @@ export async function tailorResume(
     throw new AIError("too_long", `The resume is over ${MAX_RESUME_CHARS} characters`);
   }
   if (!job.jobText) return finalizeTailor(EMPTY_RAW, resume, job);
-  // Questions follow the app's language when the AI's own isn't usable.
   const asks = { ...(await loadMessages(ui, "studioTailor")).reasons.asks, keepCase: ui === "de" };
   if (!aiEnabled()) {
     return finalizeTailor(demoTailor(resume, job.jobText), resume, job, undefined, asks);

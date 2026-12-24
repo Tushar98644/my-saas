@@ -71,6 +71,7 @@ jobs:
         env:
           COMPANY_ALERT_BOX: ${{ vars.COMPANY_ALERT_BOX }}
           NEXT_PUBLIC_APP_URL: ${{ vars.OTTO_APP_URL }}
+          STATIC_FILES_URL: ${{ vars.STATIC_FILES_URL }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -92,15 +93,17 @@ jobs:
           R2_READ_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: bun scripts/jobs/ready-answers.ts --processes 3
 
-      # The job list pages (docs/job-files.md "Job list pages"), from the same job files.
+      # The job list pages and the visa sponsor pages (docs/job-files.md "Job list pages"), from the same job files.
       - name: Job list pages
         if: ${{ vars.JOB_DB_IN_CI == '1' }}
         timeout-minutes: 15
         env:
           NEXT_PUBLIC_APP_URL: ${{ vars.OTTO_APP_URL }}
+          STATIC_FILES_URL: ${{ vars.STATIC_FILES_URL }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_READ_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_READ_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: bun scripts/site-build/lean-build.ts && bun scripts/jobs/job-lists.ts
+        run: >-
+          bun scripts/site-build/lean-build.ts && bun scripts/jobs/job-lists.ts && bun scripts/jobs/visa-sponsors.ts

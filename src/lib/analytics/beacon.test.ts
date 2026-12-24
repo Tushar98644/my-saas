@@ -88,7 +88,6 @@ describe("what the browser sends", () => {
     await vi.advanceTimersByTimeAsync(2 * MINUTE);
     expect(sent).toEqual([]);
 
-    // A link away: pagehide first, then visibilitychange.
     win.dispatchEvent(new Event("pagehide"));
     hide();
     await vi.advanceTimersByTimeAsync(MINUTE);
@@ -136,12 +135,32 @@ describe("what the browser sends", () => {
     const { items } = KeptNotesSchema.parse(JSON.parse(kept.get(NOTES_KEY)!));
     expect(items.map(({ type }) => type)).toEqual(["view", "leave"]);
 
-    // More pages than that one, or notes nobody has read yet, are a call of their own.
     trackPageView("/map", "/map");
     await vi.advanceTimersByTimeAsync(MINUTE);
     hide();
     await vi.advanceTimersByTimeAsync(0);
     expect(types(0)).toEqual(["view", "leave"]);
+  });
+
+  it("is no call more for a job opened, a lock met or Get Pro pressed signed out", async () => {
+    trackPageView("/", "/");
+    for (let opened = 0; opened < 40; opened += 1) track("job_opened");
+    track("upgrade_clicked", { signed_in: false });
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(sent).toEqual([]);
+    hide();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(types(0)).toEqual(["view", ...Array<string>(10).fill("event"), "leave"]);
+    expect(BeaconSchema.safeParse(sent[0]!.body).success).toBe(true);
+
+    track("pro_sheet_opened", { reason: "apply_link" });
+    win.dispatchEvent(new Event("pagehide"));
+    expect(sent).toHaveLength(1);
+    trackPageView("/login", "/login");
+    hide();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(types(1)).toEqual(["event", "view", "leave"]);
+    expect(sent).toHaveLength(2);
   });
 
   it("keeps a page read for longer than a visit's pause in the visit it began in", async () => {

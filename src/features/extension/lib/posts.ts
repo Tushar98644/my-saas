@@ -59,8 +59,6 @@ function clip(value: string, max: number): string {
   return cleanLine(value).slice(0, max);
 }
 
-// Saving a link already saved refreshes its copy of the post and keeps its place on the board, past `max` (the plan's
-// number, SAVED_JOB_LIMITS) too.
 export async function savePost(
   userId: string,
   input: PostInput,
@@ -97,8 +95,6 @@ export async function savePost(
   };
 }
 
-// The posts, and the links the account's saved jobs and applications on Otto were kept with, read only when it has a
-// post to compare them with.
 export const savedPostReads = (id: AccountId) => {
   const any = exists(
     selecting.select({ id: savedPosts.id }).from(savedPosts).where(eq(savedPosts.userId, id)),

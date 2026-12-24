@@ -1,9 +1,4 @@
-/* The public pages' and the app's design system (light only), scoped to the .site-v2 frame. Since 2026-12-19 it is the
-   job board's look (globals.css), so a visitor moves between them without noticing. */
-
-/* On the frame, and on the document while a frame is open, so toasts and dialogs drawn outside it match. */
 :where(.site-v2, :root:has(.site-v2)) {
-  /* The board's look (globals.css @theme): a pearl page under white cards, black buttons, one ink blue. */
   --bg: #f7f7fb;
   --bg-2: #f7f7fb;
   --canvas: #f7f7fb;
@@ -24,7 +19,7 @@
   --accent-soft: #e9eefc;
   --accent-line: #c3cff1;
   --warn: #7c2c5b;
-  --warn-soft: #f7e3ee; /* berry: apart from the blue of a pass and the coral of a fail */
+  --warn-soft: #f7e3ee;
   --warn-ink: #7c2c5b;
   --fail: #c2412d;
   --fail-soft: #ffece8;
@@ -43,7 +38,6 @@
   --ez: cubic-bezier(0.2, 0.7, 0.2, 1);
   --tint-dot: transparent;
   --pnl-ring: var(--line);
-  /* The board's column: 1360px with 40px sides, so titles start under the logo on every page. */
   --fw: min(1360px, 100%);
   --px: 40px;
   --py: 44px;
@@ -51,7 +45,6 @@
   --sans: var(--font-site-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: var(--font-site-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* The app's Tailwind tokens, pointed at the system above, so existing utility classes draw in it. */
   --font-sans: var(--sans);
   --font-display: var(--title);
   --font-mono: var(--mono);
@@ -106,16 +99,12 @@
   text-rendering: optimizeLegibility;
 }
 
-/* The signed-in app's canvas, under the sidebar and around the page's sheet. */
 .site-v2[data-app-shell],
 :root:has(.site-v2[data-app-shell]) body {
   background: var(--canvas);
 }
 
-/* The signed-in app's text, smaller than the site's (owner, 2026-12-16: "don't shrink the things, just reduce the
-   text"). Spacing, icons and controls keep the 16px rem; only Tailwind's text sizes change, each about 1.5px under
-   its default (the 14px-rem size plus 0.5px). Set on the root too, so dialogs and menus drawn outside the shell
-   match. Line heights given with a size (text-sm/6) stay as they were. */
+/* Only text sizes shrink; set on the root too, so dialogs and menus outside the shell match. */
 :root:has(.site-v2[data-app-shell]),
 .site-v2[data-app-shell] {
   --text-xs: 11.5px;
@@ -127,7 +116,6 @@
   --text-3xl: 27.25px;
   --text-4xl: 32.5px;
   --text-5xl: 43px;
-  /* The dashboard's in-between sizes (text-[length:var(--text-13,…)]), at their own full size outside the app. */
   --text-13: 12.375px;
   --text-15: 14.125px;
   --text-17: 15.875px;
@@ -135,7 +123,6 @@
 .site-v2[data-app-shell] {
   font-size: 15px;
 }
-/* The sidebar's text sizes, kept apart so they can be tuned without the page's; spacing and controls don't change. */
 .site-v2[data-app-shell] [data-app-sidebar] {
   --text-xs: 11.5px;
   --text-sm: 13.25px;
@@ -145,7 +132,6 @@
   font-size: 14.5px;
 }
 
-/* Defaults below Tailwind's utilities, so a heading's own classes still win. */
 @layer base {
   .site-v2 :where(h1, h2) {
     font-weight: 600;
@@ -162,8 +148,6 @@
   }
 }
 
-/* Titles in the board's face and weight: every page title, and the old display headings (a section's
-   title is kit .h2). --title-adjust is the face's x-height, as on the board. */
 .site-v2 .font-display,
 .site-v2:not(.app-v3) main h1 {
   font-family: var(--title);
@@ -185,7 +169,6 @@
   }
 }
 
-/* A small heading inside a tool or a card is text, not a title; the kit's title classes win over this. */
 @layer components {
   :where(.site-v2:not(.app-v3) main h2) {
     font-family: var(--sans);
@@ -193,7 +176,6 @@
   }
 }
 
-/* The app's own buttons and tabs (components/ui), drawn on a public page as the kit's: round, flat, no lit edge. */
 .site-v2:not(.app-v3) main :is(.shadow-key, .shadow-control) {
   border-radius: var(--btn-radius);
   background-image: none;
@@ -203,33 +185,18 @@
   border-radius: 999px;
 }
 
-/* A clicked text box looks the same as before the click: its blinking cursor says where you are. */
-.site-v2:not(.app-v3)
-  main
-  :is(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea):not(
-    [aria-invalid="true"]
-  ),
-.site-v2:not(.app-v3) main select:not(:focus-visible) {
-  border-color: var(--line-2);
-}
 .site-v2:not(.app-v3)
   main
   :is(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea):focus-visible {
   outline: none;
-  box-shadow: none;
-}
-.site-v2:not(.app-v3) main :is(input, textarea, select)[aria-invalid="true"] {
-  border-color: var(--fail);
 }
 
-/* The page column lines up with the side rails, the nav and the footer. */
 .site-v2 .container-page {
   width: var(--fw);
   max-width: none;
   padding-inline: var(--px);
 }
 
-/* Long-form text (legal pages, guides). */
 .site-v2 .prose-otto :where(h1, h2) {
   font-family: var(--title);
   font-size-adjust: 0.425;
@@ -246,7 +213,6 @@
   text-decoration-color: var(--ink);
 }
 
-/* A heading's second phrase (displayItalic) reads on in the same ink: one title, one colour, as on the board. */
 .site-v2 .display-em {
   font-style: normal;
   color: inherit;

@@ -7,7 +7,6 @@ type AiWordHit = { word: string; count: number; lines: number[] };
 
 export type AiCheck = {
   words: AiWordHit[];
-  // Lines (numbered from 1) that end in a vague tacked-on result, and the words of it.
   tails: { line: number; text: string }[];
   dashes: number;
   lines: number;
@@ -20,7 +19,7 @@ function stemPattern(stem: string): RegExp {
   return new RegExp(`(?<![\\p{L}\\p{N}])${body}[\\p{L}-]*`, "giu");
 }
 
-// Em dashes, and spaced en dashes used the same way. One after a number is a date range (Jan 2021 – Present).
+// One after a number is a date range (Jan 2021 – Present).
 const DASHES = /(?<!\d\s?)—|(?<!\d)\s–\s/g;
 
 // A tacked-on result stops with its sentence, not at the dots of "z. B." or "approx. 30%".
@@ -43,7 +42,6 @@ export function checkAiTells(text: string, lang: ContentLang): AiCheck {
     const number = index + 1;
     for (const stem of words) {
       for (const match of line.matchAll(stemPattern(stem))) {
-        // In small letters, but a German noun keeps its capital: its stem is written with one.
         const word = stem[0]! + match[0].slice(1).toLowerCase();
         const hit = hits.get(word) ?? { word, count: 0, lines: [] };
         hit.count += 1;

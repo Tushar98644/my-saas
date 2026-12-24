@@ -7,7 +7,6 @@ export { createRoot, hydrateRoot } from "preact/compat/client";
 
 type Hint = { as?: string; type?: string; crossOrigin?: string; fetchPriority?: string };
 
-// In the browser only: a printed page names its files in its head.
 function hint(rel: "preload" | "preconnect", href: string, options: Hint = {}): void {
   if (typeof document === "undefined") return;
   if (document.querySelector(`link[rel=${rel}][href=${JSON.stringify(href)}]`)) return;

@@ -22,7 +22,6 @@ export function upgradeHref(
   plan: PaidPlanId,
   interval: BillingInterval = "month",
   next?: string | null,
-  // The first-month price was shown: the account page goes on to the checkout with it.
   firstMonth = false,
 ): string {
   const back = next ? `&next=${encodeURIComponent(next)}` : "";

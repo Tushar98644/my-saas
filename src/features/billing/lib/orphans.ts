@@ -7,8 +7,6 @@ import { claimBillingEvent, isLiveStatus } from "./entitlements";
 import { BillingError } from "./errors";
 import { eventKey } from "./log";
 
-// A subscription paid for an account that was deleted meanwhile: cancelled here, and its charges refunded.
-
 export type OrphanOutcome = "cancelled" | "rechecked" | "kept";
 
 const orphanKey = (subscriptionId: string) => `orphan:${subscriptionId}`;
@@ -20,7 +18,7 @@ export async function settleOrphan(
 ): Promise<OrphanOutcome> {
   const status = internalStatus(await getSubscription(subscriptionId));
   const chargeable = status !== null && status !== "scheduled_cancel" && isLiveStatus(status);
-  // One that ended or is set to end without us, as after the deletion's own cancel, keeps its charges.
+  // One that ended or is set to end without us keeps its charges.
   if (!chargeable && !(await isOrphan(subscriptionId))) return "kept";
   if (chargeable) {
     await claimBillingEvent(orphanKey(subscriptionId), "orphan_subscription", now);
@@ -45,14 +43,12 @@ async function cancelNow(subscriptionId: string): Promise<void> {
     await cancelSubscription(subscriptionId, { immediately: true });
   } catch (error) {
     if (!(error instanceof BillingError) || error.code !== "refused") throw error;
-    // Dodo refuses to cancel a subscription that has already ended.
     const current = await getSubscription(subscriptionId);
     if (internalStatus(current) !== "canceled" && current.status !== "failed") throw error;
   }
 }
 
-// Refunds each succeeded charge once, whether the cancel or Dodo's payment.succeeded gets there first; a failed refund
-// frees its claim and is logged for a refund by hand.
+// Each charge is refunded once; a failed refund frees its claim and is logged for one by hand.
 export async function refundOrphan(
   subscriptionId: string,
   userId: string | null,
@@ -72,7 +68,6 @@ export async function refundOrphan(
     const claim = `refund:${paymentId}`;
     if (!(await claimBillingEvent(claim, "orphan_refund", now))) continue;
     try {
-      // Already refunded, or a refund under way, keeps the claim: asking again would add nothing.
       const outcome = await refundPayment(paymentId);
       log.info("billing.orphan_refunded", { ...fields, paymentId, outcome });
     } catch (error) {

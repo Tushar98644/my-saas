@@ -1,7 +1,4 @@
 /** @jsxImportSource @/lean */
-// Brazil's 42-hour week guide (/pt-br/salary-to-hourly-calculator/jornada-42-horas) as plain HTML: how to work out
-// the hourly pay (valor da hora) on the divisor 210 since the end of the 6x1 week, in Portuguese only, written to
-// public/_l/p by scripts/site-build/lean-build.ts beside the salary amount pages.
 import { SEO_PATHS } from "@/content/paths";
 import { money } from "@/features/salaries/lib/amount-copy";
 import { payAmountPath } from "@/features/salaries/lib/amounts";
@@ -15,7 +12,6 @@ import {
   Beside,
   each,
   LinkLine,
-  Questions,
   renderPayPage,
   Section,
   SourceList,
@@ -28,13 +24,11 @@ const LOCALE = "pt-BR";
 const brl = (value: number) => money(value, LOCALE, true);
 const whole = (value: number) => money(value, LOCALE, false);
 
-// The example salary, and the salaries the table lists: the 2026 minimum wage (Decreto 12.797/2025) first, each
-// one a monthly amount page (src/features/salaries/lib/amounts.ts).
+// The 2026 minimum wage (Decreto 12.797/2025) comes first; each has its own amount page.
 const EXAMPLE = 3_000;
 const MINIMUM_WAGE = 1_621;
 const SALARIES = [MINIMUM_WAGE, 2_000, 2_500, 3_000, 4_000, 5_000, 10_000];
 
-// A legal week in a table's first cell, today's marked.
 export const weekCell = (week: CltWeek, today: CltWeek) => (
   <Fragment>
     {CLT_WORDS.weeks[week.hours]}
@@ -68,11 +62,14 @@ export async function renderSalaryWeek(assets: LeanAssets): Promise<string> {
     title: w.h1,
     lead: fmt(w.lead, values),
     updated: w.updated,
+    questions: { title: w.faqTitle, items: w.faq, values },
     main: (href) => [
-      <Steps title={w.stepsTitle} items={w.steps} values={values}>
-        <LinkLine link={[href(SEO_PATHS.salaryCalculator), w.calcLink]} />
-      </Steps>,
-      <Steps title={w.changesTitle} items={w.changes} plain />,
+      <Beside>
+        <Steps title={w.stepsTitle} items={w.steps} values={values}>
+          <LinkLine link={[href(SEO_PATHS.salaryCalculator), w.calcLink]} />
+        </Steps>
+        <Steps title={w.changesTitle} items={w.changes} plain />
+      </Beside>,
       <Beside>
         <Section title={w.tableTitle} intro={CLT_WORDS.intro}>
           <Table
@@ -82,6 +79,7 @@ export async function renderSalaryWeek(assets: LeanAssets): Promise<string> {
               String(week.divisor),
               brl(cltHour(EXAMPLE, week.divisor)),
             ])}
+            bars={{ column: 2, sizes: CLT_WEEKS.map(({ divisor }) => cltHour(EXAMPLE, divisor)) }}
           />
         </Section>
         <Section title={w.salariesTitle}>
@@ -98,7 +96,6 @@ export async function renderSalaryWeek(assets: LeanAssets): Promise<string> {
           />
         </Section>
       </Beside>,
-      <Questions title={w.faqTitle} items={w.faq} values={values} />,
       <Section title={w.sourcesTitle}>
         <SourceList sources={w.sources} />
         <LinkLine link={[href(SEO_PATHS.salaryCalculator), amount.back]} />

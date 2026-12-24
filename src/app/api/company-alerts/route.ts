@@ -22,9 +22,7 @@ import { DAY_MS } from "@/lib/time";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// "Email me new <company> jobs" from a company page (src/lean/client/company-alert.ts), signed out: stores the
-// address unconfirmed and sends one confirmation email (src/features/companies/lib/alerts). The same answer whether the address
-// is new, waiting or already confirmed, so the form never tells whether someone else signed up.
+// The same answer for any address, so the form never tells whether someone else signed up.
 
 const Body = z.object({
   email: z.string().max(COMPANY_ALERTS.emailChars + 64),
@@ -94,7 +92,6 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
       return fail("limit_reached", "That request isn't valid.", 409, NO_STORE);
     }
     if (outcome.kind === "confirm") {
-      // Only an email that goes out takes one of everybody's.
       const full = await refuse({ everyone: "" });
       if (full) return full;
       const message = confirmEmail({
@@ -104,7 +101,6 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
         token: outcome.token,
         postalAddress,
       });
-      // One key per token and day: a resend the same day is the same email.
       const day = new Date(now).toISOString().slice(0, 10);
       const sent = await sender.sendBatch(
         [message],

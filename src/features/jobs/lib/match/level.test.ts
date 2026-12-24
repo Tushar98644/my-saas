@@ -66,7 +66,6 @@ describe("jobSeniority", () => {
     const level = (text: string) => jobSeniority("Software Engineer", years(text));
     expect(level("5+ years of experience")).toBe("senior");
     expect(level("0-2 years of experience")).toBe("junior");
-    // The years overall, not those of one part.
     expect(level("5-10 years of sales experience, 1 year of experience with AI tools")).toBe(
       "senior",
     );
@@ -219,9 +218,7 @@ describe("a stored job's level and type", () => {
           expect(labelsNow(once), `${title} ${ext} ${level}`).toEqual(labelsNow(stored));
         }
   });
-  // Stored jobs get new rules only from a whole index build, which a new RULES_VERSION starts (match-index.ts). When
-  // this fails, raise it and put it here with the new hash; the hash alone when no stored job's level or type can
-  // change (the years a post asks for, say).
+  // When this fails, raise RULES_VERSION: stored jobs get new rules only from a whole index build.
   it("are worked out again when their rules change: RULES_VERSION goes up with them", () => {
     const code = ["store/labels", "match/level", "facts/job-type", "job-titles/translate"];
     const words = ["de", "es", "fr", "it", "nl", "pt", "ru", "sv"];
@@ -231,6 +228,6 @@ describe("a stored job's level and type", () => {
       ...words.map((name) => `src/data/job-titles/${name}.json`),
     ])
       rules.update(readFileSync(file, "utf8").replace(/^\s*\/\/.*$|\s+/gm, ""));
-    expect([RULES_VERSION, rules.digest("hex").slice(0, 16)]).toEqual([3, "d4a48656814b62a7"]);
+    expect([RULES_VERSION, rules.digest("hex").slice(0, 16)]).toEqual([3, "7795965301188108"]);
   });
 });

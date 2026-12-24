@@ -24,7 +24,7 @@ function postedText(postedAt: number, now: number, t: Words, format: Format): st
   return fmt(t.postedOn, { date: formatDay(format, postedAt, now) });
 }
 
-// The ranking's own facts: the post's skills found on the resume, else its reason line. Never a made-up score.
+// Only what the ranking knows, never a made-up score.
 function fitText(job: GuestJob, t: Words, format: Format): string {
   if (job.asked > 0) return countText(format, t.skills, job.asked, { found: job.found });
   return job.reason;
@@ -45,7 +45,7 @@ function JobRow({ job, now, t }: { job: GuestJob; now: number; t: Words }) {
   );
   return (
     <li className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0">
-      {/* Signed out, the server sends no apply link (src/features/jobs/lib/match/paywall.ts) but where a source's terms ask. */}
+      {/* Signed out, the server sends an apply link only where a source's terms ask for one. */}
       {job.url ? (
         <a
           href={job.url}
@@ -74,7 +74,6 @@ function JobRow({ job, now, t }: { job: GuestJob; now: number; t: Words }) {
   );
 }
 
-// Signed out, right after the upload: the first real matches, then the sign-up that keeps them.
 export function GuestJobs({
   data,
   onSee,

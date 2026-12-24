@@ -5,10 +5,7 @@ import { ssykKind } from "./official-kinds";
 import { eachItem, FeedShapeError, httpsLink, nullishString, placed, type RawJob } from "./shared";
 import type { EmploymentType } from "@/features/jobs/lib/types";
 
-// Arbetsförmedlingen's JobTech job ads (Sweden): JobSearch `jobsearch.api.jobtechdev.se/search` ({ hits: [...] }) and
-// the JobStream snapshot `jobstream.api.jobtechdev.se/snapshot` (a bare array). No key; the API says "Ads are licensed
-// under CC0" (docs/job-sources.md, 2026-12-18), so the text may be shown. Contact names, emails and phones in the ad
-// are personal data and are never read.
+// Ads are CC0, so the text may be shown; contact names, emails and phones are never read.
 
 const Concept = z.object({ label: nullishString }).nullish();
 const Ad = z.object({
@@ -30,7 +27,6 @@ const Ad = z.object({
 });
 type Ad = z.infer<typeof Ad>;
 
-// "Heltid" full-time, "Deltid" part-time; "Behovsanställning" (on call) and fixed terms are temporary.
 function typeOf(ad: Ad): EmploymentType | null {
   const hours = (ad.working_hours_type?.label ?? "").toLowerCase();
   const kind = (ad.employment_type?.label ?? "").toLowerCase();
@@ -41,7 +37,7 @@ function typeOf(ad: Ad): EmploymentType | null {
   return null;
 }
 
-// Dates are Swedish local time without an offset; reading them as UTC is at most two hours off.
+// Swedish local time without an offset: read as UTC, it is at most two hours off.
 const swedishTime = (value: string | null | undefined) =>
   value ? toTime(/(Z|[+-]\d\d:?\d\d)$/.test(value) ? value : `${value}Z`) : null;
 
@@ -60,7 +56,6 @@ export function parseJobtech(data: unknown): RawJob[] {
         externalId: ad.id,
         company,
         title: ad.headline,
-        // "Distansarbete", "Hybridarbete" or "Arbete på plats".
         ...placed(ad.workplace_model?.label, [
           address?.municipality,
           address?.region,

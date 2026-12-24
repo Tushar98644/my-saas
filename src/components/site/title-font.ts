@@ -1,8 +1,6 @@
 import localFont from "next/font/local";
 
-// Newsreader, the pages' title face, cut to one weight and one optical size (36, about a title's): the letters and
-// signs English pages have, and every page waits for it (13 KB). The four files are one family: a page fetches the last three only for
-// letters they hold, as in a company's or a city's name.
+// Every page waits for this file, so it is cut to one weight and the letters English pages have.
 export const newsreader = localFont({
   src: "./fonts/newsreader-latin.woff2",
   weight: "400",
@@ -19,7 +17,7 @@ export const newsreader = localFont({
   ],
 });
 
-// Nothing imports these two by name: declaring them is what puts their @font-face rules in the page's CSS.
+// Never imported by name: declaring them puts their @font-face rules in the page's CSS.
 /** @public */
 export const newsreaderMore = localFont({
   src: "./fonts/newsreader-latin-more.woff2",

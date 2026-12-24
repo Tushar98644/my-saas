@@ -1,6 +1,4 @@
-// Can Workable's own file of every customer's jobs be read whole from here? It asks once and saves nothing. Workable
-// allows one request an hour (docs/job-sources.md, "Workable's own file").
-//   bun scripts/sources/check-workable-file.ts
+// Workable allows one request an hour.
 const started = Date.now();
 const seconds = () => Math.round((Date.now() - started) / 1_000);
 let megabytes = 0;

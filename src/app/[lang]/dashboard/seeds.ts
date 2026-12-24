@@ -25,7 +25,6 @@ function versionsOf({ resumes, settings: [settings] }: StartRows): ResumeVersion
     .slice(0, MAX_DELETED_IDS_LISTED)
     .map(([id]) => id);
   return {
-    // A body that can't be read is left out, as POST /api/resumes leaves it.
     resumes: resumes.flatMap(({ kind, id, updatedAt, data }) => {
       if (kind === "older") return [{ id, updatedAt, older: data as OlderCopy }];
       if (kind !== "resume") return [{ id, updatedAt }];
@@ -37,7 +36,6 @@ function versionsOf({ resumes, settings: [settings] }: StartRows): ResumeVersion
   };
 }
 
-// Past one page of applications, the next one too, so the list is whole when the page hydrates.
 function nextApplications({ applications }: StartRows): NextApplications | null {
   const { pageSize } = APPLICATION_LIMITS;
   const cursor = pageOf(applications, pageSize).nextCursor;
@@ -55,8 +53,7 @@ const noAnswer = (event: string) => (error: unknown) => {
   return null;
 };
 
-// POST /api/start: every list at once, so moving between the app's pages asks for nothing. Each answer is what its
-// route would send (seeds.test.ts), or null when the browser should ask the route itself.
+// Each answer is what its route would send, or null when the browser should ask the route.
 export async function startSeeds(
   user: SessionUser,
   rows: StartRows,

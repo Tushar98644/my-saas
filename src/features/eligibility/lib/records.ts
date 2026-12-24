@@ -56,7 +56,6 @@ export async function saveLookingFor(
   choice: LookingForChoice,
   now = Date.now(),
 ): Promise<SaveWorkProfileResult> {
-  // A role typed in is embedded once by the next title vectors run, then matched by its own vector.
   const title = choice.role?.title ? titleVectorKey(choice.role.title) : "";
   const values = {
     targetTitle: choice.role?.title ?? null,

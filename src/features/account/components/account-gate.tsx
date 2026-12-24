@@ -24,7 +24,7 @@ import { refreshMe, useMe } from "./use-me";
 import { useSignInWords } from "./sign-in/use-sign-in-words";
 
 export type AccountGate = {
-  // Google reloads the page, so `action` is kept for useResumeAfterSignIn to run once the user is back.
+  // Google reloads the page, so `action` is stored for useResumeAfterSignIn to run on return.
   requireUser: (reason: string, action?: PendingAction) => Promise<boolean>;
   handleApiError: (error: unknown, feature: Feature) => boolean;
   dialogs: ReactNode;
@@ -96,7 +96,6 @@ export function useAccountGate(): AccountGate {
     [user, words, otto],
   );
 
-  // Back from Google's page (bfcache) the dialog is still open; closing it or using the code ends that try.
   const forgetSaved = useCallback(() => {
     if (action.current) clearPendingAction();
   }, []);
@@ -163,7 +162,6 @@ export function useAccountGate(): AccountGate {
   );
 }
 
-// Runs the click that asked for sign-in once more, by itself, when the user is back from Google.
 export function useResumeAfterSignIn(
   kind: string,
   replay: (ids: Record<string, string>) => void,

@@ -6,6 +6,7 @@ import { TEST_ASSETS } from "@/lean/assets";
 import { LIVE_SCRIPT } from "@/lean/paths";
 import type { BoardJob, BoardResponse } from "@/features/board/lib/board";
 import { resetEnvForTests } from "@/lib/env";
+import type { ListFacts } from "@/features/jobs/lib/lists/lists";
 import { exportJobLists, LISTS_MANIFEST, type ListSource } from "./job-lists";
 import { localSink, type FileSink } from "./sink";
 
@@ -57,19 +58,41 @@ const answer = (total: number, most = 9): BoardResponse => ({
   jobs: Array.from({ length: 5 }, (_, at) => job(at + 1)),
 });
 
-// Registered nurses in Canada, and chefs in the UK who nearly all work for one company.
-const source = (nurses = 120, chefs = true): ListSource => ({
-  async countOf(params) {
-    if (params.q === "registered nurse" && !params.workplace)
-      return { total: nurses, countries: [{ code: "CA", n: nurses }], cities: [] };
-    if (chefs && params.q === "chef" && !params.workplace)
-      return { total: 200, countries: [{ code: "GB", n: 60 }], cities: [] };
-    return { total: Object.keys(params).length === 0 ? 5_000 : 0, countries: [], cities: [] };
+const jobs = (from: number, n: number) => Int32Array.from({ length: n }, (_, at) => from + at);
+const none = { jobs: jobs(0, 0), countries: [], cities: [] };
+const FACTS: ListFacts = {
+  pay: { low: 80_000, middle: 87_500, high: 95_000, currency: "CAD", n: 20 },
+  skills: [
+    { name: "Triage", share: 0.62 },
+    { name: "Epic", share: 0.31 },
+  ],
+  offers: 12,
+  offering: new Set(["job-2"]),
+};
+
+const source = (nurses = 120, chefs = true, elsewhere = 180): ListSource => ({
+  async countOf({ q, workplace, startup, visa }) {
+    if (workplace || startup) return none;
+    if (q === "registered nurse" && (!visa || nurses > 0)) {
+      const canada = visa ? jobs(0, 40) : jobs(0, nurses);
+      const all = visa ? canada : jobs(0, nurses + elsewhere);
+      return { jobs: all, countries: [{ code: "CA", jobs: canada }], cities: [] };
+    }
+    if (chefs && q === "chef" && !visa)
+      return {
+        jobs: jobs(9_000, 200),
+        countries: [{ code: "GB", jobs: jobs(9_000, 60) }],
+        cities: [],
+      };
+    return none;
   },
-  pageOf: async (params) =>
-    params.q === "chef"
-      ? answer(params.country ? 60 : 200, params.country ? 55 : 9)
-      : answer(nurses),
+  pageOf: async ({ q, country, visa }) =>
+    !q
+      ? answer(5_000)
+      : q === "chef"
+        ? answer(country ? 60 : 200, country ? 55 : 9)
+        : answer(visa ? 40 : country ? nurses : nurses + elsewhere),
+  factsOf: () => FACTS,
 });
 
 describe("finished job list pages", () => {
@@ -117,7 +140,7 @@ describe("finished job list pages", () => {
 
   it("writes a page for each list, the hub and the sitemap", async () => {
     const stats = await run(source());
-    expect(stats).toMatchObject({ lists: 3, jobs: 5_000, gone: 0 });
+    expect(stats).toMatchObject({ lists: 4, jobs: 5_000, repeats: 1 });
     const page = await html("registered-nurse/canada");
     expect(page).toContain("<h1>Registered nurse jobs in Canada</h1>");
     expect(page).toContain("Registered nurse jobs in Canada: 120+ open now");
@@ -125,9 +148,15 @@ describe("finished job list pages", () => {
       "On December 21, 2026 there are 120 open registered nurse jobs in Canada on Otto Sensei.",
     );
     expect(page).toContain("https://www.ottosensei.com/jobs/registered-nurse/canada");
+    expect(page).toContain(
+      "120 open registered nurse jobs in Canada, 12 new this week. Usual pay C$80k to C$95k a year. Acme Health and Maple Care hire the most. Checked every day.",
+    );
+    expect(page).toContain("How much do registered nurse jobs in Canada pay?");
+    expect(page).toContain("62% ask for Triage and 31% for Epic");
+    expect(page).toContain("Apply to registered nurse jobs in Canada");
+    expect(page).toMatch(/\/login\?next=%2F%3Fq%3Dregistered/);
     expect(page).toContain("C$80k–95k");
     expect(page).toContain(LIVE_SCRIPT);
-    // The job opens on the board, in the same search; its company has a page, the other only the board's view.
     expect(page).toMatch(/\/\?q=registered\+nurse&(?:amp;)?country=CA&(?:amp;)?job=job-1/);
     expect(page).toContain("/companies/acme-health");
     expect(page).toContain("/company/maple-care");
@@ -143,9 +172,33 @@ describe("finished job list pages", () => {
     expect(await html("chef")).not.toContain("/jobs/chef/united-kingdom");
   });
 
-  it("asks people to pay nothing and claims no job posting of its own", async () => {
+  it("says why a job is on a visa list, and which posts offer one", async () => {
+    await run(source());
+    const page = await html("visa-sponsorship/registered-nurse");
+    expect(page).toContain("<h1>Registered nurse visa sponsorship jobs</h1>");
+    expect(page).toContain("The posts marked Offers a visa say so themselves.");
+    expect(page).toContain("is on the UK register of licensed sponsors or has approved H-1B");
+    expect(page).toContain("is not a promise for one job");
+    expect(page.match(/<em>Offers a visa<\/em>/g)).toHaveLength(1);
+    expect(await html("registered-nurse/canada")).not.toContain("Offers a visa");
+  });
+
+  it("keeps one of two lists with the same jobs, and the other's address leads there", async () => {
+    await run(source());
+    const stats = await run(source(120, true, 10));
+    expect(stats).toMatchObject({ lists: 3, repeats: 2 });
+    expect(await html("registered-nurse/canada")).toContain(
+      'url=https://www.ottosensei.com/jobs/registered-nurse"',
+    );
+    expect(await html("registered-nurse")).not.toContain('href="/jobs/registered-nurse/canada"');
+  });
+
+  it("claims no job posting of its own, and leads to Pro inside the same search", async () => {
     await run(source());
     const page = await html("registered-nurse/canada");
+    expect(page).toMatch(/\/\?q=registered\+nurse&(?:amp;)?country=CA&(?:amp;)?pro=/);
+    const ids = [...page.matchAll(/ id="?([\w-]+)/g)].map(([, id]) => id);
+    expect(new Set(ids).size).toBe(ids.length);
     expect(page).not.toContain("JobPosting");
     expect(page).toContain("BreadcrumbList");
   });
@@ -156,8 +209,7 @@ describe("finished job list pages", () => {
     await run(source());
     expect(puts.filter((key) => /registered-nurse|chef/.test(key))).toEqual([]);
     puts = [];
-    const stats = await run(source(120, false));
-    expect(stats.gone).toBe(1);
+    await run(source(120, false));
     expect(await html("chef")).toContain('url=https://www.ottosensei.com/jobs"');
     puts = [];
     await run(source(120, false));

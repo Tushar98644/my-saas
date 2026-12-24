@@ -113,7 +113,6 @@ export function startDictation(
       onText: events.onText,
       onError: (code) => {
         if (switched) return;
-        // Offline, the recorder can't help either, so this browser isn't marked as broken.
         if (speechUnavailable(code) && canRecord(scope) && isOnline(scope)) {
           switched = true;
           writeItem(ENGINE_KEY, "recorder");

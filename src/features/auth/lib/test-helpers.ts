@@ -80,10 +80,8 @@ const state = {
   adminConfigured: true,
   users: new Map<string, AuthUser>(),
   sessions: new Map<string, string>(),
-  // Every token ever handed out: like a JWT, it keeps its claims after the session ends.
   issued: new Map<string, string>(),
   codes: new Map<string, string>(),
-  // Each code's email address.
   oauthCodes: new Map<string, string>(),
   failures: new Map<FakeMethod, AuthError>(),
   sent: [] as {
@@ -189,7 +187,6 @@ function claimsOf(userId: string): JwtPayload {
   };
 }
 
-// Shaped like Supabase's access token, unsigned: the code under test only reads its claims.
 export function fakeAccessToken(userId: string): string {
   const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
   return `${part(JWT_HEADER)}.${part(claimsOf(userId))}.unsigned`;
@@ -209,7 +206,6 @@ const serverAuth: FakeServerAuth = {
     return { data: { user: userObject(user) }, error: null };
   },
 
-  // Like Supabase: reads the cookie only, so a session ended elsewhere still shows up here.
   async getSession() {
     const userId = issuedUserId();
     if (!userId) return { data: { session: null }, error: null };
@@ -341,7 +337,6 @@ export const fakeAuth = {
   failNext(method: FakeMethod, error: AuthError): void {
     state.failures.set(method, error);
   },
-  // What createSupabaseServerClient() hands out, for counting calls with vi.spyOn.
   get server(): FakeServerAuth {
     return serverAuth;
   },
@@ -385,7 +380,6 @@ export async function insertUserRow(row: typeof users.$inferInsert): Promise<voi
   await (await getDb()).insert(users).values(row);
 }
 
-// Signs in to an account made with exactly this row.
 export async function signInRow(row: typeof users.$inferInsert): Promise<void> {
   await insertUserRow(row);
   startSession({ id: row.id, email: row.email });

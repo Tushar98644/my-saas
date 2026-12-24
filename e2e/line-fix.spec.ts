@@ -7,7 +7,6 @@ import { sampleResume, seedResume, uniqueEmail } from "./helpers";
 const JOB = { title: "Support Lead", company: "Fernway" };
 const OWNER = `${JOB.title} at ${JOB.company}`;
 
-// The demo fixer is deterministic, so each line's suggestion is known.
 const LINES = [
   {
     text: "Helped launch 3 regional support hubs that cut reply times by 40%.",
@@ -42,7 +41,6 @@ const freeUsed = `You've used this month's ${FREE_FIXES} line fixes. ${PLANS.pro
 function lineFixResume(): Resume {
   return {
     ...sampleResume(),
-    // The user's own resume: the home page leaves samples out of its numbers.
     source: "scratch",
     title: `Line fix ${Math.random().toString(36).slice(2, 8)}`,
     experience: [
@@ -81,7 +79,6 @@ function ottosVersion(dialog: Locator): Locator {
 
 async function openFixStep(page: Page): Promise<void> {
   await page.goto("/studio");
-  // Desktop shows every step; the phone layout only has previous and next.
   const step = page
     .getByRole("navigation", { name: "Studio steps" })
     .getByRole("button", { name: /^(?:Next step: )?Fix lines$/ });
@@ -108,7 +105,6 @@ async function askOtto(
 
 type Line = (typeof LINES)[number];
 
-// With other weak lines to go, the dialog moves on to the next one instead of closing.
 async function expectMovedOn(dialog: Locator, from: Line, to: Line): Promise<void> {
   await expect(dialog).toContainText(to.text);
   await expect(dialog).not.toContainText(from.text);
@@ -131,7 +127,6 @@ async function closeDialog(dialog: Locator): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
-  // A returning visitor: the first-run tours are already seen, so their tips never cover a line.
   await page.addInitScript(() => {
     try {
       const seen = new Date().toISOString();
@@ -187,7 +182,6 @@ test.describe("fixing a line with Otto", () => {
     let dialog = await askOtto(page, 1);
     await expect(ottosVersion(dialog)).toContainText(weak.suggestion);
     await expect(dialog.getByText(fixesLeft(FREE_FIXES - 1))).toBeVisible();
-    // Moving on asks Otto about the next line, which is a fix of its own.
     await keepMineAndNext(dialog, weak, LINES[1]);
     const left = fixesLeft(FREE_FIXES - 2);
     await expect(dialog.getByText(left)).toBeVisible();
@@ -204,7 +198,6 @@ test.describe("fixing a line with Otto", () => {
     await expect(dialog).toBeHidden();
     await expect(line(page, 1)).toHaveValue(weak.text);
 
-    // Keyboard here; clicking another line right after a fix has its own test below.
     dialog = await askOtto(page, 2, { by: "keyboard" });
     await expect(ottosVersion(dialog)).toContainText(LINES[1].suggestion);
     await expect(dialog.getByText(left)).toBeVisible();
@@ -251,7 +244,6 @@ test.describe("fixing a line with Otto", () => {
     await expect(suggestion).toContainText(answered);
     await expect(suggestion.getByText("New line", { exact: true })).toBeVisible();
     await expect(questions).toBeHidden();
-    // Answering Otto's questions finishes the fix already paid for.
     await expect(dialog.getByText(fixesLeft(FREE_FIXES - 1))).toBeVisible();
 
     await use.click();
@@ -320,7 +312,6 @@ test.describe("fixing a line with Otto", () => {
     await seedResume(page, lineFixResume());
     await openFixStep(page);
 
-    // Keyboard here; clicking another line right after a fix has its own test below.
     const byKeyboard = { by: "keyboard" } as const;
     let dialog = await askOtto(page, 1, byKeyboard);
     await expect(ottosVersion(dialog)).toContainText(LINES[0].suggestion);
@@ -352,7 +343,6 @@ test.describe("fixing a line with Otto", () => {
     await expect(dialog.getByText(freeUsed)).toBeVisible();
     await expect(ottosVersion(dialog)).toBeHidden();
     await expect(dialog.getByRole("button", { name: "Try again" })).toBeVisible();
-    // With no fixes left, the next line would fail the same way, so Keep mine just closes.
     await keepMine(dialog);
     await expect(line(page, 3)).toHaveValue(LINES[2].text);
 

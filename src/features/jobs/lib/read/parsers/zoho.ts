@@ -2,9 +2,7 @@ import { decodeEntities, htmlToText } from "@/features/jobs/lib/posting/html";
 import { toTime } from "@/features/jobs/lib/posting/posting";
 import { FeedShapeError, httpsLink, REMOTE_WORDS, type RawJob } from "./shared";
 
-// A Zoho Recruit career site's RSS, `{company}.zohorecruit.{com,in,eu,com.au}/jobs/{portal}/rss`. robots.txt allows
-// `/jobs/*`, and the feed describes itself as "Post jobs to job search engines, job boards and the web"
-// (docs/job-sources.md). Each description opens with "Category: …<br><br>Location: …<br>", then the post.
+// Each description opens with "Category: …<br><br>Location: …<br>", then the post.
 
 export const zohoRssUrl = (host: string, portal = "Careers") =>
   `https://${host}/jobs/${portal}/rss`;

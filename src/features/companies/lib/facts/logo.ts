@@ -4,28 +4,18 @@ import type { Fetcher } from "./refresh";
 import { attr, parseHtml } from "./html";
 import { mentions, sameName } from "./names";
 
-// A company's logo: the icon its own home page gives for a phone's home screen or a browser tab, read by the company
-// refresh under the same rules as its pages, or the one it put on its hiring page (hiring-page.ts), else the logo its
-// own job page names for it (schema.org JobPosting), kept as one small square picture. None of them, no logo.
-
 const LOGO_SIZE = 112;
 const MIN_SIDE = 32;
-// Smaller than this, a picture is drawn with room around it instead of stretched over the whole tile.
 const FULL_SIDE = 48;
 const SMALL_BOX = 72;
-// Pictures are trimmed at this size, the same for a drawing (svg) as for a photo.
 const TRIM_SIDE = 512;
-// Longer than this even with its margin: never a logo.
 const MAX_WHOLE_RATIO = 12;
 export const ICON_RATIO = 1.6;
-// A job page's logo is often the company's written name.
 export const BOARD_RATIO = 4;
-// The last resort, a long name drawn small, when there is no other picture.
 export const WORD_RATIO = 6;
 const MAX_TRIES = 4;
 const MAX_PIXELS = 4096 * 4096;
 
-// The icons a home page names, the likeliest to be large and square first, then where phones look without being told.
 export function iconUrls(html: string, home: URL): URL[] {
   const found: { href: string; rank: number; side: number }[] = [];
   for (const [, attrs] of html.matchAll(/<link\b([^<>]*)>/gi)) {
@@ -54,7 +44,6 @@ export function iconUrls(html: string, home: URL): URL[] {
   return [...urls.values()].slice(0, MAX_TRIES);
 }
 
-// One old bitmap of an .ico file as a PNG: 32, 24 or 8 bits a pixel, rows bottom up, then a mask of see-through pixels.
 async function pngOfBitmap(part: Buffer): Promise<Buffer | null> {
   if (part.length < 40 || part.readUInt32LE(0) !== 40 || part.readUInt32LE(16) !== 0) return null;
   const [side, bits] = [part.readInt32LE(4), part.readUInt16LE(14)];
@@ -82,7 +71,6 @@ async function pngOfBitmap(part: Buffer): Promise<Buffer | null> {
     .toBuffer();
 }
 
-// The largest PNG inside an .ico file, else its largest old bitmap.
 async function pngOfIco(bytes: Buffer): Promise<Buffer | null> {
   if (bytes.length < 22 || bytes.readUInt32LE(0) !== 0x00010000) return null;
   let best: Buffer | null = null;
@@ -107,8 +95,6 @@ async function pngOfIco(bytes: Buffer): Promise<Buffer | null> {
   return best ?? (bitmap && pngOfBitmap(bitmap));
 }
 
-// The picture without an empty margin, clear or white, so a name drawn small in a big white square fills its box. A
-// coloured square (an app icon) keeps its colour to the edge.
 async function trimmed(input: Buffer, density?: number) {
   const { data, info } = await sharp(input, {
     limitInputPixels: MAX_PIXELS,
@@ -120,7 +106,6 @@ async function trimmed(input: Buffer, density?: number) {
     .toBuffer({ resolveWithObject: true });
   const { width, height } = info;
   const clear = data[3]! < 12;
-  // On a clear ground white is part of the mark, so only clear is margin there.
   const empty = (x: number, y: number) => {
     const at = (y * width + x) * 4;
     return clear
@@ -144,9 +129,6 @@ async function trimmed(input: Buffer, density?: number) {
   return { png, width: w, height: h };
 }
 
-// The icon as a square webp, or null when it is too small, too long or empty. A white mark with no background gets a
-// dark one, so it can be seen on a white page. Too long is measured without the empty margin, but a square picture with
-// a long name in it is still taken when ratio allows long ones.
 export async function logoPicture(bytes: Buffer, ratio = ICON_RATIO): Promise<Buffer | null> {
   try {
     const input =
@@ -167,7 +149,6 @@ export async function logoPicture(bytes: Buffer, ratio = ICON_RATIO): Promise<Bu
     if (shape > ratio && !(ratio > ICON_RATIO && whole <= ICON_RATIO)) return null;
     const wide = shape > ICON_RATIO;
     const most = wide ? LOGO_SIZE - 4 : cut ? LOGO_SIZE - 10 : LOGO_SIZE;
-    // A small picture is not blown up into a blur.
     const box =
       svg || Math.min(width, height) >= FULL_SIDE || (wide && Math.max(width, height) >= most / 1.5)
         ? most
@@ -193,7 +174,6 @@ export async function logoPicture(bytes: Buffer, ratio = ICON_RATIO): Promise<Bu
       high = Math.max(high, tone);
     }
     const all = square.length / 4;
-    // Nothing drawn, or one flat square.
     if (seen < all * (wide ? 0.008 : 0.02) || (seen > all * 0.97 && high - low < 12)) return null;
     const picture = sharp(square, { raw: { width: LOGO_SIZE, height: LOGO_SIZE, channels: 4 } });
     const white = seen < all * 0.9 && light > seen * 0.9;
@@ -202,7 +182,6 @@ export async function logoPicture(bytes: Buffer, ratio = ICON_RATIO): Promise<Bu
       .webp({ quality: 86 })
       .toBuffer();
   } catch {
-    // Not a picture this can read.
     return null;
   }
 }
@@ -224,20 +203,17 @@ export async function readLogo(html: string, home: URL, fetcher: Fetcher): Promi
   return wide;
 }
 
-// The icon of a company's website as DuckDuckGo keeps it, for a site that refuses bots or whose icon can't be read.
-// Google's icon service closes its robots.txt to us; this one is open.
+// DuckDuckGo's icons: Google's icon service closes its robots.txt to us, this one is open.
 export async function readKnownIcon(domain: string, fetcher: Fetcher): Promise<Buffer | null> {
   try {
     const url = `https://icons.duckduckgo.com/ip3/${domain}.ico`;
     const { bytes } = await fetcher.page(url, { accept: "image/*" });
     return bytes ? await logoPicture(bytes) : null;
   } catch {
-    // None kept for this website.
     return null;
   }
 }
 
-// The logo a job page gives for its hiring organization, when that is this company.
 export function jobPageLogo(html: string, page: URL, company: string): URL | null {
   const nodes: unknown[] = [...parseHtml(html).jsonLd];
   for (let node = nodes.shift(); node; node = nodes.shift()) {
@@ -273,7 +249,6 @@ export async function readJobPageLogo(
     const { bytes } = await fetcher.page(url, { accept: "image/*" });
     return bytes ? await logoPicture(bytes, BOARD_RATIO) : null;
   } catch {
-    // Missing or not allowed.
     return null;
   }
 }

@@ -5,7 +5,6 @@ export const MAX_RECORDING_MS = 120_000;
 // Too short to hold a word, and speech models make up text for near-silent clips.
 const MIN_RECORDING_MS = 500;
 const AUDIO_TYPES = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg"];
-// Speech needs little; this keeps 2 minutes near 1 MB, well under hosting body limits.
 const AUDIO_BITS_PER_SECOND = 64_000;
 
 export type VoiceClip = { audio: Blob; seconds: number };
@@ -152,7 +151,6 @@ export function startVoice(deps: VoiceDeps, events: VoiceEvents): VoiceSession {
 
   const session: VoiceSession = { stop, cancel };
   active = session;
-  // Deferred so no event fires before the caller holds the session.
   void Promise.resolve().then(open);
   return session;
 }

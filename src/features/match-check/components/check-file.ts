@@ -5,7 +5,7 @@ export type FileCheck =
   | { ok: true; report: RecruiterReport }
   | { ok: false; code: ApiClientError["code"] | null; message: string | null };
 
-// The check route reads the file the way hiring software does and keeps nothing; it's rate-limited per device.
+// The check route keeps nothing and is rate-limited per device.
 export async function checkResumeFile(file: File): Promise<FileCheck> {
   const { tools } = await import("@/lib/api/tools");
   try {

@@ -49,7 +49,6 @@ it("never brings back a job the person passed", () => {
   rememberShownMatches(KEY, list(["c", "d"]), NOW);
   forgetPassedMatch("c");
   expect(recalled(NOW).ids).toEqual(["d"]);
-  // The page still holds it, and writes its list again after a save.
   rememberShownMatches(KEY, list(["c", "d"]), NOW);
   expect(recalled(NOW).ids).toEqual(["d"]);
   forgetPassedMatch("d");

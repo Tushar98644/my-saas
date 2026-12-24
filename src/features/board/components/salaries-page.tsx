@@ -24,7 +24,6 @@ import { btn, CARD, PAGE, CardHead, PayBars, PageHead, EmptyState } from "./ui/u
 
 const POPULAR = 4;
 const ROLES = ["role"] as const;
-// The country's English name, as the board's search reads it from an address.
 const regionNames =
   typeof Intl.DisplayNames === "function"
     ? new Intl.DisplayNames(["en"], { type: "region" })
@@ -36,20 +35,15 @@ function countryName(code: string): string {
     return code;
   }
 }
-// Fewer posts than this and a median says more about luck than about the job.
 const ENOUGH = 5;
-// Posted ranges listed when there is no median.
 const POSTED = 10;
 
-// "Data analyst jobs in Berlin", from whichever of the two was searched for.
 function searchName({ found }: BoardWords["t"]["jobs"], title: string, place: string): string {
   if (title && place) return fmt(found.titlePlace, { title, place });
   if (title) return fmt(found.title, { title });
   return place ? fmt(found.place, { place }) : found.all;
 }
 
-// `full`: with every role and country, which the server gives only to an account. `initial` is what anyone sees, and
-// stays up when the full answer doesn't come.
 function useSalaries(q: string, where: string, initial: SalariesResponse | null, full = false) {
   const open = initial && !q && !where ? { q, where, pay: initial } : undefined;
   const { data, isError, error, refetch } = useQuery(
@@ -68,7 +62,6 @@ function useSalaries(q: string, where: string, initial: SalariesResponse | null,
   return { data: data ?? open ?? null, failed: isError, refused: refusedWith(error), refetch };
 }
 
-// Too few posts for a median: the ranges those posts state, as they are, and the way to the jobs themselves.
 function PostedPay({ q, where }: { q: string; where: string }) {
   const linkTo = useBoardHref();
   const words = useBoardWords();
@@ -134,7 +127,6 @@ const ROW =
 
 type PayRow = { name: string; href: string; n: number; pay: ReactNode; converted?: string };
 
-// What each role or country pays, one to a line, each a link to its jobs.
 function PayTable({
   columns,
   title,
@@ -146,11 +138,9 @@ function PayTable({
 }: {
   columns: string;
   title: string;
-  // Beside the title.
   tool: ReactNode;
   head: string[];
   rows: PayRow[];
-  // What a free account adds to these rows.
   lock?: ReactNode;
   children?: ReactNode;
 }) {
@@ -211,12 +201,7 @@ function PayTable({
   );
 }
 
-export function SalariesPage({
-  initial = null,
-}: {
-  // What all the jobs pay, already in the page.
-  initial?: SalariesResponse | null;
-}) {
+export function SalariesPage({ initial = null }: { initial?: SalariesResponse | null }) {
   const linkTo = useBoardHref();
   const format = useFormat();
   const words = useBoardWords();
@@ -238,10 +223,8 @@ export function SalariesPage({
   const slow = useSlow(waiting);
   const data = slow ? undefined : answer?.pay;
   const asked = { q: answer?.q ?? "", where: answer?.where ?? "" };
-  // The most common of all the jobs' titles, from the answer the page opens with.
   const { data: all } = useSalaries("", "", initial);
   const popular = all?.q || all?.where ? [] : (all?.pay.roles ?? []).slice(0, POPULAR);
-  // The search stands in the address, as on the board: a reload, a shared link and Back keep it.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const start = { q: params.get("q") ?? "", where: params.get("where") ?? "" };
@@ -255,7 +238,6 @@ export function SalariesPage({
     const next = { ...draft, ...patch };
     setDraft(next);
     const wanted = { q: next.q.trim(), where: next.where.trim() };
-    // The same words again after a failure ask again.
     if (failed && wanted.q === query.q && wanted.where === query.where) void refetch();
     else setQuery(wanted);
     const url = new URL(window.location.href);
@@ -266,7 +248,6 @@ export function SalariesPage({
   };
   const currency = data?.currency ?? "USD";
   const money = (n: number) => words.yearly(n, currency);
-  // Null when too few jobs post pay.
   const { median: middle, p25: low, p75: high } = data ?? {};
   const enough = data && middle != null && low != null && high != null;
   const peak = Math.max(1, ...(data?.histogram ?? []).map((b) => b.count));
@@ -280,7 +261,6 @@ export function SalariesPage({
     r.title.toLowerCase().includes(roleFilter.trim().toLowerCase()),
   );
   const roleTop = Math.max(1, ...(data?.roles ?? []).map((r) => r.median));
-  // How many roles and countries the answer leaves out: a visitor reads what opens them.
   const more = data?.more;
   const every = {
     roles: (data?.roles.length ?? 0) + (more?.roles ?? 0),

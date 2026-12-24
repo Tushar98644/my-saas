@@ -6,7 +6,6 @@ export type ReadBy = "ai" | "rules" | "rules_past_allowance" | "rules_read_well"
 
 type ReadByRules = Exclude<ReadBy, "ai">;
 
-// How each upload of this visit was read, by resume. One that isn't here was read by the AI.
 const useNotes = create<Record<string, ReadByRules | undefined>>(() => ({}));
 let rereadable: { resumeId: string; file: File } | null = null;
 

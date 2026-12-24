@@ -2,9 +2,7 @@ import { decodeEntities, htmlToText } from "@/features/jobs/lib/posting/html";
 import { toTime } from "@/features/jobs/lib/posting/posting";
 import { FeedShapeError, httpsLink, joinLocation, placed, type RawJob } from "./shared";
 
-// A careers site's documented RSS feed, `{company}.teamtailor.com/jobs.rss`
-// (support.teamtailor.com/en/articles/11171756-rss-feed-how-to-guide): title, description, link, remote status,
-// a global id and the job's locations. Links may point at the employer's own careers domain.
+// Links may point at the employer's own careers domain.
 
 function xmlText(raw: string): string {
   const cdata = /^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/.exec(raw);
@@ -45,7 +43,7 @@ export function parseTeamtailor(xml: string, company: string): RawJob[] {
         externalId: id,
         company,
         title,
-        // "fully", "hybrid", "none", or "temporary": from home for now, so nothing is said.
+        // "temporary" is from home for now, so nothing is said.
         ...placed(xmlField(fields, "remoteStatus"), places),
         employmentType: null,
         postedAt: toTime(xmlField(fields, "pubDate")),

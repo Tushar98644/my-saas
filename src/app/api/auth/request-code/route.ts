@@ -13,7 +13,6 @@ import { withApiLocale } from "@/lib/api/localize";
 
 export const runtime = "nodejs";
 
-// The page's language when it sends one, else the app's; only a live one, and only a new account keeps it.
 async function codeLocale(asked: string | undefined): Promise<Locale> {
   if (isEnabledLocale(asked)) return asked;
   return cookieLocale((await cookies()).get(LOCALE_COOKIE)?.value) ?? DEFAULT_LOCALE;

@@ -84,7 +84,6 @@ export type FormContext = {
   post: () => JobPost | null;
   resumeId: () => string | null;
   changed: () => void;
-  // The card comes forward when a draft starts from a button in the page.
   reveal: () => void;
 };
 
@@ -222,17 +221,14 @@ export function createFormSession(ctx: FormContext) {
     const first = planForm(scan(), profile, postContext());
     // Some forms read the resume and fill fields from it; let them before Otto fills the rest.
     if (await upload(first, report)) await settle(PARSE_WAIT_MS);
-    // Workday's lists start empty: a panel per job, school and link, added with each list's own Add.
     if (ctx.platform === "workday" && (await addWorkdayPanels(form, profile)) > 0)
       await settle(PANEL_SETTLE_MS);
     const found = scan();
     questions = new Map(found.map((question) => [question.key, question]));
     const planned = planForm(found, profile, postContext());
-    // Only what this form (or this step of it) asks: a step left behind takes its questions with it.
     const asks = new Map<string, Ask>();
     const counted = new Set<string>();
     const typed: Planned[] = [];
-    // The fields left to the person are this step's: Workday won't move on with one empty.
     report.missed = [];
     const miss = (item: Planned) => {
       const name = fieldName(item.question, item.target, profile);
@@ -240,7 +236,6 @@ export function createFormSession(ctx: FormContext) {
     };
     for (const item of planned) {
       if (item.status === "protected") {
-        // One question can be several controls (a list and its "other" box): count it once.
         if (!counted.has(item.question.label)) report.protectedCount += 1;
         counted.add(item.question.label);
       } else if (item.status === "draft") {
@@ -351,7 +346,6 @@ export function createFormSession(ctx: FormContext) {
     }
   }
 
-  // Workday shows one step at a time: the next step is filled when it appears, never sent.
   function currentStep(): string {
     const active = document.querySelector("[data-automation-id='progressBarActiveStep']");
     const heading = form()?.querySelector("h2, h3");
@@ -406,7 +400,6 @@ export function createFormSession(ctx: FormContext) {
     if (answered.length === 0) return;
     if (custom.length > 0) patch.custom = custom;
     if (Object.keys(rights).length > 0) patch.workRights = rights;
-    // Which fields were waiting on which answer, so only those are filled now.
     const waiting = new Map<string, string>();
     for (const question of questions.values()) {
       const item = planForm([question], fill, postContext())[0];
@@ -523,7 +516,6 @@ export function createFormSession(ctx: FormContext) {
   // Applied follows a real send: the person pressed Submit, then the page thanked them.
   function onClick(event: MouseEvent) {
     if (!pending) return;
-    // The press's own element, inside a web component's shadow root too (the page sees only the component).
     const selectors = PLATFORMS[ctx.platform].submit.join(", ");
     const inner = event.composedPath().find((node): node is Element => node instanceof Element);
     const target = inner ?? (event.target as Element | null);
@@ -550,7 +542,6 @@ export function createFormSession(ctx: FormContext) {
     pending = null;
     autoNext = false;
     drafts.clear();
-    // The form is sent: the card goes back to the job, with the note above it.
     Object.assign(state, { phase: "idle", report: null, asks: [], draft: null, error: null });
     const reply = await ctx.send<AppliedReply>({ type: "applied" });
     state.toast = reply.ok
@@ -604,7 +595,6 @@ export function createFormSession(ctx: FormContext) {
     }
   }
 
-  // A page that loads already armed (Lever's and Greenhouse's thank-you pages) checks at once.
   async function resume() {
     const reply = await ctx.send<ArmedReply>({ type: "armed" });
     if (!reply?.pending || reply.pending.platform !== ctx.platform) return;

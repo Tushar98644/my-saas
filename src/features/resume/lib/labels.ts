@@ -8,8 +8,6 @@ import {
   type SectionKey,
 } from "./schema";
 
-// Headings printed on the resume itself, so they follow the resume's language, not the app's.
-
 const ADDITIONAL = "Additional information";
 
 const SECTION_HEADINGS: Record<ContentLang, Record<SectionKey, string>> = {
@@ -100,7 +98,6 @@ export function documentTitles(lang: ContentLang): { resume: string; letter: str
   return DOCUMENT_TITLES[lang];
 }
 
-// The person's own title wins; one still reading as the English default takes the resume's language.
 export function sectionHeading(resume: Resume, key: SectionKey, lang: ContentLang): string {
   const own = resume.sectionTitles?.[key]?.trim();
   if (own && (lang === "en" || own !== SECTION_LABELS[key])) return own;

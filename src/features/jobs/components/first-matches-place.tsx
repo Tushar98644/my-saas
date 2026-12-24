@@ -16,7 +16,6 @@ import type { JobsMessages } from "@/features/dashboard/components/i18n";
 
 export type FirstPlace = { country: string; remote: boolean };
 
-// The saved country first, then the settings', Otto's guess and the device's time zone; "" is anywhere.
 export function firstPlaceGuess({
   choice,
   savedPlace,
@@ -38,7 +37,6 @@ export function firstPlaceGuess({
   return { country, remote: choice.remote };
 }
 
-// Null when the saved search already is this place and work type.
 export function firstPlaceChoice(
   choice: LookingForChoice,
   savedPlace: PlaceChoice,
@@ -50,7 +48,6 @@ export function firstPlaceChoice(
 }
 
 export type FirstMatchesPlaceProps = {
-  // Otto's guess (saved place, settings, resume or time zone); "" when there is none.
   initial: FirstPlace;
   saving: boolean;
   words: JobsMessages["firstRun"];
@@ -59,7 +56,6 @@ export type FirstMatchesPlaceProps = {
   onLater: () => void;
 };
 
-// The only question matching needs on the first visit, asked beside the matches it changes.
 export function FirstMatchesPlace({
   initial,
   saving,
@@ -74,7 +70,6 @@ export function FirstMatchesPlace({
   const [remote, setRemote] = useState(initial.remote);
   const countryId = useId();
   const workId = useId();
-  // On a phone the place takes one line, so the first card stays high; a tap opens the form.
   const [open, setOpen] = useState(false);
   const short = !open;
   const place =

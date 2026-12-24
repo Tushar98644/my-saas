@@ -21,12 +21,9 @@ import { DAY_MS, MINUTE_MS } from "@/lib/time";
 // While the database can't count, this server does, and lets less through.
 const OUTAGE_PER_MINUTE = 5;
 
-// Rows wanted from the statement that counts the call, handed to `found` when it could be run.
 export type ReadBeside = { parts: Parts; found: (rows: Record<string, unknown[]>) => void };
 
-// Counts one use of a free tool (FREE_TOOLS in config/plans.ts) and answers past its limits; null lets it through. An
-// account is counted by itself, so nobody on the same connection uses up its day. Anybody else by the network, before
-// everybody's total, so that one address can't use that up; past that total a human check lets a person go on.
+// The network before everybody's total, so that one address can't use that up.
 export async function limitTool(
   req: Request,
   tool: FreeTool,
@@ -91,7 +88,6 @@ export function usedUp(retryAfterMs: number, signedOut: boolean): Response {
   );
 }
 
-// The answer to somebody past an hourly limit on what they save.
 export const tooManyWrites = (what: string) => (limit: RateLimitResult) =>
   fail(
     "rate_limited",
@@ -100,7 +96,6 @@ export const tooManyWrites = (what: string) => (limit: RateLimitResult) =>
     retryAfterHeader(limit.retryAfterMs),
   );
 
-// A quick count in this server's memory, for reads the app makes many of.
 export function limitPerMinute(
   key: string,
   perMinute: number,

@@ -84,14 +84,12 @@ const DEFAULTS_COLUMNS = {
 
 type DefaultsRow = FieldRow<typeof DEFAULTS_COLUMNS>;
 
-// The row saveSetupDefaults works from, for the statement that reads the account.
 export const defaultsPart = (id: AccountId) =>
   part(DEFAULTS_COLUMNS, (row) =>
     selecting.select(row).from(userSettings).where(eq(userSettings.userId, id)).limit(1),
   );
 
-// locale: the language the app is shown in, when it was chosen. An account with none saved keeps it, for its emails.
-// `known` is the row as this request read it; if another request changed it since, the account's lock decides.
+// If another request changed the row since it was read, the account's lock decides.
 export async function saveSetupDefaults(
   userId: string,
   body: z.output<typeof SetupDefaultsSchema>,
@@ -119,7 +117,6 @@ type Fill = {
   tx?: Tx;
 };
 
-// Null when the row isn't the one read any more, or the account is gone.
 async function fillFrom(
   row: DefaultsRow | null,
   { userId, body, locale, now, tx }: Fill,

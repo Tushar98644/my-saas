@@ -7,7 +7,6 @@ import type { FixFirst } from "@/features/tailor/lib/reasons";
 import { NOTE_LIST } from "../panel";
 import { ResultSection } from "./result-section";
 
-// Everything worth knowing that isn't a question, out of the way until asked for.
 export function Tips({
   tips,
   notes,

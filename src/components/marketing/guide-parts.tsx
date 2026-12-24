@@ -1,63 +1,25 @@
 import type { ReactNode } from "react";
 import { IntentLink } from "@/components/site/intent-link";
 import { JsonLd } from "@/components/site/json-ld";
-import { ROUTES } from "@/components/site/routes";
-import { siteButton } from "@/components/site/button";
 import { Icon } from "@/components/site/icons";
 import { k } from "@/components/site/kit";
 import type { ToolFrame } from "@/components/site/tool-art";
-import type { Localize } from "@/i18n/pages";
 import { appUrl } from "@/lib/env";
 import { type Crumb, breadcrumbJsonLd } from "@/content/json-ld";
 import type { RelatedLink } from "@/content/pages";
-import { SEO_PATHS } from "@/content/paths";
 import { cn } from "@/lib/utils";
+import { BandCard } from "./note-rows";
 
 export const H2_CLASSES = k.h2;
 export { LINK_CLASSES } from "./section";
 
-// A hairline across the page column, between a page's major parts.
 export function Band({ className }: { className?: string }) {
   return <div aria-hidden="true" className={cn("my-12 border-t border-border", className)} />;
-}
-
-export type LinkCard = { href: string; title: string; text?: string; meta?: string };
-
-// One white card of cells, each one link: the title with an arrow, its text, then an optional note.
-export function LinkCards({
-  cards,
-  className,
-}: {
-  cards: readonly LinkCard[];
-  className?: string;
-}) {
-  return (
-    <ul role="list" className={cn(k.cells, "sm:grid-cols-2 lg:grid-cols-3", className)}>
-      {cards.map((card) => (
-        <li key={card.href}>
-          <IntentLink href={card.href} className={cn(k.cell, k.cellLink, "group")}>
-            <span className="flex items-start justify-between gap-4">
-              <span className={cn(k.cellTitle, "block")}>{card.title}</span>
-              <Icon
-                name="arrow"
-                className="mt-1 size-4 shrink-0 text-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
-              />
-            </span>
-            {card.text ? <span className={cn(k.cellText, "block")}>{card.text}</span> : null}
-            {card.meta ? (
-              <span className={cn(k.small, "mt-auto block pt-4")}>{card.meta}</span>
-            ) : null}
-          </IntentLink>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 const CRUMB_LINK =
   "inline-flex min-h-7 items-center rounded-sm transition-colors hover:text-ink max-sm:min-h-11";
 
-// Labels default to English for the guides (P5); translated pages pass their own, and their links through href().
 export function Breadcrumbs({
   crumbs,
   label = "Breadcrumb",
@@ -65,7 +27,6 @@ export function Breadcrumbs({
   back,
 }: {
   crumbs: readonly Crumb[];
-  // A tool's way back to Tools, shown between Home and the page.
   back?: ToolFrame["back"];
   label?: string;
   language?: string;
@@ -109,7 +70,6 @@ export function Breadcrumbs({
 }
 
 export type PageIntroProps = {
-  // On a tool's page: its pen picture at the right of the title.
   art?: ReactNode;
   eyebrow: string;
   title: ReactNode;
@@ -117,7 +77,6 @@ export type PageIntroProps = {
   className?: string;
 };
 
-// A page's title block, where the board's pages have theirs; legal pages and long reads keep their own.
 export function PageIntro({ art, eyebrow, title, children, className }: PageIntroProps) {
   return (
     <header className={cn(k.hero, "pb-4", className)}>
@@ -133,95 +92,36 @@ export function PageIntro({ art, eyebrow, title, children, className }: PageIntr
   );
 }
 
-// A title's buttons, under PageIntro.
 export const HERO_BUTTONS_CLASSES =
   "flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center";
 
-// The two free checks, offered in the middle of a product page: quieter than the page's own button.
-export function CheckCta({
-  title,
-  labels,
-  href,
-  children,
-}: {
-  title: string;
-  labels: { match: string; check: string };
-  href: Localize;
-  children: ReactNode;
-}) {
-  const checks = [
-    { path: SEO_PATHS.jobMatch, label: labels.match },
-    { path: ROUTES.studio, label: labels.check },
-  ];
+export function RelatedLinks({ title, links }: { title: string; links: readonly RelatedLink[] }) {
   return (
-    <section
-      aria-labelledby="check-cta-title"
-      className={cn(
-        k.panel,
-        "grid gap-x-12 gap-y-4 p-6 max-sm:p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center",
-      )}
-    >
-      <div>
-        <h2 id="check-cta-title" className="font-display text-[22px]/[1.25] text-balance text-ink">
-          {title}
-        </h2>
-        <p className={cn(k.body, "mt-1 max-w-prose")}>{children}</p>
-      </div>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        {checks.map(({ path, label }) => (
-          <IntentLink
-            key={path}
-            href={href(path)}
-            // As wide as the card on a phone, where a long label takes two lines.
-            className={siteButton({
-              variant: "ghost",
-              className:
-                "max-sm:h-auto max-sm:py-2.5 max-sm:text-center max-sm:leading-tight max-sm:text-balance max-sm:whitespace-normal",
-            })}
-          >
-            {label}
-          </IntentLink>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-export function RelatedLinks({
-  title = "Keep reading",
-  links,
-  className,
-}: {
-  title?: string;
-  links: readonly RelatedLink[];
-  className?: string;
-}) {
-  return (
-    <section aria-labelledby="related-title" className={className}>
-      <h2 id="related-title" className={H2_CLASSES}>
-        {title}
-      </h2>
-      <ul role="list" className={cn(k.rows, "mt-4")}>
+    <BandCard id="related-title" title={title}>
+      <ul role="list" className="grid lg:grid-cols-2">
         {links.map((link) => (
-          <li key={link.href}>
+          <li
+            key={link.href}
+            className="border-t border-border first:border-t-0 lg:odd:border-r lg:last:odd:col-span-2 lg:last:odd:border-r-0 lg:nth-2:border-t-0"
+          >
             <IntentLink
               href={link.href}
-              className="group flex items-center justify-between gap-6 rounded-lg py-4"
+              className="group flex h-full items-center justify-between gap-6 px-7 py-4.5 transition-colors duration-150 hover:bg-(--surface-2) focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-accent max-sm:px-4.5"
             >
               <span className="flex flex-col gap-0.5">
-                <span className="text-[16px]/6 font-semibold text-ink underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-(--line-2)">
+                <span className="text-[16px]/6 font-semibold text-ink decoration-1 underline-offset-3 group-hover:underline">
                   {link.title}
                 </span>
-                <span className={k.body}>{link.text}</span>
+                <span className="text-[14.5px]/[1.45] text-pretty text-muted">{link.text}</span>
               </span>
               <Icon
                 name="arrow"
-                className="text-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
+                className="flex-none text-subtle transition-[translate,color] group-hover:translate-x-0.5 group-hover:text-ink"
               />
             </IntentLink>
           </li>
         ))}
       </ul>
-    </section>
+    </BandCard>
   );
 }

@@ -10,7 +10,6 @@ import { hasBlogIn } from "@/content/blog/translations";
 
 const ENGLISH_DIR = fileURLToPath(new URL("../data/texts/en", import.meta.url));
 
-// The pages P2 and P5 translated, and sign-in (with the app, P3).
 const MARKETING_CORE: readonly PageKey[] = [
   "/",
   "/pricing",
@@ -33,7 +32,6 @@ const MARKETING_CORE: readonly PageKey[] = [
 const TRANSLATED = LOCALES.filter((locale): locale is Exclude<Locale, "en"> => locale !== "en");
 const en = englishMessages();
 
-// A namespace's file is its key in kebab case: job-match.json holds jobMatch; match-reasons.json holds matchReasons.
 const englishFiles = () =>
   readdirSync(ENGLISH_DIR)
     .filter((file) => file.endsWith(".json"))
@@ -41,10 +39,8 @@ const englishFiles = () =>
       file.slice(0, -5).replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()),
     );
 
-// Words that read the same in English and this language, by path within their namespace.
 const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
   es: new Set([
-    // The job board: words this language borrows, names of places, and templates that read the same.
     "rail.short.junior",
     "rail.short.senior",
     "tools.aiCheck.find",
@@ -58,11 +54,9 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "panel.visa",
     "panel.levelWord.junior",
     "panel.levelWord.senior",
-    // blog: "Blog" (and "Checklist") are the words these languages use.
     "crumb",
     "index.eyebrow",
     "footer.links.blog",
-    // jobPages: brand names, and words these languages borrow from English.
     "familyWords.marketing",
     "familyWords.legal",
     "card.yc",
@@ -81,17 +75,14 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "title",
   ]),
   "pt-BR": new Set([
-    // The job board: words this language borrows, names of places, and templates that read the same.
     "part.oceania",
     "nav.pro",
     "pay.ote",
     "kind.marketing",
-    // blog: "Blog" (and "Checklist") are the words these languages use.
     "crumb",
     "index.eyebrow",
     "article.checklist",
     "footer.links.blog",
-    // jobPages: brand names, and words these languages borrow from English.
     "familyWords.design",
     "familyWords.marketing",
     "card.yc",
@@ -115,7 +106,6 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "sendItems.places.links",
   ]),
   fr: new Set([
-    // The job board: words this language borrows, names of places, and templates that read the same.
     "rail.short.junior",
     "rail.short.senior",
     "rail.short.lead",
@@ -135,12 +125,10 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "panel.levelWord.senior",
     "panel.levelWord.lead",
     "alert.group.europe",
-    // blog: "Blog" (and "Checklist") are the words these languages use.
     "crumb",
     "index.eyebrow",
     "article.checklist",
     "footer.links.blog",
-    // jobPages: brand names, and words these languages borrow from English.
     "familyWords.design",
     "familyWords.marketing",
     "familyWords.finance",
@@ -184,7 +172,6 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "versions.suggested",
   ]),
   de: new Set([
-    // The job board: words this language borrows, names of places, and templates that read the same.
     "rail.short.junior",
     "rail.short.senior",
     "rail.short.lead",
@@ -207,7 +194,6 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "jobs.job",
     "alert.group.eu",
     "tour.job",
-    // My jobs and the job cards: German says Interview, Level, Remote and Hybrid too.
     "statuses.interview",
     "filters.interview",
     "board.columns.interview",
@@ -215,16 +201,12 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "cards.level",
     "cards.remote",
     "cards.hybrid",
-    // emails: "Remote" is the word German job posts use.
     "updates.weekly.remote",
     "companyAlerts.digest.remote",
-    // studio: the same word on the signed-out matches.
     "review.guestJobs.remote",
-    // blog: "Blog" (and "Checklist") are the words these languages use.
     "crumb",
     "index.eyebrow",
     "footer.links.blog",
-    // jobPages: brand names, and words these languages borrow from English.
     "stats.remote",
     "stats.hybrid",
     "card.yc",
@@ -293,7 +275,6 @@ describe.each(TRANSLATED)("%s messages", (locale) => {
         ),
       );
     expect(problems(SAME_AS_ENGLISH[locale])).toEqual([]);
-    // Every key of the list is still needed: without the list, each one is a problem.
     const alike = new Set(problems().map((problem) => problem.replace(/^\w+\.|: .*$/g, "")));
     expect([...SAME_AS_ENGLISH[locale]].filter((key) => !alike.has(key))).toEqual([]);
   });
@@ -303,7 +284,6 @@ describe.each(TRANSLATED)("%s messages", (locale) => {
     const published = await publishedPages(locale);
     for (const key of PAGE_KEYS) {
       const missing = pageNamespaces(key).filter((namespace) => !(namespace in translated));
-      // The blog also needs translated articles (src/content/blog/translations.ts).
       expect(published.has(key), `${key} (missing: ${missing.join(", ")})`).toBe(
         ENABLED_LOCALES.includes(locale) &&
           missing.length === 0 &&

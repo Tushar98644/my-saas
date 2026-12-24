@@ -9,13 +9,11 @@ export type UndoToastOptions = {
   description?: string;
   onUndo: () => void;
   onCommit?: (options: { keepalive: boolean }) => void;
-  // The Undo key in the reader's language.
   undoLabel?: string;
 };
 
 export type UndoHandle = {
   undo: () => void;
-  // Now, without waiting for the toast to close.
   commit: () => void;
 };
 

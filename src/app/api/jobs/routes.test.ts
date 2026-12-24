@@ -39,7 +39,7 @@ vi.mock(
   "next/headers",
   async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
 );
-// Outside a request after() throws, as Next's does; a test can hold the work it was handed instead.
+// Outside a request after() throws, as Next's does; a test can hold the work it was handed.
 const scheduled = vi.hoisted(() => ({ tasks: null as (() => Promise<unknown>)[] | null }));
 vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
@@ -49,7 +49,6 @@ vi.mock("next/server", async (importOriginal) => ({
   },
 }));
 
-// It needs Next's server.
 vi.mock("next/cache", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/cache")>()),
   unstable_cache: (read: unknown) => read,
@@ -164,7 +163,6 @@ describe("the Jobs tab on Free", () => {
       "Senior Frontend Engineer",
       "Platform Engineer",
     ]);
-    // Apply links are Pro's (src/features/jobs/lib/match/paywall.ts): Free gets none, not even in the JSON.
     expect(preview.jobs.map((job) => job.url)).toEqual(["", "", ""]);
     expect(JSON.stringify(preview)).not.toContain("greenhouse.io/acme/jobs");
     expect(preview.requestId).toMatch(/^[0-9a-f-]{36}$/);
@@ -187,7 +185,6 @@ describe("the Jobs tab on Free", () => {
     const put = (id: string) =>
       save(new Request("http://localhost/api/jobs/saved/x", { method: "PUT" }), context(id));
     const LINK = "https://job-boards.greenhouse.io/acme/jobs/";
-    // Saved in a Pro month and closed since: the account keeps a copy of each, link and all.
     const closed = Array.from({ length: SAVED_JOB_LIMITS.free - 1 }, (_, i) => ({
       userId: user.id,
       jobId: crypto.randomUUID(),
@@ -213,7 +210,6 @@ describe("the Jobs tab on Free", () => {
       code: "upgrade_required",
       message: "You can save up to 10 jobs. Remove some to save more. Get Pro from $6.",
     });
-    // Saves on Free hand no link over, so they take none of the day's.
     expect((await db.select().from(rateLimits)).map(({ key }) => key).join()).not.toContain(
       "daily-links:",
     );
@@ -242,7 +238,6 @@ describe("the Jobs tab on Free", () => {
     expect(exported).toContain("Closed 0");
     expect(exported).not.toContain(LINK);
 
-    // Past the number after a paid plan ends, everything stays and can be removed.
     await db.insert(savedJobs).values({ ...closed[0]!, jobId: crypto.randomUUID() });
     expect((await put(one!.id)).status).toBe(200);
     const removed = await unsave(new Request("http://localhost/x"), context(one!.id));
@@ -282,7 +277,6 @@ describe("the Jobs tab on Free", () => {
     const preview = await ranked({ lookingFor });
     expect(preview.lookingFor).toEqual({ ...lookingFor, occupation: "41-4011.00" });
     expect(preview.occupation?.name).toBe("Sales Representative (technical products)");
-    // Only sales jobs, however many skills the engineering ones share.
     expect(preview.jobs.map((job) => [job.title, job.match.label])).toEqual([
       ["Account Executive", "stretch"],
     ]);
@@ -692,14 +686,11 @@ describe("POST /api/jobs/matches", () => {
     expect(await used()).toBe(2);
     await ranked();
     expect(await used()).toBe(22);
-    // Somebody's own saved jobs take nothing.
     await ranked({ view: "saved" });
     expect(await used()).toBe(22);
-    // Saving one hands its link over.
     const saving = new Request(`http://localhost/api/jobs/saved/${one!.id}`, { method: "PUT" });
     expect((await save(saving, context(one!.id))).status).toBe(200);
     expect(await used()).toBe(23);
-    // A company's panel takes one for each job it lists, not one for each it could.
     await rebuildMatchIndex(db, Date.now());
     const panel = await company(new Request("http://localhost/api/jobs/company?name=Acme"));
     const shown = ((await panel.json()) as { jobs: unknown[] }).jobs.length;
@@ -721,7 +712,6 @@ describe("POST /api/jobs/matches", () => {
       context(missing),
     );
     expect(signedOut.status).toBe(401);
-    // Who is asking comes before what is wrong with the body.
     expect((await sendEvent({ kind: "nonsense" })).status).toBe(401);
     await signInAs();
     expect((await sendEvent({ kind: "nonsense" })).status).toBe(400);

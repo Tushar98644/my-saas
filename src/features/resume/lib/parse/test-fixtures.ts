@@ -210,7 +210,6 @@ type RawImage = {
   onPages?: readonly number[];
 };
 
-// Like a printed emoji: a Type3 font whose one glyph paints the picture.
 function drawGlyphImage(doc: PDFDocument, page: PDFPage, image: PDFRef, i: number) {
   const { context } = doc;
   const proc = context.register(
@@ -240,7 +239,6 @@ function drawGlyphImage(doc: PDFDocument, page: PDFPage, image: PDFRef, i: numbe
   );
 }
 
-// Image streams with a declared size but almost no data: fine to count, never to decode.
 export async function imagesPdf(
   images: readonly RawImage[],
   { pages = 1, objectStreams = true }: { pages?: number; objectStreams?: boolean } = {},

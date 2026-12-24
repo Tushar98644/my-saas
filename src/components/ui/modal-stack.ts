@@ -1,5 +1,3 @@
-// A modal <dialog> makes everything outside it inert, so toasts render in the topmost one.
-
 const hosts: HTMLElement[] = [];
 const listeners = new Set<() => void>();
 

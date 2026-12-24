@@ -120,7 +120,6 @@ export function nextStep(words: PlanWords, format: Format, view: PlanView): stri
 
 export type LongerOffer = { line: string; how: string };
 
-// The app never changes a plan's length mid-period, so this says how to pay every 3 months instead of offering a charge.
 export function longerOffer(
   words: PlanWords,
   format: Format,

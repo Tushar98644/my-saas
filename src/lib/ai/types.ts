@@ -4,7 +4,6 @@ export type FixInput = {
   bullet: string;
   role: { title: string; company: string };
   answers: { question: string; answer: string }[];
-  // The resume's language; read from the line when not given.
   lang?: ContentLang;
 };
 
@@ -35,7 +34,6 @@ export type RequirementSource = "wording" | "structure" | "guess";
 export type TailorRequirement = {
   id: string;
   text: string;
-  // Its short name on a chip, 1 to 4 words; results saved before 2026-12-20 have none.
   label?: string;
   importance: RequirementImportance;
   source: RequirementSource;

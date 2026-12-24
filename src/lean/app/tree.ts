@@ -1,5 +1,3 @@
-// A page's tree, printed and then taken over in the browser: server components are run away, and what is left (plain
-// elements, and the "use client" components with their props) is both the HTML and the JSON the browser starts from.
 import { Fragment, h, isValidElement, type ComponentType, type VNode } from "preact";
 
 type Props = Record<string, unknown> & { children?: unknown };
@@ -7,7 +5,6 @@ type Element = VNode<Props>;
 
 const TAG = "$";
 
-// Names a "use client" component as the browser's table does (src/file#Export); null for any other.
 export type NameOf = (type: unknown) => string | null;
 
 const isObject = (value: unknown): value is Props =>
@@ -19,7 +16,6 @@ const again = (vnode: Element, props: Props) => {
   return copy;
 };
 
-// Runs every server component in a value, however deep.
 export async function run(value: unknown, nameOf: NameOf): Promise<unknown> {
   if (value instanceof Promise) return run(await value, nameOf);
   if (Array.isArray(value)) return Promise.all(value.map((item) => run(item, nameOf)));
@@ -27,7 +23,6 @@ export async function run(value: unknown, nameOf: NameOf): Promise<unknown> {
     const vnode = value as unknown as Element;
     const { type } = vnode;
     if (typeof type === "function" && type !== (Fragment as unknown) && !nameOf(type)) {
-      // A Suspense around browser parts: they print as they stand, so there is nothing to wait for.
       if ((type.prototype as { render?: unknown } | undefined)?.render)
         return run(h(Fragment, null, vnode.props.children as never), nameOf);
       const made = await (type as (props: Props) => unknown)(vnode.props);
@@ -45,7 +40,6 @@ async function runAll(props: Props, nameOf: NameOf): Promise<Props> {
   return Object.fromEntries(await Promise.all(entries));
 }
 
-// Every element of a run tree that `test` picks, taken out of it.
 export function lift(value: unknown, test: (vnode: Element) => boolean, out: Element[]): unknown {
   if (Array.isArray(value)) return value.map((item) => lift(item, test, out));
   if (!isValidElement(value)) return value;

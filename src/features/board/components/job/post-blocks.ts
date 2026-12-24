@@ -1,5 +1,3 @@
-// A job post's plain text as headings, lists and paragraphs, so it can be read at a glance. Nothing is added,
-// removed or reworded.
 export type PostBlock =
   | { kind: "head"; text: string }
   | { kind: "text"; text: string }
@@ -33,7 +31,6 @@ export function postBlocks(text: string): PostBlock[] {
         else out.push({ kind: "list", items: [item] });
         return;
       }
-      // A heading starts its part and has something under it.
       const followed = i + 1 < lines.length || at + 1 < parts.length;
       if (i === 0 && followed && readsAsHeading(line))
         out.push({ kind: "head", text: line.replace(/\s*:$/, "") });

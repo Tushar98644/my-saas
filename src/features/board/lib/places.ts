@@ -22,12 +22,8 @@ import {
   type Prepared,
 } from "./search";
 
-// The Map page (GET /api/board/places): where the board's open jobs are, city by city and country by country, for one
-// search and its filters. A job posted in several cities counts once in each, so a city's number is its own.
-
 export type PlaceCity = {
   id: number;
-  // Its page's address (/map/<slug>) and the words that ask the board for it (`where`).
   slug: string;
   where: string;
   name: string;
@@ -38,9 +34,7 @@ export type PlaceCity = {
   companies: number;
   week: number;
   remote: number;
-  // Its usual yearly pay in the currency most of its jobs pay in, when PAY_MIN_N or more say.
   pay: { currency: string; median: number; n: number } | null;
-  // What most of its jobs are, and those with a logo among the three companies with the most of them.
   roles: WorkKind[];
   top: { name: string; logo: string }[];
   photo: CityPhoto | null;
@@ -48,7 +42,6 @@ export type PlaceCity = {
 export type PlaceCountry = { code: string; jobs: number; companies: number; cities: number };
 export type PlacesResponse = {
   total: number;
-  // Cities with a job, of which `cities` lists the largest PLACES_MAX.
   inCities: number;
   cities: PlaceCity[];
   countries: PlaceCountry[];
@@ -59,7 +52,6 @@ export const PLACES_MAX = 300;
 const TOP_COMPANIES = 3;
 const TOP_ROLES = 2;
 
-// "london", and "london-ca" or "portland-me" for the smaller places of the same name.
 export function citySlug(city: City): string {
   const key = cityKey(city.name);
   const slug = key.replace(/ /g, "-");
@@ -89,7 +81,6 @@ type Count = {
   week: number;
   remote: number;
   kinds: number[];
-  // The last listing counted here, so one posted twice in a city counts once.
   last: number;
 };
 const none = (): Count => ({

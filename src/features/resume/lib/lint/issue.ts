@@ -1,6 +1,5 @@
 import type { LintIssue, LintIssueId, LintMessage, LintSeverity } from "./types";
 
-// messageId and params ride along unseen by JSON and equality checks, so English issues keep their shape.
 export function makeIssue(
   id: LintIssueId,
   severity: LintSeverity,

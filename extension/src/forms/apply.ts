@@ -2,7 +2,7 @@ import { oneLine } from "../page/dom";
 import { pickOption, significantWords, type Want } from "./plan";
 import type { Question } from "./scan";
 
-// Runs in the page: values go in through the elements' own setters and real events, so React, Angular and plain forms all take them.
+// The elements' own setters and real events, so React, Angular and plain forms take the values.
 
 export type FieldResult = "filled" | "kept" | "missed";
 
@@ -29,7 +29,6 @@ export function highlight(element: HTMLElement): void {
   element.style.setProperty("transition", "background-color 200ms ease-out");
 }
 
-// A value the page threw away (a box that only keeps picks from its list) isn't counted as filled.
 export function kept(element: HTMLElement): boolean {
   const value = (element as HTMLInputElement).value;
   if (typeof value !== "string" || value.trim()) return true;
@@ -48,7 +47,7 @@ function visible(element: Element): boolean {
   return box.width > 0 && box.height > 0;
 }
 
-// Inside a web component's shadow root: its events must cross out to the component and the page's form code.
+// Events inside a web component's shadow root must cross out to the page's form code.
 function inShadow(element: Element): boolean {
   return element.getRootNode() instanceof ShadowRoot;
 }
@@ -57,8 +56,7 @@ function fire(element: Element, type: string): void {
   element.dispatchEvent(new Event(type, { bubbles: true, composed: inShadow(element) }));
 }
 
-// The isolated world's setter is the element's native one, so React's value tracker sees a change and fires onChange.
-// Typing's own input event crosses shadow roots (composed), so web components hear it as they would a person's.
+// The isolated world's setter is the native one, so React's value tracker sees a change.
 export function typeValue(element: HTMLInputElement | HTMLTextAreaElement, value: string): void {
   element.focus();
   element.value = value;
@@ -161,7 +159,6 @@ function fillYesNo(question: Question, want: Want): FieldResult {
   return "filled";
 }
 
-// A web component's list sits in its own shadow root, beside the box that opens it.
 function listedOptions(control: Element): HTMLElement[] {
   const home = control.getRootNode();
   const shadow = home instanceof ShadowRoot ? home : null;
@@ -185,7 +182,6 @@ function listedOptions(control: Element): HTMLElement[] {
   return found.filter(visible);
 }
 
-// Waits for an option that answers: lists that search as you type fill in after a moment.
 async function pickListed(control: Element, want: Want): Promise<boolean> {
   const option = await waitFor(() => {
     const options = listedOptions(control);
@@ -217,7 +213,6 @@ async function fillCombobox(input: HTMLInputElement, want: Want): Promise<FieldR
   );
   if (current && oneLine(current.textContent) && !filledByOtto(input)) return "kept";
   const values = want.kind === "choice" ? want.values : [wantText(want)];
-  // Each wording typed whole, then by its first three words, for lists that spell a name their own way.
   const tries = values.slice(0, 3).flatMap((value) => {
     const words = value.split(/\s+/);
     const short = significantWords(value).length > 2 ? words.slice(0, 3).join(" ") : "";
@@ -231,12 +226,10 @@ async function fillCombobox(input: HTMLInputElement, want: Want): Promise<FieldR
   for (const [query, value] of tries) {
     if (!query || !value) continue;
     typeValue(input, want.kind === "yes" ? "" : query);
-    // Greenhouse opens its lists on a key coming up, not on the input itself.
     const key = want.kind === "yes" ? "ArrowDown" : query.slice(-1);
     for (const type of ["keydown", "keyup"]) {
       input.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
     }
-    // One wording at a time, so "Other" is only taken when the school itself isn't listed.
     const picked = await pickListed(
       input,
       want.kind === "yes" ? want : { kind: "choice", values: [value] },
@@ -267,7 +260,6 @@ async function fillDropdown(button: HTMLButtonElement, want: Want): Promise<Fiel
   return "filled";
 }
 
-// Nothing in the field yet, from the person or from the page's own read of the resume.
 export function isEmpty(question: Question): boolean {
   const element = question.nodes[0] as unknown as HTMLElement | undefined;
   if (!element?.isConnected) return false;
@@ -329,7 +321,6 @@ export async function fillQuestion(question: Question, want: Want): Promise<Fiel
   }
 }
 
-// The PDF on a DataTransfer, then the events a person's own pick would send.
 export function attachFile(input: HTMLInputElement, file: File): boolean {
   if (input.files && input.files.length > 0 && !filledByOtto(input)) return false;
   const transfer = new DataTransfer();

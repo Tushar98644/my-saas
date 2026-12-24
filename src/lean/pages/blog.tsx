@@ -1,9 +1,6 @@
 /** @jsxImportSource @/lean */
-// The blog (/blog and one page per article) as plain HTML, as the App Router pages printed them, written to
-// public/_l/p by scripts/site-build/lean-build.ts (docs/page-weight/REPORT.md 5, wave 5). In English and every language with
-// translated articles (docs/blog-translation.md), each listing only its own; the RSS feed (src/app/blog/rss.xml) is
-// English only, so only English pages link it.
 import { ROUTES } from "@/components/site/routes";
+import { TOOL_ART } from "@/components/site/tool-art";
 import { BRAND } from "@/config/brand";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
@@ -12,6 +9,7 @@ import { loadMessages, type Messages } from "@/i18n/messages";
 import type { Localize } from "@/i18n/pages";
 import { appUrl } from "@/lib/env";
 import {
+  BLOG_ARTICLES,
   blogArticlesIn,
   readingMinutes,
   relatedArticles,
@@ -32,26 +30,32 @@ import {
 } from "@/content/pages";
 import { BLOG_FEED_PATH, blogPath } from "@/content/paths";
 import type { LeanAssets } from "../assets";
-import { Fragment, type Child, type Html } from "../jsx-runtime";
+import { Fragment, type Html } from "../jsx-runtime";
 import { LOGO } from "@/lib/assets/logo";
 import {
+  ART,
+  Contents,
   Crumbs,
   crumbsJsonLd,
   Em,
   FaqList,
   guideContext,
-  Intro,
+  Hero,
   leanFile,
-  LinkCards,
-  Related,
+  LinkRows,
+  Panel,
+  NextReads,
   relatedIn,
   renderGuide,
-  type LinkCard,
+  toolDrawing,
+  TwoColumns,
+  type LinkRow,
+  type Paint,
 } from "./guide-parts";
+import { Pills } from "./startup-parts";
 
 type ArticleWords = Messages["blog"]["article"];
 
-// What every part of a page reads: the article words, the tool cards' words, and where links go in this language.
 type Words = { t: ArticleWords; tools: BlogToolWords; href: Localize };
 
 const INDEX_ROUTE = BLOG_INDEX_PAGE.path;
@@ -67,7 +71,6 @@ export function blogArticleFile(locale: Locale, slug: string): string {
   return leanFile(locale, `blog/${slug}`);
 }
 
-// English pages link the (English) feed; an article also says when it was written and by whom (blog-parts.tsx).
 function blogMeta(locale: Locale, page: SeoPage, article?: BlogArticle) {
   return {
     title: page.title,
@@ -88,27 +91,38 @@ function blogMeta(locale: Locale, page: SeoPage, article?: BlogArticle) {
   };
 }
 
+const TOPICS: Record<string, { paint: Paint; art: string }> = {
+  Resumes: { paint: "blue", art: "resume-builder" },
+  ATS: { paint: "blue", art: "ai-check" },
+  Applications: { paint: "pink", art: "application-tracker" },
+  Interviews: { paint: "pink", art: "interview-emails" },
+  Startups: { paint: "iris", art: "who-is-hiring" },
+  "Job search": { paint: "iris", art: "job-post-checker" },
+};
+const topicOf = ({ slug }: BlogArticle) =>
+  TOPICS[BLOG_ARTICLES.find((english) => english.slug === slug)?.topic ?? ""] ??
+  TOPICS["Job search"]!;
+
 const updatedLine = (article: BlogArticle, words: ArticleWords, format: Format) =>
   fmt(words.updated, { date: calendarDateIn(format, article.updated) });
 
 const readTime = (article: BlogArticle, words: ArticleWords, format: Format) =>
   fmt(words.readTime, { minutes: format.number(readingMinutes(article)) });
 
-function articleCard(
+function articleRow(
   article: BlogArticle,
   words: ArticleWords,
   format: Format,
   href: Localize,
-): LinkCard {
+): LinkRow {
   return {
     href: href(blogPath(article.slug)),
     title: article.title,
     text: article.description,
-    meta: `${article.topic} · ${readTime(article, words, format)}`,
+    meta: readTime(article, words, format),
   };
 }
 
-// An article's inline text: plain words, bold words, and links (ours in place, in this language; others in a new tab).
 function InlineText({ text, href }: { text: Inline; href: Localize }): Html {
   return (
     <Fragment>
@@ -127,7 +141,6 @@ function InlineText({ text, href }: { text: Inline; href: Localize }): Html {
   );
 }
 
-// A template's [blanks], marked so they stand out from the words around them.
 function WithBlanks({ text }: { text: string }): Html {
   return (
     <Fragment>
@@ -138,7 +151,6 @@ function WithBlanks({ text }: { text: string }): Html {
   );
 }
 
-// One of Otto's tools as a card in the flow of the text: its name, plan, what it does and a link.
 function ToolCard({ id, text, w }: { id: BlogToolId; text?: Inline; w: Words }): Html {
   const tool = blogToolIn(id, w.tools);
   return (
@@ -150,6 +162,7 @@ function ToolCard({ id, text, w }: { id: BlogToolId; text?: Inline; w: Words }):
         </span>
         <span>{text ? <InlineText text={text} href={w.href} /> : tool.text}</span>
       </span>
+      <img {...toolDrawing(TOOL_ART[id])} alt="" loading="lazy" />
     </a>
   );
 }
@@ -234,7 +247,6 @@ function ArticleBlock({ block, w }: { block: BlogBlock; w: Words }): Html {
   }
 }
 
-// A glimpse of an article's top block on its card; the card's link already names the article.
 function TopPreview({ top, w }: { top: BlogTop; w: Words }): Html {
   const { t } = w;
   const lines =
@@ -265,7 +277,6 @@ function TopPreview({ top, w }: { top: BlogTop; w: Words }): Html {
   );
 }
 
-// The useful thing at the top of an article: a template or checklist to copy, or a tool to open.
 function TopBlock({ top, w }: { top: BlogTop; w: Words }): Html {
   const { t, href } = w;
   if (top.kind === "tool") {
@@ -304,7 +315,7 @@ function TopBlock({ top, w }: { top: BlogTop; w: Words }): Html {
           {top.parts.map((part, index) => (
             <li>
               <div>
-                <i>{String(index + 1).padStart(2, "0")}</i>
+                <i>{index + 1}</i>
                 <b>{part.label}</b>
                 <span>{part.hint}</span>
               </div>
@@ -325,7 +336,6 @@ function TopBlock({ top, w }: { top: BlogTop; w: Words }): Html {
   );
 }
 
-// The byline: who wrote it, when it last changed and how long it takes to read.
 function ArticleMeta({
   article,
   words,
@@ -337,6 +347,7 @@ function ArticleMeta({
 }): Html {
   return (
     <div class="am">
+      <b>{article.topic}</b>
       <span>
         <img src={LOGO} alt="" width="24" height="24" />
         {fmt(words.byline, { brand: BRAND.name })}
@@ -346,18 +357,6 @@ function ArticleMeta({
       <span aria-hidden="true">·</span>
       <span>{readTime(article, words, format)}</span>
     </div>
-  );
-}
-
-function Contents({ entries }: { entries: readonly { id: string; title: string }[] }): Html {
-  return (
-    <ol role="list" class="tc">
-      {entries.map((entry) => (
-        <li>
-          <a href={`#${entry.id}`}>{entry.title}</a>
-        </li>
-      ))}
-    </ol>
   );
 }
 
@@ -386,96 +385,99 @@ export async function renderBlogArticle(
     { name: t.crumb, path: href(BLOG_INDEX_PAGE.path) },
     { name: article.crumb, path: href(page.path) },
   ];
+  const topic = topicOf(article);
   const main = (
-    <Fragment>
-      <div class="gu bh">
-        <Crumbs label={product.common.breadcrumb} crumbs={crumbs} />
-        <header class="ah">
-          <p>{article.topic}</p>
-          <h1>{article.title}</h1>
-          <p>
-            <InlineText text={article.lead} href={href} />
-          </p>
-          <ArticleMeta article={article} words={words} format={format} />
-        </header>
-      </div>
+    <div class="gu sj">
+      <Crumbs label={product.common.breadcrumb} crumbs={crumbs} />
+      <Hero
+        title={article.title}
+        lead={<InlineText text={article.lead} href={href} />}
+        art={toolDrawing(topic.art)}
+      >
+        <ArticleMeta article={article} words={words} format={format} />
+      </Hero>
 
-      <div class="af">
-        <div>
-          <nav aria-label={words.contents}>
+      <div class="ag">
+        <article class="ar">
+          <details class="td">
+            <summary>{words.contents}</summary>
+            <nav aria-label={words.contents}>
+              <Contents entries={contents} />
+            </nav>
+          </details>
+
+          {article.top ? <TopBlock top={article.top} w={w} /> : null}
+
+          <div class="pr">
+            {article.sections.map((section) => (
+              <Fragment>
+                <h2 id={section.id}>{section.title}</h2>
+                {section.blocks.map((block) => (
+                  <ArticleBlock block={block} w={w} />
+                ))}
+              </Fragment>
+            ))}
+          </div>
+
+          {article.faq.length ? (
+            <section aria-labelledby={FAQ_ID} class="ax">
+              <h2 id={FAQ_ID}>{words.faqTitle}</h2>
+              <FaqList
+                items={article.faq.map((item) => ({
+                  question: item.question,
+                  answer: <InlineText text={item.answer} href={href} />,
+                }))}
+              />
+            </section>
+          ) : null}
+        </article>
+
+        <aside>
+          <nav aria-label={words.contents} class="pn">
             <p class="km">{words.contents}</p>
             <Contents entries={contents} />
           </nav>
-        </div>
-        <article>
-          <div>
-            <details class="td">
-              <summary>{words.contents}</summary>
-              <nav aria-label={words.contents}>
-                <Contents entries={contents} />
-              </nav>
-            </details>
-
-            {article.top ? <TopBlock top={article.top} w={w} /> : null}
-
-            <div class={article.top ? "pr pt" : "pr"}>
-              {article.sections.map((section) => (
-                <Fragment>
-                  <h2 id={section.id}>{section.title}</h2>
-                  {section.blocks.map((block) => (
-                    <ArticleBlock block={block} w={w} />
-                  ))}
-                </Fragment>
-              ))}
-            </div>
-
-            {article.faq.length ? (
-              <section aria-labelledby={FAQ_ID} class="ax">
-                <h2 id={FAQ_ID}>{words.faqTitle}</h2>
-                <FaqList
-                  items={article.faq.map((item) => ({
-                    question: item.question,
-                    answer: <InlineText text={item.answer} href={href} />,
-                  }))}
-                />
-              </section>
-            ) : null}
-
-            {article.tools.length ? (
-              <section aria-labelledby={TOOLS_ID} class="ax">
-                <h2 id={TOOLS_ID}>{words.toolsTitle}</h2>
-                <ul role="list">
-                  {article.tools.map((tool) => (
-                    <li>
-                      <ToolCard id={tool} w={w} />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-          </div>
-        </article>
+          {article.tools.length ? (
+            <Panel id={TOOLS_ID} title={words.toolsTitle} paint="blue">
+              <LinkRows
+                rows={article.tools.map((id) => {
+                  const tool = blogToolIn(id, t.tools);
+                  return {
+                    href: href(tool.href),
+                    title: tool.title,
+                    text: tool.text,
+                    meta: toolPlan(id),
+                    art: TOOL_ART[id],
+                  };
+                })}
+              />
+            </Panel>
+          ) : null}
+        </aside>
       </div>
 
-      <div class="gu bt">
-        {related.length ? (
-          <section aria-labelledby="related-title">
-            <div class="rh">
-              <h2 id="related-title">{words.relatedTitle}</h2>
-              <a class="lk" href={href(BLOG_INDEX_PAGE.path)}>
-                {t.index.allTitle}
-              </a>
-            </div>
-            <LinkCards cards={related.map((other) => articleCard(other, words, format, href))} />
-          </section>
-        ) : (
-          <Related
-            title={words.relatedTitle}
-            links={await relatedIn(ctx, ["examples", "ats", "templates"])}
+      {related.length ? (
+        <Panel id="related-title" title={words.relatedTitle} paint={topic.paint}>
+          <LinkRows
+            columns={3}
+            rows={related.map((other) => ({
+              ...articleRow(other, words, format, href),
+              meta: `${other.topic} · ${readTime(other, words, format)}`,
+            }))}
           />
-        )}
-      </div>
-    </Fragment>
+          <p>
+            <a class="lk" href={href(BLOG_INDEX_PAGE.path)}>
+              {t.index.allTitle}
+            </a>
+          </p>
+        </Panel>
+      ) : (
+        <NextReads
+          title={words.relatedTitle}
+          links={await relatedIn(ctx, ["examples", "ats", "templates"])}
+        />
+      )}
+    </div>
   );
   return renderGuide({
     ctx,
@@ -498,7 +500,7 @@ export async function renderBlogIndex(locale: Locale, assets: LeanAssets): Promi
     blogArticlesIn(locale),
   ]);
   const { format, href, product } = ctx;
-  const [latest, ...rest] = articles;
+  const [latest] = articles;
   const words = t.article;
   const w: Words = { t: words, tools: t.tools, href };
   const page = locale === DEFAULT_LOCALE ? BLOG_INDEX_PAGE : blogIndexPage(t.meta, articles);
@@ -506,60 +508,80 @@ export async function renderBlogIndex(locale: Locale, assets: LeanAssets): Promi
     { name: product.common.home, path: href(ROUTES.home) },
     { name: t.crumb, path: href(BLOG_INDEX_PAGE.path) },
   ];
-  const latestBlock: Child = latest ? (
-    <section aria-labelledby="latest-title" class="bf">
-      <a href={href(blogPath(latest.slug))}>
-        <div>
-          <p>{`${t.index.latest} · ${latest.topic}`}</p>
-          <h2 id="latest-title">{latest.title}</h2>
-          <p>{latest.description}</p>
-          <p>{`${updatedLine(latest, words, format)} · ${readTime(latest, words, format)}`}</p>
-          <span>{t.index.read}</span>
-        </div>
-        {latest.top ? (
-          <div>
-            <TopPreview top={latest.top} w={w} />
-          </div>
-        ) : null}
-      </a>
-    </section>
-  ) : null;
+  const topics = [...new Set(articles.map((article) => article.topic))].map((topic, index) => ({
+    id: `topic-${index + 1}`,
+    topic,
+    articles: articles.filter((article) => article.topic === topic),
+  }));
   const main = (
-    <Fragment>
-      <div class="gu bi">
-        <Crumbs label={product.common.breadcrumb} crumbs={crumbs} />
-        <Intro
-          eyebrow={t.index.eyebrow}
-          title={
-            <Fragment>
-              {t.index.title} <Em>{t.index.titleEm}</Em>
-            </Fragment>
-          }
-          lead={[t.index.intro]}
+    <div class="gu sj">
+      <Crumbs label={product.common.breadcrumb} crumbs={crumbs} />
+      <Hero
+        title={
+          <Fragment>
+            {t.index.title} <Em>{t.index.titleEm}</Em>
+          </Fragment>
+        }
+        lead={t.index.intro}
+        art={ART.board}
+      >
+        <Pills
+          label={t.index.allTitle}
+          pills={[
+            { label: t.index.eyebrow, count: articles.length, href: "#all-title" },
+            ...topics.map(({ id, topic, articles: { length } }) => ({
+              label: topic,
+              count: length,
+              href: `#${id}`,
+            })),
+          ].map((pill, index) => ({
+            ...pill,
+            count: format.number(pill.count),
+            on: index === 0,
+          }))}
         />
-      </div>
-      <div class="w">
-        {latestBlock}
-        <div aria-hidden="true" class="bg"></div>
-      </div>
-      <div class="gu bt">
-        {rest.length ? (
-          <section aria-labelledby="all-title" class="ba">
-            <h2 id="all-title">{t.index.allTitle}</h2>
-            <LinkCards cards={rest.map((article) => articleCard(article, words, format, href))} />
-          </section>
-        ) : null}
-        <Related
-          title={t.index.moreTitle}
-          links={await relatedIn(ctx, ["examples", "ats", "templates"])}
+      </Hero>
+      {latest ? (
+        <section aria-labelledby="latest-title" class="bf">
+          <a href={href(blogPath(latest.slug))}>
+            <div>
+              <p>{`${t.index.latest} · ${latest.topic}`}</p>
+              <h2 id="latest-title">{latest.title}</h2>
+              <p>{latest.description}</p>
+              <p>{`${updatedLine(latest, words, format)} · ${readTime(latest, words, format)}`}</p>
+              <span>{t.index.read}</span>
+            </div>
+            {latest.top ? (
+              <div>
+                <TopPreview top={latest.top} w={w} />
+              </div>
+            ) : null}
+          </a>
+        </section>
+      ) : null}
+      <section aria-labelledby="all-title">
+        <h2 id="all-title">{t.index.allTitle}</h2>
+        <TwoColumns
+          cards={topics.map(({ id, topic, articles: list }) => ({
+            rows: list.length,
+            card: (
+              <Panel id={id} title={topic} paint={topicOf(list[0]!).paint} under>
+                <LinkRows rows={list.map((article) => articleRow(article, words, format, href))} />
+              </Panel>
+            ),
+          }))}
         />
-        {locale === DEFAULT_LOCALE ? (
-          <p class="fd">
-            <a href={BLOG_FEED_PATH}>{t.index.feed}</a>
-          </p>
-        ) : null}
-      </div>
-    </Fragment>
+      </section>
+      <NextReads
+        title={t.index.moreTitle}
+        links={await relatedIn(ctx, ["examples", "ats", "templates"])}
+      />
+      {locale === DEFAULT_LOCALE ? (
+        <p class="fd">
+          <a href={BLOG_FEED_PATH}>{t.index.feed}</a>
+        </p>
+      ) : null}
+    </div>
   );
   return renderGuide({
     ctx,

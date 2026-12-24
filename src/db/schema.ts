@@ -55,9 +55,9 @@ export const users = pgTable(
       .default("free"),
     planStatus: text("plan_status"),
     planRenewsAt: epochMs("plan_renews_at"),
-    // "max" and "year" were sold until 2026-12-18; asPlan and asInterval in src/config/plans.ts read them as Pro.
+    // Old rows hold "max" and "year": asPlan and asInterval in src/config/plans.ts read them as Pro.
     planInterval: text("plan_interval", { enum: ["week", "2week", "month", "3month", "year"] }),
-    // This and user_settings.trial_reminded_for are never read or written: dropping them needs a migration.
+    // This and user_settings.trial_reminded_for are unused: dropping them needs a migration.
     trialEndsAt: epochMs("trial_ends_at"),
     planPeriodStartsAt: epochMs("plan_period_starts_at"),
     planPeriodEndsAt: epochMs("plan_period_ends_at"),
@@ -66,7 +66,6 @@ export const users = pgTable(
     billingEventAt: epochMs("billing_event_at"),
     // Prepaid credit, spent only on a paid plan once the month's allowance is used.
     creditCents: integer("credit_cents").notNull().default(0),
-    // Where the account first came from (src/lib/analytics/signup-source.ts), written once at signup.
     signupPath: text("signup_path"),
     signupReferrer: text("signup_referrer"),
     signupUtmSource: text("signup_utm_source"),
@@ -83,7 +82,6 @@ export const users = pgTable(
   ],
 );
 
-// One row of settings per account; a column at its default means that setting was never changed.
 export const userSettings = pgTable(
   "user_settings",
   {
@@ -125,11 +123,9 @@ export const userSettings = pgTable(
     notices: jsonb("notices").$type<Record<string, number>>(),
     noticeSentAt: epochMs("notice_sent_at"),
     deletedResumes: jsonb("deleted_resumes").$type<Record<string, number>>(),
-    // The app's language (src/i18n/config.ts); null until the account picks one.
     locale: text("locale", { enum: LOCALES }),
-    // The job post languages Looking for keeps (jobs/lib/match/job-langs.ts); null until the account picks them.
     jobLangs: text("job_langs", { enum: CONTENT_LANGS }).array(),
-    // Optional emails, opt-in only (src/features/notifications/lib/updates.ts): null until the account says yes.
+    // Opt-in only: null until the account says yes.
     marketingOptInAt: epochMs("marketing_opt_in_at"),
     marketingOptInSource: text("marketing_opt_in_source", { enum: ["card", "account"] }),
     marketingPromptClosedAt: epochMs("marketing_prompt_closed_at"),
@@ -150,7 +146,6 @@ export const userSettings = pgTable(
   ],
 );
 
-// Short-lived rows of a charged AI call: a replayable result, or a line fix's pass ("<feature>:<subject>").
 export const meteredCalls = pgTable(
   "metered_calls",
   {
@@ -171,7 +166,7 @@ export const meteredCalls = pgTable(
 
 export const CREDIT_KINDS = ["topup_checkout", "topup", "topup_back", "credit_spend"] as const;
 
-// Billing's do-it-once records: handled event keys, who has paid by email hash ("trial", outlives accounts), and the prepaid credit ledger. "replacement" rows are old and never read.
+// Handled event keys, who has paid by email hash (outlives accounts), and the credit ledger.
 export const billingLog = pgTable(
   "billing_log",
   {
@@ -257,7 +252,6 @@ export const applications = pgTable(
     prep: jsonb("prep").$type<Record<string, unknown>>(),
     followUpAt: epochMs("follow_up_at"),
     jobId: uuid("job_id"),
-    // The linked job as it was, shown once it closes.
     job: jsonb("job").$type<JobSnapshot>(),
     statusHistory: jsonb("status_history").$type<StatusEvent[]>().notNull().default([]),
     interviewAt: epochMs("interview_at"),
@@ -285,16 +279,13 @@ export const feedback = pgTable("feedback", {
 });
 
 const bytea = customType<{ data: Uint8Array }>({ dataType: () => "bytea" });
-// Each item a job's skill ids, space separated ("" for none), stored as int2vector[]: a scan casts an item to
-// smallint[] without parsing text (job_packs.skills).
+// int2vector[]: a scan casts an item to smallint[] without parsing text.
 const skillLists = customType<{ data: string[]; driverData: string }>({
   dataType: () => "int2vector[]",
   toDriver: (lists) => `{${lists.map((list) => `"${list}"`).join(",")}}`,
 });
 
-// Each job key's history, kept after the job closes (history.ts), in 4,096 buckets by the key's low 12 bits: per key
-// its last post (a job id), first seen and when the last new post appeared (minutes since 1970), and how many new
-// posts it has had, 7+ days apart; arrays in key order.
+// 4,096 buckets by the key's low 12 bits; times are minutes since 1970.
 export const jobHistoryPacks = pgTable("job_history_packs", {
   bucket: smallint("bucket").primaryKey(),
   keys: bigint("keys", { mode: "number" }).array().notNull().default([]),
@@ -304,29 +295,23 @@ export const jobHistoryPacks = pgTable("job_history_packs", {
   posts: smallint("posts").array().notNull().default([]),
 });
 
-// Each employer with open jobs, by board and listings.company, rebuilt with the match index (companies.ts).
 export const companies = pgTable(
   "companies",
   {
     board: integer("board").notNull(),
-    // As listings store it: "" is the board's own company.
     company: text("company").notNull(),
     name: text("name").notNull(),
-    // Where most of its open jobs are (a GeoNames id), 0 when none names a city.
     city: integer("city").notNull().default(0),
     roles: integer("roles").notNull(),
     remote: integer("remote").notNull().default(0),
     hybrid: integer("hybrid").notNull().default(0),
-    // Minutes since 1970 its newest job was first posted or read.
+    // Minutes since 1970.
     newest: integer("newest").notNull(),
   },
   (t) => [primaryKey({ columns: [t.board, t.company] })],
 );
 
-// The public company pages, built once a day on GitHub's runner (company-pages.ts): SHARDS rows, each the pages of
-// the companies whose slug falls in it as Brotli'd JSON ({slug: page}) and the build's signatures ({slug: [sig,
-// rsig]}) apart, so the deploy copies only the pages into its files (company-page-files.ts). sum is an md5 of both,
-// so the daily run reads only shards its cached copy lacks.
+// sum is an md5 of both, so the daily run reads only the shards its cached copy lacks.
 export const companyPageShards = pgTable("company_page_shards", {
   shard: smallint("shard").primaryKey(),
   data: bytea("data").notNull(),
@@ -335,8 +320,6 @@ export const companyPageShards = pgTable("company_page_shards", {
   builtAt: timestamp("built_at", { withTimezone: true, mode: "date" }).notNull(),
 });
 
-// One row per way a title is written (titleVectorKey): its text, meaning code and nearest occupation. In the app's
-// database only the titles people chose and those 3 or more open jobs carry (title-vectors.ts shareTitles).
 export const titles = pgTable(
   "titles",
   {
@@ -345,7 +328,7 @@ export const titles = pgTable(
     code: bytea("code"),
     occ: integer("occ"),
     sim: smallint("sim"),
-    // Days since 1970 a job or a person last carried it.
+    // Days since 1970.
     seen: integer("seen").notNull(),
   },
   (t) => [
@@ -355,8 +338,7 @@ export const titles = pgTable(
   ],
 );
 
-// The job store (src/features/jobs/lib/store/packs.ts, 20261218130000_job_packs.sql): one row per board part of up to 128 jobs,
-// by id; it replaced listings on 2026-12-18. Written only through packs.ts writeBoards.
+// Written only through packs.ts writeBoards.
 export const jobPacks = pgTable(
   "job_packs",
   {
@@ -364,17 +346,14 @@ export const jobPacks = pgTable(
     part: smallint("part").notNull(),
     lo: bigint("lo", { mode: "number" }).notNull(),
     n: integer("n").notNull(),
-    // Its first leads jobs are the openings the build marked (packs.ts packBoard), the rest after.
     leads: smallint("leads").notNull().default(0),
     sig: integer("sig").notNull(),
     dirty: boolean("dirty").notNull().default(false),
-    // Hot, one item a job, leads first, each by id: what SQL reads.
     ids: bigint("ids", { mode: "number" }).array().notNull().default([]),
     dedupes: bigint("dedupes", { mode: "number" }).array().notNull().default([]),
     hashes: integer("hashes").array().notNull().default([]),
-    // least(posted, seen): when the job came, as every reader counts it.
     posted: integer("posted").array().notNull().default([]),
-    // packs.ts hotFacts: flags | family << 14 | level << 19 | min_years << 22 | said on-site << 27 | visa mark << 28.
+    // flags | family << 14 | level << 19 | min_years << 22 | on-site << 27 | visa << 28 (hotFacts).
     facts: integer("facts").array().notNull().default([]),
     occ: integer("occ").array().notNull().default([]),
     city: integer("city").array().notNull().default([]),
@@ -384,8 +363,6 @@ export const jobPacks = pgTable(
     location: text("location").array().notNull().default([]),
     search: text("search").array().notNull().default([]),
     copyCities: text("copy_cities").array().notNull().default([]),
-    // The part's: titles of its jobs that wait for a vector code (title-vectors.ts), the soonest valid-through
-    // (0: none), how many jobs wait for a code, how many a read missed, and the hash32 of each url.
     titleIds: bigint("title_ids", { mode: "number" }).array().notNull().default([]),
     expires: integer("expires").notNull().default(0),
     uncoded: smallint("uncoded").notNull().default(0),
@@ -396,15 +373,12 @@ export const jobPacks = pgTable(
   (t) => [primaryKey({ columns: [t.board, t.part] })],
 );
 
-// Every packed job as a row named as listings' were (the view in 20261218130000_job_packs.sql), for reading in SQL.
-// No ext, url, title, facts, valid, grp or post: those are in cold (packs.ts jobsByIds). oplaces is always "" (places
-// holds it); seen is posted.
+// The view in 20261218130000_job_packs.sql: oplaces is always "", and seen is posted.
 export const packedJobs = pgView("packed_jobs", {
   board: integer("board").notNull(),
   id: bigint("id", { mode: "number" }).notNull(),
   dedupe: bigint("dedupe", { mode: "number" }).notNull(),
   hash: integer("hash").notNull(),
-  // Both least(posted, seen), the job's date as every reader counts it.
   posted: integer("posted").notNull(),
   seen: integer("seen").notNull(),
   occ: integer("occ").notNull(),
@@ -422,7 +396,6 @@ export const packedJobs = pgView("packed_jobs", {
   copyCities: text("copy_cities").notNull(),
 }).existing();
 
-// Search postings by word (packs.ts buildWords); job_words_next is where each day's build is made.
 export const jobWords = pgTable("job_words", {
   word: text("word").primaryKey(),
   docs: bytea("docs").notNull(),
@@ -432,7 +405,7 @@ export const jobWordsNext = pgTable("job_words_next", {
   docs: bytea("docs").notNull(),
 });
 
-// A feed's post as Brotli bytes by job id; text for a post stored as text before 2026-12-16.
+// Brotli bytes; old rows hold the post as text.
 export const jobPosts = pgTable("job_posts", {
   id: bigint("id", { mode: "number" }).primaryKey(),
   br: bytea("br")
@@ -446,25 +419,22 @@ export const jobBoards = pgTable(
   {
     source: text("source", { enum: JOB_SOURCES }).notNull(),
     token: text("token").notNull(),
-    // listings.board; given once from a sequence.
     id: integer("id")
       .notNull()
       .default(sql`nextval('public.job_boards_id_seq')`),
     company: text("company").notNull().default(""),
-    // A job's link with its own id as {id}, when its board's links follow one pattern.
     urlTemplate: text("url_template").notNull().default(""),
     lastFetchedAt: epochMs("last_fetched_at"),
     lastStatus: text("last_status", { enum: ["ok", "not_found", "failed"] }),
     failures: integer("failures").notNull().default(0),
     openJobs: integer("open_jobs").notNull().default(0),
-    // From the seed: a startup's board, and its Y Combinator batch ("W24") when it has one.
     startup: boolean("startup").notNull().default(false),
     yc: text("yc"),
   },
   (t) => [primaryKey({ columns: [t.source, t.token] })],
 );
 
-// The match index's small id for each skill (never changed) and its weight while open posts name it.
+// A skill's small id in the match index never changes.
 export const skills = pgTable("skills", {
   skill: text("skill").primaryKey(),
   sid: integer("sid").unique(),
@@ -473,7 +443,6 @@ export const skills = pgTable("skills", {
   updatedAt: epochMs("updated_at").notNull(),
 });
 
-// The job files' run in R2 (src/features/jobs/lib/files): written by the export, stamped when the app first serves it.
 export const jobFilesState = pgTable("job_files_state", {
   id: smallint("id").primaryKey().default(1),
   version: text("version").notNull(),
@@ -488,7 +457,6 @@ export const jobCountsRow = pgTable("job_counts", {
   matchable: integer("matchable").notNull(),
   checkedAt: epochMs("checked_at"),
   builtAt: epochMs("built_at").notNull(),
-  // Whose rules every job was last settled by (match-index.ts RULES_VERSION); 0 before there was one.
   rules: smallint("rules").notNull().default(0),
 });
 
@@ -548,7 +516,6 @@ export const savedJobs = pgTable(
     userId: uuid("user_id").notNull(),
     jobId: uuid("job_id").notNull(),
     savedAt: epochMs("saved_at").notNull(),
-    // What the job said when saved, shown once it closes.
     job: jsonb("job").$type<JobSnapshot>(),
   },
   (t) => [
@@ -618,8 +585,7 @@ export const savedPosts = pgTable(
   ],
 );
 
-// Email alerts for new jobs at one company, for visitors with no account (src/features/companies/lib/alerts): double opt-in,
-// so nothing but the confirmation goes out until confirmed_at is set; token is the confirm and unsubscribe secret.
+// Double opt-in: nothing but the confirmation goes out until confirmed_at is set.
 export const companyAlerts = pgTable(
   "company_alerts",
   {

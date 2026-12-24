@@ -2,11 +2,9 @@ import type { ComponentProps } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 
-// primary: the brand key; ghost: the white key with a ring (the home page's second button); quiet: no fill until hovered; max: the Max plan's dark green; danger: the brand key in red.
 export type SiteButtonVariant = "primary" | "ghost" | "quiet" | "max" | "danger";
 export type SiteButtonSize = "sm" | "md" | "lg";
 
-// On the public pages every button is as tall as a thumb on phones.
 const BASE =
   "relative inline-flex h-10 items-center justify-center gap-2 rounded-full px-4 font-sans text-[14px]/none font-medium tracking-[-0.006em] whitespace-nowrap transition duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 max-sm:[.site-v2:not(.app-v3)_&]:min-h-11 [&_svg]:flex-none [&_svg:not([class*='size-'])]:size-4";
 
@@ -24,7 +22,6 @@ const SIZES: Record<SiteButtonSize, string | undefined> = {
   lg: "h-12 px-6 text-[16px]/none",
 };
 
-// For links and buttons alike; Tailwind classes passed in className win over the kit's.
 export function siteButton({
   variant = "primary",
   size = "md",

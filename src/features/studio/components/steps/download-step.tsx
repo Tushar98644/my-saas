@@ -40,7 +40,6 @@ import type { Resume } from "@/features/resume/lib/schema";
 import { useActiveResume, useStudioStore } from "@/features/resume/lib/store/resume-store";
 import { cn } from "@/lib/utils";
 
-// The preview sticks 16px below the 64px top bar and stays clear of the bottom of the screen.
 const FIT_SCREEN: Record<PdfPageSize, string> = {
   LETTER: "max-w-[calc((100dvh_-_6rem)*17/22)]",
   A4: "max-w-[calc((100dvh_-_6rem)*210/297)]",
@@ -70,7 +69,7 @@ function DownloadWorkspace({ resume }: { resume: Resume }) {
   const pageSize = usePageSize();
   const pro = useProTools();
   const printed = useMemo(() => printedResume(resume, pro), [resume, pro]);
-  // Until the plan is known a Pro format isn't shown either: the PDF viewer has its own download button.
+  // Until the plan is known, a Pro format stays hidden: the PDF viewer has its own download button.
   const formatPending = pro === null && isProTemplate(templateOf(resume));
   const pdf = useResumePdf(printed, pageSize);
   const fileName = suggestedFileName(resume);
@@ -82,7 +81,6 @@ function DownloadWorkspace({ resume }: { resume: Resume }) {
   const t = useMessages("studioDownload");
   const format = useFormat();
   const otto = ottoLine(t.otto, format, pdf, check, useOtto().errors);
-  // A resume made for one job ends in applying, so its design and files wait in a row, unless the PDF needs a look.
   const { tailor } = resume;
   const [more, setMore] = useState(false);
   const tools = !tailor || more || pdf.failed || changedCharacters.length > 0;

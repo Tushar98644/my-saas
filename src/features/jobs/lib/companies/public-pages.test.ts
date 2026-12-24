@@ -7,6 +7,7 @@ import {
   companyDetail,
   companyDetails,
   companyEntries,
+  companyPay,
   companySlug,
   listedRows,
   mergeCompanies,
@@ -163,7 +164,6 @@ describe("public job pages", () => {
     const hub = await startupSlice(db, { kind: "all" }, NOW);
     const [repeat] = (await storedJobs(db)).filter((item) => item.ext === "r2");
     const repeats = [repeat!.id];
-    // Twice: nothing of the first is left behind.
     for (let run = 0; run < 2; run++) {
       const pages = await buildPages(db, NOW, repeats);
       expect(Object.keys(pages.slices).length).toBeGreaterThan(startupFacets(hub).length);
@@ -202,8 +202,11 @@ describe("public job pages", () => {
       "Product Designer",
       "Senior Software Engineer",
     ]);
+    const levels = new Map(detail.jobs.map((item) => [item.title, item.level]));
+    expect(levels.get("Senior Software Engineer")).toBe("senior");
     expect(detail.cities[0]?.n).toBe(2);
-    // Read together, each company gets what a read of its own gives.
+    expect(detail).toMatchObject({ newWeek: 3, countries: [{ key: "US", n: 3 }], pay: null });
+    expect(detail.levels).toContainEqual({ key: "senior", n: 1 });
     const alone: Awaited<ReturnType<typeof companyDetail>>[] = [];
     for (const company of companies) alone.push(await companyDetail(db, company, NOW));
     const tidy = (read: (typeof alone)[number]) => ({
@@ -218,11 +221,12 @@ describe("public job pages", () => {
     const ids = (await storedJobs(db)).map((row) => row.id);
     const full = await listingRows(db, ids);
     const listed = await listedRows(db, ids);
-    // The seed's job with a wrong date isn't stored.
     expect(full.length).toBe(7);
     expect(listed.size).toBe(full.length);
-    for (const row of full)
-      expect(listed.get(row.listing)).toStrictEqual({
+    for (const row of full) {
+      const { level, pay, ...rest } = listed.get(row.listing)!;
+      expect([level, pay]).toEqual([row.title.startsWith("Senior") ? "senior" : level, undefined]);
+      expect(rest).toStrictEqual({
         id: row.id,
         title: row.title,
         company: plainName(row.company),
@@ -234,7 +238,41 @@ describe("public job pages", () => {
         source: row.source,
         yc: row.yc ?? null,
       });
+    }
     expect(await listedRows(db, [])).toEqual(new Map());
+  });
+});
+
+describe("what a company's own posts pay", () => {
+  const jobs = (count: number, pay: string, level = 3) => Array(count).fill({ pay, level });
+
+  it("takes the middle of the currency and period most posts use, by level where enough say", () => {
+    const pay = companyPay([
+      ...jobs(5, "USDy100000-120000", 2),
+      ...jobs(5, "USDy180000-200000"),
+      ...jobs(3, "USDm20000"),
+      ...jobs(4, "EURy60000"),
+      ...jobs(2, "USDh30"),
+      { pay: "", level: 1 },
+    ]);
+    expect(pay).toEqual({
+      currency: "USD",
+      per: "year",
+      n: 13,
+      median: 190_000,
+      p25: 110_000,
+      p75: 190_000,
+      levels: [
+        { key: "mid", n: 5, median: 110_000 },
+        { key: "senior", n: 8, median: 190_000 },
+      ],
+    });
+    expect(companyPay(jobs(6, "USDh18.25-20"))).toMatchObject({ per: "hour", median: 19.13 });
+  });
+
+  it("says nothing from a few posts, floors or on-target earnings", () => {
+    expect(companyPay(jobs(4, "USDy100000"))).toBeNull();
+    expect(companyPay([...jobs(9, "USDy50000f"), ...jobs(9, "USDy250000o")])).toBeNull();
   });
 });
 

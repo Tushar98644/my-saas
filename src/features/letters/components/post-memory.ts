@@ -35,7 +35,6 @@ function postKey(target: Pick<WriteTarget, "applicationId" | "jobId" | "url" | "
   return link ? `url:${link}` : target.value;
 }
 
-// A post pasted once, so a message, an answer or another letter for the same job never asks for it again.
 function rememberedPost(
   target: Pick<WriteTarget, "applicationId" | "jobId" | "url" | "value">,
 ): string {
@@ -68,7 +67,6 @@ export function rememberPost(
   }
 }
 
-// The post is known once it was pasted here before, so the target writes in one click.
 export function withRememberedPost(target: WriteTarget): WriteTarget {
   if (target.post.kind === "saved") return target;
   const text = rememberedPost(target);

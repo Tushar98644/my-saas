@@ -1,14 +1,10 @@
-// Writes the job list pages (/jobs/..., src/features/jobs/lib/files/job-lists.ts, docs/job-files.md "Job list pages") for the
-// newest job files: the daily workflow runs it after them, and Actions > Company pages runs it alone.
-// `bun scripts/site-build/lean-build.ts` must have run first (the pages link to its files).
-//   bun scripts/jobs/job-lists.ts              to R2 (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and the read
-//                                         names R2_READ_ACCESS_KEY_ID, R2_READ_SECRET_ACCESS_KEY)
-//   bun scripts/jobs/job-lists.ts --dir <out>  to a folder; JOB_FILES_DIR=.jobs-data reads a local run
-//   bun scripts/jobs/job-lists.ts --max <n>    at most n lists (MAX_LISTS without it)
+// Run scripts/site-build/lean-build.ts first: the pages link to its files.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { picturesOnCdn } from "@/lib/assets/pictures-version";
 
 process.env.JOBS_FROM_FILES = "1";
+picturesOnCdn();
 
 const { LEAN_ASSET_MANIFEST } = await import("@/lean/assets");
 const { decodeJson } = await import("@/features/jobs/lib/companies/company-page-files");
@@ -56,7 +52,7 @@ async function main() {
   });
   console.log(
     `job lists: ${stats.lists} lists over ${stats.jobs} jobs, ${stats.written} pages written ` +
-      `(${(stats.bytes / 1024 ** 2).toFixed(1)} MB), ${stats.gone} gone, in ${Math.round((Date.now() - started) / 1000)}s.`,
+      `(${(stats.bytes / 1024 ** 2).toFixed(1)} MB), ${stats.gone} moved, ${stats.repeats} left out as repeats, in ${Math.round((Date.now() - started) / 1000)}s.`,
   );
   process.exit(0);
 }

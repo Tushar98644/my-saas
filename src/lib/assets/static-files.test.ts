@@ -17,7 +17,7 @@ import {
 } from "./static-files";
 import { LEAN_ASSET_PREFIX } from "@/lean/paths";
 import { picture } from "./pictures";
-import { PICTURES_PREFIX, picturesUrl, picturesVersion } from "./pictures-version";
+import { PICTURES_PREFIX, picturesOnCdn, picturesUrl, picturesVersion } from "./pictures-version";
 import { R2Client } from "@/lib/r2/client";
 import { staticFilesUrl } from "./static-files-url";
 
@@ -235,7 +235,7 @@ describe("checking what the CDN serves", () => {
     );
   });
 
-  // Cloudflare keeps one answer for everyone: asked first by a crawler, it lets no page read the file.
+  // Cloudflare keeps one answer for everyone: a crawler's may let no page read the file.
   it("fails when the CDN hands browsers the answer it kept for a crawler", async () => {
     const cache = new Map<string, Record<string, string>>();
     vi.stubGlobal("fetch", async (url: string, init: { headers: Record<string, string> }) => {
@@ -264,5 +264,18 @@ describe("a picture's address", () => {
     );
     await writeFile(path.join(dir, "board/map.webp"), "two");
     expect(picturesVersion(dir)).not.toBe(before);
+  });
+
+  it("is the CDN's on a page printed on GitHub too, once the run knows the CDN", async () => {
+    await build({ "board/map.webp": "one", "brand/mark.svg": "m", "formats/a.webp": "f" });
+    vi.stubEnv("PICTURES_URL", undefined);
+    vi.stubEnv("STATIC_FILES_URL", undefined);
+    picturesOnCdn(dir);
+    expect(picture("/board/map.webp")).toBe("/board/map.webp");
+    vi.stubEnv("STATIC_FILES_URL", live.STATIC_FILES_URL);
+    picturesOnCdn(dir);
+    expect(picture("/board/map.webp")).toBe(
+      `https://data.example/_next/pictures/${picturesVersion(dir)}/board/map.webp`,
+    );
   });
 });

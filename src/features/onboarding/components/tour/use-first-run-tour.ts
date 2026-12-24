@@ -55,7 +55,6 @@ export function useFirstRunTour(
     };
     timer = window.setTimeout(() => void attempt(), START_DELAY_MS);
 
-    // Only the pending start is cancelled: a running tour outlives the step it moves through.
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
@@ -88,7 +87,6 @@ function busy(): boolean {
   try {
     return document.querySelector(":popover-open") !== null;
   } catch {
-    // Browsers without the popover API don't know the selector.
     return false;
   }
 }

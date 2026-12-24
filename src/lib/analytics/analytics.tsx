@@ -33,7 +33,6 @@ export function Analytics() {
 
 function ErrorUser() {
   const { me } = useMe();
-  // A failed /api/me leaves `me` null: unknown, not signed out, so the id stays as it was.
   const known = me !== null;
   const id = me?.user?.id ?? null;
 

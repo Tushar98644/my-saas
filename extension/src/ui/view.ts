@@ -27,13 +27,10 @@ type MatchView = {
   resumeId: string | null;
   access: ExtensionAccess;
   saved: boolean;
-  // Asks once for a store rating, after the third save; nothing is offered for one.
   askRating: boolean;
   busy: Busy;
   error: string | null;
-  // On an application form Otto can fill.
   form: FormPanel | null;
-  // Otto already opens by itself on every job site; otherwise the panel offers it.
   allSites: boolean;
 };
 
@@ -46,10 +43,8 @@ export type View =
   | MatchView;
 
 const MAX_SEGMENTS = 14;
-// Gaps first: what's missing is what to act on.
 const ORDER = { missing: 0, listed: 1, shown: 2 } as const;
 
-// The app's labels for these, in the extension's own words (the English ones match the app's).
 const STATUS_WORDS: Record<MatchStatus, MessageKey> = {
   shown: "statusShown",
   listed: "statusListed",
@@ -107,7 +102,6 @@ function verdict(tone: EligibilityTone, text: string): string {
 function actions(view: MatchView): string {
   const busy = (name: Busy) => (view.busy === name ? ' aria-busy="true"' : "");
   const any = view.busy !== null ? " disabled" : "";
-  // On a form, Fill with Otto is the one primary button.
   const saveStyle = view.form?.allowed ? "secondary" : "primary";
   const save = view.saved
     ? `<button class="btn done" data-action="board" aria-label="${t("savedOpenBoard")}">${icon("bookmarkCheck")}${t("saved")}</button>`
@@ -164,7 +158,6 @@ function details(view: MatchView): string {
           : row.importance === "nice"
             ? t("niceToHave")
             : "";
-      // A listed skill's line is the skills list itself, which says nothing new.
       const quote =
         row.where && row.status === "shown"
           ? `<p class="quote">${t("quote", esc(row.where.place), esc(row.where.text))}</p>`
@@ -254,7 +247,6 @@ function answersCard(view: MatchView, form: FormPanel): string {
   </section>`;
 }
 
-// On a page Otto didn't open on by itself: one press to open on every job site from now on.
 function allSitesOffer(granted: boolean): string {
   if (granted) return "";
   return `<p class="offer">${t("allSitesOffer")} <button class="link-btn" data-action="all-sites">${t("allSitesButton")}</button></p>`;

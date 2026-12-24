@@ -32,7 +32,6 @@ export function SectionTitleForm({
   const t = useMessages("studioEditor").menus;
   const inputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  // Saving or cancelling unmounts the form; a blur on the way out must not save a second time.
   const done = useRef(false);
 
   useEffect(() => {
@@ -51,7 +50,6 @@ export function SectionTitleForm({
     finish(() => onSave(draft, true));
   }
 
-  // Without stopPropagation, Escape would also close a dialog around it.
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key !== "Escape") return;
     event.preventDefault();

@@ -92,7 +92,6 @@ for (const name of [
   delete process.env[name];
 }
 
-// Parts tested without a page around them read these namespaces in English, as the app's providers send them.
 vi.mock("@/i18n/client", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/i18n/client")>();
   const en = await import("@/i18n/messages/en");
@@ -123,5 +122,5 @@ vi.mock("@/i18n/client", async (importOriginal) => {
   };
 });
 
-// Every test calls from the same few addresses: each starts with a fresh allowance (src/lib/limits/flood.ts).
+// Every test calls from the same few addresses, so each starts with a fresh allowance.
 beforeEach(async () => (await import("@/lib/limits/burst-limit")).resetBurstLimitsForTests());

@@ -11,6 +11,7 @@ import { cityById } from "@/features/jobs/lib/geo/cities";
 import { fromMinutes, toMinutes } from "@/features/jobs/lib/store/codes";
 import { currencyOfCode, currencyPart } from "@/features/jobs/lib/facts/pay";
 import { plainName } from "@/features/jobs/lib/companies/public-pages";
+import { hasCompanyPage } from "@/features/jobs/lib/files/company-pages";
 import { SENIORITIES, type EmploymentType, type Seniority } from "@/features/jobs/lib/types";
 import { foldCase } from "@/features/tailor/lib/tokens";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
@@ -48,42 +49,31 @@ import {
 
 const POSTED_DAYS = 30;
 
-// The board's companies (GET /api/board/companies, /api/board/companies/[slug]): one entry per company slug, from
-// the same open jobs the board lists. Per company, worked out once per run (and hour): its open jobs (newest first),
-// counts and name, and (on the first company page) a small signature of top skills and occupations for similar
-// companies; each answer then reads only its page's companies. What the company does and who founded it
-// come from the company files (src/features/companies/lib/facts), never from a visit.
-
 export type CompanySummary = {
   slug: string;
+  page?: true;
   name: string;
   logo: string | null;
   jobs: number;
   newThisWeek: number;
   countries: number;
-  // Up to 3 cities (or countries, for jobs with no city) with the most jobs, most first.
   topPlaces: string[];
   levels: Partial<Record<Seniority, number>>;
   remoteShare: number;
   latestPostedAt: string;
-  // The kinds of work most of these jobs are, up to 2, most first.
   roles: WorkKind[];
-  // All its jobs' usual yearly pay, as its own page says it (companyPay).
   pay: { currency: string; median: number } | null;
   startup: boolean;
 };
 
-// How many companies each choice would list, with every other filter on (not its own).
 export type CompanyFacets = {
   role: Partial<Record<WorkKind, number>>;
-  // A company that hires for two kinds of a group counts once.
   roleGroup: Record<KindGroup, number>;
   workplace: Record<Workplace, number>;
   country: { code: string; n: number }[];
   level: Partial<Record<Seniority, number>>;
   type: Partial<Record<EmploymentType, number>>;
   size: Record<CompanySize, number>;
-  // Companies with a job posted in the last 7 days.
   week: number;
   startup: number;
   pay: number;
@@ -95,7 +85,6 @@ export type CompaniesResponse = {
   page: number;
   pages: number;
   companies: CompanySummary[];
-  // On page 1 only.
   facets?: CompanyFacets;
 };
 
@@ -103,6 +92,7 @@ export type CompanyPlace = { name: string; country: string; count: number };
 
 export type CompanyDetail = {
   slug: string;
+  page?: true;
   name: string;
   logo: string | null;
   jobs: number;
@@ -111,21 +101,14 @@ export type CompanyDetail = {
   places: CompanyPlace[];
   levels: Partial<Record<Seniority, number>>;
   workplaces: Record<Workplace, number>;
-  // Jobs posted on each of the last 30 UTC days, oldest first.
   postedByDay: number[];
-  similar: { slug: string; name: string; logo: string | null; jobs: number }[];
-  // New jobs in the last 30 days (postedByDay's sum), and the share that is remote (0..1).
+  similar: { slug: string; page?: true; name: string; logo: string | null; jobs: number }[];
   new30: number;
   remoteShare: number;
-  // What `places` lists: cities when most jobs name one, else countries.
   placesAre: "cities" | "countries";
-  // Yearly pay of its jobs posting pay in its main currency (on-target earnings and outliers left out), when
-  // COMPANY_PAY_MIN_N or more do.
   pay: { currency: string; n: number; median: number; p25: number; p75: number } | null;
-  // Its description, website, founding year, headquarters, industry and size, where a source gives them.
   about?: CompanyAbout;
-  // How many founders we know, for everyone (this answer is cached for all); their names are Pro's
-  // (boardFounders). Absent when we know none.
+  // Only the number, for everyone (this answer is cached for all); their names are Pro's.
   founders?: LockedFounders;
 };
 
@@ -137,14 +120,12 @@ const DETAIL_PLACES = 12;
 const SIMILAR = 6;
 const SIG_SKILLS = 8;
 const SIG_OCCS = 3;
-// A company's signature reads its newest jobs only, so a big employer costs no more than this.
 const SIG_ROWS = 200;
 const NONE = -1;
 
 export type CompanyIndex = {
   prep: Prepared;
   builtAt: number;
-  // Per slug (prep.slugs index): open jobs, those posted in the last 7 days, newest posted (minutes).
   jobs: Uint32Array;
   week: Uint32Array;
   latest: Int32Array;
@@ -152,16 +133,12 @@ export type CompanyIndex = {
   rowsAt: Uint32Array;
   rows: Int32Array;
   names: string[];
-  // Folded names and their words, for q.
   folded: string[];
-  // Slugs with open jobs, by sort; "new": most posted this week, then newest posting.
   byJobs: Int32Array;
   byName: Int32Array;
   byNew: Int32Array;
 };
 
-// Top skills and occupations per slug (NONE padded), and the slugs that list each, for similar companies. Built on
-// the first company page asked for in a run (lists never need it), as it reads every company's jobs.
 type SimilarIndex = {
   sigSkills: Int32Array;
   sigOccs: Int32Array;
@@ -169,7 +146,6 @@ type SimilarIndex = {
   byOcc: Map<number, Int32Array>;
 };
 
-// The k keys with the largest counts (smaller key on a tie), into out[at .. at + k).
 function topKeys(
   keys: readonly number[],
   count: (key: number) => number,
@@ -214,7 +190,6 @@ export function buildCompanyIndex(prep: Prepared, now: number): CompanyIndex {
   const jobs = new Uint32Array(groups);
   const week = new Uint32Array(groups);
   const latest = new Int32Array(groups);
-  // Jobs per companyList entry, to name each slug after its most used spelling.
   const perEntry = new Uint32Array(prep.companyList.length);
   const groupOf = (row: number) => {
     const c = prep.companyOf[row]!;
@@ -281,7 +256,6 @@ function buildSimilarIndex(ix: CompanyIndex): SimilarIndex {
   const { scan } = ix.prep.data;
   const { jobs, rows, rowsAt } = ix;
   const groups = jobs.length;
-  // Signatures: each company's most common skills and occupations among its open jobs.
   const sigSkills = new Int32Array(groups * SIG_SKILLS).fill(NONE);
   const sigOccs = new Int32Array(groups * SIG_OCCS).fill(NONE);
   const skillCounts = new Uint32Array(1 << 16);
@@ -318,7 +292,7 @@ function buildSimilarIndex(ix: CompanyIndex): SimilarIndex {
 let index: { version: string; value: CompanyIndex } | null = null;
 let similarIndex: { version: string; value: SimilarIndex } | null = null;
 
-// Once per run (or database load) per instance, and again after an hour so "this week" stays current.
+// Once per run per instance, and again after an hour so "this week" stays current.
 export function companyIndexFor(prep: Prepared, now: number): CompanyIndex {
   if (index?.version !== prep.data.version || now - index.value.builtAt >= HOUR_MS)
     index = { version: prep.data.version, value: buildCompanyIndex(prep, now) };
@@ -331,9 +305,6 @@ function similarIndexFor(ix: CompanyIndex): SimilarIndex {
   return similarIndex.value;
 }
 
-// ---- Shapes.
-
-// Whether a job (scan row) counts; null when every job does.
 type JobTest = ((row: number) => boolean) | null;
 
 // A row's place: its city (GeoNames id, positive) or else its country (-(index + 1)); 0 for neither.
@@ -359,12 +330,10 @@ type Tally = {
   latest: number;
   countries: Set<number>;
   places: Map<number, number>;
-  // Jobs per country (placeOfKey's country keys), for "Where they hire" when few jobs name a city.
   byCountry: Map<number, number>;
   levels: number[];
   workplaces: number[];
   days: number[];
-  // Jobs per kind of work, by its code (kinds.ts kindCode).
   families: number[];
   startup: boolean;
 };
@@ -376,7 +345,6 @@ function countCountry(out: Tally, prep: Prepared, row: number): void {
   out.byCountry.set(key, (out.byCountry.get(key) ?? 0) + 1);
 }
 
-// One company's open jobs, counted (only those that pass the test, when given).
 function tally(ix: CompanyIndex, g: number, test: JobTest, now: number): Tally {
   const { prep } = ix;
   const { scan } = prep.data;
@@ -395,7 +363,6 @@ function tally(ix: CompanyIndex, g: number, test: JobTest, now: number): Tally {
     families: new Array<number>(32).fill(0),
     startup: false,
   };
-  // A job posted in more places counts once, as the board lists it (search.ts folds repeats).
   const reps = new Set<number>();
   for (let r = ix.rowsAt[g]!; r < ix.rowsAt[g + 1]!; r++) {
     const i = ix.rows[r]!;
@@ -445,7 +412,6 @@ function topPlacesOf(places: Map<number, number>, k: number): CompanyPlace[] {
     .slice(0, k);
 }
 
-// The k kinds of work with the most jobs.
 function topRoles(families: readonly number[], k: number): WorkKind[] {
   const counts = roleFacet(families);
   return WORK_KINDS.filter((value) => value !== "other" && counts[value])
@@ -458,6 +424,7 @@ function summaryOf(ix: CompanyIndex, g: number, test: JobTest, now: number): Com
   const pay = companyPay(ix, g);
   return {
     slug: ix.prep.slugs[g]!,
+    page: hasCompanyPage(ix.prep.slugs[g]!) || undefined,
     name: ix.names[g]!,
     logo: logoOf(ix.prep.slugs[g]!),
     jobs: t.jobs,
@@ -473,7 +440,6 @@ function summaryOf(ix: CompanyIndex, g: number, test: JobTest, now: number): Com
   };
 }
 
-// q: the name starts with it, or one of its words does ("bank" finds "Deutsche Bank" and "Bankwell").
 function nameTest(q: string): ((folded: string) => boolean) | null {
   const want = foldCase(q).replace(/\s+/g, " ").trim();
   if (!want) return null;
@@ -481,7 +447,6 @@ function nameTest(q: string): ((folded: string) => boolean) | null {
   return (folded) => folded.startsWith(want) || folded.includes(inside);
 }
 
-// Each group of kinds as the bits of its kinds (addBits).
 const GROUP_BITS = GROUP_NAMES.map((group) =>
   kindsIn(group).reduce((bits, kind) => bits | (1 << kindCode(kind)), 0),
 );
@@ -489,8 +454,6 @@ const sizeOf = (jobs: number): number => (jobs <= 10 ? 0 : jobs <= 50 ? 1 : jobs
 
 type Matches = { jobs: Uint32Array; week: Uint32Array; latest: Int32Array; facets: CompanyFacets };
 
-// One pass over the open jobs: what each company has that passes the filters, and each filter's counts of companies
-// (a company counts for a choice when one of its jobs passes every other filter).
 function matchCompanies(
   ix: CompanyIndex,
   query: CompaniesQuery,
@@ -513,7 +476,6 @@ function matchCompanies(
   const perGroup = GROUP_BITS.map(() => 0);
   const perSize = [0, 0, 0, 0];
   const perCountry = new Uint32Array(COUNTRY_CODES.length);
-  // The company that last counted for a country, so each counts once.
   const countrySeen = new Int32Array(COUNTRY_CODES.length).fill(NONE);
   const flags = { week: 0, startup: 0, pay: 0, visa: 0 };
   const addBits = (bits: number, out: number[]) => {
@@ -537,7 +499,6 @@ function matchCompanies(
       const bits = fails(i);
       if (bits === 0) {
         any = true;
-        // Only its size is wrong: it still counts for its own size's choice.
         if (!sized) break;
         if (jobs[g]!++ === 0) latest[g] = posted[i]!;
         if (posted[i]! >= weekCut) week[g]!++;
@@ -594,8 +555,7 @@ function matchCompanies(
   };
 }
 
-// Best usual pay first, one currency at a time (the one most of these companies pay in first), never converted;
-// companies with too few jobs posting pay come last, most jobs first.
+// One currency at a time, never converted; companies with too few jobs posting pay come last.
 function byUsualPay(ix: CompanyIndex, list: number[], jobs: ArrayLike<number>): number[] {
   const pays = new Map(list.map((g) => [g, companyPay(ix, g)]));
   const uses = new Map<string, number>();
@@ -616,11 +576,9 @@ export function companiesPage(
   now: number,
 ): CompaniesResponse {
   const { jobs, week, latest, facets } = matchCompanies(ix, query, nameTest(query.q), now);
-  // Already in order by jobs; the other sorts reorder it.
   let list: number[] = [];
   const sorted = query.sort === "name" ? ix.byName : ix.byJobs;
   for (const g of sorted) if (jobs[g]! > 0) list.push(g);
-  // By jobs and by newest, companies with a logo come first (owner, 2026-12-20).
   const logos = logoIndex();
   const logo = (g: number) => (Object.hasOwn(logos, ix.prep.slugs[g]!) ? 1 : 0);
   if (query.sort === "jobs") list.sort((a, b) => logo(b) - logo(a) || jobs[b]! - jobs[a]! || a - b);
@@ -642,8 +600,6 @@ export function companiesPage(
   };
 }
 
-// Companies whose top skills and occupations overlap this one's most, rarer ones weighing more; more open jobs
-// break a tie.
 function similarTo(ix: CompanyIndex, g: number): CompanyDetail["similar"] {
   const sim = similarIndexFor(ix);
   const groups = ix.jobs.length;
@@ -664,6 +620,7 @@ function similarTo(ix: CompanyIndex, g: number): CompanyDetail["similar"] {
     .slice(0, SIMILAR)
     .map(([other]) => ({
       slug: ix.prep.slugs[other]!,
+      page: hasCompanyPage(ix.prep.slugs[other]!) || undefined,
       name: ix.names[other]!,
       logo: logoOf(ix.prep.slugs[other]!),
       jobs: ix.jobs[other]!,
@@ -681,6 +638,7 @@ export function companyDetail(ix: CompanyIndex, slug: string, now: number): Comp
   const byCity = inCities * 2 >= t.jobs && cities.size > 0;
   return {
     slug,
+    page: hasCompanyPage(slug) || undefined,
     name: ix.names[g]!,
     logo: logoOf(slug),
     jobs: t.jobs,
@@ -723,8 +681,6 @@ function companyPay(ix: CompanyIndex, g: number): CompanyDetail["pay"] {
   };
 }
 
-// ---- The answers.
-
 export async function boardCompanies(
   db: Db,
   query: CompaniesQuery,
@@ -749,7 +705,6 @@ export async function boardCompany(
   };
 }
 
-// The founders block for one viewer: the people for Pro (pro: seesFullJobs), else only how many.
 export async function boardFounders(
   slug: string,
   pro: boolean,

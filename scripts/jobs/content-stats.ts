@@ -1,6 +1,3 @@
-// Read-only counts from the job listings for data-driven social posts: totals only, never a job's own text.
-// DATABASE_URL, or JOB_DB_DIR: the Daily workflow's job database restored from R2 (content-stats.yml does that when
-// JOB_DB_IN_CI is 1, as the job tables then leave Supabase; docs/job-files.md).
 import { sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { closeJobDb, jobDbConfigured, openJobDb } from "@/db/job-db";
@@ -26,7 +23,6 @@ const STATS = ["entry-years", "db-sizes", "r2-sizes"] as const;
 
 const stat = (process.env.STAT ?? process.argv[2] ?? "").trim();
 
-// Where R2's bytes go: each bucket's files by their first two folders, sizes and counts only (lists, reads nothing).
 async function r2Sizes() {
   const config = r2ConfigFromEnv("write");
   if (!config) throw new Error("Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY.");
@@ -44,13 +40,11 @@ async function r2Sizes() {
       at.bytes += size;
       groups.set(group, at);
     }
-    // Writes a day, from the write notes' names (r2/budget.ts: usage/<day>/<writer>-<n>_<writes>).
     if (kind === "private") {
       const writes: Record<string, number> = {};
       for (const { key } of objects) {
         const found = /^usage\/(\d{4}-\d\d-\d\d)\/.+_(\d+)$/.exec(key);
         if (found) writes[found[1]!] = (writes[found[1]!] ?? 0) + Number(found[2]);
-        // And by the run that wrote them (the writer is <GITHUB_RUN_ID>.<id>).
         const run = /^usage\/[^/]+\/([^.]+)\./.exec(key)?.[1];
         if (found && run) writes[`run ${run}`] = (writes[`run ${run}`] ?? 0) + Number(found[2]);
       }
@@ -83,7 +77,7 @@ type Row = Record<string, unknown>;
 const rowsOf = (result: unknown): Row[] =>
   Array.isArray(result) ? (result as Row[]) : ((result as { rows: Row[] }).rows ?? []);
 
-// One live opening per job: fresh in the last 90 days, not a copy (flag 16), not a standing "general application" (flag 2).
+// Flag 16 is a copy, flag 2 a standing "general application".
 const open = (): SQL => sql`
   (flags & 16) = 0 and (flags & 2) = 0
   and least(posted, seen) >= (extract(epoch from now()) / 60)::int - ${FRESH_DAYS * 24 * 60}`;
@@ -149,8 +143,6 @@ async function entryYears(tx: Pick<Db, "execute">) {
   };
 }
 
-// Where the job database's bytes go: each table with its indexes and TOAST, its biggest indexes, and for the biggest
-// tables what their columns hold, so live data and free space between rows can be told apart.
 async function dbSizes(tx: Pick<Db, "execute">) {
   const tables = rowsOf(
     await tx.execute(sql`

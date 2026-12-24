@@ -3,7 +3,6 @@ import { readTalentsoft } from "../talentsoft";
 import { FeedShapeError } from "./shared";
 import { parseTalentsoft } from "./talentsoft";
 
-// Shaped like a career site's list at {company}.talent-soft.com/offre-de-emploi/liste-offres.aspx (trimmed; made-up).
 const card = (id: number, title: string, facts: string[]) => `
   <div class="ts-offer-card Layer" title=""><h3 class="ts-offer-card__title">
     <a class="ts-offer-card__title-link " href="/offre-de-emploi/emploi-poste-h-f_${id}.aspx" title="x"> ${title} </a></h3>

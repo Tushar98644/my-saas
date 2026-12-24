@@ -65,7 +65,6 @@ const REASON_BY_CODE: ReadonlyMap<string, BillingRefusalReason> = new Map([
   ["too_many_requests", "rate_limited"],
 ]);
 
-// Each means the payment is refunded or a refund is under way: a second request would add nothing.
 const ALREADY_REFUNDED: ReadonlySet<string> = new Set([
   "payment_already_refunded",
   "payment_has_been_refunded",
@@ -118,7 +117,6 @@ const SubscriptionCharge = DodoSubscriptionSchema.extend({
 });
 export type DodoSubscriptionCharge = z.infer<typeof SubscriptionCharge>;
 const CheckoutResponse = z.object({ checkout_url: z.string().nullish() });
-// A top-up reads the session id too, but an odd one only means it isn't kept.
 const TopupCheckoutResponse = CheckoutResponse.extend({
   session_id: z.string().min(1).max(200).nullish().catch(undefined),
 });
@@ -225,7 +223,6 @@ async function parse<T>(response: Response, schema: z.ZodType<T>): Promise<T> {
   throw new DodoFailure("unexpected_response", requestIdOf(response));
 }
 
-// Dodo documents no request id, so the usual headers are read when present.
 function requestIdOf(response: Response): { requestId?: string } {
   const id = response.headers.get("x-request-id") ?? response.headers.get("request-id");
   return id && REQUEST_ID.test(id) ? { requestId: id } : {};
@@ -239,7 +236,6 @@ async function failureInfo(response: Response): Promise<FailureInfo> {
   return { status: response.status, ...requestIdOf(response), ...(code ? { code } : {}) };
 }
 
-// Dodo writes codes in upper snake case or camel case; both become lower snake case.
 function normalizedCode(code: unknown): string | undefined {
   if (typeof code !== "string" || !RAW_ERROR_CODE.test(code)) return undefined;
   const snake = code
@@ -300,7 +296,6 @@ function httpsUrl(value: string | null | undefined): string | null {
   return new URL(value).protocol === "https:" ? value : null;
 }
 
-// Only the first page is read, so a full one may hide more.
 function warnIfFull(items: readonly unknown[], operation: Operation, list: string): void {
   if (items.length >= PAGE_SIZE) log.warn("billing.page_full", { operation, list });
 }
@@ -357,7 +352,6 @@ export async function cancelSubscription(
       throw providerFailure("cancel", error);
     }
   }
-  // Test and live ids look alike, so a 404 may mean this build talks to the other mode.
   if (refused.status === 404) {
     log.error("billing.cancel_not_found", "Dodo has no such subscription", {
       operation: "cancel",
@@ -475,13 +469,12 @@ export async function createCheckout(input: CheckoutInput): Promise<{ url: strin
       path: "/checkouts",
       body: {
         product_cart: [{ product_id: input.productId, quantity: 1 }],
-        // Only applies with Adaptive Currency on: the checkout opens in USD and the buyer can still switch.
+        // Applies only with Adaptive Currency on; the buyer can still switch.
         billing_currency: "USD",
         // With only an email, Dodo attaches its existing customer for that email.
         customer: isDodoId("cus", input.customerId)
           ? { customer_id: input.customerId }
           : { email: normalizeEmail(input.email) },
-        // Applied up front; with allow_discount_code off the buyer still can't type or remove one.
         ...(promo ? { discount_codes: [promo] } : {}),
         metadata: {
           user_id: input.userId,
@@ -497,7 +490,6 @@ export async function createCheckout(input: CheckoutInput): Promise<{ url: strin
           allow_discount_code: false,
           redirect_immediately: true,
         },
-        // The site has no dark mode, so the checkout stays light too.
         customization: { theme: "light" },
       },
     },
@@ -515,7 +507,6 @@ export async function createCheckout(input: CheckoutInput): Promise<{ url: strin
   return { url };
 }
 
-// Dodo answers 404 for an unknown code and 422 for one expired or used up.
 export async function getDiscountByCode(code: string): Promise<DodoDiscount | null> {
   try {
     return await send(
@@ -539,7 +530,6 @@ export type TopupCheckoutInput = {
   next?: string | null;
 };
 
-// The $1 product bought usd times: the amount is set here, and the webhook checks it against our record.
 export async function createTopupCheckout(
   input: TopupCheckoutInput,
 ): Promise<{ url: string; sessionId: string | null }> {
@@ -638,7 +628,6 @@ export async function succeededPayments(subscriptionId: string): Promise<string[
   const ids = page.items
     .filter((payment) => payment.status == null || payment.status === "succeeded")
     .filter((payment) => {
-      // A payment Dodo files under another subscription is never refunded for this one.
       const named = [payment.subscription_id, ...(payment.subscription_ids ?? [])].filter(Boolean);
       return named.length === 0 || named.includes(subscriptionId);
     })
@@ -676,7 +665,6 @@ export async function refundPayment(paymentId: string): Promise<RefundOutcome> {
 const HISTORY_LIMIT = 24;
 const INVOICE_MAX_BYTES = 5 * 1024 * 1024;
 
-// Newest first. Dodo filters by customer, and a payment it files under another is still dropped.
 export async function customerPayments(customerId: string): Promise<DodoPayment[]> {
   if (!isDodoId("cus", customerId)) return [];
   const page = await request(
@@ -706,7 +694,6 @@ const PaymentProducts = z.object({
     .catch(null),
 });
 
-// Whether Dodo files a payment as one of our top-ups: signed by our checkout, or of the top-up product.
 export async function isTopupPayment(
   paymentId: string,
   productId: string | null,

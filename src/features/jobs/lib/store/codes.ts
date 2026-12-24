@@ -11,8 +11,7 @@ import {
   type Seniority,
 } from "../types";
 
-// The small numbers a listing stores instead of text (docs/database.md, listings). The migration that
-// filled listings computes the same hashes in SQL with sha256, so both must stay as they are.
+// A migration computes these same hashes in SQL (sha256), so both must stay as they are.
 
 const top64 = (text: string) =>
   createHash("sha256").update(text, "utf8").digest().readBigUInt64BE(0);
@@ -27,13 +26,10 @@ export function hash32(text: string): number {
 }
 
 const BOARD_SHIFT = 2 ** 38;
-// Boards 1 to 32,767 take the positive ids (board << 38 | 38 bits of hash), the whole safe range above 0. Boards
-// 32,768 to 65,534 (2026-12-18, the worldwide round) take the mirror image below 0: -1 - ((board - 32,768) << 38 | hash).
-// Every id stays a safe integer, the ids of boards already stored never change, and a board's ids stay one range.
+// Boards above 32,767 mirror below 0, -1 - ((board - 32,768) << 38 | hash), to stay safe integers.
 export const NEGATIVE_BOARDS = 32_768;
 export const MAX_BOARD_ID = 65_534;
 
-// The board in the top bits, so one board's rows are one primary key range.
 export function listingId(board: number, ext: string): number {
   const low = Number(top64(`${board}:${ext}`) >> 26n);
   return board < NEGATIVE_BOARDS
@@ -50,18 +46,16 @@ export function boardRange(board: number): [number, number] {
 export const boardOfId = (id: number): number =>
   id >= 0 ? Math.floor(id / BOARD_SHIFT) : NEGATIVE_BOARDS + Math.floor((-1 - id) / BOARD_SHIFT);
 
-// The same in SQL, for a bigint id expression.
 export const BOARD_OF_ID_SQL = (id: string) =>
   `(case when ${id} >= 0 then ${id} >> 38 else ${NEGATIVE_BOARDS} + ((-1 - ${id}) >> 38) end)::integer`;
 
-// A listing's link: its own when it keeps one, else its board's pattern with its id.
 export const jobUrlOf = (template: string, ext: string, url: string) =>
   url || template.replaceAll("{id}", ext);
 
 // The public id keeps the UUID shape every route, uuid column and resume already carries.
 const PUBLIC_ID = /^00000000-0000-4([0-9a-f]{3})-8([0-9a-f]{3})-([0-9a-f]{12})$/i;
 
-// 72 bits of hex: a negative id (a board above 32,767) is written as its two's complement, so it starts with f.
+// 72 bits of hex: a negative id is written as its two's complement, so it starts with f.
 const PUBLIC_BITS = 72n;
 
 export function publicJobId(id: number): string {
@@ -79,7 +73,7 @@ export function listingIdOf(publicId: string): number | null {
   return Number.isSafeInteger(id) && BigInt(id) === signed ? id : null;
 }
 
-// "15-1252.00" as 150,125,200 (an X after the dash is 10), so the minor group is code / 1e5, the major / 1e7.
+// "15-1252.00" is 150,125,200 (an X after the dash is 10): minor group / 1e5, major / 1e7.
 export function packOccupation(code: string | null | undefined): number {
   if (!code || !OCCUPATION_CODE.test(code)) return 0;
   const first = code[3] === "X" ? 10 : Number(code[3]);
@@ -101,7 +95,7 @@ export function unpackOccupation(value: number): string | null {
   return `${String(major).padStart(2, "0")}-${digit}${String(rest).padStart(3, "0")}.${String(tail).padStart(2, "0")}`;
 }
 
-// "15-1" as 1501 and "15" as 15, the units of packOccupation / 1e5 and / 1e7.
+// "15-1" is 1501 and "15" is 15: the units of packOccupation / 1e5 and / 1e7.
 export function packMinor(minor: string): number {
   const first = minor[3] === "X" ? 10 : Number(minor[3]);
   return Number(minor.slice(0, 2)) * 100 + first;
@@ -113,7 +107,6 @@ export const familyCode = (family: RoleFamily | null) =>
   family ? ROLE_FAMILIES.indexOf(family) + 1 : 0;
 export const familyOf = (code: number): RoleFamily | null => ROLE_FAMILIES[code - 1] ?? null;
 
-// A job whose level nothing says. The board shows none; matching reads it as mid (matchLevel).
 export const LEVEL_UNSTATED = 6;
 export const levelCode = (seniority: Seniority | null) =>
   seniority ? SENIORITIES.indexOf(seniority) : LEVEL_UNSTATED;
@@ -121,9 +114,7 @@ export const matchLevel = (code: number) =>
   code === LEVEL_UNSTATED ? SENIORITIES.indexOf("mid") : code;
 export const seniorityOf = (code: number): Seniority | null => SENIORITIES[code] ?? null;
 
-// Listing flags: what the read set (low bits), what the rebuild set, the job type in bits 6-8 and
-// the post's language in bits 9-11 (0: not known, read as English; 6: another one). Bit 12, dirty, marks a job written since the
-// last match index build: the daily build reads only those jobs' openings (match-index.ts), not every job.
+// Job type in bits 6-8, language in 9-11; bit 12 (dirty) marks jobs for the next index build.
 export const FLAG = {
   remote: 1,
   evergreen: 2,
@@ -137,7 +128,6 @@ export const REBUILD_FLAGS = FLAG.lead | FLAG.openingRemote | FLAG.copy | FLAG.h
 const TYPE_SHIFT = 6;
 export const TYPE_BITS = 7 << TYPE_SHIFT;
 export const LANG_SHIFT = 9;
-// Open to both hours: the board lists it under full-time and part-time; elsewhere it has no one type.
 export const FULL_OR_PART = 6;
 
 export function readFlags(input: {
@@ -166,17 +156,15 @@ export const employmentTypeOf = (flags: number): EmploymentType | null =>
 export const statedTypeOf = (flags: number): StatedType | null =>
   typeCodeOf(flags) === FULL_OR_PART ? "full_or_part" : employmentTypeOf(flags);
 
-// "other": sure to be none of the languages a person can choose, so no choice keeps it.
 export type PostLang = ContentLang | "other";
 export const langCode = (lang: PostLang | null) =>
   lang === "other" ? CONTENT_LANGS.length + 1 : lang ? CONTENT_LANGS.indexOf(lang) + 1 : 0;
 
-// The codes a language choice keeps; English keeps posts of no known language too.
 export function langCodes(langs: readonly ContentLang[]): number[] {
   const codes = langs.map((lang) => langCode(lang));
   return langs.includes("en") ? [0, ...codes] : codes;
 }
 
-// Times in whole minutes since 1970: 4 bytes, and good until the year 6053.
+// Times are whole minutes since 1970.
 export const toMinutes = (ms: number) => Math.floor(ms / 60_000);
 export const fromMinutes = (minutes: number) => minutes * 60_000;

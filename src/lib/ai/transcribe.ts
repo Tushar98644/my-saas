@@ -44,7 +44,6 @@ const TranscriptSchema = z.object({
 
 export type Transcript = { text: string; seconds: number | null };
 
-// language: the speaker's language when known, as an ISO-639-1 hint; left out, Whisper detects it.
 export async function transcribeAudio(
   audio: Uint8Array,
   format: AudioFormat,
@@ -114,7 +113,6 @@ const SILENCE_GUESSES = new Set([
   "bye",
 ]);
 
-// The same filler in the other languages, read only when the speaker's language is known.
 const FOREIGN_SILENCE_GUESSES: Record<Exclude<ContentLang, "en">, ReadonlySet<string>> = {
   es: new Set(["gracias", "muchas gracias", "gracias por ver el video", "adios"]),
   pt: new Set(["obrigado", "obrigada", "muito obrigado", "obrigado por assistir", "tchau"]),

@@ -4,7 +4,6 @@ import { readPhenom } from "../phenom";
 import { parsePhenomSearch, phenomData, phenomSearchUrl } from "./phenom";
 import { phenomSite } from "../careers";
 
-// Shaped like a Phenom career site's search page (trimmed): the page's data object, then the rest of the page.
 const ddo = (jobs: unknown[], total: number) =>
   JSON.stringify({
     siteConfig: { status: "success", data: { note: 'a } brace and a " quote in a string' } },

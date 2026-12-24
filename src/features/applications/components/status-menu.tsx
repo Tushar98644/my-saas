@@ -55,7 +55,6 @@ export type StatusMenuCopy = {
   thisApplication: string;
 };
 
-// The studio has no messages provider yet, so it reads these; the dashboard passes its own.
 const englishCopy: StatusMenuCopy = {
   statuses: STATUS_NAMES,
   hints: STATUS_HINTS,

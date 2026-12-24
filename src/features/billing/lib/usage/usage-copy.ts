@@ -22,7 +22,6 @@ export function resetSentence(period: UsagePeriod | null | undefined, timeZone?:
 
 export type UsageWords = Messages["app"]["usage"];
 
-// The lines above in the reader's language; English reads exactly as they do.
 export function usageCopy(words: UsageWords, format: Format) {
   const when = (period: UsagePeriod | null | undefined) => {
     if (!period) return words.renews;

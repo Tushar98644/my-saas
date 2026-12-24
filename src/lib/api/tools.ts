@@ -11,9 +11,7 @@ import type {
   RequestCodeResponse,
 } from "./types";
 
-// The calls that share a day's total between everybody signed out. Past it the server may ask for a check that this is a
-// person (features/human-check); passed, the same call goes once more. Apart from ./client: the light pages that ask
-// none of these would carry the dialog's styles.
+// Apart from ./client: pages that ask none of these would carry the dialog's styles.
 async function askTool<T>(path: string, init: RequestInit): Promise<T> {
   try {
     return await request<T>(path, init);
@@ -23,7 +21,6 @@ async function askTool<T>(path: string, init: RequestInit): Promise<T> {
     const proof = await import("@/features/human-check/components/human-check")
       .then(({ passCheck }) => passCheck(check))
       .catch(() => null);
-    // Every tool knows this refusal: it says to sign in or come back later.
     const refused = new ApiClientError("rate_limited", message, status, "busy");
     if (proof === null) throw refused;
     const headers = new Headers(init.headers);

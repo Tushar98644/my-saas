@@ -4,9 +4,7 @@ import { WORK_REGIONS, type WorkProfile } from "./profile";
 import type { TimeRule } from "./time";
 import type { CheckOptions, Claim } from "./verdicts";
 
-// A stored job's work-rights facts: what parsePost read that can make a verdict "blocked", in a few
-// bytes instead of the post's text. Quotes, sponsorship offers and job types never block, so they go.
-// Sections split by ";": P places, ! flags, R/F/A claims, U rights line, T time rule (JSON).
+// Split by ";": P places, ! flags, R/F/A claims, U rights line, T time rule (JSON).
 
 const GROUPS: readonly PlaceGroup[] = [
   "eu",
@@ -142,7 +140,6 @@ export type BlockedHint = { blocked: boolean; note: string | null };
 const decoded = new Map<string, ParsedPost>();
 const DECODED_MAX = 5_000;
 
-// What the Jobs tab says when a stored job is likely closed to this person.
 export function blockedHint(
   facts: string,
   profile: WorkProfile | null,

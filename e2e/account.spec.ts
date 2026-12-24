@@ -3,7 +3,6 @@ import type { MeResponse, ResumesResponse } from "@/lib/api/types";
 import { expect, test } from "./fixtures";
 import { sampleResume, seedResume, signInWithForm, subscribe, uniqueEmail } from "./helpers";
 
-// next dev compiles a page or API route on its first visit, which can outlast the expect timeout.
 const COMPILE = { timeout: 60_000 };
 const STUDIO_KEY = "otto-studio-v1";
 
@@ -51,7 +50,6 @@ function isCall(response: Response, method: string, pathname: string): boolean {
   return response.request().method() === method && new URL(response.url()).pathname === pathname;
 }
 
-// Fills the email step wherever the sign-in form is, and types the code that dev mode shows.
 async function signInHere(page: Page, email: string) {
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByRole("button", { name: "Email me a code" }).click();
@@ -132,7 +130,6 @@ test.describe("account tabs", () => {
     await expect(region(page, "Your plan: Free")).toBeVisible();
   });
 
-  // The page used to be one long list with an on-this-page nav; its anchors are still in emails, hints and bookmarks.
   const SECTION_LINKS: ReadonlyArray<{ path: string; tab: AccountTab; section: string | RegExp }> =
     [
       { path: "/dashboard/account#your-data", tab: "Profile", section: "Your data" },
@@ -158,7 +155,6 @@ test.describe("account tabs", () => {
     await page.goto("/dashboard/resumes");
     const trigger = page.getByRole("button", { name: `Account, ${user.email}` });
     const item = page.getByRole("menuitem", { name: "Account and billing" });
-    // The menu only opens once the page has hydrated, so an early click can do nothing.
     await expect(async () => {
       if (!(await item.isVisible())) await trigger.click();
       await expect(item).toBeVisible({ timeout: 1_000 });
@@ -270,7 +266,6 @@ test.describe("deleting an account", () => {
     const title = `Delete check ${stamp()}`;
     await seedResume(page, { ...sampleResume(), title, source: "import" });
 
-    // The account's resume is on the dashboard and kept in this browser too.
     await page.goto("/dashboard/resumes");
     await expect(page.getByRole("region", { name: "Your resumes" })).toContainText(title, COMPILE);
     await expect
@@ -288,7 +283,6 @@ test.describe("deleting an account", () => {
     expect(await page.evaluate((key) => localStorage.getItem(key) ?? "", STUDIO_KEY)).not.toContain(
       title,
     );
-    // The page was replaced, so Back goes to the page before it, which now asks to sign in.
     await page.goBack();
     await expect(page).toHaveURL((url) => url.pathname === "/login", COMPILE);
 

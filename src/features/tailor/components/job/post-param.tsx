@@ -11,7 +11,6 @@ import { useStudioHydrated, useStudioStore } from "@/features/resume/lib/store/r
 
 const RESUME_WAIT_MS = 8_000;
 
-// A fresh tab may still be bringing the account's resumes down when the link arrives.
 function whenResume(id: string): Promise<boolean> {
   if (useStudioStore.getState().resumes[id]) return Promise.resolve(true);
   return new Promise((resolve) => {
@@ -71,7 +70,6 @@ async function openPost(
   }
 }
 
-// /studio?post=<id> opens Tailor on a job saved from Otto for Chrome, with the copy of its post.
 export function PostParam() {
   const params = useSearchParams();
   const postId = params.get(POST_PARAM);

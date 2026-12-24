@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { FeedShapeError } from "./shared";
 import { parseZoho, zohoCompanyName } from "./zoho";
 
-// Shaped like a Zoho Recruit career site's RSS at {company}.zohorecruit.com/jobs/Careers/rss (trimmed).
 const FEED = `<?xml version='1.0' encoding='utf-8'?>
 <rss xmlns:atom='http://www.w3.org/2005/Atom' version='2.0'>
 <channel>

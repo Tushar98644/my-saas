@@ -8,7 +8,6 @@ import { useMessages } from "@/i18n/client";
 import type { ApplicationStatus } from "@/features/applications/lib/status";
 import { fromDateInput, fromTimeInput, toDateInput, toTimeInput } from "../form";
 import { cardName, type BoardCard } from "./board";
-import { QUIET_FIELD } from "@/features/dashboard/components/paint";
 
 export type MoveAsk = {
   card: BoardCard;
@@ -19,7 +18,6 @@ export type MoveAsk = {
 export type MoveAnswer = {
   status: ApplicationStatus;
   interviewAt: number | null;
-  // Minutes after midnight on this device's clock; null with no time typed.
   interviewTime: number | null;
 };
 
@@ -50,7 +48,6 @@ export function MovePopover({
   );
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
   const name = cardName(ask.card);
-  // Read through a ref, so a new callback from the board doesn't move focus back to the top.
   const cancelRef = useRef(onCancel);
   useEffect(() => {
     cancelRef.current = onCancel;
@@ -163,7 +160,6 @@ export function MovePopover({
             </legend>
             <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] gap-2">
               <Input
-                className={QUIET_FIELD}
                 id={dateId}
                 type="date"
                 aria-label={t.day}
@@ -171,7 +167,6 @@ export function MovePopover({
                 onChange={(event) => setDay(event.target.value)}
               />
               <Input
-                className={QUIET_FIELD}
                 id={timeId}
                 type="time"
                 aria-label={t.time}

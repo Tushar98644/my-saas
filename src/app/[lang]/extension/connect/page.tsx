@@ -7,7 +7,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: extension.connect.meta, robots: { index: false, follow: false } };
 }
 
-// Only this page's words reach the browser, as a prop: no messages provider here.
 export default async function ExtensionConnectPage() {
   const { extension } = await getMessages("account");
   return (

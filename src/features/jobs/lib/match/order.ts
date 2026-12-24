@@ -33,7 +33,6 @@ export function closeness(
   return found * (0.5 + 0.5 * coverage) + ORDER_LIMITS.familyWeight * kind;
 }
 
-// The ranking's weights (docs/matching.md "Ranking"); each part is 0 to 1, so the score is too.
 export const SCORE_WEIGHTS = {
   role: 0.45,
   skills: 0.3,
@@ -43,9 +42,7 @@ export const SCORE_WEIGHTS = {
 } as const;
 
 export const SCORE_LIMITS = {
-  // Weighted skills found that count as a full match on their own.
   skillsFull: 6,
-  // Days for the recency part to halve.
   halfLifeDays: 30,
 } as const;
 

@@ -11,8 +11,6 @@ import { writingsQuery } from "@/lib/queries/options";
 
 const loader = lazyComponent(() => import("./letters-dialog").then((m) => m.LettersDialog));
 
-// The door to every cover letter the account keeps, whichever job it was for; nothing until there is one. The page has
-// read the newest already, so opening it asks for nothing.
 export function AllLetters() {
   const { reader } = useMessages("letters");
   const format = useFormat();

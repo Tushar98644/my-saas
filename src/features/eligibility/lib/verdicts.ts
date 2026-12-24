@@ -6,9 +6,7 @@ import type { EligibilityFinding, EligibilityRule, EligibilityVerdict, ProfileGa
 
 export type Source = "post" | "location";
 export type Unit = { text: string; quote: string };
-// moves: the claim's own words offer relocation.
 export type Claim = { places: Place[]; quote: string; source: Source; moves: boolean };
-// What a rights line says besides its places: where you live, a visa's country, permanent residence.
 export type RightsUnit = {
   quote: string;
   home: boolean;

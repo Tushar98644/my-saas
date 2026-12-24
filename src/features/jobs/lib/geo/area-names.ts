@@ -1,4 +1,3 @@
-// Short forms people type for a state or province; a US state's is GeoNames' own code (US.TX).
 export const AREA_CODES: Readonly<Record<string, readonly string[]>> = {
   "CA.01": ["AB"],
   "CA.02": ["BC"],
@@ -25,7 +24,6 @@ export const AREA_CODES: Readonly<Record<string, readonly string[]>> = {
   "MX.09": ["CDMX"],
 };
 
-// Local and translated names (de, es, fr, pt) where they differ from GeoNames' English one; hand-picked, not the full alternate-names file.
 export const AREA_NAMES: Readonly<Record<string, readonly string[]>> = {
   "DE.01": ["Bade-Wurtemberg", "Baden-Wurtemberg"],
   "DE.02": ["Bayern", "Bavière", "Baviera"],

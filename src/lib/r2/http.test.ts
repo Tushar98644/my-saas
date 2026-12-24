@@ -9,7 +9,6 @@ import { httpRead } from "./http";
 let server: http.Server | null = null;
 afterEach(() => void server?.close());
 
-// Answers with these in turn (0 drops the connection), and counts the questions.
 async function answering(statuses: number[]) {
   const asked = { times: 0 };
   server = http.createServer((req, res) => {
@@ -53,7 +52,6 @@ describe("httpRead", () => {
     expect((await httpRead(url)).body.equals(packed)).toBe(true);
   });
   it("opens a new line after a quiet minute, as the old one may be dead", async () => {
-    // Answers once a line, then never again, as a line the network dropped.
     const answered = new WeakSet<object>();
     server = http.createServer((req, res) => {
       if (answered.has(req.socket)) return;
@@ -66,7 +64,6 @@ describe("httpRead", () => {
     vi.stubEnv("GITHUB_ACTIONS", "");
     await expect(httpRead(url, { timeoutMs: 100 })).rejects.toThrow("Timed out");
     await httpRead(url);
-    // A daily run asks again on a new line by itself.
     vi.stubEnv("GITHUB_ACTIONS", "true");
     expect(String((await httpRead(url, { timeoutMs: 100 })).body)).toBe("a job");
     vi.unstubAllEnvs();

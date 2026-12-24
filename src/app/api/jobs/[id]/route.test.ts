@@ -17,7 +17,6 @@ import { FREE_DAILY_JOBS } from "@/features/jobs/lib/match/daily-jobs";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time";
 import { GET } from "./route";
 
-// Pro reads the whole post (src/features/jobs/lib/match/paywall.ts); "Free and signed-out" below covers the rest.
 const signInAs = async (email?: string) => setPlan(await signInFree(email), "pro");
 
 vi.mock(
@@ -45,7 +44,6 @@ async function seedJobs(count: number): Promise<string[]> {
     Array.from({ length: count }, (_, n) => ({
       externalId: String(8638232002 + n),
       company: "GitLab",
-      // Jobs alike become one.
       title: `Senior Backend Engineer${n ? ` ${n}` : ""}`,
       location: "Remote, United States",
       remote: true,
@@ -156,13 +154,11 @@ describe("GET /api/jobs/[id]", () => {
       const db = await getDb();
       const all = eq(rateLimits.key, "free:new:posts");
       await db.update(rateLimits).set({ count: 10_000 }).where(all);
-      // Refused once isn't read: asking again changes nothing.
       expect((await open(second)).status).toBe(429);
       expect((await open(second)).status).toBe(429);
       await read(first);
       await db.update(users).set({ createdAt: NOW - 8 * 24 * HOUR_MS });
       await read(second);
-      // Nor do all free ones together go past three times that.
       const every = eq(rateLimits.key, "free:posts");
       await db.update(rateLimits).set({ count: 30_000 }).where(every);
       expect((await open(third)).status).toBe(429);
@@ -181,7 +177,9 @@ describe("GET /api/jobs/[id]", () => {
       for (const id of refused) {
         const again = await open(id);
         expect(again.status).toBe(429);
-        expect(await again.text()).toContain("today's 20 full descriptions. Pro opens 500 a day");
+        const { error } = (await again.json()) as { error: { message: string; reason: string } };
+        expect(error.message).toContain("today's 20 full descriptions. Pro opens 500 a day");
+        expect(error.reason).toBe("free_posts");
       }
       for (const id of opened) await read(id);
       vi.setSystemTime(NOW + 24 * HOUR_MS);
@@ -221,7 +219,6 @@ describe("GET /api/jobs/[id]", () => {
       const full = await read(id);
       expect(full.job.url).toBe("https://job-boards.greenhouse.io/gitlab/jobs/8638232002");
       expect(full.text).toBe(locked.text);
-      // With its source, they are the apply link.
       for (const { job } of [locked, full]) {
         expect(job).not.toHaveProperty("board");
         expect(job).not.toHaveProperty("externalId");

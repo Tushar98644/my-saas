@@ -1,8 +1,4 @@
 /** @jsxImportSource @/lean */
-// Mexico's sueldo neto calculator (/es/salary-to-hourly-calculator/calculadora-sueldo-neto-mexico) as plain HTML:
-// monthly gross to net pay with the 2026 ISR tariff, the subsidio para el empleo and the worker's IMSS quotas
-// (src/features/salaries/lib/mx-net.ts), a worked example, a table of common salaries and the tables themselves. Spanish only,
-// in pesos, written to public/_l/p by scripts/site-build/lean-build.ts; src/lean/client/mx-net.ts runs the form.
 import { SEO_PATHS } from "@/content/paths";
 import { payAmountPath } from "@/features/salaries/lib/amounts";
 import { ES_NET_SLUG } from "@/features/salaries/lib/es-net-words";
@@ -40,12 +36,12 @@ import {
 
 const percent = percentIn("es-MX", 3);
 
-// The example salary, and the monthly salaries the table lists after the 2026 minimum wage over a month.
 const EXAMPLE = 10_000;
 const SALARIES = [
   10_000, 12_000, 15_000, 18_000, 20_000, 25_000, 30_000, 35_000, 40_000, 50_000, 60_000, 80_000,
   100_000,
 ];
+const GROSS = [MINIMUM_WAGE_MONTH_2026, ...SALARIES];
 const IMSS_ITEMS = ["cash", "pensioners", "disability", "retirement"] as const;
 
 export function renderSalaryMxNet(assets: LeanAssets): Promise<string> {
@@ -79,7 +75,6 @@ export function renderSalaryMxNet(assets: LeanAssets): Promise<string> {
     gross: mxnWhole(EXAMPLE),
     factor: new Intl.NumberFormat("es-MX", { maximumFractionDigits: 4 }).format(SBC_FACTOR),
   };
-  // The minimum wage's rule, or the SBC and the subsidio.
   const note = pay.minimum
     ? notes.minimum
     : `${notes.sbc}${pay.subsidy > 0 ? ` ${notes.subsidy}` : ""}`;
@@ -92,11 +87,13 @@ export function renderSalaryMxNet(assets: LeanAssets): Promise<string> {
     words: w,
     values,
     form: {
+      currency: "MXN",
       id: "sm",
       says: { e: form.empty, m: fmt(notes.minimum, values), b: notes.sbc, s: notes.subsidy },
-      name: form.title,
+      title: form.title,
       fields: [{ name: "b", label: form.gross, value: EXAMPLE.toLocaleString("es-MX") }],
       main: "net",
+      parts: ["net", "tax", "imss"],
       labels: w.rows,
       rows: amounts,
       note: fmt(note, { ...values, subsidy: amounts.subsidy }),
@@ -106,7 +103,8 @@ export function renderSalaryMxNet(assets: LeanAssets): Promise<string> {
         title={w.tableTitle}
         intro={w.tableIntro}
         head={w.tableHead}
-        rows={[MINIMUM_WAGE_MONTH_2026, ...SALARIES].map((gross) => {
+        bars={{ column: 3, sizes: GROSS.map((gross) => mxNet2026({ gross }).net) }}
+        rows={GROSS.map((gross) => {
           const { tax, imss, net } = mxNet2026({ gross });
           const minimum = gross === MINIMUM_WAGE_MONTH_2026;
           return [

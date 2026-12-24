@@ -1,6 +1,4 @@
-// AI search and answer crawlers, named so a host-level default can't quietly shut them out.
-// GPTBot and ClaudeBot (AI training) are in BLOCKED_CRAWLERS instead. Some crawlers merge every
-// group that names them and others take only the first, so each bot is named in one group only.
+// Some crawlers merge every group that names them, others take only the first: name each once.
 export const AI_CRAWLERS = [
   "OAI-SearchBot",
   "ChatGPT-User",
@@ -12,14 +10,19 @@ export const AI_CRAWLERS = [
   "Applebot-Extended",
 ] as const;
 
-// Link-index bots and AI training crawlers send no visitors, so robots.txt shuts them out of
-// every page (robots.ts). They were slowed to a page a minute first, but on 2026-12-13 GPTBot
-// (about 4 requests a minute from one IP) and meta-externalagent ignored the Crawl-delay and
-// made about 2/3 of all requests, on pace to pass the host's free monthly limits within a week.
-// Googlebot, Bingbot, Applebot, PetalBot, the AI search bots above and the link-preview bots
-// (facebookexternalhit, LinkedInBot, Twitterbot, Slackbot) are not here: they bring the visitors.
+export const LINK_PREVIEWS = [
+  "facebookexternalhit",
+  "meta-externalfetcher",
+  "LinkedInBot",
+  "Twitterbot",
+  "Slackbot",
+  "WhatsApp",
+  "Discordbot",
+  "TelegramBot",
+] as const;
+
+// They send no visitors, and GPTBot and meta-externalagent ignore the Crawl-delay.
 export const BLOCKED_CRAWLERS = [
-  // Link-index and SEO tools
   "AhrefsBot",
   "SemrushBot",
   "MJ12bot",
@@ -29,7 +32,6 @@ export const BLOCKED_CRAWLERS = [
   "Barkrowler",
   "SerpstatBot",
   "AwarioBot",
-  // AI training and dataset crawlers
   "ClaudeBot",
   "anthropic-ai",
   "GPTBot",

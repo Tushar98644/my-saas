@@ -4,12 +4,11 @@ import { useId, useRef, useState } from "react";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { PasteBox } from "@/features/tools/components/shared/paste-box";
 import {
   Answer,
-  FieldHint,
-  StaleNote,
-  WORK_BOX,
+  ExamplePanel,
+  StaleWords,
   WorkColumn,
   WorkActions,
   WorkError,
@@ -40,7 +39,6 @@ const MIN_TITLE = 2;
 
 const EMPTY: CheckInput = { title: "", post: "", family: "", level: "" };
 
-// The checker's own answer for the example post on 22 December 2026, less one skill, shown until there is another.
 const EXAMPLE: Compared = {
   asked: 5,
   posted: true,
@@ -95,7 +93,6 @@ export function JobPostCheckerTool({
   const [input, setInput] = useState(EMPTY);
   const [checking, setChecking] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
-  // `body`: what was sent, so a change since then shows.
   const [wrong, setWrong] = useState<{ field: "title" | "family"; body: string } | null>(null);
   const [checked, setChecked] = useState<{ compared: Compared; body: string } | null>(null);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -106,7 +103,6 @@ export function JobPostCheckerTool({
 
   const edit = (change: Partial<CheckInput>) => setInput((current) => ({ ...current, ...change }));
   const body = sentAs(input);
-  // Only a title ends "no title"; any change may settle the role family.
   const stillWrong =
     wrong?.field === "title" ? input.title.trim().length < MIN_TITLE : wrong?.body === body;
   const error = stillWrong ? wrong?.field : null;
@@ -128,7 +124,6 @@ export function JobPostCheckerTool({
     } catch (error) {
       answer = isApiError(error) ? failureOf(error.status) : "failed";
     }
-    // Cleared or asked again meanwhile.
     if (id !== latest.current) return;
     setChecking(false);
     if (typeof answer === "string") {
@@ -140,7 +135,6 @@ export function JobPostCheckerTool({
       });
     } else if (!answer.check) {
       setWrong({ field: "family", body });
-      // What is wrong stands between the title and this box, so both come into view.
       familyRef.current?.focus({ preventScroll: true });
       titleRef.current?.scrollIntoView({ block: "nearest" });
     } else {
@@ -172,6 +166,7 @@ export function JobPostCheckerTool({
   return (
     <WorkColumn>
       <WorkForm
+        title={t.form}
         id={formId}
         onSubmit={(event) => {
           event.preventDefault();
@@ -233,25 +228,18 @@ export function JobPostCheckerTool({
             </Select>
           </Field>
         </div>
-        <Field
+        <PasteBox
+          named
           label={t.post.label}
-          hint={
-            <FieldHint
-              text={t.post.hint}
-              length={input.post.length}
-              max={POST_CHECK_LIMITS.postChars}
-              format={format}
-            />
-          }
-        >
-          <Textarea
-            className={WORK_BOX}
-            value={input.post}
-            maxLength={POST_CHECK_LIMITS.postChars}
-            placeholder={t.post.placeholder}
-            onChange={(event) => edit({ post: event.target.value })}
-          />
-        </Field>
+          hint={t.post.hint}
+          value={input.post}
+          max={POST_CHECK_LIMITS.postChars}
+          maxLength={POST_CHECK_LIMITS.postChars}
+          format={format}
+          placeholder={t.post.placeholder}
+          onText={(post) => edit({ post })}
+          onClear={input.post === t.sample.post ? clear : undefined}
+        />
         <WorkActions
           submit={t.submit}
           submitRef={submitRef}
@@ -259,31 +247,32 @@ export function JobPostCheckerTool({
           problem={failure ? t.errors[failure] : null}
           example={
             checked || Object.values(input).some(Boolean)
-              ? { label: t.sample.clear, onClick: clear }
+              ? undefined
               : { label: t.sample.try, onClick: trySample }
           }
         />
       </WorkForm>
 
-      <Answer
-        ref={answerRef}
-        id="post-answer"
-        title={t.result.title}
-        example={checked ? null : t.example}
-      >
-        {checked && checked.body !== body ? (
-          <StaleNote text={t.stale.text} again={t.stale.again} form={formId} />
-        ) : null}
-        <PostCheckResult
-          // A new answer is drawn anew, so it is read out whole.
-          key={checked?.body}
-          compared={checked?.compared ?? EXAMPLE}
-          example={!checked}
-          words={words}
-          days={days}
-          format={format}
-        />
-      </Answer>
+      {checked ? (
+        <Answer ref={answerRef} id="post-answer" title={t.result.title}>
+          <PostCheckResult
+            key={checked.body}
+            compared={checked.compared}
+            stale={
+              checked.body !== body ? (
+                <StaleWords text={t.stale.text} again={t.stale.again} form={formId} />
+              ) : null
+            }
+            words={words}
+            days={days}
+            format={format}
+          />
+        </Answer>
+      ) : (
+        <ExamplePanel id="post-answer" title={t.example}>
+          <PostCheckResult example compared={EXAMPLE} words={words} days={days} format={format} />
+        </ExamplePanel>
+      )}
     </WorkColumn>
   );
 }

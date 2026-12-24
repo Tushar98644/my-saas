@@ -56,7 +56,6 @@ import { resetWhenIn } from "../usage";
 
 type Studio = Messages["studio"];
 
-// Kept across Google's reload, so the sign-in from the matches lands on Jobs.
 const GUEST_JOBS_KIND = "guest-jobs";
 
 function isScanned(report: RecruiterReport): boolean {
@@ -73,10 +72,8 @@ export function ReviewStep() {
   const { me, user, loading } = useMe();
   const gate = useAccountGate();
   const router = useRouter();
-  // Back from Google, the "you're in" note; the cloud sync then saves the resume to the account.
   useResumeAfterSignIn(GUEST_SAVE_KIND, () => {});
   useResumeAfterSignIn(GUEST_JOBS_KIND, ({ resume: id }) => openJobs(id));
-  // Signed out after an upload (never a sample or a scan): the first real matches under the counts.
   const guest = showGuestSave({ user, loading }, report ? isScanned(report) : true);
   const guestJobs = useGuestJobs(resume, guest && resume?.source === "import");
   const upgradeTo = nextPlan(user?.plan ?? "free");
@@ -92,7 +89,6 @@ export function ReviewStep() {
   const t = studio.review;
   const format = useFormat();
 
-  // Signed in from "See all matches": the resume goes up with the cloud sync, and Jobs opens on its deck.
   function openJobs(id: string | undefined) {
     if (id) expectFirstMatches(id);
     void refreshMe();

@@ -1,6 +1,5 @@
 import { isValidElement, type ReactNode } from "react";
 
-// The words a node shows, read from its children, so structured data can quote copy written as JSX.
 export function nodeText(node: ReactNode): string {
   return collect(node).replace(/\s+/g, " ").trim();
 }

@@ -7,8 +7,7 @@ import type { RawJob } from "@/features/jobs/lib/read/parsers";
 import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/store/store";
 import { BOARD_COMPANIES, BOARD_JOBS } from "./fixtures/board-jobs";
 
-// Puts the job board's sample jobs in the e2e database, through the app's own save, and writes the job files the
-// board reads: bun e2e/seed.ts, run by e2e/server.ts before next dev opens the folder (only one process may hold it).
+// Only one process may hold the PGlite folder, so this runs before next dev opens it.
 
 if (!process.env.OTTO_PGLITE_DIR?.trim()) {
   throw new Error("Set OTTO_PGLITE_DIR: this never writes to the project's own .pglite/.");

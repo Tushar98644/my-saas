@@ -15,7 +15,7 @@ type Sent = {
   properties: Record<string, unknown>;
 };
 
-// Both sends of an event carry the same uuid and time, so that PostHog can tell a repeat from a new one.
+// Both sends carry the same uuid and time, so PostHog can tell a repeat from a new event.
 function post(events: readonly Sent[], again = false): void {
   const key = posthogKey();
   if (!key || events.length === 0) return;
@@ -75,11 +75,9 @@ export type BatchEvent = {
   event: string;
   distinctId: string;
   properties: Record<string, string | number | boolean>;
-  // Milliseconds since it happened, already bounded (beacon.ts).
   age?: number;
 };
 
-// One request to PostHog for a whole beacon, instead of one per event.
 export function captureBatch(events: readonly BatchEvent[]): void {
   const now = Date.now();
   post(

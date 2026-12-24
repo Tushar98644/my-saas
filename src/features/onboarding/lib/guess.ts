@@ -16,7 +16,6 @@ export function countryInLocation(location: string): string | null {
   return null;
 }
 
-// Firefox has neither spelling, so the map comes back empty and the zone's city is read.
 type LocaleWithZones = Intl.Locale & { getTimeZones?: () => string[]; timeZones?: string[] };
 
 let zoneCountries: Map<string, string | null> | null = null;
@@ -40,7 +39,6 @@ function zoneMap(): Map<string, string | null> {
   return map;
 }
 
-// "Asia/Kolkata" and "Asia/Calcutta" are the same place, and each engine lists only one of them.
 function canonicalZone(zone: string): string | null {
   try {
     return new Intl.DateTimeFormat("en-US", { timeZone: zone }).resolvedOptions().timeZone;

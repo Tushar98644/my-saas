@@ -3,7 +3,6 @@ import { jobPlaceTokens } from "@/features/jobs/lib/facts/job-places";
 import { pageupFeedUrl, parsePageup } from "./pageup";
 import { FeedShapeError } from "./shared";
 
-// Shaped like a careers site's feed at careers.pageuppeople.com/{client}/cw/en/rss (trimmed; made-up jobs).
 const item = (id: number, title: string, place: string, type: string, closes = "") => `<item>
   <guid isPermaLink="true">https://careers.pageuppeople.com/541/cw/en/job/${id}</guid>
   <link>https://careers.pageuppeople.com/541/cw/en/job/${id}</link><title>${title}</title>
@@ -39,7 +38,6 @@ describe("PageUp careers feeds", () => {
       url: "https://careers.pageuppeople.com/541/cw/en/job/729334",
       text: "Cook & serve",
     });
-    // Western Australia, not Washington.
     expect(jobPlaceTokens(jobs[1]!.location)).toEqual(["AU"]);
     expect(jobs[1]).toMatchObject({
       employmentType: "temporary",

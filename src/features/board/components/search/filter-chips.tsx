@@ -25,7 +25,6 @@ export type FilterChip = { key: string; label: string; patch: Partial<BoardQuery
 
 export type ListKey = "role" | "type" | "workplace" | "level" | "country" | "region";
 export const listOf = (query: BoardQuery, key: ListKey) => (query[key] ?? []) as string[];
-// The change that turns one choice of a list on, or off again.
 export const toggled = (query: BoardQuery, key: ListKey, value: string): Partial<BoardQuery> => {
   const list = listOf(query, key);
   return { [key]: list.includes(value) ? list.filter((v) => v !== value) : [...list, value] };
@@ -36,13 +35,11 @@ export const toggleRemote = <T extends { workplace: Workplace[] }>({ workplace }
     : [...workplace, "remote" as const],
 });
 
-// The kinds of work left when a group, or one kind, is taken off.
 export const withoutKinds = (kinds: readonly WorkKind[] = [], name: string): WorkKind[] => {
   const off = kindsNamed([name]);
   return kinds.filter((kind) => !off.includes(kind));
 };
 
-// Every filter that is on, each with the change that takes it off: the chips above the list.
 export function filterChips(query: BoardQuery, words: BoardWords): FilterChip[] {
   const t = words.t.filters;
   const list = <T extends string>(key: ListKey, short: string, name: (value: T) => string) =>
@@ -74,7 +71,6 @@ export function filterChips(query: BoardQuery, words: BoardWords): FilterChip[] 
   ];
 }
 
-// The filters that are on, each to take off with a click.
 export function Chips<P>({
   chips,
   className,
@@ -104,9 +100,7 @@ export function Chips<P>({
   );
 }
 
-// The most used filters as one-tap pills above the list, with the sidebar's own counts and state.
 export type FilterPill = { label: string; count: number; on: boolean; patch: Partial<BoardQuery> };
-// The removable chips (filterChips keys) a pressed pill already stands for.
 export const NOT_PILLS: ReadonlySet<string> = new Set([
   "wp-remote",
   "posted-24h",

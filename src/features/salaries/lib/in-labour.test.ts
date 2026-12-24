@@ -4,12 +4,10 @@ import { gratuity, inLabourResult, leaveEncashment, salaryHike } from "./in-labo
 
 describe("India's gratuity", () => {
   it("pays 15/26 of the last basic + DA for each year, a part year over six months counted", () => {
-    // The textbook example (₹60,000, 20 years 7 months): 60,000 × 15 × 21 ÷ 26 = ₹7,26,923.
     const g = gratuity({ wage: 60_000, years: 20, months: 7 });
     expect(g.years).toBe(21);
     expect(Math.round(g.due)).toBe(726_923);
     expect(g.taxable).toBe(0);
-    // Exactly six months is not "in excess of six months" (s. 53(2)).
     expect(gratuity({ wage: 60_000, years: 20, months: 6 }).years).toBe(20);
   });
 
@@ -21,7 +19,6 @@ describe("India's gratuity", () => {
     const capped = gratuity({ wage: 200_000, years: 30 });
     expect(Math.round(capped.formula)).toBe(3_461_538);
     expect(capped.due).toBe(2_000_000);
-    // Paid above the law's amount: the rest is taxed.
     expect(gratuity({ wage: 200_000, years: 30, received: 2_500_000 }).taxable).toBe(500_000);
   });
 
@@ -37,14 +34,11 @@ describe("India's gratuity", () => {
 
 describe("India's leave encashment", () => {
   it("pays basic + DA ÷ 30 a day and keeps tax free the least of the four limits", () => {
-    // ₹30,000 and 320 days: ₹3,20,000 paid, ₹3,00,000 (ten months) tax free.
     const l = leaveEncashment({ wage: 30_000, days: 320, years: 20 });
     expect(l.payout).toBe(320_000);
     expect(l.taxFree).toBe(300_000);
     expect(l.taxable).toBe(20_000);
-    // Thirty days a year of service at most: 5 years count 150 days.
     expect(leaveEncashment({ wage: 30_000, days: 200, years: 5 }).taxFree).toBe(150_000);
-    // ₹25 lakh at most.
     expect(leaveEncashment({ wage: 1_000_000, days: 300, years: 30 }).taxFree).toBe(2_500_000);
     expect(leaveEncashment({ wage: 30_000, days: 320, years: 20, when: "service" }).taxFree).toBe(
       0,

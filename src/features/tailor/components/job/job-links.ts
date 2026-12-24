@@ -4,7 +4,7 @@ import { normalizeJobUrl } from "@/features/applications/lib/schema";
 
 export const JOB_PARAM = "job";
 
-// The same sites features/jobs/lib/posting/url.ts refuses on the server, which this browser code can't import.
+// The same sites features/jobs/lib/posting/url.ts refuses; browser code can't import that.
 const CLOSED_SITES: Record<string, string> = {
   linkedin: "LinkedIn",
   lnkd: "LinkedIn",
@@ -46,8 +46,7 @@ function originOf(link: string): string | null {
   }
 }
 
-// The email code moves /login to its ?next= inside the page, which would pass a crafted sign-in link off as a move in the app.
-// A language's sign-in page (/es/login, as a company page's tailor button opens it) counts too.
+// /login moves to its ?next= inside the page, so a crafted link could pass as a move in the app.
 function sentByLogin(first: URL, current: URL, param: string): boolean {
   const next =
     unprefixedPath(first.pathname) === ROUTES.login ? first.searchParams.get("next") : null;
@@ -62,7 +61,7 @@ function sentByLogin(first: URL, current: URL, param: string): boolean {
 
 export type Arrival = { here: string; loaded: string | null; referrer: string; param: string };
 
-// A ?job= link opened from another site reads the post but waits for a press, so it can't spend a tailored version.
+// A link from another site waits for a press, so it can't spend a tailored version.
 export function arrivedFromApp({ here, loaded, referrer, param }: Arrival): boolean {
   const current = new URL(here);
   const first = loaded ? new URL(loaded, here) : null;

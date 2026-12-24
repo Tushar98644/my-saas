@@ -4,10 +4,7 @@ import { payFromFields } from "@/features/jobs/lib/facts/pay";
 import { calmCase, withoutPeople } from "./contacts";
 import { eachItem, FeedShapeError, joinLocation, nullishString, type RawJob } from "./shared";
 
-// SeasonalJobs.dol.gov (US Department of Labor): every open seasonal job whose employer also asked for H-2A (farm) or
-// H-2B (other) visa workers, one zip of JSON a day and kind, offered to job sites. The files hold the employer's,
-// agent's and lawyer's names, phones and e-mails: none is read. The jo file is not read either: its jobs have no
-// public page until they are accepted, and then they are in h2a (docs/job-sources.md, 2026-12-20).
+// The files hold names, phones and e-mails, never read; jobs in the jo file have no public page.
 
 export const SEASONAL_KINDS = ["h2a", "h2b"] as const;
 export type SeasonalKind = (typeof SEASONAL_KINDS)[number];
@@ -87,7 +84,6 @@ const count = (value: unknown) => {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? n : null;
 };
-// "15-Feb-2027" as "15 Feb 2027".
 const day = (value: string | null | undefined) =>
   /^\d{1,2}-[A-Z][a-z]{2}-\d{4}$/.test(value ?? "") ? value!.replaceAll("-", " ") : "";
 
@@ -132,7 +128,7 @@ function rawOf(job: Job): RawJob[] {
       validThrough: null,
       url: `https://seasonaljobs.dol.gov/jobs/${job.id}`,
       text: lines.filter(Boolean).join("\n\n"),
-      // One figure is the wage the employer offers, not a floor: the Department's own page shows it as the pay.
+      // One figure is the wage offered, not a floor: the Department's own page shows it as the pay.
       pay: payFromFields({ min: from, max: to ?? from, currency: "USD", period: per }),
     },
   ];

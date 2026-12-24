@@ -1,7 +1,7 @@
 // A string JSX runtime for the lean pages (docs/page-weight/architecture.md 4.1): templates that start with
 // /** @jsxImportSource @/lean */ render straight to HTML, with no React, no flight data and no hydration.
 
-// Trusted markup: rendered elements, JSON-LD and anything raw() wraps. Every other string is escaped.
+// Trusted markup: rendered elements, JSON-LD and raw(). Every other string is escaped.
 export class Html {
   constructor(readonly value: string) {}
   toString(): string {
@@ -26,11 +26,9 @@ export function escapeText(value: string): string {
   return value.replace(TEXT, (char) => ENTITIES[char] ?? char);
 }
 
-// Elements with no end tag, and those whose end tag HTML lets a page leave out where these templates use them
-// (the next sibling of the same kind, or the parent's end, closes them).
+// HTML lets a page leave out some end tags: the next sibling, or the parent's end, closes them.
 const VOID = new Set(["area", "br", "col", "hr", "img", "input", "link", "meta", "source", "wbr"]);
 const OPTIONAL_END = new Set(["li", "dt", "dd", "tr", "td", "th", "option"]);
-// A value that needs no quotes: nothing HTML would read as the end of it.
 const BARE = /^[^\s"'=<>`&]+$/;
 
 function attribute(name: string, value: unknown): string {

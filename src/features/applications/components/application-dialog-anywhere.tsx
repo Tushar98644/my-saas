@@ -20,7 +20,6 @@ async function applicationsWords(locale: Locale): Promise<Words> {
   return (await LOAD[locale]()).default as Words;
 }
 
-// Pages that don't send the applications namespace (the studio) get it with the dialog, only when it opens.
 export function ApplicationDialogAnywhere(props: ApplicationDialogProps) {
   const provided = useProvidedMessages("applications");
   const locale = useLocale();

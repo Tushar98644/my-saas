@@ -4,7 +4,6 @@ import type { MessageValue } from "./types";
 
 export const RICH_TAGS = ["b", "link"] as const;
 export type RichTag = (typeof RICH_TAGS)[number];
-// index counts that tag within the message, so a message with two links can send each one somewhere.
 export type RichTags = Partial<Record<RichTag, (chunk: string, index: number) => ReactNode>>;
 
 const TAG = /<(b|link)>([\s\S]*?)<\/\1>/g;
@@ -14,7 +13,7 @@ const fill = (text: string, values: Record<string, MessageValue> | undefined) =>
 
 const bold = (chunk: string) => <strong>{chunk}</strong>;
 
-// Turns <b>…</b> and <link>…</link> into elements; tags are read before {values} go in, so a value can never add one.
+// Tags are read before {values} go in, so a value can never add one.
 export function rich(
   template: string,
   tags: RichTags = {},

@@ -11,7 +11,6 @@ import { clearQueuedJob, type QueuedJob, type ReadJob, type TailorDraft } from "
 import { MIN_POST_CHARS } from "../use-tailor";
 
 const MAX_LINK_CHARS = 2048;
-// A paste meant for a field, a dialog or a menu stays there.
 const OWN_PASTE =
   "input, textarea, select, [contenteditable]:not([contenteditable='false']), dialog, [popover]";
 
@@ -60,9 +59,7 @@ export type JobLinkOptions = {
   onSubmit: () => void;
   busy: boolean;
   queued?: QueuedJob | null;
-  // Set while the form shows on the Tailor step: a link pasted anywhere on it lands here.
   onPageLink?: () => void;
-  // The job couldn't be read on its own, so the person has to see the form.
   onTrouble?: () => void;
 };
 
@@ -94,7 +91,6 @@ export function useJobLink({
   const offline = useOtto().errors.offline;
   const [reading, setReading] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
-  // Matched by identity, so an edit made before the read draft renders cancels the send.
   const sendAfterRender = useRef<TailorDraft | null>(null);
   const focusPostAfterRender = useRef(false);
   const showLinkAfterRender = useRef(false);
@@ -137,7 +133,6 @@ export function useJobLink({
     onChange(next);
   }
 
-  // The post's words as they came with the job.
   function sendText(job: QueuedJob) {
     const { link, title, company, jobId } = job;
     const posting = link && !closedSite(link) ? postingFrom(job) : null;
@@ -167,12 +162,10 @@ export function useJobLink({
       return;
     }
 
-    // A link typed by hand names a job of its own, not one of ours.
     const jobId = backup?.jobId;
     // Our own jobs come with their post, so a page that can't be read never stops them.
     const known = backup && backup.text.trim().length >= MIN_POST_CHARS ? backup : null;
 
-    // These sites refuse every app, so the box opens at once and the link stays for the tracker.
     const site = closedSite(value);
     if (site && known) {
       sendText(known);
@@ -242,7 +235,6 @@ export function useJobLink({
     }
   }
 
-  // Jobs, a recent job and a /studio?job= link all hand a job over this way.
   function open(job: QueuedJob) {
     if (reading || busy) return;
     const text = job.text.trim();
@@ -277,7 +269,6 @@ export function useJobLink({
     void read(value);
   }
 
-  // Taken out of storage after the first render, so Strict Mode doesn't read it twice.
   const queuedJob = useRef(queued);
   const openQueued = useEffectEvent((job: QueuedJob) => open(job));
   useEffect(() => {

@@ -74,7 +74,6 @@ describe("match index", () => {
     const rules = async () =>
       (await db.select({ rules: jobCountsRow.rules }).from(jobCountsRow))[0]!.rules;
     expect(await rules()).toBe(RULES_VERSION);
-    // As older rules left it: marked remote, and nothing marks its part as changed.
     const wrong = async () => {
       const [{ board } = { board: 0 }] = await db.select().from(jobPacks);
       const held = await boardJobs(db, [board]);
@@ -101,7 +100,6 @@ describe("match index", () => {
   it("rewrites only the parts that changed, and drops openings that closed", async () => {
     const db = await getDb();
     expect(await ingest([raw("1"), raw("2"), raw("3", { title: "Account Executive" })])).toBe(3);
-    // Every write of a part draws it a new sig.
     const versions = () =>
       db
         .select({ board: jobPacks.board, part: jobPacks.part, sig: jobPacks.sig })
@@ -114,7 +112,6 @@ describe("match index", () => {
 
     await saveJobs(db, ACME, [raw("1"), raw("2")], NOW + 1, { snapshot: true });
     await saveJobs(db, ACME, [raw("1"), raw("2")], NOW + 2, { snapshot: true });
-    // The save that closed the third job settled its board, so the build writes nothing more.
     const saved = await versions();
     expect(await rebuildMatchIndex(db, NOW + 2)).toBe(2);
     expect(await versions()).toEqual(saved);
@@ -449,7 +446,6 @@ describe("match index", () => {
       raw("nurse", { title: "Registered Nurse", text: "Patient care." }),
     ]);
     const db = await getDb();
-    // Each test title gets its occupation's vector, as scripts/matching/title-vectors.py sends one.
     const file = rawVectors as { codes: string[]; vectors: string };
     const all = Buffer.from(file.vectors, "base64");
     const row = (title: string, code: string): TitleVectorRow => {
@@ -515,7 +511,6 @@ describe("match index", () => {
     const log = { requestId: crypto.randomUUID(), resumeHash: "h".repeat(22), limit: 1 };
     const again = await rankJobs(db, { ...request, now: NOW + 60_000, log });
     expect(again.jobs.map((job) => job.id)).toEqual(first.jobs.map((job) => job.id));
-    // The statement that reads the kept page logs what it shows, as logImpressions would.
     const [seen, ...more] = await db.select().from(matchEvents);
     expect(more).toHaveLength(0);
     expect(seen).toMatchObject({
@@ -539,7 +534,6 @@ describe("match index", () => {
         remote: false,
       },
     });
-    // A backend job isn't a data role, however many skills it shares.
     expect(other.jobs).toHaveLength(0);
     expect(await db.select().from(matchCache)).toHaveLength(2);
   });

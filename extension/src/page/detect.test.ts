@@ -65,12 +65,10 @@ describe("detectJobPage, on any site", () => {
       title: "Customer Success Manager",
       source: "readable",
     });
-    // The same page anywhere else, or in a frame, isn't enough.
     expect(
       detect("auto/heuristic.html", "https://proseware.example/blog/customer-success"),
     ).toBeNull();
     expect(detect("auto/heuristic.html", url, true)).toBeNull();
-    // A careers page with no Apply waits for the toolbar button.
     expect(detect("careers-plain.html", "https://proseware.example/careers/csm")).toBeNull();
   });
 
@@ -127,7 +125,6 @@ describe("detectJobPage, on any site", () => {
     ])
       expect(blank(url)).toEqual({ kind: "post", via: "ats" });
     expect(blank("https://ats.rippling.com/rippling/jobs")).toBeNull();
-    // Their apply steps are forms, found by their fields once drawn, never posts by address.
     expect(
       blank("https://ats.rippling.com/rippling/jobs/96601a74-e7b6-469d-8c69-6fdfd1c83bc0/apply"),
     ).toBeNull();
@@ -204,7 +201,6 @@ describe("an apply form built of web components (SmartRecruiters)", () => {
       title: "Logistics Coordinator",
       source: "form",
     });
-    // Labels from inside the components count as the form's words; Otto's own card never does.
     expect(post?.text).toContain("Phone number");
     expect(post?.text).not.toContain("Notice period");
   });
@@ -224,7 +220,6 @@ describe("an apply form built of web components (SmartRecruiters)", () => {
 describe("a board's split view: the picked job beside the list (foundit)", () => {
   const url = "https://www.foundit.in/srp/results?query=software%20engineer&locations=Bengaluru";
   const html = fixture("foundit-search.html");
-  // Picking the second card: foundit moves "activeCard" and draws that job in the panel.
   const picked = html
     .replace(
       'class="cardContainer activeCard" id="41870233"',
@@ -275,7 +270,6 @@ describe("a board's split view: the picked job beside the list (foundit)", () =>
   });
 
   it("keeps the id with the job the panel shows while it catches up with a pick", () => {
-    // The card moved, the panel still shows the first job.
     const stale = html
       .replace(
         'class="cardContainer activeCard" id="41870233"',
@@ -311,7 +305,6 @@ describe("a board's split view: the picked job beside the list (foundit)", () =>
     const elsewhere = "https://jobs.contoso.example/srp/results?query=analyst";
     expect(isSplitBoard(elsewhere)).toBe(false);
     expect(readBoardPost(pageFromHtml(html, elsewhere))).toBeNull();
-    // A company name foundit hides is no company.
     const hidden = html.replace(/Contoso Analytics\s*<\/div>/, "Company name confidential</div>");
     expect(readPagePost(pageFromHtml(hidden, url))?.company).toBe("");
   });

@@ -7,8 +7,7 @@ import { log } from "@/lib/log";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Kept half a minute by the CDN, and here for an address with a made-up query string, so asking faster than that never
-// asks the database. A failure isn't kept: an outage and its end show at once.
+// A made-up query string misses the CDN, so this copy keeps the database from being asked.
 const KEPT_MS = 30_000;
 const CACHE = { "Cache-Control": "public, max-age=0, s-maxage=30" };
 let upUntil = 0;

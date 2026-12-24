@@ -69,8 +69,7 @@ export const MAX_EXTRA_ITEMS = 30;
 
 export const MAX_SECTION_TITLE_CHARS = 60;
 
-// The most characters in one field and the most items in one list: the checks (validation.ts), the studio's boxes and both
-// readers of a resume's text (heuristic-parse, ai/structure.ts) use these, so none keeps what another refuses.
+// Shared by the checks, the boxes and the readers, so none keeps what another refuses.
 export const LIMITS = {
   text: 200,
   label: 100,

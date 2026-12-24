@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo, useSyncExternalStore } from "react";
 import { ArrowLeft, ArrowRight, SearchX } from "lucide-react";
 import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { Otto } from "@/components/mascot/otto";
@@ -9,17 +10,21 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useMessages } from "@/i18n/client";
+import { fmt } from "@/i18n/format";
 import { rich } from "@/i18n/rich";
 import { cn } from "@/lib/utils";
+import {
+  peekQueuedJob,
+  queuedJobVersion,
+  subscribeQueuedJob,
+} from "@/features/tailor/components/session";
 import { NewResumeMenu } from "@/features/dashboard/components/new-resume-menu";
 import type { StudioActions } from "@/features/dashboard/components/use-studio-actions";
 import { MAP_PANEL_HEIGHT, splitLead } from "./view";
 
-// The job list (home page's Jobs map pane): one white panel, its rows split by hairlines.
 export const JOB_PANEL =
   "flex flex-col divide-y divide-border rounded-2xl border border-border bg-surface";
 
-// Otto's line at the top of the list panel: the first sentence leads, the rest follows quieter.
 export function OttoLine({
   message,
   loading,
@@ -50,7 +55,6 @@ export function OttoLine({
   );
 }
 
-// The "Looking for" row's place while the matches load.
 export function LookingForSkeleton() {
   return (
     <div aria-hidden className="flex flex-wrap items-center gap-2">
@@ -61,18 +65,26 @@ export function LookingForSkeleton() {
   );
 }
 
-export function NoResumeYet({ actions }: { actions: StudioActions }) {
+export function NoResumeYet({ actions, reading }: { actions: StudioActions; reading: boolean }) {
   const { page, otto } = useMessages("jobs");
+  const version = useSyncExternalStore(subscribeQueuedJob, queuedJobVersion, () => 0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the version says when the kept job changed
+  const queued = useMemo(() => peekQueuedJob(), [version]);
+  const held = queued?.title && queued.company ? queued : null;
   return (
     <section
       aria-labelledby="jobs-empty"
       className="flex flex-col items-center rounded-2xl border border-border bg-surface px-6 py-14 text-center"
     >
       <Otto pose="read" size={128} />
-      <h2 id="jobs-empty" data-app-title="" className="mt-5 text-[28px]/9 text-balance text-ink">
-        {page.emptyTitle}
-      </h2>
-      <p className="mt-2 max-w-md text-base/6 text-pretty text-muted">{otto.noResume}</p>
+      <div aria-live="polite" aria-busy={reading} className={cn(reading && "invisible")}>
+        <h2 id="jobs-empty" data-app-title="" className="mt-5 text-[28px]/9 text-balance text-ink">
+          {held ? fmt(page.heldTitle, { company: held.company }) : page.emptyTitle}
+        </h2>
+        <p className="mx-auto mt-2 max-w-md text-base/6 text-pretty text-muted">
+          {held ? fmt(otto.held, { title: held.title }) : otto.noResume}
+        </p>
+      </div>
       <div className="mt-6">
         <NewResumeMenu actions={actions} />
       </div>
@@ -99,7 +111,6 @@ function CardSkeleton() {
   );
 }
 
-// The first list of a visit: Otto says what takes these seconds.
 export function LoadingMatches() {
   const { page } = useMessages("jobs");
   return (
@@ -119,7 +130,6 @@ export function LoadingMatches() {
   );
 }
 
-// Skeleton rows inside the list panel, under its top.
 export function LoadingRows() {
   const { page } = useMessages("jobs");
   return (
@@ -134,7 +144,6 @@ export function LoadingRows() {
   );
 }
 
-// The map panel's place while its code loads.
 export function MapSkeleton() {
   const { map } = useMessages("jobs");
   return (

@@ -4,11 +4,10 @@ import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDb } from "./testing";
 
-// Every table, how account deletion reaches it, and where the data export puts it (or why it doesn't). A new table fails here until it is added.
+// A new table fails here until its deletion and its place in the data export are written down.
 type Owner = "account" | "global";
 type Table = {
   owner: Owner;
-  // How each foreign key to users acts when that account is deleted.
   onDelete?: ("cascade" | "set null")[];
   export: { file: string } | { not: string };
 };
@@ -36,7 +35,7 @@ const TABLES: Record<string, Table> = {
   metered_calls: accountNotExported(
     "minutes-long replays of a paid result and passes for a fix's answers",
   ),
-  // Only its credit rows (top-ups, take-backs, spends) are the account's to export; the rest is bookkeeping.
+  // Only its credit rows are the account's to export; the rest is bookkeeping.
   billing_log: account("credit.json"),
   usage: accountNotExported("allowance counts, shown on the Account page"),
   rate_limits: global("abuse counters by device, address or email, kept two days"),

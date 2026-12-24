@@ -24,7 +24,6 @@ const dailyExamples = cachedForRun(
   },
 );
 
-// Null when the database can't answer, so the page still renders.
 export async function loadHiringExamples(): Promise<HiringExample[] | null> {
   try {
     return await dailyExamples();

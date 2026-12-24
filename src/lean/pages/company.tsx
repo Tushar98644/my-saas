@@ -1,27 +1,28 @@
 /** @jsxImportSource @/lean */
-// One company page (/companies/<slug>, and each language that publishes it) as plain HTML: the words, numbers and
-// links of the App Router page it replaced, printed from the company's row by the ISR route handler in
-// src/app/[lang]/(marketing)/companies/[slug]/route.ts (docs/page-weight/architecture.md, "D" pages). The output
-// depends only on the row, the language and how many founders we know: the same row prints the same bytes, so an
-// unchanged company never rewrites its cache entry.
-import { pageMetadata } from "@/components/site/page-metadata";
+import { fullTitle, pageMetadata, type PageMetadataOptions } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
 import { isEnabledLocale, localeFromSegment, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { formatFor, type Format } from "@/i18n/intl";
-import { loadMessages } from "@/i18n/messages";
+import type { PluralForms } from "@/i18n/types";
+import { loadMessages, type Messages } from "@/i18n/messages";
 import { localizedPath, type Localize } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
 import { keptLinks } from "@/content/kept";
+import { picture } from "@/lib/assets/pictures";
 import { appUrl } from "@/lib/env";
 import { emailConfigured, mailPostalAddress } from "@/features/notifications/lib/email";
 import { DIGITS, letterOf } from "@/features/jobs/lib/companies/company-directory";
 import type { CompanyPageData } from "@/features/jobs/lib/companies/company-pages";
 import { indexable, isSlug } from "@/features/jobs/lib/companies/public-pages";
+import { jobListPath, listsNear, listTitle } from "@/features/jobs/lib/lists/lists";
 import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
+import { loadLogos } from "@/features/companies/lib/facts/logos";
+import type { CompanyAbout } from "@/features/companies/lib/facts/types";
 import { BOARD_SOURCES, type JobSourceId } from "@/features/jobs/lib/types";
-import { isAtsId } from "@/content/ats";
+import { atsGuide, isAtsId } from "@/content/ats";
 import { breadcrumbJsonLd, companyJsonLd } from "@/content/json-ld";
+import { atsTranslation } from "@/content/locales";
 import {
   SEO_PATHS,
   atsPath,
@@ -33,11 +34,12 @@ import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Html } from "../jsx-runtime";
 import { Document, shellWords, type PageLanguage } from "../shell";
-import { JobRows, NewTabNote, type JobWords } from "./job-rows";
-import { Section, Tallies as CountRows } from "./list-parts";
+import { Crumbs, FaqList, type LeanFaq } from "./guide-parts";
+import { JobRows, NEW_TAB_NOTE, NewTabNote, type JobWords } from "./job-rows";
+import { Bars, Card, jobRelated, NextPages, Numbers, shareText } from "./list-parts";
 import { renderNotFound } from "./not-found";
+import { Mark } from "./startup-parts";
 
-// The App Router route this page replaced, as routeTemplate() names it for analytics.
 export function companyRoute(locale: Locale): string {
   const route = "/companies/[slug]";
   return locale === "en" ? route : `/[lang]${route}`;
@@ -51,38 +53,38 @@ const LEGAL_SUFFIX =
 
 const searchName = (name: string) => name.replace(LEGAL_SUFFIX, "").trim() || name;
 
-// The title before " · Otto Sensei" keeps its month only while it fits this many characters, so the whole title
-// stays near the 60 Google shows; a longer name keeps the count alone.
-const TITLE_ROOM = 50;
+const TITLE_ROOM = 60;
+const DESCRIPTION_ROOM = 155;
 
-// "Dec 2026" in the page's language, from the row's build month ("2026-12"); null when the row has none.
-function monthName(month: string | undefined, format: Format): string | null {
-  const found = month ? /^(\d{4})-(\d{2})$/.exec(month) : null;
-  if (!found) return null;
-  return format.date(Date.UTC(Number(found[1]), Number(found[2]) - 1, 1), {
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
-
-// The search title, shaped like the searches it answers ("<company> careers", "<company> jobs"): the open-job
-// count and the month the row was built, both from the row, never invented. No count, no number.
-function companyTitle(company: CompanyPageData, t: JobWords, format: Format): string {
+// No month here: it would change every page on the 1st.
+function companyTitle(
+  company: CompanyPageData,
+  t: JobWords,
+  format: Format,
+): Pick<PageMetadataOptions, "title" | "absoluteTitle"> {
   const values = { company: searchName(company.name) };
-  if (!(company.jobs > 0)) return fmt(t.meta.companyTitleNone, values);
-  const month = monthName(company.month, format);
-  const dated = month
-    ? format.plural(t.meta.companyTitle, company.jobs, { ...values, month })
-    : null;
-  return dated && dated.length <= TITLE_ROOM
-    ? dated
-    : format.plural(t.meta.companyTitleShort, company.jobs, values);
+  if (!(company.jobs > 0)) return { title: fmt(t.meta.companyTitleNone, values) };
+  const title = format.plural(t.meta.companyTitle, company.jobs, values);
+  const pay = headlinePay(company);
+  const longer =
+    company.source === "workday" && jobsFrom(company) === "careers"
+      ? fmt(t.meta.companyTitleSystem, { title, system: SOURCE_INFO.workday.name })
+      : pay &&
+        fmt(t.meta.companyTitlePay, {
+          title,
+          pay:
+            pay.per === "hour"
+              ? payText(pay.median, pay, t, format)
+              : moneyOf(pay.median, pay, format),
+        });
+  return (
+    [longer, title]
+      .flatMap((text) => (text ? [{ title: text }, { title: text, absoluteTitle: true }] : []))
+      .find((form) => fullTitle(form).length <= TITLE_ROOM) ?? { title, absoluteTitle: true }
+  );
 }
 
-// Where the page says its jobs come from: "careers" only when every job is from the company's own hiring system,
-// "boards" when every one is from a public job board (Himalayas, Remote OK, Jobicy, USAJOBS), else "mixed". A row
-// from before 2026-12-16 has no sources list: its first system and its listed jobs' stand in for it.
+// "careers" only when every job is from its own hiring system; an old row has no sources list.
 function jobsFrom(company: CompanyPageData): "careers" | "mixed" | "boards" {
   const sources =
     company.sources ??
@@ -94,166 +96,268 @@ function jobsFrom(company: CompanyPageData): "careers" | "mixed" | "boards" {
   return boards === 0 ? "boards" : "mixed";
 }
 
-// The search description: a company on a hiring system says "Apply on Workday", as people search
-// "<company> workday". One with jobs from public job boards says so.
-function companyDescription(company: CompanyPageData, t: JobWords, format: Format): string {
-  const name = searchName(company.name);
-  const source = company.source;
-  return jobsFrom(company) === "careers" && source && isBoard(source)
-    ? format.plural(t.meta.companyDescriptionSystem, company.jobs, {
-        company: name,
-        system: SOURCE_INFO[source].name,
-      })
-    : plainDescription(company, t, format, name);
-}
-
-// The description without the hiring system, as the JSON-LD gives it.
-function plainDescription(
+function companyDescription(
   company: CompanyPageData,
+  summary: string | null,
   t: JobWords,
   format: Format,
-  name: string,
 ): string {
-  const from = jobsFrom(company);
-  const template =
-    from === "careers"
-      ? t.meta.companyDescription
-      : from === "mixed"
-        ? t.meta.companyDescriptionMixed
-        : t.meta.companyDescriptionBoards;
-  return format.plural(template, company.jobs, { company: name });
+  const { source, jobs, remote } = company;
+  const { meta } = t;
+  const pay = headlinePay(company);
+  const lines = [
+    [pay && fmt(meta.companyDescriptionPay, { pay: payText(pay.median, pay, t, format) })],
+    [summary],
+    [
+      remote > 0 &&
+        fmt(meta.companyDescriptionRemote, { share: shareText(t, format, remote, jobs) }),
+    ],
+    [
+      source &&
+        isBoard(source) &&
+        fmt(meta.companyDescriptionSystem, { system: SOURCE_INFO[source].name }),
+      meta.companyDescriptionApply,
+    ],
+    [meta.companyDescriptionDaily],
+  ];
+  return lines.reduce(
+    (text, forms) => {
+      const next = forms.find((form) => form && `${text} ${form}`.length <= DESCRIPTION_ROOM);
+      return next ? `${text} ${next}` : text;
+    },
+    format.plural(meta.companyDescription, jobs, { company: searchName(company.name) }),
+  );
 }
 
-// "Updated <date>": the day the row was built, as a <time> a reader and a crawler can both read.
-function Updated({ day, t, format }: { day: string; t: JobWords; format: Format }) {
+// The day the row was built, so a page that isn't written again stays true.
+function Updated({
+  day,
+  newWeek,
+  t,
+  format,
+}: {
+  day: string;
+  newWeek: number;
+  t: JobWords;
+  format: Format;
+}) {
   const at = Date.parse(`${day}T00:00:00Z`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(at)) return null;
   const [before = "", after = ""] = t.company.updated.split("{date}");
   return (
-    <p>
+    <span>
       {before}
       <time datetime={day}>
         {format.date(at, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}
       </time>
       {after}
-    </p>
+      {newWeek > 0 ? ` · ${format.plural(t.company.newWeek, newWeek)}` : null}
+    </span>
   );
 }
 
-const shareText = (t: JobWords, format: Format, part: number, whole: number) =>
-  fmt(t.stats.share, {
-    percent: format.number(whole > 0 ? Math.round((part / whole) * 100) : 0),
+type Pay = NonNullable<CompanyPageData["detail"]["pay"]>;
+
+const moneyOf = (amount: number, { currency, per }: Pay, format: Format) =>
+  format.currency(
+    amount,
+    currency,
+    per === "hour"
+      ? { trailingZeroDisplay: "stripIfInteger" }
+      : { notation: "compact", maximumSignificantDigits: 3 },
+  );
+
+const payText = (amount: number, pay: Pay, t: JobWords, format: Format) =>
+  fmt(pay.per === "hour" ? t.company.perHour : t.company.perYear, {
+    pay: moneyOf(amount, pay, format),
   });
 
-// The facts behind "how to apply": its hiring system, how remote it is and where, then what to do.
-function applyLines(company: CompanyPageData, t: JobWords, percentOf: (n: number) => string) {
-  const source = company.source;
-  const system = source ? SOURCE_INFO[source].name : null;
-  const city = company.city?.name;
-  const lines: string[] = [];
-  if (source && system) {
-    lines.push(
-      fmt(isBoard(source) ? t.company.applySystem : t.company.applyFeed, {
-        company: company.name,
-        system,
-      }),
-    );
-  }
-  lines.push(
-    company.remote + company.hybrid > 0
-      ? fmt(t.company.applyRemote, {
-          remote: percentOf(company.remote),
-          hybrid: percentOf(company.hybrid),
-        })
-      : t.company.applyOnSite,
-  );
-  if (city) lines.push(fmt(t.company.applyCity, { city }));
-  return lines;
+// Speaks for the whole company, so at least half of its open jobs must be behind it.
+const headlinePay = ({ jobs, detail: { pay } }: CompanyPageData): Pay | null =>
+  pay && pay.n * 2 >= jobs ? pay : null;
+
+async function systemNote(locale: Locale, source: JobSourceId | null): Promise<string | null> {
+  if (!source || !isAtsId(source)) return null;
+  const { notes } = atsGuide(source, await atsTranslation(locale));
+  const note = notes.find(({ topic }) => topic === "file") ?? notes[0];
+  return note ? `${note.fact} ${note.todo}` : null;
 }
 
-// A message's <link>…</link> as a link to href (src/i18n/rich.tsx's rule: tags are read before values go in).
-function linked(template: string, href: string, values: Record<string, string>): Html {
+const COUNTRIES_SHOWN = 3;
+
+function placesText(
+  tallies: readonly { key: string; n: number }[],
+  words: { all: string; more: PluralForms },
+  format: Format,
+  counts: boolean,
+): string {
+  const names = new Intl.DisplayNames([format.locale], { type: "region" });
+  const list = tallies.slice(0, COUNTRIES_SHOWN).map(({ key, n }) => {
+    const name = names.of(key) ?? key;
+    return counts ? `${name} (${format.number(n)})` : name;
+  });
+  const more = tallies.length - list.length;
+  return more > 0
+    ? format.plural(words.more, more, { places: list.join(", ") })
+    : fmt(words.all, { places: list.join(", ") });
+}
+
+// No FAQPage data: Google stopped showing FAQ results.
+function questions(company: CompanyPageData, t: JobWords, format: Format): LeanFaq[] {
+  const { jobs, remote, hybrid, detail } = company;
+  const words = t.company;
+  const values = { company: searchName(company.name) };
+  const { levels = [], remoteIn = [] } = detail;
+  const list: LeanFaq[] = [
+    {
+      question: fmt(words.remote, values),
+      answer: [
+        remote > 0
+          ? format.plural(words.remoteYes, remote, {
+              total: format.number(jobs),
+              share: shareText(t, format, remote, jobs),
+            })
+          : words.remoteNo,
+        hybrid > 0 && format.plural(words.hybrid, hybrid),
+        remote > 0 &&
+          remoteIn.length > 0 &&
+          placesText(remoteIn, { all: words.remoteIn, more: words.remoteInMore }, format, false),
+      ]
+        .filter(Boolean)
+        .join(" "),
+    },
+  ];
+  if (levels.length > 0) {
+    const open = (["intern", "junior"] as const).flatMap((level) => {
+      const n = levels.find(({ key }) => key === level)?.n;
+      return n ? [format.plural(level === "intern" ? words.interns : words.juniors, n)] : [];
+    });
+    list.push({
+      question: fmt(words.entry, values),
+      answer: open.length > 0 ? fmt(words.entryYes, { jobs: format.list(open) }) : words.entryNo,
+    });
+  }
+  return list;
+}
+
+function linked(
+  template: string,
+  href: string,
+  values: Record<string, string>,
+  rel?: string,
+): Html {
   const parts: (Html | string)[] = [];
   let last = 0;
   for (const match of template.matchAll(/<link>([\s\S]*?)<\/link>/g)) {
     parts.push(fmt(template.slice(last, match.index), values));
-    parts.push(<a href={href}>{fmt(match[1] ?? "", values)}</a>);
+    parts.push(
+      <a href={href} rel={rel}>
+        {fmt(match[1] ?? "", values)}
+      </a>,
+    );
     last = match.index + match[0].length;
   }
   parts.push(fmt(template.slice(last), values));
   return <Fragment>{parts}</Fragment>;
 }
 
-type Tally = { key: string | number; label: string; n: number };
-
-function Tallies({
-  id,
-  title,
-  rows,
+function PayCard({
+  pay,
+  name,
+  levels,
   t,
   format,
 }: {
-  id: string;
-  title: string;
-  rows: readonly Tally[];
+  pay: Pay;
+  name: string;
+  levels: Messages["board"]["level"];
   t: JobWords;
   format: Format;
 }): Html {
+  const money = (amount: number) => moneyOf(amount, pay, format);
+  const spread = pay.p75 - pay.p25;
   return (
-    <section aria-labelledby={id}>
-      <h2 id={id}>{title}</h2>
-      <ul role="list" class="tl">
-        {rows.map((row) => (
-          <li>
-            {row.label}
-            <span>{format.plural(t.card.count, row.n)}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <Card id="pay-title" title={fmt(t.company.payTitle, { company: name })} paint="sky">
+      <p>
+        {[
+          fmt(t.company.payMiddle, { pay: payText(pay.median, pay, t, format) }),
+          spread > 0 && fmt(t.company.payRange, { low: money(pay.p25), high: money(pay.p75) }),
+          fmt(t.company.payFrom, { count: format.number(pay.n) }),
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      </p>
+      {pay.levels.length > 1 ? (
+        <Bars
+          rows={pay.levels.map((row) => ({
+            label: levels[row.key],
+            meta: payText(row.median, pay, t, format),
+            n: row.median,
+          }))}
+        />
+      ) : spread > 0 ? (
+        <div
+          class="rg"
+          aria-hidden="true"
+          style={`--m:${Math.round(((pay.median - pay.p25) / spread) * 100)}%`}
+        >
+          <i></i>
+          <span>{money(pay.p25)}</span>
+          <span>{money(pay.p75)}</span>
+        </div>
+      ) : null}
+    </Card>
   );
 }
 
-const RELATED = {
-  startupJobs: SEO_PATHS.startupJobs,
-  companies: SEO_PATHS.companies,
-  ats: SEO_PATHS.ats,
-  jobMatch: SEO_PATHS.jobMatch,
-} as const;
+const siteName = (website: string) =>
+  website.replace(/^https?:\/\/(?:www\.)?/, "").replace(/\/$/, "");
 
-function Related({
-  t,
-  href,
-  keys,
-}: {
-  t: JobWords;
-  href: Localize;
-  keys: readonly (keyof typeof RELATED)[];
-}): Html {
-  return (
-    <section aria-labelledby="related-title" class="rl">
-      <h2 id="related-title">{t.related.title}</h2>
-      <ul role="list">
-        {keys.map((key) => (
-          <li>
-            <a href={href(RELATED[key])}>
-              <b>{t.related[key].title}</b>
-              <span>{t.related[key].text}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+const sentence = (summary: string) => summary.replace(/[.\s]*$/, ".");
+
+function aboutFacts(
+  { founded, hq, industry, size }: CompanyAbout,
+  words: Messages["board"]["panel"],
+  format: Format,
+): { label: string; value: string }[] {
+  const people = size?.replace(/\d+/g, (digits) => format.number(Number(digits))).replace("-", "–");
+  return [
+    { label: words.founded, value: founded && String(founded) },
+    { label: words.office, value: hq },
+    { label: words.industry, value: industry },
+    { label: words.size, value: people },
+  ].flatMap(({ label, value }) => (value ? [{ label, value }] : []));
 }
 
-// The jobs shown before the "Email me new <company> jobs" form: a phone's first screen shows a job or two, a
-// desktop's about five, then the form.
+async function visaCard(visa: { path: string; text: string }) {
+  const { title, posts } = await loadMessages("en", "visaSponsors");
+  return { ...visa, title, link: posts.title };
+}
+
+const ROW_TALL = 74;
+const BAR_TALL = 47;
+const barsTall = (rows: number, text = 0) =>
+  [92 + text + Math.ceil(rows / 2) * BAR_TALL, 92 + text * 2 + rows * BAR_TALL] as const;
+
+type Block = { tall: readonly [wide: number, side: number]; html: Html };
+
+function inColumns(wide: number, side: number, blocks: readonly (Block | false)[]) {
+  const columns = { wide: [] as Html[], side: [] as Html[] };
+  for (const block of blocks) {
+    if (!block) continue;
+    if (side <= wide) {
+      columns.side.push(block.html);
+      side += block.tall[1];
+    } else {
+      columns.wide.push(block.html);
+      wide += block.tall[0];
+    }
+  }
+  return columns;
+}
+
 const FIRST_JOBS = 5;
 
-// "Email me new <company> jobs" with no account, as the server prints it; src/lean/client/company-alert.ts posts it to
-// /api/company-alerts (double opt-in). Its words ride on the form: the bad email line, the confirm-your-email line,
-// the failure and the too-many lines. Without the script it posts nothing (JSON only), so no email lands in an address.
 function AlertForm({
   t,
   href,
@@ -269,8 +373,8 @@ function AlertForm({
 }): Html {
   const words = t.company.alert;
   return (
-    <div class="ca" role="group" aria-labelledby="alert-title">
-      <h3 id="alert-title">{fmt(words.title, { company: name })}</h3>
+    <section class="sa ca" aria-labelledby="alert-title">
+      <h2 id="alert-title">{fmt(words.title, { company: name })}</h2>
       <p>{fmt(words.text, { company: name })}</p>
       <form
         novalidate
@@ -305,13 +409,11 @@ function AlertForm({
         <p role="status" aria-live="polite"></p>
       </form>
       <p>{linked(words.privacy, href(ROUTES.privacy), {})}</p>
-    </div>
+    </section>
   );
 }
 
-// The email box shows only while sign-ups can be sent: an email service and the postal address every alert email's
-// footer must carry (CAN-SPAM). Read where the page renders (the route handler, at request time), so the box appears
-// with the deploy that sets them; without them /api/company-alerts answers 503 and the daily run sends nothing.
+// Every email's footer must carry a postal address (CAN-SPAM), so without one there are no alerts.
 function companyAlertsOn(): boolean {
   return emailConfigured() && mailPostalAddress() !== null;
 }
@@ -320,26 +422,59 @@ export async function renderCompany(
   locale: Locale,
   company: CompanyPageData,
   assets: LeanAssets,
-  // founders: how many we know, never who. The page is the same for everyone and their names are Pro's.
-  { alerts = companyAlertsOn(), founders = 0 }: { alerts?: boolean; founders?: number } = {},
+  // founders: how many we know, never who.
+  {
+    alerts = companyAlertsOn(),
+    founders = 0,
+    about = {},
+    lists = new Set(),
+    visa = null,
+  }: {
+    alerts?: boolean;
+    founders?: number;
+    about?: CompanyAbout;
+    lists?: ReadonlySet<string>;
+    visa?: { path: string; text: string } | null;
+  } = {},
 ): Promise<string> {
   const path = companyPath(company.slug);
-  const [t, { founders: people }, product, words, locales, published] = await Promise.all([
-    loadMessages(locale, "jobPages"),
-    loadMessages(locale, "boardCompany"),
-    loadMessages(locale, "product"),
-    shellWords(locale),
-    publishedLocales(path),
-    publishedPages(locale),
-  ]);
+  const [t, { level, panel }, { cards }, { founders: people }, product, words, locales, published] =
+    await Promise.all([
+      loadMessages(locale, "jobPages"),
+      loadMessages(locale, "board"),
+      loadMessages(locale, "jobs"),
+      loadMessages(locale, "boardCompany"),
+      loadMessages(locale, "product"),
+      shellWords(locale),
+      publishedLocales(path),
+      publishedPages(locale),
+    ]);
   const href = keptLinks(locale, published);
   const format = formatFor(locale);
   const name = company.name;
+  const short = searchName(name);
+  const near =
+    locale === "en"
+      ? listsNear(
+          {
+            titles: company.detail.jobs.map((job) => job.title),
+            country: company.city?.country ?? null,
+          },
+          lists,
+        )
+      : [];
+  const { detail } = company;
+  const { pay = null, countries = [], newWeek = 0 } = detail;
+  const headline = headlinePay(company);
+  const visaLine = visa && locale === "en" ? await visaCard(visa) : null;
+  const summary = about.summary ? sentence(about.summary) : null;
+  const facts = aboutFacts(about, panel, format);
+  const description = companyDescription(company, locale === "en" ? summary : null, t, format);
   const metadata = await withRootMetadata(
     locale,
     pageMetadata({
-      title: companyTitle(company, t, format),
-      description: companyDescription(company, t, format),
+      ...companyTitle(company, t, format),
+      description,
       path,
       locale,
       locales,
@@ -357,191 +492,313 @@ export async function renderCompany(
       {
         name,
         path,
-        description: plainDescription(company, t, format, name),
+        description,
         city: company.city,
       },
       appUrl(),
       locale,
     ),
   ];
-  const percentOf = (n: number) =>
-    format.number(company.jobs > 0 ? Math.round((n / company.jobs) * 100) : 0);
   const source = company.source;
+  const system = source && isBoard(source) ? SOURCE_INFO[source].name : null;
   const guide = source && isAtsId(source) ? atsPath(source) : null;
-  const city = company.city;
+  const note = await systemNote(locale, source);
+  const city = company.city ?? detail.cities[0];
   const eyebrow = company.yc
     ? fmt(t.company.eyebrowYc, { batch: company.yc })
     : company.startup
       ? t.company.eyebrowStartup
       : t.company.eyebrow;
-  const { detail } = company;
   const jobs = detail.jobs;
   const stats = [
     { label: t.stats.jobs, value: format.number(company.jobs) },
-    { label: t.stats.remote, value: shareText(t, format, company.remote, company.jobs) },
-    { label: t.stats.hybrid, value: shareText(t, format, company.hybrid, company.jobs) },
-    { label: t.stats.city, value: city?.name ?? t.stats.none },
-  ];
-  const newTab = jobs.length > 0;
+    headline && { label: t.stats.pay, value: payText(headline.median, headline, t, format) },
+    company.remote > 0 && {
+      label: t.stats.remote,
+      value: shareText(t, format, company.remote, company.jobs),
+    },
+    city && { label: t.stats.city, value: city.name },
+    company.hybrid > 0 && {
+      label: t.stats.hybrid,
+      value: shareText(t, format, company.hybrid, company.jobs),
+    },
+    newWeek > 0 && { label: t.stats.new, value: format.number(newWeek) },
+  ]
+    .filter((stat) => !!stat)
+    .slice(0, 4);
+  const view = localizedPath(locale, companyViewPath(company.slug));
+  const rows = { t, facts: { level, pay: cards }, format, view };
   const letter = letterOf(company.slug);
   const languages: PageLanguage[] = locales.map((other) => ({
     locale: other,
     href: localizedPath(other, path),
   }));
 
-  // The job rows' actions (src/lean/client/a.ts tailorButtons) read the slug for analytics, this language's sign-in
-  // and match check, and the labels of the link and button the script adds to each row (none in the HTML: 20 of each
-  // cost about 5 KB).
+  const counts = (rows: readonly { label: string; n: number }[]) =>
+    rows.map((row) => ({ ...row, meta: format.plural(t.card.count, row.n) }));
+  const rest = jobs.slice(FIRST_JOBS);
+  const asked = company.jobs > 0 ? questions(company, t, format) : [];
+  const related = company.related ?? [];
+  const { wide, side } = inColumns(
+    140 + jobs.length * ROW_TALL,
+    (pay ? 200 + pay.levels.length * BAR_TALL : 0) +
+      (alerts ? 350 : 0) +
+      (visaLine ? 190 : 0) +
+      (facts.length > 0 ? 75 + facts.length * 33 : 0) +
+      (founders > 0 ? 180 : 0),
+    [
+      detail.families.length > 1 && {
+        tall: barsTall(detail.families.length),
+        html: (
+          <Card id="roles-title" title={t.company.roles} paint="iris">
+            <Bars
+              rows={counts(detail.families.map(({ key, n }) => ({ label: t.families[key], n })))}
+            />
+          </Card>
+        ),
+      },
+      detail.cities.length > 1 && {
+        tall: barsTall(detail.cities.length, countries.length > 0 ? 35 : 0),
+        html: (
+          <Card id="cities-title" title={t.company.cities} paint="iris">
+            {countries.length > 0 ? (
+              <p>
+                {placesText(
+                  countries,
+                  { all: t.company.countries, more: t.company.countriesMore },
+                  format,
+                  true,
+                )}
+              </p>
+            ) : null}
+            <Bars rows={counts(detail.cities.map(({ name: label, n }) => ({ label, n })))} />
+          </Card>
+        ),
+      },
+      {
+        tall: [290, 480],
+        html: (
+          <Card
+            id="apply-title"
+            title={
+              system
+                ? fmt(t.company.applyTitleSystem, { company: short, system })
+                : fmt(t.company.applyTitle, { company: short })
+            }
+            paint="pink"
+          >
+            {system ? (
+              <p>
+                {[fmt(t.company.applySystem, { company: name, system }), note]
+                  .filter(Boolean)
+                  .join(" ")}
+              </p>
+            ) : null}
+            {jobs.length > 0 ? (
+              <p>{linked(t.company.applySteps, href(SEO_PATHS.jobMatch), { company: name })}</p>
+            ) : null}
+            {/* No link to the employer's own job board: it lists every opening, and apply links are Pro's. */}
+            {guide && source ? (
+              <p>
+                <a href={href(guide)}>
+                  {fmt(t.company.systemGuide, { system: SOURCE_INFO[source].name })}
+                </a>
+              </p>
+            ) : null}
+          </Card>
+        ),
+      },
+      asked.length > 0 && {
+        tall: [66 + asked.length * 53, 92 + asked.length * 62],
+        html: (
+          <section aria-labelledby="questions-title" class="sa">
+            <h2 id="questions-title">{fmt(t.company.questions, { company: short })}</h2>
+            <FaqList items={asked} />
+          </section>
+        ),
+      },
+      {
+        tall: [113 + related.length * 22, 113 + related.length * 44],
+        html: (
+          <section aria-labelledby="more-title" class="sa">
+            <h2 id="more-title">{t.directory.related}</h2>
+            {related.length > 0 ? (
+              <ul role="list">
+                {related.map((other) => (
+                  <li>
+                    <a href={href(companyPath(other.slug))}>
+                      <Mark company={other.name} slug={other.slug} />
+                      <span>{other.name}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <p>
+              <a href={href(companyLetterPath(letter))}>
+                {fmt(t.directory.companyLetter, {
+                  letter: letter === DIGITS ? t.directory.digits : letter.toUpperCase(),
+                })}
+              </a>
+            </p>
+          </section>
+        ),
+      },
+      near.length > 0 && {
+        tall: [92 + near.length * 19, 92 + near.length * 38],
+        html: (
+          <Card id="near-title" title={(await loadMessages("en", "jobLists")).near} paint="iris">
+            <ul role="list">
+              {near.map((list) => (
+                <li>
+                  <a href={jobListPath(list)}>{listTitle(list)}</a>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ),
+      },
+    ],
+  );
+
   const main = (
     <div
-      class="co"
+      class="co sj"
       data-c={company.slug}
       data-l={href(ROUTES.login)}
       data-m={jobs.length > 0 ? href(SEO_PATHS.jobMatch) : undefined}
       data-s={jobs.length > 0 ? t.company.matchJob : undefined}
       data-t={jobs.length > 0 ? t.company.tailorJob : undefined}
     >
-      <nav aria-label={product.common.breadcrumb}>
-        <ol class="bc">
-          {crumbs.map((crumb, index) =>
-            index === crumbs.length - 1 ? (
-              <li>
-                <span aria-current="page">{crumb.name}</span>
-              </li>
-            ) : (
-              <li>
-                <a href={crumb.path}>{crumb.name}</a>
-              </li>
-            ),
-          )}
-        </ol>
-      </nav>
-      <header class="ph">
-        <p>{eyebrow}</p>
-        <h1>{fmt(t.company.title, { company: name })}</h1>
-        <p>
-          {format.plural(
-            {
-              careers: t.company.intro,
-              mixed: t.company.introMixed,
-              boards: t.company.introBoards,
-            }[jobsFrom(company)],
-            company.jobs,
-            { company: name },
-          )}
-        </p>
-        {company.built ? <Updated day={company.built} t={t} format={format} /> : null}
-      </header>
-      <section aria-labelledby="jobs-title" class="jl">
-        <h2 id="jobs-title">{fmt(t.company.jobs, { company: name })}</h2>
-        {jobs.length > 0 && company.jobs > jobs.length ? (
-          <p class="i">
-            {format.plural(t.company.moreJobs, company.jobs, {
-              shown: format.number(jobs.length),
-            })}
-          </p>
-        ) : null}
-        {jobs.length > 0 ? (
-          <JobRows jobs={jobs.slice(0, FIRST_JOBS)} t={t} format={format} href={href} />
-        ) : (
-          <p>{t.company.none}</p>
-        )}
-        {alerts ? (
-          <AlertForm
-            t={t}
-            href={href}
-            locale={locale}
-            slug={company.slug}
-            name={searchName(name)}
-          />
-        ) : null}
-        {jobs.length > FIRST_JOBS ? (
-          <JobRows jobs={jobs.slice(FIRST_JOBS)} t={t} format={format} href={href} unlock={false} />
-        ) : null}
-      </section>
-      <dl aria-label={t.stats.label} class="st">
-        {stats.map((stat) => (
-          <div>
-            <dt>{stat.label}</dt>
-            <dd>{stat.value}</dd>
+      <Crumbs label={product.common.breadcrumb} crumbs={crumbs} />
+      <header class="sh">
+        <div>
+          <div class="hm">
+            <Mark company={name} slug={company.slug} />
+            <h1>{fmt(t.company.title, { company: name })}</h1>
           </div>
-        ))}
-      </dl>
-      {founders > 0 ? (
-        <section aria-labelledby="founders-title">
-          <h2 id="founders-title">{people.title}</h2>
           <p>
-            {format.plural(people.know, founders, { company: name })} {people.pro}{" "}
-            <a href={localizedPath(locale, companyViewPath(company.slug))}>
-              {format.plural(people.see, founders)}
-            </a>
+            {summary ? (
+              <Fragment>
+                <b lang={locale === "en" ? undefined : "en"}>{summary}</b>{" "}
+              </Fragment>
+            ) : null}
+            {format.plural(
+              {
+                careers: t.company.intro,
+                mixed: t.company.introMixed,
+                boards: t.company.introBoards,
+              }[jobsFrom(company)],
+              company.jobs,
+              { company: name },
+            )}
+            {about.website ? (
+              <Fragment>
+                {" "}
+                <a
+                  href={about.website}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  aria-describedby={NEW_TAB_NOTE}
+                >
+                  {siteName(about.website)}
+                </a>
+              </Fragment>
+            ) : null}
           </p>
+          <p class="hu">
+            {company.startup || company.yc ? <em>{eyebrow}</em> : <span>{eyebrow}</span>}
+            {company.built ? (
+              <Updated day={company.built} newWeek={newWeek} t={t} format={format} />
+            ) : null}
+          </p>
+          <Numbers label={t.stats.label} stats={stats} />
+        </div>
+        <img src={picture("/board/company.avif")} alt="" width={430} height={347} />
+      </header>
+      <div class="sw cw">
+        <section aria-labelledby="jobs-title" class={rest.length > 0 ? "jc jf" : "jc"}>
+          <h2 id="jobs-title">{fmt(t.company.jobs, { company: name })}</h2>
+          {jobs.length > 0 ? (
+            <Fragment>
+              <p>
+                {linked(
+                  company.jobs > jobs.length
+                    ? format.plural(t.company.moreJobs, company.jobs, {
+                        shown: format.number(jobs.length),
+                      })
+                    : t.company.liveJobs,
+                  view,
+                  {},
+                  "nofollow",
+                )}
+              </p>
+              <JobRows jobs={jobs.slice(0, FIRST_JOBS)} {...rows} />
+            </Fragment>
+          ) : (
+            <p>{t.company.none}</p>
+          )}
         </section>
-      ) : null}
-      <section aria-labelledby="apply-title" class="ap">
-        <h2 id="apply-title">{fmt(t.company.applyTitle, { company: name })}</h2>
-        <p>{applyLines(company, t, percentOf).join(" ")}</p>
-        <p>{linked(t.company.applySteps, href(SEO_PATHS.jobMatch), { company: name })}</p>
-        {/* No link to the employer's own job board: it lists every opening, and apply links are Pro's. */}
-        {guide && source ? (
-          <ul role="list">
-            <li>
-              <a href={href(guide)}>
-                {fmt(t.company.systemGuide, { system: SOURCE_INFO[source].name })}
-              </a>
-            </li>
-          </ul>
-        ) : null}
-      </section>
-      {detail.families.length > 1 ? (
-        <Tallies
-          id="roles-title"
-          title={t.company.roles}
-          rows={detail.families.map((tally) => ({
-            key: tally.key,
-            label: t.families[tally.key],
-            n: tally.n,
-          }))}
-          t={t}
-          format={format}
-        />
-      ) : null}
-      {detail.cities.length > 1 ? (
-        <Tallies
-          id="cities-title"
-          title={t.company.cities}
-          rows={detail.cities.map((tally) => ({ key: tally.key, label: tally.name, n: tally.n }))}
-          t={t}
-          format={format}
-        />
-      ) : null}
-      <Section id="more-title" title={t.directory.related}>
-        {company.related && company.related.length > 0 ? (
-          <CountRows
-            rows={company.related.map((other) => ({
-              label: <a href={href(companyPath(other.slug))}>{other.name}</a>,
-              meta: format.plural(t.directory.jobs, other.jobs),
-            }))}
-          />
-        ) : null}
-        <p>
-          <a href={href(companyLetterPath(letter))}>
-            {fmt(t.directory.companyLetter, {
-              letter: letter === DIGITS ? t.directory.digits : letter.toUpperCase(),
-            })}
-          </a>
-        </p>
-      </Section>
-      <Related
-        t={t}
-        href={href}
-        keys={
+        <aside>
+          {pay ? <PayCard pay={pay} name={short} levels={level} t={t} format={format} /> : null}
+          {alerts ? (
+            <AlertForm t={t} href={href} locale={locale} slug={company.slug} name={short} />
+          ) : null}
+          {visaLine ? (
+            <section aria-labelledby="visa-title" class="sa">
+              <h2 id="visa-title">{fmt(visaLine.title, { company: short })}</h2>
+              <p>{visaLine.text}</p>
+              <p>
+                <a href={visaLine.path}>{visaLine.link}</a>
+              </p>
+            </section>
+          ) : null}
+          {facts.length > 0 ? (
+            <section aria-labelledby="about-title" class="sa">
+              <h2 id="about-title">{fmt(panel.aboutCompany, { company: short })}</h2>
+              <dl>
+                {facts.map(({ label, value }) => (
+                  <div>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ) : null}
+          {founders > 0 ? (
+            <section aria-labelledby="founders-title" class="sa">
+              <h2 id="founders-title">{people.title}</h2>
+              <p>
+                {format.plural(people.know, founders, { company: name })} {people.pro}
+              </p>
+              <p>
+                <a href={view}>{format.plural(people.see, founders)}</a>
+              </p>
+            </section>
+          ) : null}
+          {side}
+        </aside>
+        <div class="cm">
+          {rest.length > 0 ? (
+            <section aria-labelledby="jobs-title" class="jc">
+              <JobRows jobs={rest} {...rows} unlock={false} />
+            </section>
+          ) : null}
+          {wide}
+        </div>
+      </div>
+      <NextPages
+        title={t.related.title}
+        links={jobRelated(
+          t,
+          href,
           company.startup
             ? ["startupJobs", "companies", "jobMatch"]
-            : ["companies", "ats", "jobMatch"]
-        }
+            : ["companies", "ats", "jobMatch"],
+        )}
       />
-      {newTab ? <NewTabNote t={t} /> : null}
+      {jobs.length > 0 || about.website ? <NewTabNote t={t} /> : null}
     </div>
   );
 
@@ -559,17 +816,12 @@ export type CompanyReader = (slug: string) => Promise<CompanyPageData | null>;
 
 export type LeanPageResult = { status: 200 | 404; html: string; noindex: boolean };
 
-// What the route handler answers for /<lang>/companies/<slug>. Route handlers get no layouts, so the language
-// ([lang]/layout.tsx) and publishing (companies/layout.tsx) checks are here, before anything reads the database:
-// an unknown language, a language that doesn't publish company pages, and a slug that can't be one are 404s
-// without a read. A company with no jobs is a page, but never indexed. A failed read throws (no page is cached
-// from it, so ISR keeps serving the last good one).
+// The language and publishing checks come before any read; a failed read throws.
 export async function companyPageFor(
   segment: string,
   slug: string,
   read: CompanyReader,
   assets: LeanAssets,
-  // How many founders of a company we know.
   foundersOf: (slug: string) => Promise<number>,
 ): Promise<LeanPageResult> {
   const found = localeFromSegment(segment);
@@ -582,7 +834,7 @@ export async function companyPageFor(
   });
   if (!locale) return missing("en");
   if (!(await isPublished(locale, path)) || !isSlug(slug)) return missing(locale);
-  const [company, founders] = await Promise.all([read(slug), foundersOf(slug)]);
+  const [company, founders] = await Promise.all([read(slug), foundersOf(slug), loadLogos()]);
   if (!company) return missing(locale);
   return {
     status: 200,

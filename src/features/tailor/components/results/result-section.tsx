@@ -12,7 +12,6 @@ export type ResultSectionProps = {
   children: ReactNode;
 };
 
-// One closed row: its name, a few quiet words, and everything else once it's opened.
 export function ResultSection({ id, title, meta, children }: ResultSectionProps) {
   return (
     <details id={id} className={cn("group/fold scroll-mt-24", CARD)}>

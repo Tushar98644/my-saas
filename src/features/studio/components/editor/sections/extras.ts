@@ -32,7 +32,6 @@ export type ExtraForm = {
   lines: string | null;
 };
 
-// Which fields each kind asks for; the words come from the editor's messages.
 export function extraForms(t: ExtrasCopy): Record<ExtraKind, ExtraForm> {
   const { languages, awards, volunteering, publications, custom } = t.kinds;
   return {

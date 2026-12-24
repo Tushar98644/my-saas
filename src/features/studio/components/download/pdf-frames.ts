@@ -4,7 +4,6 @@ export function addFrame(view: FrameView, url: string): FrameView {
   return { ...view, frames: [...view.frames.filter((frame) => frame === view.shown), url] };
 }
 
-// A late timer for a frame that's gone must not hide the one on screen or drop the newest.
 export function showFrame(view: FrameView, frame: string): FrameView {
   return view.frames.includes(frame) && view.shown !== frame ? { ...view, shown: frame } : view;
 }

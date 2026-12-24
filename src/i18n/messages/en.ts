@@ -1,4 +1,3 @@
-// English, the source of truth: every other language is checked against these files, key by key (docs/i18n.md).
 export { default as about } from "@/data/texts/en/about.json";
 export { default as account } from "@/data/texts/en/account.json";
 export { default as accountMenu } from "@/data/texts/en/account-menu.json";
@@ -26,12 +25,12 @@ export { default as common } from "@/data/texts/en/common.json";
 export { default as compare } from "@/data/texts/en/compare.json";
 export { default as dashboard } from "@/data/texts/en/dashboard.json";
 export { default as emails } from "@/data/texts/en/emails.json";
+export { default as fields } from "@/data/texts/en/fields.json";
 export { default as fileChecks } from "@/data/texts/en/file-checks.json";
 export { default as formats } from "@/data/texts/en/formats.json";
 export { default as freeTools } from "@/data/texts/en/free-tools.json";
 export { default as hiringReport } from "@/data/texts/en/hiring-report.json";
 export { default as hiringSignals } from "@/data/texts/en/hiring-signals.json";
-export { default as home } from "@/data/texts/en/home.json";
 export { default as homeClose } from "@/data/texts/en/home-close.json";
 export { default as interviewEmail } from "@/data/texts/en/interview-email.json";
 export { default as jobForm } from "@/data/texts/en/job-form.json";
@@ -70,4 +69,5 @@ export { default as studioSections } from "@/data/texts/en/studio-sections.json"
 export { default as studioTailor } from "@/data/texts/en/studio-tailor.json";
 export { default as ui } from "@/data/texts/en/ui.json";
 export { default as upgrade } from "@/data/texts/en/upgrade.json";
+export { default as visaSponsors } from "@/data/texts/en/visa-sponsors.json";
 export { default as workProfile } from "@/data/texts/en/work-profile.json";

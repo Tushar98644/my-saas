@@ -8,7 +8,6 @@ import type { Resume } from "@/features/resume/lib/schema";
 
 export type RenderedPdf = { blob: Blob; pages: number };
 
-// Room for a fit plan's probes (up to 6) beside the preview it started from.
 const MAX_FILES = 8;
 const files = new Map<string, Promise<RenderedPdf>>();
 

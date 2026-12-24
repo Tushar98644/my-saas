@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 
-// Sections can render after their data loads, so a link's #section is retried for a while, not looked up once.
 const WAIT_MS = 10_000;
 const RETRY_MS = 100;
 

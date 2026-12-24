@@ -8,8 +8,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api/client";
 import type { OccupationOption } from "@/lib/api/types";
 import { ENGLISH_JOBS_SHARED, type JobsSharedWords } from "@/features/jobs/lib/match/looking-for";
-import { cn } from "@/lib/utils";
-import { QUIET_FIELD } from "@/features/dashboard/components/paint";
 
 export type OccupationSearchProps = {
   open: boolean;
@@ -22,7 +20,6 @@ const TYPING_PAUSE_MS = 150;
 
 type Results = { query: string; occupations: OccupationOption[] } | { query: string; error: true };
 
-// The API answers with O*NET's English group names; the reader's come from the occupation's code.
 const groupOf = (occupation: OccupationOption, words: JobsSharedWords) =>
   (words.majorGroups as Record<string, string>)[occupation.code.slice(0, 2)] ?? occupation.group;
 
@@ -83,7 +80,7 @@ export function OccupationSearch({
           aria-controls={listId}
           autoComplete="off"
           maxLength={60}
-          className={cn(QUIET_FIELD, "pl-10")}
+          className="pl-10"
         />
       </div>
       <div className="min-h-40">

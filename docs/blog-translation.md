@@ -6,12 +6,12 @@ exist. Spanish, Portuguese, French and German each have all 21 articles.
 
 ## Files
 
-| What                                             | Where                                                      |
-| ------------------------------------------------ | ---------------------------------------------------------- |
-| English articles (the source)                    | `src/data/blog/en.json`                                 |
-| A language's translated articles                 | `src/content/blog/<locale>.json` (`es`, `pt-BR`, …)        |
-| Registry: one line per language                  | `BLOG_TRANSLATIONS` in `src/content/blog/translations.ts`  |
-| Page words (byline, "Copy template", tool cards) | the `blog` part of `src/data/texts/<locale>/pages.json` |
+| What                                             | Where                                                     |
+| ------------------------------------------------ | --------------------------------------------------------- |
+| English articles (the source)                    | `src/data/blog/en.json`                                   |
+| A language's translated articles                 | `src/content/blog/<locale>.json` (`es`, `pt-BR`, …)       |
+| Registry: one line per language                  | `BLOG_TRANSLATIONS` in `src/content/blog/translations.ts` |
+| Page words (byline, "Copy template", tool cards) | the `blog` part of `src/data/texts/<locale>/pages.json`   |
 
 A translated article is the English entry with the same `slug` and every other field in the language. Facts in braces
 (`{pro}`, `{freeMatches}`) stay as they are: `read.ts` fills them in.
@@ -99,5 +99,5 @@ a local look (`bun scripts/site-build/lean-build.ts`, then the page under `publi
 
 - **RSS stays English-only** (`/blog/rss.xml`). Translated pages don't link a feed: an English feed on a Spanish page
   would be the wrong language, and a feed per language can come when there is demand.
-- **`llms.txt`** lists the translated articles under one section per language; **`llms-full.txt`** stays English, so
-  the full-text file doesn't double in size with the same advice.
+- **`llms.txt` and `llms-full.txt` are English**: one short list, so an AI reads it whole. Only the pay tools made
+  for one country are listed under their own language.

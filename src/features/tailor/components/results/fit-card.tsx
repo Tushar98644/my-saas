@@ -11,16 +11,12 @@ export type FitState = "on" | "listed" | "off";
 export type FitItem = {
   id: string;
   name: string;
-  // The post's own words, on hover.
   title?: string;
   state: FitState;
-  // Not a must-have, so it stays out of the ring.
   extra?: boolean;
 };
-// What the ring counts: the post's must-haves, its nice-to-haves when it names no must-have, or every skill it names.
 type FitKind = "must" | "nice" | "skills";
 
-// Blue is proven by a line of work, violet only named in a list, pale missing.
 const RING: Record<FitState, string> = {
   on: "stroke-(--paint-blue)",
   listed: "stroke-[#b3a9f2]", // slop-ok: the board's violet, lighter so colour-blind readers tell it from the blue
@@ -48,24 +44,20 @@ const GROUP_NAME =
 const GROUP_CHIPS = "flex flex-wrap gap-1.5";
 
 const STATES: readonly FitState[] = ["on", "listed", "off"];
-// Chips a group shows before the rest wait behind one press.
 const SHOWN = 6;
 const PER_TURN = 100;
-// The bare ring between two parts, in hundredths of a turn.
 const GAP = 1.1;
 
 export type FitCardProps = {
   kind: FitKind;
   items: readonly FitItem[];
   openId: string | null;
-  // Pressing it does something other than open its detail below.
   asks?: (id: string) => boolean;
   onPick: (id: string) => void;
   children?: ReactNode;
 };
 
-// How well the resume fits, in one look. The number is what a line of work proves; a skill that only stands in a
-// list keeps its own colour, so a full-looking ring never hides that nothing backs it up.
+// The number is what a line of work proves; a skill that only stands in a list never raises it.
 export function FitCard({ kind, items, openId, asks, onPick, children }: FitCardProps) {
   const { fit: t } = useMessages("studioTailor");
   const format = useFormat();
@@ -92,7 +84,6 @@ export function FitCard({ kind, items, openId, asks, onPick, children }: FitCard
   );
 
   const chips = (key: string, group: readonly FitItem[]) => {
-    // One hidden chip takes as much room as the button that would hide it.
     const all = unfolded.has(key) || group.length <= SHOWN + 1;
     const rest = group.length - SHOWN;
     return (
@@ -170,7 +161,6 @@ export function FitCard({ kind, items, openId, asks, onPick, children }: FitCard
   );
 }
 
-// Under the skills, what stands behind the one that's open.
 export function FitDetail({ children }: { children: ReactNode }) {
   return (
     <div className="mt-3.5 flex flex-col gap-0.5 rounded-xl bg-(--page) px-3.5 py-3 text-[14px] leading-[21px] text-(--ink) max-sm:col-span-2 [&>p]:text-[13px] [&>p]:leading-[19px] [&>p]:text-(--ink-2)">

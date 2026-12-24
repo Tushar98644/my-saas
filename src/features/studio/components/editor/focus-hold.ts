@@ -20,7 +20,6 @@ function trackPointer() {
   window.addEventListener("keydown", release, true);
 }
 
-// The timer runs after the click that ends this press has been dispatched.
 function afterPress(run: () => void) {
   const done = new AbortController();
   const later = () => {
@@ -31,8 +30,7 @@ function afterPress(run: () => void) {
   window.addEventListener("pointercancel", later, { capture: true, signal: done.signal });
 }
 
-// Like :focus-within, as data-focused, except a press that takes focus away clears it only once its click
-// has landed: tools that fold on mousedown would pull the pressed key out from under the pointer.
+// Tools that fold on mousedown would pull the pressed key out from under the pointer.
 export const HOLD_FOCUS = {
   onFocus(event: FocusEvent<HTMLElement>) {
     trackPointer();

@@ -332,6 +332,7 @@
     "post": "Job description",
     "about": "About the job",
     "postLocked": "Sign in to read the full description",
+    "postsPro": "More full descriptions a day, and the apply link on every job",
     "postFailed": "The description didn't load.",
     "noPost": "We don't have this job's description. It's on the original posting.",
     "noRest": "The rest is on the original posting.",

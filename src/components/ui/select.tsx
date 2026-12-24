@@ -1,7 +1,6 @@
-import { ChevronDown } from "lucide-react";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
-import { controlClasses } from "./input";
+import { CONTROL_HEIGHT, controlClasses } from "./input";
 
 export type SelectProps = ComponentProps<"select"> & {
   invalid?: boolean;
@@ -19,11 +18,10 @@ export function Select({
       <select
         {...props}
         aria-invalid={invalid || ariaInvalid || undefined}
-        className={cn(controlClasses, "h-11 cursor-pointer appearance-none pr-10 pl-3.5")}
+        className={cn(controlClasses, CONTROL_HEIGHT, "field-select pr-10 in-data-tool:pr-10")}
       >
         {children}
       </select>
-      <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted" />
     </div>
   );
 }

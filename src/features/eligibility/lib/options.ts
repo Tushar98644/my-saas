@@ -8,7 +8,6 @@ import { formatOffset } from "./time";
 
 export type Option = { value: string; label: string };
 
-// Country names in the reader's language, sorted their way.
 export function countryOptions(locale: Locale = "en"): Option[] {
   const tag = intlLocale(locale);
   const collator = new Intl.Collator(tag);

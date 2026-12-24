@@ -8,7 +8,6 @@ export function rejectNonJson(req: Request): Response | null {
   return fail("unsupported_type", "Send the request as JSON.", 415);
 }
 
-// Neither Sec-Fetch-Site nor Origin (curl, servers) means no visitor's browser, so it passes.
 export function rejectCrossSite(req: Request): Response | null {
   const site = req.headers.get("sec-fetch-site");
   if (site !== null) return site === "cross-site" ? forbidden() : null;

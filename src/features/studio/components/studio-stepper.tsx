@@ -18,7 +18,6 @@ import {
 export type StudioStepperProps = {
   step: StudioStep;
   context: StepContext;
-  // True on a resume made for one job, whose last step is applying with it.
   applying?: boolean;
   onSelect: (step: StudioStep) => void;
 };

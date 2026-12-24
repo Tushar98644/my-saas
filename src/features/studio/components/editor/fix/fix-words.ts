@@ -6,7 +6,6 @@ import { useMe } from "@/features/account/components/use-me";
 import { useFormat, useMessages } from "@/i18n/client";
 import type { FixWords } from "./fix-text";
 
-// The editor's words, the page's number and date format, and the account they speak about, for fix-text.ts.
 export function useFixWords(): FixWords {
   const { me, user } = useMe();
   return {

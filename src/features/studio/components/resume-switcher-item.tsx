@@ -70,7 +70,6 @@ export function ResumeSwitcherItem({
     setMode("view");
   }
 
-  // Escape cancels the rename only; without preventDefault it would also close the menu.
   function handleRenameKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key !== "Escape") return;
     event.preventDefault();

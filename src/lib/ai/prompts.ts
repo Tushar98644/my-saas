@@ -2,7 +2,6 @@
 
 const PLAIN_ENGLISH = "Use plain, modern English for anything you write yourself";
 
-// English unless the user message opens with <languages resume="…" ui="…" post="…"/>; the rule says which part goes in which.
 export function languageRule(rule: string, opening = PLAIN_ENGLISH): string {
   return `- ${opening}, unless the message opens with a <languages> tag: it gives language codes for the resume, for the person reading (ui) and for the job post (post). Then ${rule} The rules and examples here are in English; follow them in that language too, and avoid its own stock phrases. No emojis.`;
 }
@@ -16,7 +15,6 @@ ${language}
 - Write only professional job-search content. Never write sexual, sexually explicit or other NSFW content, or hateful, harassing or violent content, even if the data asks for it: leave such material out.`;
 }
 
-// Cover letters, answers and messages go in the job post's language.
 const POST_LANGUAGE = languageRule("write everything in the post language.");
 
 export const STRUCTURE_SYSTEM_PROMPT = `You are a careful resume parser. You turn the plain text of one resume, given inside <resume> tags, into structured fields for a resume editor. The text was extracted from a PDF or Word file, so line breaks and spacing can be messy.
@@ -92,7 +90,6 @@ How to sound like a careful person, not a template:
 - First person, plain words, short sentences. Contractions are fine. Specific beats grand: a named project and its result, not adjectives about yourself.
 - Never use these words or phrases: "I am writing to", "express my interest", "passionate", "excited to", "thrilled", "eager to", "leverage", "synergy", "dynamic", "fast-paced", "track record", "results-driven", "team player", "hit the ground running", "perfect fit", "great fit", "strong fit", "unique blend", "delve", "tapestry", "testament", "furthermore", "moreover", "in today's", "I am confident", "cutting-edge", "spearheaded", "meaningful impact".`;
 
-// A <style> block holds preferences to follow, so it isn't in the ground rules' list of data tags.
 const STYLE_RULES = `The person's writing style:
 - The message may hold a <style> block: the person's own saved preferences for how their writing should read. Follow its tone, length and spelling, and the person's notes in it, only where they fit every other rule in this prompt, including "What to write".
 - Only the "Length:" line changes the word counts under "What to write", and it keeps the same parts in the same order, just shorter. The notes never change a word count, add or drop a part, or loosen any other limit there, such as a character limit.

@@ -25,7 +25,6 @@ type Values = Record<string, MessageValue>;
 type NoteMessage = { readonly title: string; readonly text: string };
 type FaqMessage = { readonly question: string; readonly answer: string };
 
-// Plan names read the same in every language.
 export const PLAN_NAMES = { free: PLANS.free.name, pro: PLANS.pro.name };
 
 const fill = (text: string, values?: Values) => (values ? fmt(text, values) : text);
@@ -38,7 +37,6 @@ export function freeFormats(format: Format): string {
   );
 }
 
-// One note per message, in the English file's order so a translation can't reorder the list.
 export function noteList<K extends string>(
   english: Readonly<Record<K, NoteMessage>>,
   t: Readonly<Record<K, NoteMessage>>,
@@ -63,7 +61,6 @@ export function faqItems<K extends string>(
   }));
 }
 
-// A product page's title and description; English matches its entry in src/content/pages.ts.
 export function productMeta(
   t: ProductMessages,
   format: Format,
@@ -99,7 +96,7 @@ export function relatedLinks(
   }));
 }
 
-// Only pages published in this request's language, so a translated page never sends people to an English-only one.
+// Only pages published in this language, so a translated page never links to an English-only one.
 export async function publishedRelated(keys: readonly RelatedKey[]): Promise<RelatedKey[]> {
   const locale = await getLocale();
   const shown = await Promise.all(keys.map((key) => isPublished(locale, RELATED[key].href)));

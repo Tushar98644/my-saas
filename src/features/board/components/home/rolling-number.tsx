@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useBoardWords } from "../ui/words";
 
-// A count that runs from its last value to the new one, so a filter visibly changes the numbers. The first number
-// shows at once: a count climbing from 0 would say wrong numbers for a second.
+// The first number shows at once: a count climbing from 0 would say wrong numbers for a second.
 export function RollingNumber({
   value,
   duration = 900,

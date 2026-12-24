@@ -4,7 +4,6 @@ import { jobPlaceTokens } from "@/features/jobs/lib/facts/job-places";
 import { readHrmos } from "../hrmos";
 import { hrmosListUrl, japanPlace, parseHrmos } from "./hrmos";
 
-// Shaped like a company's HRMOS careers page (trimmed; made-up company and jobs).
 const card = (id: string, title: string, tags: string[], address: string, body = "仕事内容") => `
   <li class="pg-list-cassette jsc-joblist-cassette">
     <a href="https://hrmos.co/pages/example/jobs/${id}">
@@ -89,7 +88,6 @@ describe("HRMOS careers pages", () => {
     expect(japanPlace("東京都港区三田1丁目4-3")).toBe("Tokyo, Japan");
     expect(japanPlace("北海道札幌市西区琴似4条2丁目")).toBe("Sapporo, Hokkaido, Japan");
     expect(japanPlace("京都府京都市中京区")).toBe("Kyoto, Japan");
-    // Another prefecture's city of the same name is not the big one.
     expect(japanPlace("兵庫県姫路市下手野1-12-1")).toBe("Hyogo, Japan");
     expect(japanPlace("東京都 / 大阪府")).toBe("Tokyo, Japan · Osaka, Japan");
     expect(japanPlace("渋谷区道玄坂1-2-3")).toBe("Tokyo, Japan");

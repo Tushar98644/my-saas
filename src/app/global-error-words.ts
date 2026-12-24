@@ -9,7 +9,6 @@ export type ErrorWords = {
   otto: string;
 };
 
-// The crash page's words in the other languages (src/app/global-error.tsx), fetched only when it shows in one.
 export const OTHER_WORDS: Record<Exclude<Locale, "en">, ErrorWords> = {
   es: {
     heading: "Algo salió mal",

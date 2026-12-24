@@ -9,16 +9,15 @@ import { ART_HEIGHT, ART_WIDTH, artEdge, type ToolFrame } from "@/components/sit
 import { LateImage } from "@/components/ui/late-image";
 import { cn } from "@/lib/utils";
 import { displayItalic } from "./display-italic";
+import { FaqList, type FaqItem } from "./faq-list";
 
 export const LINK_CLASSES =
   "rounded-sm font-medium text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink";
-// Every section's title, in the board's title face.
 export const SECTION_TITLE_CLASSES = k.h2;
 
 const FRAME = "relative mx-auto w-(--fw)";
 const FRAME_BODY = "relative flex flex-col px-(--px) py-(--py)";
 
-// A page's sections in one column, parted by hairlines.
 export function Frames({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn("overflow-x-clip", className)}>{children}</div>;
 }
@@ -49,8 +48,7 @@ export function FramedSection({
   );
 }
 
-// The way back to Tools, on its own line above a tool's title.
-export function ToolBack({ back }: { back: ToolFrame["back"] }) {
+function ToolBack({ back }: { back: ToolFrame["back"] }) {
   return (
     <a
       href={back.href}
@@ -63,12 +61,11 @@ export function ToolBack({ back }: { back: ToolFrame["back"] }) {
   );
 }
 
-// A tool's own pen picture at the end of its title's row, its ink on the page's edge; phones leave it out.
-export function ToolArt({ src }: { src: string }) {
+function ToolArt({ src }: { src: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- already the right size and format
     <img
-      className="h-auto w-24 flex-none self-end max-sm:hidden"
+      className="h-auto w-35 flex-none self-end max-lg:w-28 max-sm:hidden"
       style={{ translate: artEdge(src) }}
       src={src}
       width={ART_WIDTH}
@@ -79,9 +76,8 @@ export function ToolArt({ src }: { src: string }) {
 }
 
 export const HERO_PAD = "pt-7.5 pb-8.5 max-sm:pt-[18px] max-sm:pb-5";
+export const TOOL_BODY = "flex flex-col gap-5 pb-16 max-sm:gap-4 max-sm:pb-12";
 
-// A tool's title block: the way back, the title, one line on what you get, and one quiet line of facts (what it costs,
-// where your text goes). Short, so the tool under it is on the first screen.
 export function ToolHero({
   frame,
   eyebrow,
@@ -96,21 +92,20 @@ export function ToolHero({
   privacy?: string;
   title: ReactNode;
   titleEm?: string;
-  // The buttons of a page that has no tool of its own under its title.
   actions?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <header className="container-page flex justify-between gap-10 pt-3 pb-6 max-sm:pt-0.5 max-sm:pb-5">
+    <header className="container-page flex justify-between gap-12 pt-2 pb-6 max-sm:pt-0.5 max-sm:pb-5">
       <div className="min-w-0">
         <ToolBack back={frame.back} />
-        <h1 className="mt-2.5 max-sm:mt-0.5">
+        <h1 className="mt-1.5 max-w-220 text-[44px]/[1.1] text-balance max-sm:mt-0.5 max-sm:text-[32px]">
           {title}
           {titleEm ? <em className={displayItalic.className}> {titleEm}</em> : null}
         </h1>
-        <p className={cn(k.lead, "mt-2.5 max-w-[800px]")}>{children}</p>
-        <p className="mt-2 text-[14px]/[1.5] text-pretty text-muted">
-          <span className="mr-3 font-medium text-ink">{eyebrow}</span>
+        <p className={cn(k.lead, "mt-2.5 max-w-200 text-[17px]/[1.5]")}>{children}</p>
+        <p className="mt-1.5 max-w-200 text-[14px]/[1.5] text-pretty text-muted">
+          <span className="mr-2 font-medium text-ink">{eyebrow}</span>
           {privacy}
         </p>
         {actions}
@@ -120,7 +115,6 @@ export function ToolHero({
   );
 }
 
-// A titled part of a tool's page under the tool, on the page's own edges.
 export function ToolSection({
   id,
   title,
@@ -131,7 +125,7 @@ export function ToolSection({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id}>
+    <section aria-labelledby={id} className="py-5 max-sm:py-3">
       <h2 id={id} className={k.h2}>
         {title}
       </h2>
@@ -140,8 +134,60 @@ export function ToolSection({
   );
 }
 
-// Otto's one line and one button at the end of a tool's page. For an action a phone can't take (installing Otto for
-// Chrome) phones leave the whole line out.
+export function ToolCard({
+  id,
+  title,
+  className,
+  children,
+}: {
+  id: string;
+  title: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-labelledby={id}
+      data-card=""
+      className={cn(k.panel, "min-w-0 overflow-clip", className)}
+    >
+      <div className={k.band}>
+        <h2 id={id} className={k.bandTitle}>
+          {title}
+        </h2>
+      </div>
+      <div className="px-7 py-5 max-sm:px-4.5 max-sm:py-4">{children}</div>
+    </section>
+  );
+}
+
+export function ToolQuestions({
+  id,
+  title,
+  items,
+  children,
+}: {
+  id: string;
+  title: ReactNode;
+  items: readonly FaqItem[];
+  children?: ReactNode;
+}) {
+  return (
+    <div className="grid gap-5 max-sm:gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <section
+        aria-labelledby={id}
+        className={cn(k.panel, "px-7 pt-6 pb-2 max-sm:px-4.5 max-sm:pt-5 only:lg:col-span-2")}
+      >
+        <h2 id={id} className={k.h2}>
+          {title}
+        </h2>
+        <FaqList items={items} className="mt-3 border-t-0 *:last:border-b-0" />
+      </section>
+      {children}
+    </div>
+  );
+}
+
 export function ToolClosing({
   titleId,
   title,
@@ -158,7 +204,6 @@ export function ToolClosing({
   note: string;
   href: string;
   action: string;
-  // primary on a page whose own main action this repeats.
   variant?: "primary" | "ghost";
   desktopOnly?: boolean;
 }) {
@@ -166,39 +211,50 @@ export function ToolClosing({
     <section
       aria-labelledby={titleId}
       className={cn(
-        k.panel,
-        "flex flex-wrap items-center gap-x-5 gap-y-4 px-6 py-4 max-sm:p-4",
+        "@container min-w-0 rounded-[20px] bg-(--soft) px-7 py-6 max-sm:px-4.5 max-sm:py-5",
         desktopOnly && "max-sm:hidden",
       )}
     >
-      <Otto pose="read" size={144} title={art} className="-ml-2 size-14 flex-none" />
-      <div className="min-w-0 flex-1 sm:basis-80">
-        <h2 id={titleId} className="font-display text-[22px]/[1.25] text-balance text-ink">
-          {title}
-        </h2>
-        <p className="mt-0.5 text-[14px]/[1.45] text-pretty text-muted">{note}</p>
+      <div className="flex h-full flex-col items-start gap-4 @min-[560px]:flex-row @min-[560px]:items-center @min-[560px]:gap-6">
+        <Otto
+          pose="read"
+          size={144}
+          title={art}
+          className="size-24 flex-none @max-[559px]:lg:order-last @max-[559px]:lg:mt-auto @max-[559px]:lg:-mr-2 @max-[559px]:lg:-mb-6 @max-[559px]:lg:size-42 @max-[559px]:lg:self-end"
+        />
+        <div className="min-w-0 @min-[560px]:flex-1">
+          <h2
+            id={titleId}
+            className="font-display text-[26px]/[1.2] tracking-[-0.015em] text-balance text-ink"
+          >
+            {title}
+          </h2>
+          <p className="mt-1.5 text-[15px]/[1.5] text-pretty text-ink">{note}</p>
+        </div>
+        <IntentLink
+          href={href}
+          className={siteButton({
+            variant,
+            className:
+              "h-11 max-w-full max-sm:h-auto max-sm:w-full max-sm:py-2.5 max-sm:leading-tight max-sm:whitespace-normal",
+          })}
+        >
+          {action}
+          <Icon name="arrow" />
+        </IntentLink>
       </div>
-      <IntentLink
-        href={href}
-        className={siteButton({
-          variant,
-          className:
-            "max-sm:h-auto max-sm:w-full max-sm:py-2.5 max-sm:leading-tight max-sm:whitespace-normal",
-        })}
-      >
-        {action}
-        <Icon name="arrow" />
-      </IntentLink>
     </section>
   );
 }
 
-// Three more tools at the end of a tool's page, and the way to all of them.
 export function MoreTools({ frame, className }: { frame: ToolFrame; className?: string }) {
   return (
-    <section aria-labelledby="more-tools-title" className={cn("@container", className)}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1">
-        <h2 id="more-tools-title" className={k.h2}>
+    <section
+      aria-labelledby="more-tools-title"
+      className={cn(k.panel, "@container overflow-clip", className)}
+    >
+      <div className={k.band}>
+        <h2 id="more-tools-title" className={k.bandTitle}>
           {frame.title}
         </h2>
         <a
@@ -211,25 +267,28 @@ export function MoreTools({ frame, className }: { frame: ToolFrame; className?: 
           {frame.all}
         </a>
       </div>
-      <ul role="list" className="mt-4 grid gap-2.5 @min-[900px]:grid-cols-3 @min-[900px]:gap-3.5">
+      <ul
+        role="list"
+        className="grid divide-border @max-[899px]:divide-y @min-[900px]:grid-cols-3 @min-[900px]:divide-x"
+      >
         {frame.more.map((tool) => (
           <li key={tool.href}>
             <IntentLink
               href={tool.href}
-              className="grid h-full grid-cols-[56px_minmax(0,1fr)] items-start gap-4 rounded-2xl bg-surface px-[18px] py-4 shadow-(--ring) transition-shadow hover:shadow-[0_0_0_1px_var(--ink)]"
+              className="group grid h-full grid-cols-[72px_minmax(0,1fr)] items-center gap-5 px-7 py-5 transition-colors duration-150 hover:bg-(--surface-2) focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-accent max-sm:grid-cols-[56px_minmax(0,1fr)] max-sm:gap-3.5 max-sm:px-4.5 max-sm:py-4"
             >
               <LateImage
                 src={tool.art}
                 width={ART_WIDTH}
                 height={ART_HEIGHT}
                 alt=""
-                className="h-auto w-14 self-center"
+                className="h-auto w-full"
               />
               <span className="grid gap-0.5">
-                <b className="text-[15.5px]/[1.4] font-semibold tracking-[-0.005em] text-ink">
+                <b className="text-[16px]/[1.4] font-semibold tracking-[-0.005em] text-ink decoration-1 underline-offset-3 group-hover:underline">
                   {tool.name}
                 </b>
-                <span className="text-[14px]/[1.45] text-pretty text-muted">{tool.text}</span>
+                <span className="text-[14.5px]/[1.45] text-pretty text-muted">{tool.text}</span>
               </span>
             </IntentLink>
           </li>
@@ -247,9 +306,7 @@ export type ClosingCtaProps = {
   href: string;
   action: ReactNode;
   note?: ReactNode;
-  // ghost when the page's own tool above is its main action.
   variant?: "primary" | "ghost";
-  // Hidden on phones, for an action they can't take there (installing Otto for Chrome).
   desktopOnly?: boolean;
 };
 

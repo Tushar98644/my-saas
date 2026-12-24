@@ -8,7 +8,6 @@ import { competitorsIn } from "./index";
 
 const read = (file: string): unknown => JSON.parse(readFileSync(`src/data/${file}.json`, "utf8"));
 
-// The keys and list lengths, without the words: what a translation has to share with English.
 const shape = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(shape);
   if (typeof value !== "object" || value === null) return typeof value;
@@ -24,7 +23,7 @@ const compared = ({ slug, rows, differences, extras, sources }: Product) => ({
 });
 const bySlug = (a: { slug: string }, b: { slug: string }) => a.slug.localeCompare(b.slug);
 
-// A gap would read in English on a translated page, and tsc can't hold a JSON file to another one.
+// A gap would read in English on a translated page, and tsc can't check JSON against JSON.
 describe.each(LOCALES.filter((locale) => locale !== "en"))("%s guides", (locale) => {
   it("compares every product, row by row, with every figure filled in", async () => {
     const file = read(`compare/${locale}`) as CompareFile;

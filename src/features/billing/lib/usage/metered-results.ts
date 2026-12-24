@@ -19,7 +19,6 @@ const REQUEST_ID = /^[A-Za-z0-9_-]{16,100}$/;
 
 export type RunClaim =
   | { kind: "run"; unit: TakenUnit | RefusedUnit }
-  // `waited`: another run finished it meanwhile, so counts read before are out of date.
   | { kind: "done"; result: unknown; demo: boolean; waited: boolean }
   | { kind: "busy" }
   | { kind: "missing" };
@@ -48,8 +47,6 @@ export function requestKey(feature: Feature, requestId: string, input: unknown):
     .digest("base64url");
 }
 
-// Takes the run and what pays for it. Waits for one already in progress under the same key, so a retry never pays
-// twice; a resume never takes the slot.
 export async function claimRun(
   payer: Payer,
   feature: Feature,
@@ -58,7 +55,6 @@ export async function claimRun(
   if (key === null) {
     if (resume) return { kind: "missing" };
     const taken = await takeCall(payer, feature, { pass });
-    // Only a call with a key can find another run.
     if (!taken.claimed) throw new Error("claimRun: no key, no other run");
     return { kind: "run", unit: taken.unit };
   }

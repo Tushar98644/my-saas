@@ -62,61 +62,43 @@ import {
   type Workplace,
 } from "./query";
 
-// Filtering and facet counts over the scan arrays: one pass over the shown jobs, newest first. Each facet's counts
-// apply every other active filter but not its own; q, where and company narrow everything.
-
-// The oldest job shown, in minutes (SHOWN_FOR_MS). It counts back from when the data was made, not from the visit, so every
-// answer from one run counts the same jobs, whenever it was worked out.
+// In minutes, from when the data was made: every answer from one run counts the same jobs.
 export const oldestShown = (data: Pick<BoardData, "updatedAt">) =>
   toMinutes(data.updatedAt - SHOWN_FOR_MS);
 
-// ---- Per run: what each scan row says, worked out once.
-
 export type Prepared = {
   data: BoardData;
-  // Rows any public page may show (openings, not general applications, never Himalayas'), newest first. Freshness
-  // (oldestShown) is checked per request.
+  // Rows any public page may show (never Himalayas'), newest first; freshness is checked per request.
   order: Int32Array;
   shown: Uint8Array;
-  // Region bits (REGIONS index), workplace (0 none, then WORKPLACES index + 1), level code, visa sponsor (0/1).
+  // workplace: 0 none, then WORKPLACES index + 1; region: bits by REGIONS index.
   region: Uint16Array;
   workplace: Uint8Array;
   level: Uint8Array;
   visa: Uint8Array;
-  // Its board is a startup's (0/1), and its job type (EMPLOYMENT_TYPES index + 1, 0 for none, codes.ts
-  // FULL_OR_PART).
   startup: Uint8Array;
   type: Uint8Array;
-  // Its kind of work (kinds.ts kindCode) and its kind of role (codes.ts familyCode).
   kind: Uint8Array;
   family: Uint8Array;
-  // The job's country (COUNTRY_CODES index) from its places, else its city's; and its city's alone; -1 for none.
+  // COUNTRY_CODES index, from the job's places, else its city; -1 for none.
   country: Int16Array;
   cityCountry: Int16Array;
   placeTokens: string[][];
-  // Its company's name as posted, and where it is, as something equal for two rows in one place.
   nameOf(row: number): string;
   spotOf(row: number): string | number;
-  // Each row's company (index into companyList, by companyKey), -1 for none.
   companyOf: Int32Array;
   companyList: { name: string }[];
-  // Each companyList entry's slug (companySlug: what BoardJob.companySlug says), as an index into slugs; -1 for a
-  // name with no slug. Names that differ only in ways the slug drops share one.
   slugOf: Int32Array;
   slugs: string[];
   slugAt: Map<string, number>;
   companies: number;
   countries: number;
-  // Rows whose pay no median counts and "Best pay" puts last (pay.ts oddPay): on-target earnings and outliers.
   payOdd: Uint8Array;
-  // The scan numbers repeats (format.ts rep): searchBoard lists each group once; else board.ts groups each page.
   hasRep: boolean;
-  // Worked out by the export (board-file.ts); without a board file, on the first question that needs them.
   ready?: BoardReady;
 };
 
 export type BoardReady = {
-  // placeTextOf below, and suggest-index.ts companyText and spellings.
   readonly placeText: string;
   readonly companyText: string;
   readonly spellings: ReadonlyMap<string, { weight: number; known: boolean }>;
@@ -135,7 +117,6 @@ function tokenRegions(token: string): number {
   return bits;
 }
 
-// An employer's one country: at least this many of its jobs name a country, and this share of them the same one.
 const HOME_MIN_JOBS = 20;
 const HOME_SHARE = 0.97;
 
@@ -156,7 +137,6 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
     let at = cityCountries.get(city);
     if (at === undefined) {
       const found = cityById(city);
-      // A "city" that is only a region's name ("Asia") is no city.
       const code = found && !isRegionName(found.name) ? found.country : null;
       at = code ? (COUNTRY_INDEX.get(code) ?? -1) : -1;
       cityCountries.set(city, at);
@@ -164,8 +144,7 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
     return at;
   };
   const named = new Map<string, number>();
-  // A job in several countries: its city's, else its pay's currency's, else the one its place names first; none when
-  // its place names none of them (a "Remote" post whose text lists offices).
+  // Several countries: its city's, else its pay's currency's, else the first its place names.
   const countryAmong = (row: number, list: readonly number[], cityAt: number): number => {
     if (cityAt >= 0 && list.includes(cityAt)) return cityAt;
     const currency = currencyOfCode(scan.payCode[row]!);
@@ -184,7 +163,6 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
     }
     return at;
   };
-  // What the registers say of an employer; most are on none.
   const registered = new Map<string, VisaFacts | null>();
   const registeredAs = (name: string) => {
     let facts = registered.get(name);
@@ -210,7 +188,7 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
   const cityCountry = new Int16Array(n);
   const nameOf = (row: number) =>
     scan.dicts.company[scan.company[row]!] || data.boardCompany(scan.board[row]!);
-  // Newest first, then by row (id order): posted (minutes, under 2^26) and the row in one sortable number.
+  // Newest first, then by row: posted (minutes, under 2^26) and the row in one sortable number.
   const keys = new Float64Array(n);
   let shownRows = 0;
   const ROW_BITS = 2 ** 22;
@@ -221,7 +199,6 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
   const keyOfName = new Map<string, string>();
   const countries = new Set<number>();
   const fresh = oldestShown(data);
-  // Per board: its jobs by country, and those whose place names none ("Main Campus"), remote ones aside.
   const boardCountries = new Map<number, Map<number, number>>();
   const unplaced: number[] = [];
   for (let i = 0; i < n; i++) {
@@ -265,7 +242,6 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
     level[i] = (facts >> FACTS_SHIFT.level) & 7;
     startup[i] = startupBoard.get(board)!;
     type[i] = typeCodeOf(facts);
-    // Few pairs of occupation and family, so each is worked out once (families are under 32).
     const family = (facts >> FACTS_SHIFT.family) & 31;
     families[i] = family;
     const pair = scan.occ[i]! * 32 + family;
@@ -295,8 +271,6 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
       if (country[i]! >= 0) countries.add(country[i]!);
     }
   }
-  // "Main Campus" at a hospital whose other jobs are in the US is in the US too. Never for a remote job, nor for an
-  // employer in several countries.
   const home = new Map<number, number>();
   for (const [board, seen] of boardCountries) {
     const total = [...seen.values()].reduce((sum, count) => sum + count, 0);
@@ -355,15 +329,12 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
 
 let prepared: { version: string; value: Prepared } | null = null;
 
-// The run's prepared arrays, once per run (or database load) per instance.
 export function preparedFor(data: BoardData, now: number): Prepared {
   if (data.prepared) return data.prepared;
   if (prepared?.version !== data.version)
     prepared = { version: data.version, value: prepareBoard(data, now) };
   return prepared.value;
 }
-
-// ---- Where: a country (code or name) or a city.
 
 export const COUNTRY_ALIASES: Readonly<Record<string, string>> = {
   usa: "US",
@@ -397,8 +368,6 @@ export function countryCodeOf(text: string): string | null {
 
 export type RowTest = (row: number) => boolean;
 
-// The distinct place texts by their words, " berlin germany " a line, and where each line starts: a city search then
-// looks its name up in one long text.
 export const placeTextOf = (locations: readonly string[]): string =>
   locations.map((location) => (location ? ` ${cityKey(location)} \n` : "\n")).join("");
 const placeTexts = new WeakMap<Prepared, { text: string; starts: number[] }>();
@@ -413,7 +382,6 @@ function placeLines(prep: Prepared) {
   return lines;
 }
 
-// Each line that holds these words, by its number and its own words.
 function linesWith(prep: Prepared, key: string, found: (line: number, words: string[]) => void) {
   const { text, starts } = placeLines(prep);
   for (let at = text.indexOf(`${key} `); at >= 0;) {
@@ -433,13 +401,10 @@ function linesWith(prep: Prepared, key: string, found: (line: number, words: str
   }
 }
 
-// A city as the place box holds it, which whereTest reads back: "Berlin, Germany", "Portland, OR", and "New York, NY"
-// for what GeoNames files as New York City.
 export const placeLabel = (city: number): string | null =>
   cityLabel(city)?.replace(/^New York City,/, "New York,") ?? null;
 
-// The cities a name means, in the country or the US state or Canadian province after its comma when one is given
-// ("San Francisco, CA" is California's, though CA is Canada's code too).
+// "San Francisco, CA" is California's, though CA is Canada's code too.
 export function citiesOf(name: string, rest: string): { cities: City[]; within: string | null } {
   const named = citiesNamed(cityNameOf(name));
   if (!rest) return { cities: [...named], within: null };
@@ -456,7 +421,6 @@ export function whereTest(prep: Prepared, text: string): RowTest | null {
   const trimmed = text.trim();
   if (!trimmed) return null;
   const { scan } = prep.data;
-  // "Remote" is every remote job, not the place texts that say the word.
   if (/^remote$/i.test(trimmed)) return (row) => prep.workplace[row] === 1;
   const code = countryCodeOf(trimmed);
   if (code) {
@@ -470,15 +434,12 @@ export function whereTest(prep: Prepared, text: string): RowTest | null {
     );
     return (row) => placeOk[scan.places[row]!]! || prep.cityCountry[row] === index;
   }
-  // "Berlin" or "Berlin, Germany": the city's GeoNames ids (in that country when one is named), or a stored place
-  // text that names it. A city goes by its everyday names too ("New York", "NYC", "SF").
   const [cityPart = "", ...rest] = trimmed.split(",");
   const typed = cityKey(cityPart);
   if (!typed) return () => false;
   const name = cityNameOf(typed);
   const { cities, within } = citiesOf(typed, rest.join(",").trim());
   const ids = new Set(cities.map((city) => city.id));
-  // Most rows are in another city, and by its id's last bits nearly all are told without the set.
   const last = new Uint8Array(1024);
   for (const id of ids) last[id & 1023] = 1;
   const inCity = (city: number) => last[city & 1023] === 1 && ids.has(city);
@@ -490,8 +451,7 @@ export function whereTest(prep: Prepared, text: string): RowTest | null {
     });
   const { city: cityOf, location } = scan;
   if (!within) return (row) => locationOk[location[row]!] === 1 || inCity(cityOf[row]!);
-  // With its country or state given, a text that names the city counts only where the job's own city is that one or
-  // next to it, or, with no known city, where its country isn't another: "London, Ontario" is not "London, UK".
+  // "London, Ontario" is not "London, UK": the job's own city has to be that one or next to it.
   const country = COUNTRY_INDEX.get(within)!;
   const near = new Map<number, boolean>();
   const nearby = (id: number) => {
@@ -514,9 +474,6 @@ export function whereTest(prep: Prepared, text: string): RowTest | null {
 
 const SAME_AREA_KM = 60;
 
-// For a run that counts thousands of names (suggest.ts countNames): each row's place in prep.order (-1: not shown), and
-// the shown rows by all that whereTest reads of one, so a place is tested once a group. A server makes a few counts a
-// question and never builds it.
 export type RowGroups = { at: Int32Array; groups: number[][] };
 export function groupRows({ data: { scan }, order, country, workplace }: Prepared): RowGroups {
   const at = new Int32Array(scan.n).fill(-1);
@@ -531,7 +488,6 @@ export function groupRows({ data: { scan }, order, country, workplace }: Prepare
   return { at, groups: [...groups.values()] };
 }
 
-// The rows of prep.order that a search's words and place let through, in its order.
 function matchingRows(
   { order }: Prepared,
   { qRows, where }: Pick<BoardFilters, "qRows" | "where">,
@@ -554,8 +510,6 @@ function matchingRows(
   return out;
 }
 
-// Whether a place text's words name one of the keys, and not a longer name of a city elsewhere: "York" is not in
-// "New York", nor "London" in "East London"; "South San Francisco" is next to San Francisco, so it stays.
 function namesPlace(
   words: readonly string[],
   keys: readonly string[],
@@ -585,8 +539,6 @@ function namesPlace(
   });
 }
 
-// ---- One request.
-
 export type BoardFacets = {
   posted: Record<Posted, number>;
   level: Partial<Record<BoardLevel, number>>;
@@ -596,7 +548,6 @@ export type BoardFacets = {
   visa: number;
   type: Partial<Record<EmploymentType, number>>;
   startup: number;
-  // The countries with the most matching jobs (a job's one country, see Prepared.country), most first, up to 30.
   country: { code: string; n: number }[];
   role: Partial<Record<WorkKind, number>>;
 };
@@ -609,25 +560,16 @@ export type BoardResult = {
   total: number;
   newToday: number;
   facets: BoardFacets;
-  // The page's scan rows, newest day first, companies with a logo first within a day (logosFirst).
   rows: number[];
-  // Up to WINDOW_ROWS rows just before the page and just after it, in the same order (board.ts groups repeats).
   before: number[];
   after: number[];
-  // The companies with the most matching jobs (companyList indexes), most first, and their counts.
   topCompanies: { company: number; count: number }[];
-  // With `cities` asked for: the ones (GeoNames ids) with the most matching jobs, most first; jobs with none are left out.
   topCities: { city: number; count: number }[];
-  // Median yearly pay per level, in the result's main currency (most jobs posting pay), levels with PAY_MIN_N or more.
   payByLevel: PayByLevel;
-  // With repeats numbered (Prepared.hasRep): each listed row's other postings of the same job that match too (of every
-  // row with `every`, else as far as the last page).
   folded: Map<number, number[]>;
-  // With `every` asked for: every listed row of the result, newest first (fit.ts ranks them).
   every?: number[];
 };
 
-// A search whole, whichever page is asked for: its next page is another slice of `list`, which goes as far as the last.
 export type BoardListing = Omit<BoardResult, "rows" | "before" | "after"> & { list: number[] };
 
 export const DIM = {
@@ -641,7 +583,6 @@ export const DIM = {
   startup: 128,
   country: 256,
   role: 512,
-  // Only relaxCounts uses it: the place narrows every facet.
   where: 1024,
 } as const;
 export type RelaxFilter = keyof typeof DIM;
@@ -654,22 +595,17 @@ const POSTED_MS: Record<Exclude<Posted, "any">, number> = {
 
 export type BoardFilters = {
   query: BoardQuery;
-  // Rows the q words found (null: no q), and the where test (null: no where).
   qRows: Uint8Array | null;
   where: RowTest | null;
   now: number;
-  // A query that names a role (roleRankOf): its jobs first, and only them when `only`.
   rank?: RoleRank | null;
   every?: boolean;
   cities?: boolean;
 };
 
-// What a role query reads as (occupations readTitle): the occupation without its O*NET detail ("15-2051" of
-// "15-2051.01", packed / 100) and the kind of role (codes.ts familyCode); 0 for none.
+// occupation is without its O*NET detail ("15-2051" of "15-2051.01", packed / 100); 0 for none.
 export type RoleRank = { occupation: number; family: number; only: boolean };
 
-// A query that reads as a role ("data analyst", "marketing"): null for a skill, a company or a place. Two words or
-// more that name an occupation keep only that occupation's and kind of role's jobs.
 export function roleRankOf(q: string): RoleRank | null {
   const words = queryWords(q);
   if (words.length === 0) return null;
@@ -683,7 +619,6 @@ export function roleRankOf(q: string): RoleRank | null {
   };
 }
 
-// What a row's small columns say, in one number, so a search tests them all with one look and counts them with one step.
 const MARKS = 1 << 16;
 const marked = new WeakMap<Prepared, Uint16Array>();
 function marksOf(prep: Prepared): Uint16Array {
@@ -715,18 +650,15 @@ const MARK = {
   pay: (mark: number) => mark >> 15,
 };
 
-// Full-time and part-time each keep the jobs open to both.
 const HOURS = [
   EMPLOYMENT_TYPES.indexOf("full_time") + 1,
   EMPLOYMENT_TYPES.indexOf("part_time") + 1,
 ];
 const withBothHours = (mask: number) =>
   HOURS.some((code) => (mask & (1 << code)) !== 0) ? mask | (1 << FULL_OR_PART) : mask;
-// A type's bit; both hours' for a job open to both, so a company counts once for each.
 export const typeBits = (code: number): number =>
   code === FULL_OR_PART ? HOURS.reduce((mask, one) => mask | (1 << one), 0) : 1 << code;
 
-// Which of the query's filters a row fails, as DIM bits (0: none). q, where and company are checked apart.
 export function failsOf(
   prep: Prepared,
   query: Pick<BoardQuery, keyof JobFilters>,
@@ -739,7 +671,6 @@ export function failsOf(
     (values ?? []).reduce((mask, value) => mask | (1 << bitOf(value)), 0);
   const regionMask = bits(query.region, (value) => REGIONS.indexOf(value));
   const countrySet = new Set((query.country ?? []).map((code) => COUNTRY_INDEX.get(code) ?? -2));
-  // The values each of these filters lets through, and what that makes of every mark; 0 for a filter that is off.
   const masks = {
     level: bits(query.level, (value) => BOARD_LEVELS.indexOf(value)),
     workplace: bits(query.workplace, (value) => WORKPLACES.indexOf(value) + 1),
@@ -767,14 +698,11 @@ export function failsOf(
 const repeatsOf = (prep: Prepared) =>
   foldRepeats(prep.data.scan, prep.hasRep ? prep.data.scan.rep! : null);
 
-// How many jobs a search with no filter but its words and place lists (searchBoard's total), and its postings that
-// state pay the medians count (salaries.ts). With the rows' groups it looks only at those that match.
 export function countBoard(
   prep: Prepared,
   filters: Pick<BoardFilters, "qRows" | "where" | "rank">,
   groups?: RowGroups,
 ): { total: number; paid: number[] } {
-  // Rows already picked by their words and place need neither test again.
   const { qRows, where } = groups ? { qRows: null, where: null } : filters;
   const rank = filters.rank ?? null;
   const { posted, payCode } = prep.data.scan;
@@ -793,8 +721,6 @@ export function countBoard(
   return { total, paid };
 }
 
-// Each company's rows, newest first, by its slug's index: worked out once a load, so one company's page walks its own
-// jobs and not every open one.
 const companyRows = new WeakMap<Prepared, Int32Array[]>();
 const NO_ROWS = new Int32Array(0);
 function rowsOfCompany(prep: Prepared, company: string): Int32Array {
@@ -813,7 +739,6 @@ function rowsOfCompany(prep: Prepared, company: string): Int32Array {
 
 export const RELAX_MAX = 3;
 
-// For a search with no jobs: what it finds without each one of its filters, in one pass; the best few, most first.
 export function relaxCounts(
   prep: Prepared,
   filters: BoardFilters,
@@ -847,7 +772,6 @@ export function relaxCounts(
     .map(({ filter, count }) => ({ filter, count }));
 }
 
-// 0: the same occupation, 1: the same kind of role, 2: neither.
 function tierOf(prep: Prepared, rank: RoleRank, row: number): number {
   const { scan } = prep.data;
   if (rank.occupation > 0 && Math.floor(scan.occ[row]! / 100) === rank.occupation) return 0;
@@ -855,7 +779,6 @@ function tierOf(prep: Prepared, rank: RoleRank, row: number): number {
   return 2;
 }
 
-// Whether each company (companyList index) has a logo to show: worked out once per load and logo list.
 const logoFlags = new WeakMap<Prepared, { index: object; has: Uint8Array }>();
 function withLogo(prep: Prepared): Uint8Array {
   const index = logoIndex();
@@ -869,8 +792,7 @@ function withLogo(prep: Prepared): Uint8Array {
   return flags.has;
 }
 
-// The first `to` of the rows given newest first: day by day (UTC), and within a day the companies with a logo first
-// (owner, 2026-12-20), so a list opens with names people know and a newer day still comes before an older one.
+// Logos come first only within a day (UTC), so a newer day still comes before an older one.
 function logosFirst(to: number, hasLogo: (row: number) => boolean) {
   const picked: number[] = [];
   let day = -1;
@@ -911,8 +833,7 @@ export function pageOf({ list, ...found }: BoardListing, page: number): BoardRes
   };
 }
 
-// One pass over the rows, newest first. The columns are read into names of their own: a million rows, each looked at
-// ten times.
+// The columns are read into names of their own: a million rows, each looked at ten times.
 export function listBoard(prep: Prepared, filters: BoardFilters): BoardListing {
   const { query, qRows, where, now } = filters;
   const rank = filters.rank ?? null;
@@ -924,8 +845,6 @@ export function listBoard(prep: Prepared, filters: BoardFilters): BoardListing {
   const cuts = (["24h", "7d", "30d"] as const).map((age) => toMinutes(now - POSTED_MS[age]));
   const failsAt = failsOf(prep, query, now);
 
-  // The rows that pass, by how old they are (under a day, a week, a month, older) and their mark. A row that fails one
-  // filter alone counts for that facet only.
   const passed = new Uint32Array(4 * MARKS);
   const ages = new Uint32Array(4);
   const counts = {
@@ -938,7 +857,6 @@ export function listBoard(prep: Prepared, filters: BoardFilters): BoardListing {
     pay: new Uint32Array(2),
   };
   const dims = Object.keys(counts) as (keyof typeof counts)[];
-  // By a row's regions together, then each on its own.
   const regionSets = new Uint32Array(ALL_REGIONS + 1);
   const countryCounts = new Uint32Array(COUNTRY_CODES.length);
   const perCompany = new Uint32Array(prep.companyList.length);
@@ -947,20 +865,16 @@ export function listBoard(prep: Prepared, filters: BoardFilters): BoardListing {
   let newToday = 0;
   const logos = withLogo(prep);
   const hasLogo = (row: number) => companyOf[row]! >= 0 && logos[companyOf[row]!] === 1;
-  // Matching rows that post pay (newest first), and for sort=pay the newest ones that don't.
   const paidRows: number[] = [];
   const unpaid = logosFirst(LIST_MAX, hasLogo);
   const byPaySort = query.sort === "pay";
   const world = where === null && !query.country?.length && !query.region?.length && !query.company;
-  // Newest first (logosFirst); with a role query, within each tier (tierOf).
   const tiers = [0, 1, 2].map(() => logosFirst(LIST_MAX, hasLogo));
-  // One row per repeat group: its newest matching posting leads, the others fold into it.
   const foldInto = repeatsOf(prep);
   const foldedRow: number[] = [];
   const foldedLead: number[] = [];
   const every: number[] | null = filters.every ? [] : null;
 
-  // New today on the whole board, whatever was asked.
   for (const i of prep.order) {
     if (posted[i]! < fresh || posted[i]! < cuts[0]!) break;
     newToday++;
@@ -971,19 +885,16 @@ export function listBoard(prep: Prepared, filters: BoardFilters): BoardListing {
     const i = order[k]!;
     const p = posted[i]!;
     while (age < 3 && p < cuts[age]!) age++;
-    // Newest first: every row after this one is too old as well.
     if (p < fresh) break;
     if (qRows !== null && qRows[i] !== 1) continue;
     if (where !== null && !where(i)) continue;
     const tier = rank ? tierOf(prep, rank, i) : 0;
     if (tier === 2 && rank!.only) continue;
     const fails = failsAt(i);
-    // More than one filter against it: no facet counts it.
     if ((fails & (fails - 1)) !== 0) continue;
     if (fails === 0) {
       const lead = foldInto(i);
       if (lead >= 0) {
-        // Counted once: the total, the pages and every facet count listings, not postings.
         foldedRow.push(i);
         foldedLead.push(lead);
         continue;
@@ -1009,7 +920,6 @@ export function listBoard(prep: Prepared, filters: BoardFilters): BoardListing {
     ages[Math.floor(at / MARKS)]! += n;
     for (const dim of dims) counts[dim][MARK[dim](at % MARKS)]! += n;
   }
-  // Jobs that post pay first (pay.ts byPay), then the rest newest first.
   const list = (
     byPaySort
       ? byPay(scan, paidRows, prep.payOdd, LIST_MAX, world).concat(unpaid.rows())
@@ -1117,10 +1027,8 @@ function payByLevelOf(prep: Prepared, paidRows: readonly number[], world: boolea
 }
 
 export const TOP_COMPANIES = 5;
-// With companies=1 (a city's page): the companies hiring there, most jobs first.
 export const CITY_COMPANIES = 60;
 
-// The k largest counts (index order on a tie), most first.
 function topOf(counts: Uint32Array, k: number): { company: number; count: number }[] {
   const top: { company: number; count: number }[] = [];
   for (let c = 0; c < counts.length; c++) {
@@ -1134,8 +1042,6 @@ function topOf(counts: Uint32Array, k: number): { company: number; count: number
   return top;
 }
 
-// Rows read on each side of a page, so a job posted again in several places shows once (board.ts).
 const WINDOW_ROWS = 20;
-// As far as the last page goes.
 const LIST_MAX = BOARD_MAX_PAGE * BOARD_PAGE_SIZE + WINDOW_ROWS;
 export const TOP_CITIES = 80;

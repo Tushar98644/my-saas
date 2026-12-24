@@ -1,8 +1,4 @@
 /** @jsxImportSource @/lean */
-// Mexico's finiquito and aguinaldo calculators (/es/salary-to-hourly-calculator/calculadora-finiquito-mexico and
-// /es/…/calculadora-aguinaldo-mexico) as plain HTML: the Ley Federal del Trabajo's amounts and the ISR withheld in
-// 2026 (src/features/salaries/lib/mx-labor.ts), a worked example, the rules and sources. Spanish only, in pesos, written to
-// public/_l/p by scripts/site-build/lean-build.ts; src/lean/client/mx-labor.ts runs both forms.
 import { SEO_PATHS } from "@/content/paths";
 import { payAmountPath } from "@/features/salaries/lib/amounts";
 import {
@@ -47,6 +43,8 @@ import {
 
 const AGUINALDO_SALARIES = [10_000, 12_000, 15_000, 20_000, 25_000, 30_000, 40_000, 50_000, 80_000];
 
+const AGUINALDO_GROSS = [MINIMUM_WAGE_MONTH_2026, ...AGUINALDO_SALARIES];
+
 const isoDay = (iso: string) => iso.split("-").reverse().join("/");
 
 function finiquito(input: Partial<FiniquitoInput>) {
@@ -56,7 +54,6 @@ function finiquito(input: Partial<FiniquitoInput>) {
   return { ...pay, amounts: each(mxn, { ...items, gross, tax, imss, net }) };
 }
 
-// The other calculator of the two, then the sueldo neto calculator and the hub.
 const linksTo = (slug: string, text: string) =>
   [
     [payAmountPath(slug), text],
@@ -69,8 +66,7 @@ export function renderSalaryMxFiniquito(assets: LeanAssets): Promise<string> {
   const { form, notes, isrRows, isrUma } = w;
   const pay = finiquito({});
   const resign = finiquito({ reason: "renuncia" });
-  // The form opens without the 20 días por año: the law gives them only in some dismissals (art. 49-52), so the
-  // reader adds them; the worked example below still shows them (owner's call, 2026-12-16).
+  // Without the 20 días por año: the law gives them only in some dismissals (art. 49-52).
   const shown = finiquito({ twenty: false });
   const { years, yearDays, vacationDays: days, aguinaldoShare, exemptYears } = pay;
   const exempt = each(mxn, {
@@ -115,9 +111,10 @@ export function renderSalaryMxFiniquito(assets: LeanAssets): Promise<string> {
     values,
     metaValues: each(mxnWhole, { monthly: EXAMPLE.monthly, net: pay.net }),
     form: {
+      currency: "MXN",
       id: "fq",
       says: { e: form.empty, order: form.order, y: notes.years, n: notes.noSeniority },
-      name: form.title,
+      title: form.title,
       fields: [
         { name: "m", label: form.monthly, value: EXAMPLE.monthly.toLocaleString("es-MX") },
         { name: "s", label: form.start, type: "date", value: EXAMPLE.start },
@@ -145,6 +142,7 @@ export function renderSalaryMxFiniquito(assets: LeanAssets): Promise<string> {
         int("q", form.premium, 25, 25, 200),
       ],
       main: "net",
+      parts: ["net", "tax", "imss"],
       labels: w.rows,
       rows: shown.amounts,
       note: fmt(notes.years, values),
@@ -226,18 +224,19 @@ export function renderSalaryMxAguinaldo(assets: LeanAssets): Promise<string> {
     words: { ...w, sources: [lft, lisr, rlisr, uma, minimum, profedet] },
     values,
     form: {
+      currency: "MXN",
       id: "ag",
       says: { e: form.empty, r: w.notes.isr96, f: fmt(w.notes.free, values), d: w.deadline },
-      name: form.title,
+      title: form.title,
       fields: [
         { name: "m", label: form.monthly, value: AGUINALDO_EXAMPLE.toLocaleString("es-MX") },
         { name: "d", label: form.days, type: "int", min: 15, max: 90, value: "15" },
         { name: "w", label: form.worked, type: "int", min: 1, max: 365, value: "365" },
       ],
       main: "net",
+      parts: ["net", "isr"],
       labels: w.rows,
       rows: amounts,
-      // The art. 96 comparison, or why nothing is withheld, and the deadline.
       note: `${fmt(isr > 0 ? w.notes.isr96 : w.notes.free, values)} ${w.deadline}`,
     },
     sections: () => [
@@ -245,7 +244,11 @@ export function renderSalaryMxAguinaldo(assets: LeanAssets): Promise<string> {
         title={w.tableTitle}
         intro={w.tableIntro}
         head={w.tableHead}
-        rows={[MINIMUM_WAGE_MONTH_2026, ...AGUINALDO_SALARIES].map((monthly) => {
+        bars={{
+          column: 3,
+          sizes: AGUINALDO_GROSS.map((monthly) => mxAguinaldo2026({ monthly }).net),
+        }}
+        rows={AGUINALDO_GROSS.map((monthly) => {
           const row = mxAguinaldo2026({ monthly });
           return [
             monthly === MINIMUM_WAGE_MONTH_2026

@@ -11,7 +11,6 @@ import type { StudioActions } from "../use-studio-actions";
 import { interviewDay, type NextStep, type SetupStepId } from "./next-steps";
 import type { UpNext } from "./use-up-next";
 
-// Its picture in public/board/tools, from the Tools page.
 type StepArt =
   | "application-tracker"
   | "interview-emails"
@@ -27,7 +26,6 @@ export type StepView = {
   detail: string;
   cta: string;
   badge?: string;
-  // Off the site, so it opens in a new tab.
   external?: true;
 } & ({ href: string; onSelect?: never } | { onSelect: () => void; href?: never });
 
@@ -54,7 +52,6 @@ function setupStep(
         cta: steps.setUp,
         href: accountSectionHref("lookingFor"),
       };
-    // The store first; once added, the extension opens the connect page by itself.
     case "extension":
       return {
         title: steps.extensionTitle,

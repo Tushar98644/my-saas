@@ -32,30 +32,22 @@ export type CurrentAccount = {
   creditCents: number;
 };
 
-// The account's id where the statement's other parts can use it: known, or read by its first part.
 export type AccountId = string | SQL<string>;
 export const SIGNED_IN_ID = sql<string>`(select "id" from "user")`;
 
-// What a route wants from the one statement that finds its account.
 export type Ask<P extends Parts> = {
-  // More of the account's rows, by part name.
   reads?: (id: AccountId, now: number) => P;
   // Those parts write too, so they wait for the session check, as counting does.
   writes?: boolean;
-  // Limits of this account the call counts against, each only once the one before allowed it. Asked for before the
-  // session is checked, so it reads the request and nothing else.
+  // Runs before the session is checked, so it must read only the request.
   limits?: () => Promise<readonly AccountLimit[]>;
-  // The plans the limits count; a route refuses the others itself, so their calls use nothing up.
   counted?: (plan: PlanId) => boolean;
 };
 
-// `key` as the limit is stored, up to where the account's id ends it.
-// `shared`: many accounts' total, so the owner hears of it when it is used up.
 export type AccountLimit = AnyonesLimit & { shared?: boolean };
 
 export type SignedIn<P extends Parts> = CurrentAccount & {
   rows: RowsOf<P>;
-  // The limit that refused the call, when one did, and whether it was many accounts' total: nothing this one did.
   refused: (Refusal & { shared: boolean }) | null;
   now: number;
 };
@@ -66,7 +58,6 @@ export type AccountRead<P extends Parts> = {
   refused: SignedIn<P>["refused"];
 };
 
-// Who is asking and what they may do, in one round trip. `who` finds the users row; everything else hangs off it.
 export async function readAccount<P extends Parts, Extra extends Parts = Record<never, never>>(
   who: Part<UserRow>,
   id: AccountId,
@@ -83,7 +74,6 @@ export async function readAccount<P extends Parts, Extra extends Parts = Record<
     user: who,
     ...also,
     ...reads?.(id, now),
-    // Last, so a limit's `when` can look at what was read.
     ...limitParts(limits, now, sql`from "user"${plans}`, SIGNED_IN_ID),
   } as Parts)) as RowsOf<P> &
     RowsOf<Extra> & { user: UserRow[] } & Record<string, { count: number }[]>;
@@ -107,8 +97,7 @@ export function accountOf(row: UserRow): CurrentAccount {
   };
 }
 
-// The signed-in account with what the route asked for, in one statement beside the session check. getUser, not
-// getClaims: a revoked session stops at once. Throws so an outage signs nobody out.
+// getUser, not getClaims: a revoked session stops at once. Throws so an outage signs nobody out.
 export async function signedIn<P extends Parts = Record<never, never>>(
   ask: Ask<P> = {},
   now = Date.now(),
@@ -123,12 +112,10 @@ export async function signedIn<P extends Parts = Record<never, never>>(
   }
   const supabase = await createSupabaseServerClient();
   if (!supabase) return null;
-  // Reading may overlap the check, which decides what is used; writing and counting wait for it, so a forged cookie
-  // can't change anything of somebody's or use up their limits.
+  // Writing and counting wait for the check, so a forged cookie can't change or use up anything.
   const asked = (async () => (await ask.limits?.()) ?? [])();
   const early = asked.then(
     (limits) => (ask.writes || limits.length > 0 ? null : readEarly(supabase, ask, now)),
-    // Thrown again below, to someone who is signed in.
     () => null,
   );
   const identity = await checkedIdentity(supabase);
@@ -137,7 +124,6 @@ export async function signedIn<P extends Parts = Record<never, never>>(
   const read = () => readById(identity.id, ask, limits, now);
   const first = claimed?.id === identity.id ? claimed.read : await read();
   const row = await ensureUser(identity, now, first.row);
-  // An account's very first request had no row to count or read by.
   const { rows, refused } = first.row || !(ask.reads || limits.length) ? first : await read();
   return answer({ row, rows, refused });
 }
@@ -148,8 +134,7 @@ export type LaterAccount<P extends Parts> = {
   check: () => Promise<SignedIn<P> | null>;
 };
 
-// For a route that needs its account only sometimes: `parts` go with its first statement, for the id the cookie
-// claims, and `check` asks Supabase whether those rows may be used. Until then they say nothing about who is asking.
+// The rows are unproven until `check` asks Supabase: they say nothing about who is asking.
 export async function signedInLater<P extends Parts = Record<never, never>>(
   ask: Pick<Ask<P>, "reads"> = {},
   now = Date.now(),
@@ -209,8 +194,7 @@ async function checkedIdentity(supabase: ServerSupabase): Promise<AuthIdentity |
   return email ? { id, email } : null;
 }
 
-// The JWT alone (signature checked, revocation not): only for choices that grant nothing. `unsure`: Supabase itself
-// failed, which says nothing about the session.
+// Signature checked, revocation not: only for choices that grant nothing.
 export async function sessionHint(): Promise<{ id: string | null; unsure: boolean }> {
   if (devAuthActive()) return { id: (await getCurrentUser())?.id ?? null, unsure: false };
   const supabase = await createSupabaseServerClient();
@@ -224,7 +208,6 @@ export const currentUserIdHint = async () => (await sessionHint()).id;
 export { hasSessionCookie } from "./session-cookie";
 
 export async function clearSession(): Promise<void> {
-  // First: left behind, /login would take the person for signed in.
   (await cookies()).delete(SESSION_HINT_COOKIE);
   if (devAuthActive()) return clearDevSession();
   const supabase = await createSupabaseServerClient();
@@ -240,7 +223,6 @@ export async function clearSession(): Promise<void> {
 
 type EarlyRead<P extends Parts> = { id: string; read: AccountRead<P> };
 
-// The cookie's own claim, unchecked: it only lets the read overlap getUser(), which decides.
 async function readEarly<P extends Parts>(
   supabase: ServerSupabase,
   ask: Ask<P>,

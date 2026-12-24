@@ -45,7 +45,6 @@ import { cloudflare, cpuRow, limitRow, supabase } from "./services";
 import { lastDay, lastHour, madeBy, VISITORS, type Counts, type Pace, type Vercel } from "./vercel";
 import * as words from "./words";
 
-// `save`: writes the state down now, and throws when it can't.
 export type Run = {
   now: number;
   act: boolean;
@@ -56,19 +55,17 @@ export type Run = {
 
 export type Seen = { firewall: Firewall | null; day: Counts | null; problems: unknown[] };
 
-// No visitor has this fingerprint.
 const NOBODY: Target = { kind: "scraper", system: "", ja4: "t00d0000h0_000000000000_000000000000" };
 
-// So many checks from one kind of program are its own, not a stranger's with the same connection. One address needs one.
+// So many checks from one kind of program are its own, not a stranger's on the same connection.
 const CHECKS = 10;
 
-// One look at the traffic, and at most one new block. `morning`: also at the whole day, for one that goes slowly.
 const UPLOADS = `${VISITORS} AND (requestPath =~ "^/api/(import|check|transcribe)$")`;
 
 export async function watch(
   { now, act, n, state, save }: Run,
   api: Vercel,
-  morning: boolean,
+  daily: boolean,
   env: Env,
 ): Promise<Seen> {
   let firewall = await api.firewall();
@@ -76,7 +73,6 @@ export async function watch(
   let day: Counts | null = null;
   const problems: unknown[] = [];
 
-  // One part that fails never keeps the others from running.
   async function part(run: () => Promise<void>): Promise<void> {
     try {
       await run();
@@ -138,21 +134,18 @@ export async function watch(
     state.refused = [...others, { target, until }];
   }
 
-  // Without rules of its own the guard can't check one alone. It refuses only who got a check in the last day, Vercel's own
-  // or the one for everybody, and goes on. Null: it had none yet, or people use the same browser.
+  // Refuses only who got a check in the last day. Null: none yet, or people use the same browser.
   async function possible(target: Target, step: Step, from: number): Promise<Step | "wait" | null> {
     const shared = sharedRule(firewall);
     if (!shared) return step;
     if (stepOf(shared) === "check") return step === "check" ? "check" : null;
     if (target.kind === "scraper" && isPeoples(target)) return null;
     const check = state.everybody;
-    // Only the visits after the check began say whether it goes on.
     if (check && now < check.until && from < check.until - HOUR) return "wait";
     const checks = await api.checks(target, now);
     return checks >= (target.kind === "address" ? 1 : CHECKS) ? "refuse" : null;
   }
 
-  // False when no rule is left for it.
   async function take(
     target: Target,
     step: Step,
@@ -184,12 +177,10 @@ export async function watch(
     const did = step === "check" ? "human check for" : "refused";
     note(state, `${words.clock(now)}: ${did} ${what}, for 24 hours (rule "${rule.name}").`);
     const mark = shared ? markOf(now + BLOCK_MS) : "";
-    // Every block has an email of its own.
     tell(state, now, `${kind}:${now}`, words.blocked(target, step, seen, rule.name, now, mark));
     return true;
   }
 
-  // What one that got the check has done since, when it is still enough to be refused.
   async function goesOn({ target, step, since }: Block) {
     if (!target || step !== "check") return null;
     const window = { start: Math.max(since, lastDay(now).start), end: now };
@@ -204,7 +195,7 @@ export async function watch(
         : null;
     if (of < n.ADDRESS_DAY) return null;
     if (program && !isPeoples(program)) return { count: of, of, period };
-    // Hundreds of people can share one address, as with a phone company's. They pass the check and go on, too.
+    // Hundreds of people can share one address, as with a phone company's.
     tell(state, now, "address:shared", words.sharedAddress(target, of));
     return null;
   }
@@ -212,7 +203,6 @@ export async function watch(
   async function atTheEnd(block: Block): Promise<void> {
     const { rule, target, step, shared } = block;
     if (act && target) {
-      // When Vercel can't say, the block ends as promised; the watch finds a scraper again.
       const seen = await goesOn(block).catch(() => null);
       if (seen) return void (await take(target, "refuse", seen, block));
       const only = `wafRuleId:"${rule.id}"${shared ? ` AND ${madeBy(target)}` : ""}`;
@@ -230,7 +220,7 @@ export async function watch(
     note(state, `${words.clock(now)}: "${rule.name}" has ended.`);
   }
 
-  // Written down first: a check that the guard doesn't remember would be switched on again and again.
+  // Saved first: a check that the guard doesn't remember would be switched on again and again.
   async function checkEverybody(renewed: number): Promise<void> {
     const before = state.everybody;
     const until = now + HOUR;
@@ -246,10 +236,8 @@ export async function watch(
 
   async function whoIsIt({ quarter }: Pace, visits: number): Promise<void> {
     const program = mainProgram(await api.kinds(quarter, visits / 2), n);
-    // Its first minutes: the next run knows more.
     if (program && program.count < n.FLOOR_15MIN) return;
     const held = program ? heldBy(program) : undefined;
-    // Who is held already, or is no person's browser, needs no look at the pages.
     const pages =
       program && (held || !isPeoples(program))
         ? null
@@ -270,7 +258,6 @@ export async function watch(
     const inHour = state.pieces
       .filter(([start]) => start >= quarter.end - HOUR)
       .reduce((sum, [, piece]) => sum + piece, 0);
-    // A scraper that can't be checked alone is worth an hour's check for everybody.
     const pace = unchecked ? Math.max(inHour, n.PANIC_HOUR) : inHour;
     next ??= nextForNobody(pace, viral, state.everybody, now, n);
     if (next === "viral" || (next === "busy" && !program)) {
@@ -291,18 +278,16 @@ export async function watch(
     tell(state, now, "everybody", mail);
   }
 
-  // Looked at just before it ends, so that it goes on without a gap.
   async function checkOfEverybody(loud: boolean, pace: number): Promise<void> {
     const check = state.everybody;
     if (!check || check.over || now < check.until - 6 * MINUTE) return;
-    // After a long silence: it has ended by itself, and Vercel may not know that hour any more.
     if (now > check.until + HOUR) {
       state.everybody = { ...check, over: true };
       return;
     }
     const window = { start: check.until - HOUR, end: Math.min(now, check.until) };
     let next = act ? nextForCheck(await api.counts(window, VISITORS), loud, pace, n) : "ended";
-    // Too few for that, and too much for us: a person passes the check on a page, never as a file is sent.
+    // A person passes the check on a page, never as a file is sent.
     if (act && next === "ended") {
       const sent = await api.counts(window, UPLOADS);
       if (sent.checked > Math.max(sent.passed, n.UPLOADS_DAY / 24)) next = "renew";
@@ -325,34 +310,28 @@ export async function watch(
     return true;
   }
 
-  // The visits of nobody that a rule holds by now.
   const notHeld = (kinds: Kind[]) =>
     total(kinds) - total(programsOf(kinds).filter((one) => heldBy(one)));
 
-  // What the month has room for, shared out. No crowd of programs may use it up slowly, whatever they say and read: a day
-  // that ends the month's requests early brings the check for everybody, and page after page brings it sooner.
   async function room(kinds: Kind[]): Promise<void> {
-    // An answer that names no program says nothing about who they are.
     if (programsOf(kinds).length === 0) return;
     const day = notHeld(kinds);
     const used = state.days.reduce((all, [, passed]) => all + passed, 0);
-    // A tenth of what is left, three times an even share, so the last tenth of the month is never reached.
+    // A tenth of what is left, three times an even share: the month's last tenth is never reached.
     const most = Math.max(0, 0.9 * n.VERCEL_REQUESTS_MONTH - used) / 10;
     const least = Math.min(most, n.ALL_DAY);
     if (day < least) return;
     const hour = lastHour(now);
     const lately = await api.kinds(hour, 0);
     const passed = notHeld(lately);
-    // They have gone by now.
     if (passed < least / 24) return;
-    // The pages of one that is held, and passes its check, would be taken for theirs.
     const others = total(lately) - passed;
     if (day < most && (others > passed || !readsOn(await api.spread(hour, null), least / 24)))
       return;
     await checkAll(passed);
   }
 
-  // Files sent to us: each may have 4.4 MB, and the free plan carries 10 GB a month, refused ones too.
+  // Each file may have 4.4 MB, and the free plan carries 10 GB a month, refused ones too.
   async function uploads(): Promise<void> {
     if ((await api.counts(lastDay(now), UPLOADS)).passed < n.UPLOADS_DAY) return;
     const { passed } = await api.counts(lastHour(now), UPLOADS);
@@ -364,8 +343,6 @@ export async function watch(
     if (!(await slowOne(kinds))) await room(kinds);
   }
 
-  // One that stays under the numbers for a minute still shows in a whole day, and sooner when it reads page after page.
-  // False when nothing was done about it.
   async function slowOne(kinds: Kind[]): Promise<boolean> {
     const [biggest, main] = [programsOf(kinds)[0], mainProgram(kinds, n)];
     const program = main && main.count >= n.PROGRAM_DAY ? main : biggest;
@@ -376,18 +353,15 @@ export async function watch(
     const step = isPeoples(program) && !reads ? null : await possible(program, "check", now);
     const seen = { count: program.count, of: total(kinds), period: "24 hours" };
     if (step && step !== "wait") return take(program, step, seen);
-    if (large && (morning || !isPeoples(program)))
+    if (large && (daily || !isPeoples(program)))
       tell(state, now, "slow", words.slowProgram(program, seen.of));
     return false;
   }
 
-  // A scraper that takes a new address for every few pages, and says it is a browser that people had long ago. Refused at
-  // once: Vercel's own bot check has let it through by then, and no person's visits come near the number. False when one
-  // is left for the next run.
+  // Refused at once: Vercel's bot check has let it through, and no person's visits come near this.
   async function oldOnes(browsers: Browser[], least: number, period: string): Promise<boolean> {
     for (const browser of oldBrowsers(browsers, now, least)) {
       if (heldBy(browser)) continue;
-      // One that has stopped, or that the owner's own rule refuses by now.
       const lately = { start: now - 15 * MINUTE, end: now };
       if ((await api.counts(lately, madeBy(browser))).passed < 10) continue;
       if (act && !spare) return false;
@@ -399,18 +373,14 @@ export async function watch(
     return true;
   }
 
-  // The limits a minute for one program, over the last hour and whatever addresses it has.
   async function perMinute(): Promise<void> {
     const hour = lastHour(now);
     if (!(await oldOnes(await api.browsers(hour), n.OLD_BROWSER_MINUTE * 60, "1 hour"))) return;
-    // One that says a new browser's name, as people do, is known by what it reads.
     const kinds = await api.kinds(hour, 0);
     const programs = programsOf(kinds);
     const [program] = programs;
     if (!program || program.count < n.PROGRAM_MINUTE * 60 || heldBy(program)) {
-      // Or one that changes its fingerprint as well: then only everybody's visits together show it.
       const least = n.ALL_MINUTE * 60;
-      // Not those of one that is held by now.
       const others = programs.filter((one) => !heldBy(one));
       if (total(others) < Math.max(least, total(kinds) / 2)) return;
       if (!readsOn(await api.spread(hour, null), least)) return;
@@ -422,16 +392,12 @@ export async function watch(
     const seen = { count: program.count, of: total(kinds), period: "1 hour" };
     if (step) return void (await take(program, step, seen));
     if (await checkAll(seen.of, program)) return;
-    // A whole hour after the check for everybody: it passed the check, or came back.
     if (state.everybody && now >= state.everybody.until + HOUR)
       tell(state, now, "back", words.isBack(program));
   }
 
-  // What fills up a month's limit too fast can't wait for the morning. A service that doesn't answer can: the morning's
-  // email says so.
   async function usage(): Promise<void> {
     const { passed } = await api.counts(lastDay(now));
-    // Requests are what a scraper uses up first, so a day that thirty like it would not fit in the month is told at once.
     const requests = limitRow("Vercel: requests", passed, n.VERCEL_REQUESTS_MONTH, {
       day: passed,
       share: 1 / 30,
@@ -457,13 +423,12 @@ export async function watch(
   await part(async () => {
     const pace = await api.pace(now);
     state.late = Math.max(state.late, pace.late);
-    if (morning || state.normal === null)
+    if (daily || state.normal === null)
       state.normal = nextNormal(state.normal, normalQuarter(state.hours), n);
     const newest = pace.pieces.slice(-3).map(([, visits]) => visits);
     const loud = isLoud(newest, state.normal, n);
     if (loud) state.loudAt = now;
     remember(state, pace.pieces, now);
-    // No check can sort these, so the owner hears of them and nobody else notices.
     if (pace.bots + pace.apps >= n.PANIC_HOUR / 4)
       tell(state, now, "others", words.notVisitors(pace.bots, pace.apps));
     const quarter = newest.reduce((sum, visits) => sum + visits, 0);
@@ -478,7 +443,6 @@ export async function watch(
     state.cpuDays = added(kept(state.cpuDays, now, 30), Math.floor(now / DAY) * DAY, ms);
   });
 
-  // Once an hour. One new block a run, so when more are waiting the next run goes on.
   const hour = Math.floor(now / HOUR) * HOUR;
   if (state.addressHour !== hour)
     await part(async () => {
@@ -523,26 +487,24 @@ export async function watch(
       await usage();
     });
 
-  if (morning) {
+  if (daily) {
     await part(async () => {
       day = await api.counts(lastDay(now));
     });
-    // The two questions that only an attack asks: one that Vercel no longer answers must show before that.
+    // Asked in quiet times too: a question Vercel no longer answers must show before an attack.
     await part(async () => {
       await api.pages(lastDay(now), null);
       await botsLike(NOBODY);
     });
   }
 
-  // Once, when blocking is switched on: a whole rule that stays switched off, so that no visitor notices, proves that a
-  // real one will hold.
+  // Tried once with a whole rule that stays switched off: it proves that a real one will hold.
   if (!act) state.tried = false;
   else if (!state.tried && spare)
     await part(async () => {
       if (behindBypass(firewall).length > 0) return;
       const shared = sharedRule(firewall);
       if (shared) {
-        // Over as soon as it is written, for a connection that nobody has.
         await share(shared.id, (rule) => withGroup(rule, NOBODY, now, []));
         await share(shared.id, (rule) => withoutEnded(rule, now));
         state.tried = true;
@@ -565,7 +527,7 @@ const added = (entries: [number, number][], start: number, ms: number): [number,
   [start, ms + (entries.find(([at]) => at === start)?.[1] ?? 0)],
 ];
 
-// Loud hours are left out of what is normal, or a flood nobody stopped would become normal after a few days.
+// Loud hours are left out, or a flood nobody stopped would become normal after a few days.
 function remember(state: State, pieces: [number, number][], now: number): void {
   const all = new Map([...state.pieces, ...pieces]);
   state.pieces = [...all].sort(([a], [b]) => a - b).slice(-15);

@@ -1,6 +1,4 @@
-// Of two classes that set the same thing the later one stays ("px-4 px-6" is "px-6"), so a component's own look can be
-// changed from outside. As tailwind-merge does, for the classes this site uses (merge-classes.test.ts compares the two on
-// each of them), in a tenth of its size.
+// As tailwind-merge does, in a tenth of its size; merge-classes.test.ts compares the two.
 
 const words = (group: string, list: string) =>
   list.split(" ").map((word): [string, string] => [word, group]);
@@ -28,7 +26,7 @@ const WHOLE = new Map([
   ...["container", "@container"].map((name): [string, string] => [name, name]),
 ]);
 
-// What a class sets, by the way its name starts; a name in several parts comes before the shorter one.
+// A name in several parts comes before the shorter one.
 const STARTS =
   "inset-x inset-y inset top right bottom left order rotate translate-x translate-y translate scale-x scale-y scale origin aspect basis grow shrink flex col-start col-end col row-start row-end row grid-cols grid-rows grid-flow auto-cols auto-rows gap-x gap-y gap space-x space-y place-items place-content place-self items justify-items justify-self justify content self mx my mt mr mb ml m px py pt pr pb pl p min-w max-w min-h max-h w h size line-clamp leading tracking break list whitespace text underline-offset decoration bg from via to rounded-tl rounded-tr rounded-bl rounded-br rounded-t rounded-r rounded-b rounded-l rounded border-x border-y border-t border-r border-b border-l border divide-x divide-y divide outline-offset outline inset-shadow shadow inset-ring ring font opacity mix-blend blur backdrop-blur duration delay ease transition animate accent appearance cursor pointer-events resize scroll-mt scroll-mb scroll-mx scroll-my scroll-m scroll-pt scroll-pb scroll-p select touch will-change fill stroke object overflow-x overflow-y overflow overscroll-x overscroll-y overscroll float clear z align box-decoration field-sizing"
     .split(" ")
@@ -46,7 +44,6 @@ const EDGES = (kind: string) => ({
 });
 const CORNERS = ["rounded-tl", "rounded-tr", "rounded-br", "rounded-bl"];
 
-// What else a class settles: "p-4" also what "px-2" before it said.
 const ALSO: Record<string, string[]> = {
   ...BOX("p"),
   ...BOX("m"),
@@ -70,7 +67,6 @@ const ALSO: Record<string, string[]> = {
   "rounded-l": [CORNERS[3]!, CORNERS[0]!],
 };
 
-// A number or a length, not a colour: "2", "[1.5px]", "[calc(…)]".
 const LENGTH = /^(\d|\[(-?[\d.]|calc|clamp|min|max|length))/;
 const LINE = /^(solid|dashed|dotted|double|hidden|none)$/;
 
@@ -114,7 +110,6 @@ function groupOf(name: string): string | null {
       return /^(\[|\(|none)/.test(value) ? start : "align-content";
     case "object":
       return /^(contain|cover|fill|none|scale)/.test(value) ? "object-fit" : start;
-    // A shadow by a name of our own counts apart from the others, as it does for tailwind-merge.
     case "shadow":
     case "inset-shadow":
       return /^(\[var|card|control|float|key|page|pressed)/.test(value) ? `${start}-own` : start;
@@ -128,7 +123,6 @@ function groupOf(name: string): string | null {
   }
 }
 
-// "max-sm:hover:px-4" is its variants, in any order, and the class itself.
 function parts(name: string): [string, string] {
   let depth = 0;
   let from = 0;

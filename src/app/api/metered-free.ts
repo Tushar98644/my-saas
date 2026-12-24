@@ -42,7 +42,6 @@ export function requirePlanFeature(user: SessionUser | null, feature: Feature): 
   return user && planIncludes(user.plan, feature) ? null : upgradeRequired(user, feature);
 }
 
-// A unit of the plan or credit for one call, or the answer when the account can't pay.
 export async function takeAccountUnit(
   payer: Payer,
   feature: Feature,
@@ -54,8 +53,6 @@ export async function takeAccountUnit(
   return unit.allowed ? unit : refusedUnit(payer, feature, unit);
 }
 
-// Does the work a taken unit pays for, then closes the call in one statement: what the AI used is added, and the unit
-// goes back when no AI answer came.
 export async function runPaid<T extends { usedAI: boolean }>(
   payer: Payer,
   feature: Feature,
@@ -92,7 +89,6 @@ export async function keep(
   }
 }
 
-// Its own name, so no other answer's credit field reads as a spend.
 export function creditField(credit: CreditNote | null | undefined): { creditSpent?: CreditNote } {
   return credit ? { creditSpent: credit } : {};
 }
@@ -134,7 +130,6 @@ function limitReached(
   );
 }
 
-// The limit passed in includes invite extras, so the message counts what the person really had.
 export function limitMessage(
   user: SessionUser,
   feature: Feature,

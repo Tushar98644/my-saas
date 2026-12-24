@@ -18,19 +18,16 @@ export type DialogProps = {
   children?: ReactNode;
   footer?: ReactNode;
   illustration?: ReactNode;
-  // A pen drawing from public/board/tools: the title and the illustration stand on a soft violet beside it.
   art?: string;
-  // A picture shown large: beside the words from lg, between them below, and full screen on phones.
   media?: ReactNode;
   size?: DialogSize;
-  // The close button's name; pages without a provider pass their language's.
   closeLabel?: string;
   // For a dialog in a root of its own: on a light page two roots make the same ids.
   id?: string;
   className?: string;
 };
 
-// No box-shadow: the <dialog> box cuts it off, so only its corners showed, as grey squares.
+// No box-shadow: the <dialog> box cuts it off, so only grey corners showed.
 const PANEL = "relative isolate animate-pop overflow-hidden rounded-3xl bg-surface app:rounded-2xl";
 
 const SIZES: Record<DialogSize, string> = {
@@ -76,7 +73,6 @@ export function Dialog({
     if (dialog.open) dialog.close();
     const opener = openerRef.current;
     openerRef.current = null;
-    // Browsers that don't restore focus themselves leave it on <body>.
     const active = document.activeElement;
     if (opener?.isConnected && (!active || active === document.body)) opener.focus();
   }, [open]);
@@ -94,7 +90,6 @@ export function Dialog({
     };
   }, []);
 
-  // Escape: the parent's state stays in charge, so stop the browser closing it itself.
   function handleCancel(event: SyntheticEvent<HTMLDialogElement>) {
     event.preventDefault();
     onOpenChange(false);
@@ -199,7 +194,6 @@ export function Dialog({
             <div
               className={cn(
                 "-mx-6 min-h-0 flex-1 overflow-y-auto px-6 sm:-mx-8 sm:px-8 app:-mx-7 app:px-7",
-                // Under a drawing's band the lines scroll right up to its edge, and to the footer's.
                 art ? "-my-4 py-5 app:-my-5" : "-my-1 py-1",
               )}
             >
@@ -220,7 +214,6 @@ export function Dialog({
   );
 }
 
-// Read only while open, so a closed dialog on a page without a provider needs no words.
 function CloseButton({ label, onClose }: { label?: string; onClose: () => void }) {
   return (
     <Button

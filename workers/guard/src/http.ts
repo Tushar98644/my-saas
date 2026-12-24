@@ -1,11 +1,9 @@
-// A service that didn't answer, or not with what we asked for: never "nothing is wrong". The message goes into the log and
-// the emails, so it never holds a key, an address or what the service said.
+// The message goes into logs and emails: it never holds a key, an address or the answer.
 export class Unread extends Error {
   constructor(
     message: string,
     readonly waitMs = 0,
     readonly status = 0,
-    // The service has the question but answers it to nobody yet, so no key helps.
     readonly notYet = false,
   ) {
     super(message);
@@ -58,7 +56,6 @@ export const post = (token: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-// What an answer must hold. `at` names the place for the log.
 export function record(value: unknown, at: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value))
     throw new Unread(`${at} is missing`);

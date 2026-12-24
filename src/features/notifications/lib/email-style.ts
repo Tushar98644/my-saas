@@ -8,7 +8,7 @@ export function escapeHtml(text: string): string {
     .replaceAll("'", "&#39;");
 }
 
-// PNG: email clients don't show inline SVG. Drawn at 2x (96px), shown at 48px.
+// PNG: email clients don't show inline SVG.
 export const OTTO_HEAD_EMAIL_PATH = "/email/otto-head.png";
 
 export const INK = "#12241d";

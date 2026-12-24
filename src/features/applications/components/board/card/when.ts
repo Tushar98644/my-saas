@@ -57,11 +57,8 @@ export function interviewWhen(
   return { month, day, lead, detail, spoken, past: offset < 0, soon: offset === 0 || offset === 1 };
 }
 
-// short: "2 weeks ago", for a card that already stands under its stage's name. On the day itself it stays whole: a bare
-// "Today" under Interview would read as the interview's day.
 export type StageTime = { text: string; short: string; late: boolean };
 
-// How long the card has been at its stage; nothing for closed ones, or once an interview day says it better.
 export function stageTime(
   card: BoardCard,
   now: number,

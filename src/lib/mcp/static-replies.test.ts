@@ -29,7 +29,6 @@ async function snapshot(res: Response) {
   return { status: res.status, headers: [...res.headers].sort(), body: await res.text() };
 }
 
-// Every request the route answers itself, each with the SDK's answer to compare.
 const ANSWERED: { name: string; body: unknown; headers?: Record<string, string> }[] = [
   ...LEGACY_PROTOCOL_VERSIONS.map((version) => ({
     name: `initialize ${version}`,
@@ -91,7 +90,6 @@ const ANSWERED: { name: string; body: unknown; headers?: Record<string, string> 
   },
 ];
 
-// Requests the route must leave to the SDK.
 const LEFT: { name: string; body: unknown; headers?: Record<string, string> }[] = [
   {
     name: "tool call",
@@ -167,7 +165,6 @@ describe("MCP static replies", () => {
     expect(await snapshot(fast!)).toEqual(await snapshot(sdk));
   });
 
-  // An open stream holds a function until it times out.
   it("refuses to hold a stream open for news it never sends", async () => {
     const { body, headers } = modern("subscriptions/listen", {
       _meta: META,

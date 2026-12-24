@@ -28,15 +28,15 @@ export function useBillingRedirect(destination: BillingDestination) {
   }, []);
 
   const go = useCallback(
-    // firstMonth: the page showed the first-month price, so the checkout must be at that price.
     async (
       plan?: PaidPlanId,
       interval?: BillingInterval,
       next?: string | null,
       firstMonth = false,
+      counted = false,
     ) => {
       setPending(true);
-      if (destination === "checkout") track("upgrade_clicked");
+      if (destination === "checkout" && !counted) track("upgrade_clicked", { signed_in: true });
       try {
         const { url } =
           destination === "checkout"

@@ -1,4 +1,3 @@
-// A drawn tick before a line of a list. Decoration: the line says it all.
 export function Check() {
   return (
     <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">

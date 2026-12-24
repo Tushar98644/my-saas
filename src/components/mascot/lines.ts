@@ -26,7 +26,6 @@ export type OttoWords = {
   usage: Messages["app"]["usage"];
 };
 
-// The lines about sign-in, limits, plans and errors in the reader's language; English reads as it always has.
 export function ottoLines({ otto, signIn, usage }: OttoWords, format: Format) {
   const periods = usageCopy(usage, format);
   const number = (n: number) => format.number(n);
@@ -82,7 +81,6 @@ export function ottoLines({ otto, signIn, usage }: OttoWords, format: Format) {
           reset: periods.resetSentence(period),
         }),
     },
-    // budgetReachedText (src/features/billing/lib/usage/ai-budget-copy.ts) in this language.
     budget: (period: UsagePeriod | null | undefined, timeZone?: string) => {
       const day = period
         ? format.date(period.resetsAt, { month: "short", day: "numeric", timeZone })
@@ -91,7 +89,6 @@ export function ottoLines({ otto, signIn, usage }: OttoWords, format: Format) {
     },
     errors: otto.errors,
     signedOut: otto.signedOut,
-    // Cover letters left; its own line so the writing dialogs don't pull in the screener.
     writing: (
       plan: PlanId | null | undefined,
       left: Usage | null | undefined,

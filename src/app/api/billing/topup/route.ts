@@ -14,7 +14,7 @@ export const runtime = "nodejs";
 
 const BAD_AMOUNT = `Pick a whole-dollar amount from $${TOPUP_LIMITS.minUsd} to $${TOPUP_LIMITS.maxUsd}.`;
 
-// The amount is read once, here; after this only our record of the checkout and Dodo's payment count.
+// The amount is read once, here; after this only our record and Dodo's payment count.
 export const POST = withApiLocale(async function POST(req: Request) {
   const blocked = rejectCrossSite(req) ?? rejectNonJson(req);
   if (blocked) return blocked;

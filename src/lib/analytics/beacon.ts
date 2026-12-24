@@ -4,7 +4,7 @@ import type { PlanId } from "@/config/plans";
 import type { ClientEvent, ServerEventProps } from "./events";
 import type { BatchEvent } from "./server";
 
-// What the browser's first-party beacon may say: page templates, counts and flags, never a raw address.
+// Page templates, counts and flags only, never a raw address.
 
 const CLIENT_EVENTS = [
   "landing_viewed",
@@ -23,6 +23,10 @@ const CLIENT_EVENTS = [
   "company_tailor_clicked",
   "company_match_clicked",
   "company_alert_requested",
+  "job_opened",
+  "apply_link_wanted",
+  "pro_sheet_opened",
+  "description_limit_reached",
 ] as const satisfies readonly ClientEvent[];
 
 export const VITALS = ["LCP", "INP", "CLS", "TTFB"] as const;
@@ -36,8 +40,7 @@ export const TimeZone = z.string().min(1).max(64);
 const Utm = z.strictObject(
   Object.fromEntries(TRAFFIC_UTM_KEYS.map((key) => [key, z.string().max(100).optional()])),
 );
-// Milliseconds since it happened, on the browser's word: never a time to come, nor one from long ago. Scripts from
-// before 2026-12-22 send none.
+// Milliseconds since it happened, on the browser's word: never a time to come or long ago.
 const MAX_AGE_MS = 6 * 60 * 60_000;
 const Age = z
   .number()
@@ -56,9 +59,7 @@ const View = z.strictObject({
     .regex(/^[a-z0-9.-]+$/i)
     .optional(),
   utm: Utm.optional(),
-  // An app page, and this browser's first on that day.
   timeZone: TimeZone.optional(),
-  // POST /api/start counted this app page already.
   opened: z.literal(true).optional(),
   email: z
     .strictObject({
@@ -93,7 +94,6 @@ const Vitals = z.strictObject({
 
 const Pixels = z.number().int().min(0).max(10_000_000);
 
-// Seconds on the page, so PostHog can tell a bounce from a read, and how far down it was read.
 const Leave = z.strictObject({
   type: z.literal("leave"),
   route: Route,
@@ -116,7 +116,6 @@ type Scroll = NonNullable<z.output<typeof Leave>["scroll"]>;
 const share = (part: number, whole: number) =>
   whole <= 1 ? 1 : Math.min(Math.max(part / whole, 0), 1);
 
-// posthog-js's scroll properties (shares from 0 to 1), which the scroll depth report reads.
 function scrollProps(scroll: Scroll | undefined): Record<string, number> {
   if (!scroll) return {};
   return {
@@ -134,7 +133,7 @@ function scrollProps(scroll: Scroll | undefined): Record<string, number> {
 const Items = z
   .array(z.discriminatedUnion("type", [View, Leave, Event, Vitals]))
   .min(1)
-  .max(20);
+  .max(30);
 
 export const BeaconSchema = z.strictObject({
   visitor: Id.optional(),
@@ -143,7 +142,6 @@ export const BeaconSchema = z.strictObject({
   items: Items,
 });
 
-// How the last app page was left, kept in this browser until the next POST /api/start takes it along (client.ts).
 export const KeptNotesSchema = z.strictObject({ at: z.number(), session: Id, items: Items });
 export type KeptNotes = z.input<typeof KeptNotesSchema>;
 const MAX_KEPT_MS = 7 * 24 * 60 * 60_000;
@@ -159,7 +157,6 @@ export function keptEvents(
   );
 }
 
-// Joins what the browser did signed out to the account.
 export function linkEvents(
   { id, plan }: { id: string; plan: PlanId },
   visitor: string,
@@ -192,7 +189,7 @@ function pageProps(route: string, { session, origin, anonymous }: BeaconContext)
   };
 }
 
-// The names PostHog's web analytics and web vitals views read, so they work without posthog-js.
+// The names PostHog's own views read, so they work without posthog-js.
 export function beaconEvent(item: ParsedItem, context: BeaconContext): BatchEvent {
   const base = { distinctId: context.distinctId, age: item.age };
   const page = pageProps(item.route, context);

@@ -39,9 +39,7 @@ async function readFacts(
   };
 }
 
-// What this tab has learned, kept in it for an hour: the jobs change once a day. Only what isn't here is asked for.
 type Known = { at: number; ids: string[]; companies: string[] } & JobFactsResponse;
-// Past this many it stays in memory only.
 const MAX_KEPT = 1_000;
 let known: Known | null = null;
 
@@ -80,7 +78,6 @@ const covers = (ids: readonly string[], companies: readonly string[]): boolean =
   return left.ids.length + left.companies.length === 0;
 };
 
-// POST /api/start brings the opened page's facts (app/[lang]/dashboard/start-later.ts): every list waits for them.
 let given: Promise<void> = Promise.resolve();
 
 async function factsFor(
@@ -103,7 +100,6 @@ async function factsFor(
 
 const sorted = (list: readonly string[]) => [...new Set(list.filter(Boolean))].sort();
 
-// Pay, workplace and company logos for the jobs on screen. A card shows without them and fills in when they come.
 export function useJobFacts(
   ids: readonly string[],
   companies: readonly string[],
@@ -135,7 +131,6 @@ export function useJobFacts(
   };
 }
 
-// "$120k–150k", "₹80k a month": the pay as the post gives it.
 export function payLine(pay: JobFacts["pay"], { cards }: JobsMessages): string | null {
   if (!pay) return null;
   const text = pay.from ? fmt(cards.from, { pay: moneyText(pay) }) : moneyText(pay);

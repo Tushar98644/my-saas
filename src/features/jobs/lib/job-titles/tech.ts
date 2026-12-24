@@ -47,12 +47,11 @@ const HR_MANAGER = "11-3121.00";
 const BIZ_OPS = "13-1111.00";
 const GENERAL_MANAGER = "11-1021.00";
 
-// Titles people write that O*NET does not list, each with its code; the first code listed for a title wins.
+// The first code listed for a title wins.
 export const TECH_NAMES: readonly (readonly [string, string])[] = TECH.flatMap(({ code, names }) =>
   names.map((name) => [name, code] as const),
 );
 
-// Names O*NET lists for one job ("assistant director" of a film) that posts use for any.
 export const UNCLEAR_NAMES: ReadonlySet<string> = new Set([
   "assistant manager",
   "assistant director",
@@ -145,7 +144,6 @@ export const UNCLEAR_NAMES: ReadonlySet<string> = new Set([
   "optimization analyst",
   "content analyst",
   "field officer",
-  // Halves of longer names ("bus driver, school"), or words that say something else than the job.
   ..."airborne,anchor,archer,area,brigadier,buffer,carver,chandler,chemical,children,circulator,collier,commando,connector,consumer,cooler,copilot,cutting,deputy,double,education,evaluator,extra,factor,freezer,governor,helicopter,housing,justice,lander,life,liner,machinery,major,marine,mechanical,medium,missile,model,modeller,monk,navigator,opener,police,pressing,product,register,responder,river,roper,school,scout,seal,sewer,shader,sponsor,springer,starter,superior,surface,surfer,textile,tier,timer,trailer,turner,vendor,webber,wicker,wood,wrangler".split(
     ",",
   ),

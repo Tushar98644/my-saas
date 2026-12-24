@@ -4,7 +4,6 @@ import { api } from "@/lib/api/client";
 import { deleteWithUndo } from "./undo";
 import { addApplication } from "./use-applications";
 
-// A plan with room for one application.
 const kept = vi.hoisted(() => new Set<string>());
 vi.mock("@/lib/api/client", async () => {
   const { ApiClientError, isApiError } = await import("@/lib/api/account");
@@ -20,7 +19,6 @@ vi.mock("@/lib/api/client", async () => {
     },
   };
 });
-// The toasts are the browser's alone.
 vi.stubGlobal("window", new EventTarget());
 
 const log = (company: string) => addApplication({ company, appliedAt: 1 });
@@ -33,7 +31,6 @@ it("sends a delete still waiting for its Undo when the plan is full, then logs t
   expect(vi.mocked(api.deleteApplication).mock.calls).toEqual([[first.id, { keepalive: false }]]);
   expect([...kept]).toEqual([second.id]);
 
-  // Nothing waits any more: refused, and asked once.
   vi.mocked(api.createApplication).mockClear();
   await expect(log("Initech")).rejects.toMatchObject({ code: "limit_reached" });
   expect(api.createApplication).toHaveBeenCalledOnce();

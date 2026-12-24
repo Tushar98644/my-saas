@@ -1,11 +1,9 @@
-// Golden English HTML (docs/i18n.md): `save <folder>` after building main, `compare <folder>` after building a change.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const BUILT = path.join(process.cwd(), ".next/server/app");
 const OTHER_LOCALES = ["es", "pt-br", "fr", "de"];
 
-// The address a prerendered file serves: en/pricing.html and the older pricing.html are both /pricing.
 export function pagePath(file: string): string | null {
   const route = file
     .replace(/\.html$/, "")
@@ -18,18 +16,14 @@ export function pagePath(file: string): string | null {
   return page.length > 1 ? page.replace(/\/$/, "") : page;
 }
 
-// What a visitor and a crawler get: scripts, build hashes and React's tree-position ids taken out.
 export function normalize(html: string): string {
-  return (
-    html
-      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "")
-      // React's empty separators between text pieces: copy moved into messages joins them.
-      .replace(/<!-- -->/g, "")
-      .replace(/<link rel="preload" as="script"[^>]*>/g, "")
-      .replace(/\/_next\/static\/[^"'\s)]+/g, "/_next/static/…")
-      .replace(/_R_[0-9a-zA-Z]+_/g, "_R_id_")
-      .replace(/>\s*</g, ">\n<")
-  );
+  return html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "")
+    .replace(/<!-- -->/g, "")
+    .replace(/<link rel="preload" as="script"[^>]*>/g, "")
+    .replace(/\/_next\/static\/[^"'\s)]+/g, "/_next/static/…")
+    .replace(/_R_[0-9a-zA-Z]+_/g, "_R_id_")
+    .replace(/>\s*</g, ">\n<");
 }
 
 function htmlFiles(dir: string): string[] {

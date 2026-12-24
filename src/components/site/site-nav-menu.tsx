@@ -13,12 +13,8 @@ import { IntentLink } from "@/components/site/intent-link";
 import { PageLink } from "@/components/site/page-link";
 import { ROUTES } from "@/components/site/routes";
 import { useSignedIn } from "@/components/site/use-account-link";
-import { fmt } from "@/i18n/format";
-import { useSavedResumeTitle } from "@/features/resume/lib/store/saved-title";
 import { cn } from "@/lib/utils";
 import type { SiteLink } from "./brand";
-
-type SiteCtaCopy = { check: string; continueWith: string };
 
 export type SiteNavCopy = {
   navLabel: string;
@@ -26,36 +22,14 @@ export type SiteNavCopy = {
   pricing: SiteLink;
   signIn: SiteLink;
   dashboard: SiteLink;
-  cta: SiteCtaCopy;
+  cta: { check: string };
 };
 
-// Drawn by the server (site-nav.tsx), so the icon set stays out of this island.
 export type SiteNavIcons = { menu: ReactNode; close: ReactNode; chev: ReactNode; arrow: ReactNode };
 
-// The kit's classes, joined on the server so its class map stays out of this island.
 export type SiteNavClasses = { wrap: string; barCta: string; menuCta: string };
 
-// Past this many pixels the nav draws its bottom line.
 const SCROLLED_AT = 8;
-
-// The resume check without its file picker: it opens the studio, or the resume saved there.
-function CheckResumeLink({
-  copy,
-  className,
-  trailing,
-}: {
-  copy: SiteCtaCopy;
-  className: string;
-  trailing?: ReactNode;
-}) {
-  const savedTitle = useSavedResumeTitle();
-  return (
-    <IntentLink href={ROUTES.studio} className={className}>
-      {savedTitle ? fmt(copy.continueWith, { title: savedTitle }) : copy.check}
-      {trailing}
-    </IntentLink>
-  );
-}
 
 export function SiteNavMenu({
   brand,
@@ -84,7 +58,6 @@ export function SiteNavMenu({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Before the next key or press can come.
   useLayoutEffect(() => {
     if (!open) return;
     function onPointerDown(event: PointerEvent) {
@@ -104,12 +77,10 @@ export function SiteNavMenu({
     };
   }, [open]);
 
-  // A link to the page already open doesn't navigate, so any link in the panel closes it.
   const closeOnLink = (event: MouseEvent<HTMLElement>) => {
     if (event.target instanceof Element && event.target.closest("a")) setOpen(false);
   };
 
-  // Shown on phones too, as low as the board's: what can be pressed is still 44px tall.
   const barCta = cn(
     classes.barCta,
     "max-sm:inline-flex max-sm:after:absolute max-sm:after:-inset-y-1 max-sm:after:inset-x-0 max-sm:[.site-v2:not(.app-v3)_&]:min-h-0",
@@ -126,7 +97,6 @@ export function SiteNavMenu({
       <div
         className={cn(
           classes.wrap,
-          // As on the board (features/board/components/ui/site-nav.tsx): on a narrow phone the name drops out of its line.
           "grid h-19 grid-cols-[1fr_auto_1fr] items-center max-wide:grid-cols-[1fr_auto] max-sm:h-15 max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-1 [&>a]:text-[24px] [&>a]:tracking-[-0.022em] [&>a]:whitespace-nowrap max-sm:[&>a]:h-11 max-sm:[&>a]:flex-wrap max-sm:[&>a]:gap-2 max-sm:[&>a]:overflow-hidden max-sm:[&>a]:py-1.75 max-sm:[&>a]:text-[21px]",
         )}
       >
@@ -158,7 +128,9 @@ export function SiteNavMenu({
                   {link.label}
                 </PageLink>
               ))}
-              <CheckResumeLink copy={copy.cta} className={barCta} />
+              <IntentLink href={ROUTES.studio} className={barCta}>
+                {copy.cta.check}
+              </IntentLink>
             </>
           )}
           <button
@@ -199,7 +171,10 @@ export function SiteNavMenu({
             </PageLink>
           ) : (
             <>
-              <CheckResumeLink copy={copy.cta} className={classes.menuCta} trailing={icons.arrow} />
+              <IntentLink href={ROUTES.studio} className={classes.menuCta}>
+                {copy.cta.check}
+                {icons.arrow}
+              </IntentLink>
               <div className="mt-6 flex items-center justify-between gap-4">
                 <PageLink
                   href={copy.signIn.href}

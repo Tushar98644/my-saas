@@ -1,4 +1,3 @@
-// Lucide icons (ISC licence), the same set the app draws with, as plain SVG.
 const PATHS = {
   check: ['<path d="M20 6 9 17l-5-5"/>'],
   circleCheck: ['<circle cx="12" cy="12" r="10"/>', '<path d="m16 9-5.5 5.5L8 12"/>'],

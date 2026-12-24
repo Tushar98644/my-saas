@@ -2,7 +2,6 @@ import { cityKeyOf } from "@/components/globe/globe-config";
 import { companyKey } from "@/components/ui/company-mark";
 import type { MapPin } from "@/features/jobs/lib/types";
 
-// What the map needs of each job in the list beside it.
 export type MapJob = {
   id: string;
   company: string;
@@ -11,14 +10,12 @@ export type MapJob = {
   remote?: boolean;
 };
 
-// Numbered badges for the list's first cities; more would crowd the globe.
 const RANKED = 10;
 
 export type RankedCity = { key: string; pin: MapPin; rank: number; jobIds: string[] };
 
 export type CityRanks = {
   ranked: RankedCity[];
-  // Each listed job's city and its company pin there; a remote job, or one in a city with no pin, has none.
   cityOfJob: Map<string, string>;
   pinOfJob: Map<string, MapPin>;
 };
@@ -32,7 +29,6 @@ function pinOf(byCompany: ReadonlyMap<string, MapPin[]>, job: MapJob): MapPin | 
   return options.find((option) => place.includes(plain(option.city.name))) ?? null;
 }
 
-// Each listed job's city, the cities numbered by their best-placed job.
 export function rankCities(
   pins: readonly MapPin[],
   jobs: readonly MapJob[],

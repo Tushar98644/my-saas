@@ -2,7 +2,7 @@ import { pageTitle } from "../page-title";
 
 export const generateMetadata = () => pageTitle("resumes");
 
-// Drawn by the layout (src/features/dashboard/components/views.tsx), which keeps it once opened; this gives its title.
+// Drawn by the layout, which keeps it once opened; this gives only its title.
 export default function Page() {
   return null;
 }

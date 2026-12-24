@@ -1,4 +1,3 @@
-// Starts a light page in the browser: the printed HTML becomes the live page.
 import "@/instrumentation-client";
 import type { ComponentChild } from "preact";
 import { hydrate, render } from "preact";
@@ -12,7 +11,6 @@ window.addEventListener("unhandledrejection", ({ reason }) => void reloadForStal
 
 export const DATA_ID = "page-data";
 
-// Every page's components, by its script's address: a script runs once, its page may be shown again.
 const tables = new Map<string, Components>();
 export const tableOf = (script: string) => tables.get(script);
 
@@ -30,7 +28,6 @@ export function adopt(components: Components, text: string): void {
 export const unmount = () => render(null, document.body);
 
 let started = false;
-// Called by each page's script as it runs: the first one is this document's own page, the rest wait for ./switch.ts.
 export function start(components: Components, script: string): void {
   tables.set(new URL(script).href, components);
   if (started) return;

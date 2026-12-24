@@ -8,8 +8,6 @@ export type StartupLinks = { all: string; links: StartupLink[] };
 
 const CITIES = 11;
 
-// The startup jobs pages with jobs today, for the jobs page to link: remote, Y Combinator, each kind of role and the
-// largest cities. None when a build has no data yet.
 export async function startupLinks(): Promise<StartupLinks | null> {
   const [found, t, board, href] = await Promise.all([
     loadStartupFacets(),

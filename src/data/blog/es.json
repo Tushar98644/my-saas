@@ -191,7 +191,7 @@
     "description": "¿Un ATS lee un currículum en PDF, hecho en Canva o a dos columnas? Lo que dicen Greenhouse, Workday, Lever y otros, y cómo probar tu CV gratis al momento.",
     "topic": "Currículum",
     "published": "2026-12-14",
-    "updated": "2026-12-14",
+    "updated": "2026-12-24",
     "lead": "Sí, los grandes sistemas de selección leen PDF, siempre que el texto sea texto de verdad. Los problemas vienen del diseño: imágenes, cuadros de texto, barras laterales y algunas columnas. Esto es lo que dice el fabricante de cada sistema, y cómo probar tu propio archivo en un minuto.",
     "top": {
       "kind": "tool",
@@ -266,6 +266,11 @@
                 "[Recruitee](/ats/recruitee)",
                 "Las columnas, los gráficos, el texto dentro de imágenes o un correo que solo aparece en el encabezado o el pie suelen darle problemas.",
                 "[Ayuda de Recruitee](https://support.recruitee.com/articles/4752121)"
+              ],
+              [
+                "[Jobvite](/ats/jobvite)",
+                "No acepta PDF escaneados ni bloqueados. Pide un archivo Word o un PDF sin bloquear.",
+                "[Ayuda de Jobvite](https://help.jobvite.com/articles/Knowledge/Job-Seeker-Application)"
               ]
             ]
           },
@@ -836,10 +841,10 @@
     "slug": "greenhouse-icims-taleo-application-status",
     "title": "Estados de candidatura en Greenhouse, iCIMS y Taleo",
     "crumb": "Estados de candidatura",
-    "description": "Qué significan los estados de tu candidatura en Greenhouse, iCIMS, Taleo, SuccessFactors, Lever y Ashby, según sus manuales, y qué hacer en cada uno.",
+    "description": "Qué significan los estados de Greenhouse, iCIMS, Taleo, SuccessFactors, Lever, Ashby y Jobvite, según sus fabricantes, y qué hacer en cada uno de ellos.",
     "topic": "Candidaturas",
     "published": "2026-12-14",
-    "updated": "2026-12-14",
+    "updated": "2026-12-24",
     "lead": "Casi todos los estados de una candidatura dicen dónde está tu solicitud, no qué se ha decidido. Cada empresa pone nombre a sus propios pasos, así que la misma etiqueta puede significar cosas distintas en dos empresas. Aquí tienes lo que dice la documentación de cada sistema y qué hacer después.",
     "top": {
       "kind": "checklist",
@@ -849,6 +854,7 @@
         "boards.greenhouse.io o job-boards.greenhouse.io: Greenhouse",
         "jobs.lever.co: Lever",
         "jobs.ashbyhq.com: Ashby",
+        "jobs.jobvite.com: Jobvite",
         "myworkdayjobs.com: Workday",
         "icims.com en cualquier parte de la dirección: iCIMS",
         "taleo.net: Oracle Taleo",
@@ -929,6 +935,25 @@
                 "Cada estado tiene una etiqueta para el candidato que escribe la empresa, distinta de la que ven los reclutadores.",
                 "Trátalo como en iCIMS: un paso, no una decisión"
               ],
+              ["Jobvite", "**New**", "Tu solicitud ha llegado.", "Anota la fecha y espera"],
+              [
+                "Jobvite",
+                "**In Process**",
+                "La empresa está revisando la solicitud.",
+                "Escribe un seguimiento pasadas unas dos semanas"
+              ],
+              [
+                "Jobvite",
+                "**Not Selected**",
+                "La empresa no te eligió para este puesto.",
+                "Pasa a otra cosa"
+              ],
+              [
+                "Jobvite",
+                "**Hired**, **Closed**",
+                "Eligieron a alguien, o la oferta se cerró.",
+                "Dala por terminada, salvo que seas tú"
+              ],
               [
                 "Lever, Ashby",
                 "Normalmente ninguno",
@@ -939,7 +964,7 @@
           },
           {
             "type": "p",
-            "text": "Fuentes: [seguimiento de candidaturas en MyGreenhouse](https://support.greenhouse.io/hc/en-us/articles/35745912017435-MyGreenhouse-Application-Tracking), [estados de solicitud en Oracle Taleo](https://docs.oracle.com/en/cloud/saas/taleo-enterprise/otcug/c-jobsubmissionstatus.html), [Oracle: qué es una solicitud completada](https://docs.oracle.com/en/cloud/saas/taleo-enterprise/otfru/c-completedcandidatesubmission.html). Todas en inglés."
+            "text": "Fuentes: [seguimiento de candidaturas en MyGreenhouse](https://support.greenhouse.io/hc/en-us/articles/35745912017435-MyGreenhouse-Application-Tracking), [estados de solicitud en Oracle Taleo](https://docs.oracle.com/en/cloud/saas/taleo-enterprise/otcug/c-jobsubmissionstatus.html), [Oracle: qué es una solicitud completada](https://docs.oracle.com/en/cloud/saas/taleo-enterprise/otfru/c-completedcandidatesubmission.html), [ayuda de Jobvite para candidatos](https://help.jobvite.com/articles/Knowledge/Job-Seeker-Application). Todas en inglés."
           }
         ]
       },
@@ -1003,14 +1028,15 @@
       },
       {
         "id": "successfactors-lever-ashby",
-        "title": "SuccessFactors, Lever y Ashby",
+        "title": "SuccessFactors, Lever, Ashby y Jobvite",
         "blocks": [
           {
             "type": "ul",
             "items": [
               "**SAP SuccessFactors:** el estado que ves es la etiqueta para candidatos que escribió la empresa. Una respuesta incorrecta a una pregunta eliminatoria te descarta automáticamente, y la empresa puede fijar una puntuación mínima en las preguntas valoradas ([nota de SAP](https://userapps.support.sap.com/sap/support/knowledge/en/2204476)). Mira la [guía de SuccessFactors](/ats/successfactors).",
               "**Lever:** los reclutadores pueden ver un porcentaje de **Talent Fit** que indica cuánto se parecen tus habilidades a las del puesto, y Lever dice que la decisión final es del reclutador ([Lever](https://www.lever.co/ai-features)). Mira la [guía de Lever](/ats/lever).",
-              "**Ashby:** la empresa puede crear reglas que rechazan una candidatura automáticamente al enviarla, según las respuestas del formulario, y el correo puede retenerse varios días ([documentación de Ashby](https://docs.ashbyhq.com/auto-reject-applications)). Mira la [guía de Ashby](/ats/ashby)."
+              "**Ashby:** la empresa puede crear reglas que rechazan una candidatura automáticamente al enviarla, según las respuestas del formulario, y el correo puede retenerse varios días ([documentación de Ashby](https://docs.ashbyhq.com/auto-reject-applications)). Mira la [guía de Ashby](/ats/ashby).",
+              "**Jobvite:** New, In Process, Not Selected, Hired y Closed son sus estados por defecto, y Jobvite avisa de que algunas empresas usan los suyos. Si tu correo de confirmación trae un enlace, ábrelo para ver tu estado; si no, pregunta a la empresa ([ayuda de Jobvite](https://help.jobvite.com/articles/Knowledge/Job-Seeker-Application)). Mira la [guía de Jobvite](/ats/jobvite)."
             ]
           },
           {
@@ -1074,6 +1100,10 @@
         "answer": "No. La documentación de Oracle define una solicitud completada como aquella en la que terminaste el formulario y pulsaste Submit. No dice nada de una revisión ni de una decisión."
       },
       {
+        "question": "¿Qué significa “In Process” en Jobvite?",
+        "answer": "Por defecto, que la empresa está revisando tu solicitud. No dice en qué punto estás, y algunas empresas usan sus propias palabras. New significa que llegó, Not Selected es un no para este puesto y Closed quiere decir que se cerró la oferta."
+      },
+      {
         "question": "¿Greenhouse me puede decir el estado de mi candidatura?",
         "answer": "No. Greenhouse dice que procesa candidaturas para las empresas y que no comparte el estado de ninguna, así que contacta con la empresa. Si te postulaste en un portal de Greenhouse, MyGreenhouse muestra si cada candidatura está activa o inactiva."
       },
@@ -1100,7 +1130,7 @@
     "description": "Dónde publican ofertas las startups: sus páginas en Ashby, Greenhouse y Lever, Work at a Startup de YC, Hacker News y webs de fondos. Y cómo valorarlas.",
     "topic": "Startups",
     "published": "2026-12-14",
-    "updated": "2026-12-14",
+    "updated": "2026-12-24",
     "lead": "Las startups suelen publicar una oferta primero en su propia página de empleo, y muchas nunca pagan por anunciarla en otro sitio. Para encontrarlas, busca en el software de selección que usan (Ashby, Greenhouse, Lever), en Work at a Startup de YC, en el hilo mensual de contratación de Hacker News y en las bolsas de empleo de los inversores, y filtra por etapa antes de postularte.",
     "top": {
       "kind": "checklist",
@@ -1167,7 +1197,7 @@
           },
           {
             "type": "p",
-            "text": "Para saber cómo contratan las empresas de YC y cómo destacar, lee [cómo conseguir trabajo en una startup de YC](/blog/how-to-get-a-job-at-a-yc-startup)."
+            "text": "Para saber cómo contratan las empresas de YC y cómo destacar, lee [cómo conseguir trabajo en una startup de YC](/blog/how-to-get-a-job-at-a-yc-startup). Otto también tiene una página con las [ofertas abiertas en startups de YC](/startup-jobs/yc), leídas cada día en las páginas de empleo de las startups."
           }
         ]
       },
@@ -1345,7 +1375,7 @@
     "description": "Cómo contratan las startups de Y Combinator, cómo usar Work at a Startup, qué buscan los fundadores en sus primeros empleados y qué mensaje enviarles.",
     "topic": "Startups",
     "published": "2026-12-14",
-    "updated": "2026-12-14",
+    "updated": "2026-12-24",
     "lead": "La mayoría de las startups de YC son pequeñas, y los fundadores contratan en persona. Las vías más directas son la bolsa de empleo de YC, Work at a Startup, donde los fundadores pueden encontrarte, y un mensaje breve y concreto a un fundador sobre su producto. Demuestra que ya has construido o hecho lo que necesitan, y que sería fácil trabajar contigo.",
     "top": {
       "kind": "template",
@@ -1409,6 +1439,10 @@
           {
             "type": "p",
             "text": "El directorio público de empresas de YC también tiene un filtro para las que están contratando ([blog de YC](https://www.ycombinator.com/blog/the-yc-directory), en inglés). Úsalo para informarte sobre una empresa antes de postularte."
+          },
+          {
+            "type": "p",
+            "text": "¿Quieres mirar antes de crear un perfil? Otto reúne los [empleos en Y Combinator](/startup-jobs/yc) que encuentra en las páginas de empleo de las propias startups, y los cuenta por tipo de puesto y ciudad."
           }
         ]
       },
@@ -1514,6 +1548,10 @@
       {
         "question": "¿Work at a Startup es gratis para quien busca empleo?",
         "answer": "No encontramos ninguna tarifa para candidatos en las páginas de empleo de YC; te registras con una cuenta de YC y te postulas. Consulta la propia web para ver las condiciones actuales."
+      },
+      {
+        "question": "¿Las startups de YC contratan becarios?",
+        "answer": "Algunas sí. La [bolsa de empleo de YC](https://www.ycombinator.com/jobs) (en inglés) tiene una página aparte para prácticas. Los equipos pequeños no siempre publican las prácticas, así que también vale la pena enviar un mensaje corto a un fundador con algo que hayas construido."
       },
       {
         "question": "¿Debo escribir directamente a un fundador de YC?",
@@ -1742,7 +1780,7 @@
     "description": "¿Te rechazaron minutos después de postularte? Suele ser una pregunta eliminatoria del formulario. Cómo las usa cada ATS y qué revisar antes de enviar.",
     "topic": "Candidaturas",
     "published": "2026-12-14",
-    "updated": "2026-12-14",
+    "updated": "2026-12-24",
     "lead": "Un correo de rechazo que llega diez minutos después de postularte da la sensación de que un robot leyó tu currículum y lo tiró a la papelera. Normalmente es más sencillo: una de tus respuestas del formulario de solicitud coincidió con una regla que la empresa había configurado de antemano.",
     "top": {
       "kind": "checklist",
@@ -1817,6 +1855,11 @@
                 "[Greenhouse](/ats/greenhouse)",
                 "La empresa puede rechazar automáticamente algunas respuestas a preguntas de sí/no y de elegir de una lista.",
                 "[Ayuda de Greenhouse](https://support.greenhouse.io/hc/en-us/articles/360000653472-Auto-reject)"
+              ],
+              [
+                "[Lever](/ats/lever)",
+                "En muchos casos, las respuestas a las preguntas eliminatorias ayudan a decidir si se archiva al candidato automáticamente o si avanza.",
+                "[Blog de Lever](https://www.lever.co/blog/pros-of-automated-talent-acquisition-process)"
               ],
               [
                 "[Workday](/ats/workday)",
@@ -2629,7 +2672,7 @@
           },
           {
             "type": "p",
-            "text": "Para ver cómo queda en una página completa, mira los [ejemplos de currículum](/resume-examples), como los de [atención al cliente](/resume-examples/customer-support) y [asistente administrativo](/resume-examples/administrative-assistant)."
+            "text": "Para ver cómo queda en una página completa, mira los [ejemplos de currículum](/resume-examples), como los de [atención al cliente](/resume-examples/customer-support), [asistente administrativo](/resume-examples/administrative-assistant) y [analista financiero](/resume-examples/financial-analyst)."
           }
         ]
       },
@@ -4046,7 +4089,7 @@
     "description": "Qué significan estados de Workday como Submitted, In Process o No Longer Under Consideration, con fuentes, y qué hacer mientras esperas en cada uno.",
     "topic": "Candidaturas",
     "published": "2026-12-14",
-    "updated": "2026-12-14",
+    "updated": "2026-12-24",
     "lead": "Un estado de Workday muestra dónde está tu candidatura dentro del proceso de una empresa. Casi nunca te dice una decisión, y cada empresa elige las palabras que ves. Aquí tienes cómo leerlos, con las guías de dos empresas una al lado de la otra. Los estados aparecen en inglés en negrita, tal como suelen verse en el portal.",
     "top": {
       "kind": "checklist",
@@ -4070,6 +4113,10 @@
           {
             "type": "p",
             "text": "Workday es un software de selección (ATS) que cada empresa configura a su manera. Cada una decide por qué pasos pasa una oferta y qué etiqueta ves en cada paso. Así que **In Process** en una empresa e **In Progress** en otra pueden significar lo mismo, y una sola etiqueta puede abarcar varios pasos."
+          },
+          {
+            "type": "p",
+            "text": "Workday deja que la empresa te muestre una etiqueta más simple que el paso real. Su propio manual de formación pone este ejemplo: en lugar de Review, Screen o Interview, los candidatos ven **In Progress** ([manual de Workday, en inglés](https://doc.workday.com/workday-education/en-us/course-manuals/recruiting-for-administrators/the-job-application-business-process.html)). Así que **In Progress** por sí solo no te dice si estás en el primer filtro o entre dos entrevistas."
           },
           {
             "type": "p",
@@ -4119,47 +4166,47 @@
             "head": ["Estado", "Qué suele significar", "Qué hacer ahora"],
             "rows": [
               [
-                "**Submitted**, **Application Received**",
+                "**Submitted**, **Application Received** (enviada, recibida)",
                 "Tu candidatura llegó y espera la primera revisión.",
                 "Nada todavía. Termina cualquier tarea que aparezca en Candidate Home."
               ],
               [
-                "**In Process**, **In Progress**",
+                "**In Process**, **In Progress** (en proceso, en curso)",
                 "Estás en un paso activo. En algunas empresas es el primer filtro; en otras abarca todo hasta la oferta.",
                 "Espera. Si pasan dos semanas sin noticias, envía un seguimiento breve."
               ],
               [
-                "**Under Review**",
+                "**Under Review** (en revisión)",
                 "Alguien está revisando las candidaturas de esta oferta, a menudo frente a los requisitos mínimos.",
                 "Espera. Comprueba que el teléfono y el correo de tu cuenta son correctos."
               ],
               [
-                "**Under Consideration**, **Sent to dept**",
+                "**Under Consideration**, **Sent to dept** (en consideración, enviada al departamento)",
                 "Pasaste el primer filtro y el equipo de selección puede ver tu candidatura.",
                 "Prepárate: vuelve a leer la oferta y tu currículum, y ten el teléfono a mano."
               ],
               [
-                "**Interview**, **Screen**, **Assessment**",
+                "**Interview**, **Screen**, **Assessment** (entrevista, preselección, prueba)",
                 "Una persona te ha pasado a ese paso. Las entrevistas suelen concertarse por correo, fuera de Workday.",
                 "Revisa tu bandeja de entrada, la carpeta de spam y las tareas de Candidate Home."
               ],
               [
-                "**Offer**, **Background Check**, **Ready for Hire**",
+                "**Offer**, **Background Check**, **Ready for Hire** (oferta, verificación de antecedentes, listo para contratación)",
                 "Estás al final del proceso.",
                 "Atento a la oferta o a los formularios, y responde rápido."
               ],
               [
-                "**Not Selected**, **No Longer Under Consideration**",
+                "**Not Selected**, **No Longer Under Consideration** (no seleccionado, ya no se te considera)",
                 "Estás fuera de esta oferta. Puede pasar en cualquier paso.",
                 "Pasa página y postúlate a otros puestos de la empresa que encajen."
               ],
               [
-                "**Completed**, **Process Complete**",
+                "**Completed**, **Process Complete** (completado, proceso terminado)",
                 "El proceso terminó para ti: te descartaron, o la oferta se cerró o se canceló.",
                 "Dalo por cerrado salvo que un correo diga otra cosa."
               ],
               [
-                "**Withdrawn**, **Withdrew**",
+                "**Withdrawn**, **Withdrew** (retirada)",
                 "Se retiró la candidatura, normalmente tú.",
                 "Si no fuiste tú, contacta con el reclutador."
               ],
@@ -4173,6 +4220,100 @@
           {
             "type": "note",
             "text": "Las empresas grandes suelen publicar una guía breve de estados para candidatos, como las dos de arriba. Busca el nombre de la empresa más “application status” o “estado de la candidatura” antes de adivinar."
+          }
+        ]
+      },
+      {
+        "id": "workday-steps",
+        "title": "Los nueve pasos de Workday detrás de la etiqueta",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Veas la etiqueta que veas, la empresa trabaja con pasos como estos. La documentación de Workday en español nombra nueve ([documentación de Workday](https://doc.workday.com/admin-guide/es-es/human-capital-management/reclutamiento/candidatos/informaci-n-personal-de-candidato/san1453927492076.html)). Las solicitudes nuevas entran solas en la revisión, y la preselección y la entrevista pueden repetirse. No todas las ofertas usan todos los pasos."
+          },
+          {
+            "type": "table",
+            "caption": "Los nueve pasos de selección de Workday, en español y en inglés",
+            "head": ["Paso", "Qué pasa", "Qué significa para ti"],
+            "rows": [
+              [
+                "Revisión de candidato (**Review**)",
+                "El primer paso. Toda solicitud nueva empieza aquí.",
+                "Ha llegado. No hay nada decidido."
+              ],
+              [
+                "Preselección (**Screen**)",
+                "Un primer filtro o una llamada corta antes de las entrevistas.",
+                "Ya pasaste el primer paso."
+              ],
+              [
+                "Evaluación de candidato (**Assessment**)",
+                "Una prueba o tarea, si el puesto la tiene.",
+                "Búscala en tu correo y en Candidate Home."
+              ],
+              [
+                "Entrevista (**Interview**)",
+                "Una ronda o varias.",
+                "Las fechas suelen llegar por correo, no en Workday."
+              ],
+              [
+                "Verificación de referencias (**Reference Check**)",
+                "La empresa pregunta por ti a tus referencias.",
+                "Avísales de que les van a escribir."
+              ],
+              [
+                "Oferta (**Offer**)",
+                "La empresa prepara o envía la oferta.",
+                "Ten cerca el teléfono y el correo."
+              ],
+              [
+                "Acuerdo de empleo (**Employment Agreement**)",
+                "Un contrato, si la empresa trabaja con uno.",
+                "Léelo antes de firmar."
+              ],
+              [
+                "Verificación de antecedentes (**Background Check**)",
+                "Comprueban tu historial antes de que empieces.",
+                "Rellena los formularios pronto."
+              ],
+              [
+                "Listo para contratación (**Ready for Hire**)",
+                "El último paso. Empieza el papeleo de la contratación.",
+                "El puesto es casi tuyo."
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "edit-withdraw-inactive",
+        "title": "¿Puedes editar o retirar una postulación en Workday?",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Puedes retirarla y puedes cambiar tus datos de contacto. Según el manual de Workday, en Candidate Home los candidatos pueden ver sus postulaciones activas e inactivas, completar tareas pendientes, retirarse y actualizar sus datos de contacto. Editar una postulación ya enviada no está en esa lista ([manual de Workday, en inglés](https://doc.workday.com/workday-education/en-us/course-manuals/recruiting-for-administrators/prospects-and-candidates.html))."
+          },
+          {
+            "type": "table",
+            "caption": "Editar, retirar e inactiva en Workday",
+            "head": ["Qué quieres hacer", "Qué permite Workday", "Bueno saberlo"],
+            "rows": [
+              [
+                "Editar una postulación enviada",
+                "El manual no lo menciona. Puedes cambiar tus datos de contacto y completar tareas pendientes.",
+                "Escribe al reclutador con el número de la oferta y lo que hay que cambiar."
+              ],
+              [
+                "Retirar una postulación",
+                "Entra en Candidate Home y retírala ahí, si la empresa lo tiene activado.",
+                "Pregunta antes si podrás volver a postularte. Lo decide cada empresa."
+              ],
+              [
+                "Entender “Inactive” (inactiva)",
+                "La postulación pasa ahí cuando termina: la retiraste, la rechazaron o cancelaron la oferta.",
+                "Lee el correo que la acompaña y dala por cerrada."
+              ]
+            ]
           }
         ]
       },
@@ -4326,7 +4467,7 @@
     "description": "¿El autocompletado de Workday omitió tus habilidades o partió tus empleos? Siete soluciones según los manuales de Workday y una lista antes de pulsar Next.",
     "topic": "Candidaturas",
     "published": "2026-12-14",
-    "updated": "2026-12-14",
+    "updated": "2026-12-24",
     "lead": "Subiste tu currículum y Workday rellenó mal medio formulario: empleos fusionados, fechas que faltan, habilidades vacías. Parte de eso es intencionado, y casi todo lo demás viene del diseño del archivo. Aquí tienes siete soluciones, empezando por lo que dice la propia documentación de Workday.",
     "top": {
       "kind": "checklist",
@@ -4473,7 +4614,7 @@
       },
       {
         "id": "fix-7-extension",
-        "title": "Solución 7: usa una herramienta de autocompletado que conozca Workday",
+        "title": "Solución 7: usa una extensión de autocompletado para Workday",
         "blocks": [
           {
             "type": "p",
@@ -4481,7 +4622,7 @@
           },
           {
             "type": "p",
-            "text": "Otto para Chrome está hecho para estos formularios. Con {pro}, Fill with Otto rellena las solicitudes de Workday, Greenhouse, Lever y Ashby con tu currículum y tus respuestas guardadas. Lo que no tiene claro te espera a ti, te deja las preguntas de autoidentificación y de consentimiento, y nunca pulsa Enviar ([ver planes](/pricing)). La insignia y la comparación de habilidades de Otto para Chrome son gratis ([herramientas gratuitas](/free-tools))."
+            "text": "[Otto para Chrome](/chrome-extension) es una extensión de autocompletado para Workday, hecha para estos formularios. Con {pro}, Fill with Otto rellena las solicitudes de Workday, Greenhouse, Lever y Ashby con tu currículum y tus respuestas guardadas. Lo que no tiene claro te espera a ti, te deja las preguntas de autoidentificación y de consentimiento, y nunca pulsa Enviar ([ver planes](/pricing)). La insignia y la comparación de habilidades de Otto para Chrome son gratis ([herramientas gratuitas](/free-tools))."
           }
         ]
       },
@@ -4530,6 +4671,10 @@
       {
         "question": "¿Un autocompletado malo perjudica mi candidatura?",
         "answer": "Puede, si dejas errores, porque los reclutadores suelen leer el formulario rellenado. Revisa cada página antes de pulsar Next y corrige lo que haya salido mal."
+      },
+      {
+        "question": "¿Hay una extensión de Chrome que rellene las solicitudes de Workday?",
+        "answer": "Sí. Otto para Chrome rellena formularios de Workday, Greenhouse, Lever y Ashby con tu currículum y las respuestas que guardaste. Eso viene con {pro}; la compatibilidad con cada oferta es gratis. Nunca pulsa Enviar, así que revisa antes cada página."
       }
     ],
     "tools": ["resumeChecker", "jobMatch"],
@@ -4705,7 +4850,7 @@
           },
           {
             "type": "p",
-            "text": "Mira ejemplos completos de [ingeniero de software](/resume-examples/software-engineer) y de [analista de datos](/resume-examples/data-analyst)."
+            "text": "Mira ejemplos completos de [ingeniero de software](/resume-examples/software-engineer), [desarrollador backend](/resume-examples/backend-developer), [analista de datos](/resume-examples/data-analyst) y [científico de datos](/resume-examples/data-scientist)."
           }
         ]
       },

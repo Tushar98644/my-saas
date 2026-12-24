@@ -50,7 +50,6 @@ export async function resetDb(): Promise<void> {
   );
 }
 
-// What `run` answers, and how many statements the database got for it.
 export async function countStatements<T>(run: () => Promise<T>): Promise<[T, number]> {
   const query = vi.spyOn((await instance()).client, "query");
   try {

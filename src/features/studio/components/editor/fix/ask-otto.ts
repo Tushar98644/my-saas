@@ -7,17 +7,14 @@ import type { FixResponse } from "@/lib/api/types";
 import { recallFix, rememberFix, type FixRequest } from "./fix-memory";
 import { fixErrorMessage, type FixProblem } from "./fix-text";
 
-// `halt`: the next line would fail the same way.
 export type Asked = { response: FixResponse } | { problem: FixProblem; halt: boolean };
 
-// The problem behind an error the account gate took: it opened sign-in or the upgrade prompt.
 export function gateProblem(error: unknown): FixProblem {
   return isApiError(error, "limit_reached") || isApiError(error, "upgrade_required")
     ? { kind: "limit", budget: isBudgetReached(error) }
     : { kind: "signin" };
 }
 
-// One request per line. Null when the answer came after `wanted` turned false.
 export async function askOtto(
   request: FixRequest,
   gate: RefObject<AccountGate>,

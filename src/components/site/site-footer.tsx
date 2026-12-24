@@ -5,7 +5,6 @@ import { Icon } from "./icons";
 import { SiteFooterBar } from "./site-footer-bar";
 import { siteFooterData } from "./site-links";
 
-// The home page's footer (c4) on every other public page, with the payments line and the language links.
 export async function SiteFooter({
   locale,
   languages,

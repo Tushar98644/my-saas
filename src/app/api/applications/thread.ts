@@ -13,8 +13,6 @@ import { APPLICATION_COLUMNS, toApplication } from "./records";
 
 const THREAD_WRITINGS = 50;
 
-// One application with its letters, as parts of the statement that finds the account. Without an id, which is also an
-// address that is none, they find nothing.
 export function threadReads(userId: AccountId, id: string | null) {
   const own = id ? and(eq(applications.userId, userId), eq(applications.id, id)) : sql`false`;
   return {
@@ -26,7 +24,6 @@ export function threadReads(userId: AccountId, id: string | null) {
       },
       (columns) => selecting.select(columns).from(applications).where(own).limit(1),
     ),
-    // Its own letters, and unlinked ones written for the same job link.
     letters: part(getTableColumns(writings), (columns) =>
       selecting
         .select(columns)
@@ -61,7 +58,6 @@ export async function threadOf(
   const listing = application.jobId ? listingIdOf(application.jobId) : null;
   const [listed] = listing === null ? [] : await listingRows(await getDb(), [listing]);
 
-  // A job that's gone shows as the application kept it.
   const jobRow =
     listed ?? (application.jobId && storedJob ? snapshotRow(application.jobId, storedJob) : null);
   const job: ThreadJob | null = jobRow
@@ -71,7 +67,7 @@ export async function threadOf(
         title: jobRow.title,
         location: jobRow.location,
         remote: jobRow.remote,
-        // The paywall (paywall.ts): an application names its job by id, so on Free only a link it was saved with shows.
+        // Paywall: on Free only a link the application was saved with shows.
         url: full || application.jobUrl === jobRow.url ? jobRow.url : lockJob(jobRow).url,
         postedAt: jobRow.postedAt,
         closed: jobRow.closed,

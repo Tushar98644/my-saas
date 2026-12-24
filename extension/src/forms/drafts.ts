@@ -2,7 +2,7 @@ import { DEV_BUILD } from "../config";
 import { t } from "../i18n";
 import { ottoHead } from "../ui/otto";
 
-// "Draft with Otto" beside each question written in words: one shadow layer over the page, never inside the form's own markup.
+// One shadow layer over the page, never inside the form's own markup.
 
 type DraftSpot = { key: string; field: HTMLElement; busy: boolean };
 
@@ -74,7 +74,6 @@ export function mountDraftButtons(onDraft: (key: string) => void): DraftButtons 
         continue;
       }
       button.hidden = false;
-      // Beside the field when there's room; else inside a box's bottom corner, or just under a line.
       const width = button.offsetWidth;
       const beside = box.right + 8 + width <= document.documentElement.clientWidth - 8;
       const tall = spot?.field.tagName === "TEXTAREA";

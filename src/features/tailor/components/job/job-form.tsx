@@ -42,7 +42,6 @@ export type JobFormProps = {
   checks?: boolean;
   onPageLink?: () => void;
   onTrouble?: () => void;
-  // A pick sends the job at once, so only Tailor shows them, not the letter dialog.
   recent?: boolean;
 };
 
@@ -54,7 +53,6 @@ function postProblem(t: JobFormCopy, format: Format, text: string): string | nul
   return null;
 }
 
-// `now` is 0 until the page knows the time (use-now.ts): then the date alone, with no year.
 function postedLine(t: JobFormCopy, format: Format, postedAt: number, now: number): string {
   const date = formatDay(format, postedAt, now || postedAt);
   const days = now === 0 ? -1 : dayOffset(now, postedAt);

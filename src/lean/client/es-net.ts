@@ -1,5 +1,4 @@
-// Spain's sueldo neto calculator on its lean page (src/lean/pages/salary-es-net.tsx), bundled by
-// scripts/site-build/lean-build.ts. The sums are src/features/salaries/lib/es-net.ts; the note's sentences come from the form's data- attributes: data-e (no salary), data-r (the tipo and its base) and data-x (no withholding).
+// data-e: no salary; data-r: the tipo and its base; data-x: no withholding.
 import { fmt } from "@/i18n/fmt";
 import { esNet2026, exempt2026 } from "@/features/salaries/lib/es-net";
 import { parseComma, runForm, written } from "./answer";

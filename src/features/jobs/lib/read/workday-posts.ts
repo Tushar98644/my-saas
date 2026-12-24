@@ -8,9 +8,7 @@ import { hash53 } from "../store/codes";
 import type { WorkdayBoard } from "./careers";
 import { plainText, snapshotUsable, STAPPLY_FILES, type StapplyFiles } from "./stapply";
 
-// The posts of Workday jobs from Stapply's daily file (docs/job-sources.md, "Workday posts from a file"). Workday's own
-// list names a job's title and place only, and each post is a request of its own: 750 a day of a shard's thousands.
-// The file is 0.7 GB, so it is read once a run, a row group at a time, into a temporary file the site reads look into.
+// 0.7 GB, so it is read once a run, a row group at a time, into a temporary file.
 
 export type FiledPost = {
   text: string;
@@ -47,13 +45,11 @@ const COLUMNS = [
   "description",
 ];
 
-// "https://icon.wd3.myworkdayjobs.com/en-US/careers/job/Poland-Warsaw/Nurse_JR1": the site, then the job's own path.
 const JOB_LINK =
   /^https:\/\/([a-z0-9-]+\.wd\d+\.myworkdayjobs\.com)\/(?:[a-z]{2}-[A-Z]{2}\/)?([^/?#]+)(\/job\/[^?#]+)/;
 const siteKey = (host: string, site: string) => `${host}/${site}`.toLowerCase();
 const REMOTE_TYPE = /"remoteType": ?"([^"\\]{1,60})"/;
 
-// The posts of these sites' jobs, or null when there is no fresh file.
 export async function readWorkdayPosts(
   boards: readonly WorkdayBoard[],
   now: number,
@@ -64,7 +60,6 @@ export async function readWorkdayPosts(
   const file = openSync(path.join(dir, "posts"), "w+");
   // Gone once it is closed, however the run ends.
   rmSync(dir, { recursive: true, force: true });
-  // Each job's place in the file and its length, by its link's hash.
   const places = new Map<number, number>();
   const at: number[] = [];
   let end = 0;

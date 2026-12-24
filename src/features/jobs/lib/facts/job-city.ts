@@ -3,7 +3,7 @@ import { geocode } from "@/features/jobs/lib/geo/geocode";
 const cache = new Map<string, number>();
 const CACHE_MAX = 20_000;
 
-// Regions, not cities: "Remote · Asia" is no town called Asia in the Philippines.
+// Regions, not cities: there is a town called Asia in the Philippines.
 const REGION_NAMES = new Set(
   (
     "asia|europe|africa|oceania|america|americas|north america|south america|latin america|central america|" +
@@ -24,7 +24,6 @@ function withoutRegions(location: string): string {
     .join(" · ");
 }
 
-// The GeoNames id of the first city a job's location names, 0 for none; `places` (job-places.ts) settles shared names.
 export function jobCity(location: string, places: string): number {
   const key = `${places}\u0000${location}`;
   const known = cache.get(key);

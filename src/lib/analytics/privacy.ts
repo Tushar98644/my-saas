@@ -50,7 +50,6 @@ export function trackingRefused(nav: Navigator | undefined, legacyDnt?: string |
   return dnt === "1" || dnt === "yes" || signals.globalPrivacyControl === true;
 }
 
-// The same refusal, as a browser sends it with a request: Do Not Track or Global Privacy Control.
 export function trackingRefusedByHeaders(headers: { get(name: string): string | null }): boolean {
   return headers.get("dnt") === "1" || headers.get("sec-gpc") === "1";
 }

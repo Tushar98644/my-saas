@@ -6,13 +6,11 @@ import { useMessages } from "@/i18n/client";
 import { HOME_CARD, HOME_LINK, HomeSection } from "./section";
 import type { HomeMatches } from "./use-home-matches";
 
-// Free sees five matches a day, so the page never shows more than anyone can open.
 const HOME_MATCHES = 5;
 
 const NOTE = "px-6 py-[22px] text-[15px] leading-[1.55] text-(--ink-2)";
 const ROW = "not-first:border-t not-first:border-(--line)";
 
-// The closest jobs from My jobs' own list, best first; each opens its own post.
 export function TopMatches({ matches }: { matches: HomeMatches }) {
   const { home, matches: t } = useMessages("dashboard");
   const { card } = useMessages("jobs");

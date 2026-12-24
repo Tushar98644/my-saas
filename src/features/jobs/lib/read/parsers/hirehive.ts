@@ -14,17 +14,12 @@ import {
   type RawJob,
 } from "./shared";
 
-// A HireHive careers site's jobs, `{company}.hirehive.com/api/v2/jobs`: HireHive's documented public Jobs API
-// (docs.hirehive.com, no key), which its customers build their own careers pages on; the tenant's robots.txt allows
-// all. Newest first, 100 a page, each with its whole post, place, type, level, pay and published date.
-
 export const hirehiveListUrl = (company: string) =>
   `https://${company}.hirehive.com/api/v2/jobs?page_size=100`;
 
 const Named = z.object({ type: nullishString, name: nullishString }).nullish();
 
 const HirehiveJob = z.object({
-  // "job_QxZUlo" on live sites (a number in the docs).
   id: z.union([z.string().regex(/^[A-Za-z0-9_-]{1,64}$/), z.number().int().positive()]),
   title: z.string().min(1),
   location: nullishString,
@@ -58,7 +53,6 @@ const LEVELS: Record<string, Seniority> = {
   senior: "senior",
 };
 
-// The first tier with both ends, as HireHive's own fields give it.
 function hirehivePay(job: z.infer<typeof HirehiveJob>): Pay | undefined {
   for (const tier of job.compensation_tiers ?? []) {
     const pay = payFromFields({
@@ -79,7 +73,6 @@ export function parseHirehive(json: unknown, company: string, host: string): Raw
     const link = httpsLink(job.hosted_url);
     if (!link) return [];
     const url = new URL(link);
-    // The post's page on the employer's own HireHive site, never a link elsewhere.
     if (url.hostname !== host) return [];
     url.search = "";
     url.protocol = "https:";

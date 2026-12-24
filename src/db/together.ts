@@ -2,10 +2,7 @@ import { is, sql, SQL, type GetColumnData, type SQLWrapper } from "drizzle-orm";
 import { PgColumn, QueryBuilder, type PgTable } from "drizzle-orm/pg-core";
 import type { Db, Tx } from "./client";
 
-// One round trip for several statements: each becomes a named CTE of one query, and its rows come back as JSON. They
-// share one snapshot, so a part never sees another's writes in the tables; it reads them from that part by name.
-// After a wait on another request's lock, only the row waited for is fresh: a count beside a lock needs a function
-// (supabase/migrations/20261221210000_one_statement_writes.sql).
+// The parts share one snapshot: none sees another's writes in the tables, only in its rows.
 
 export type Fields = Record<string, PgColumn | SQL<unknown>>;
 type FieldValue<F> = F extends PgColumn
@@ -18,7 +15,6 @@ export type FieldRow<F extends Fields> = { [K in keyof F]: FieldValue<F[K]> };
 export type Part<Row> = {
   readonly query: SQLWrapper;
   readonly names: readonly string[];
-  // Only for the type: what a row of it holds.
   readonly row?: Row;
 };
 
@@ -28,17 +24,15 @@ export type RowsOf<P extends Parts> = {
   [K in keyof P]: NonNullable<P[K]> extends Part<infer Row> ? Row[] : never;
 };
 
-// The columns keep the fields' own names, in the fields' order, so `build` must select or return exactly these.
+// `build` must select or return exactly these fields, in their order.
 export function part<F extends Fields>(
   fields: F,
   build: (fields: F) => SQLWrapper,
 ): Part<FieldRow<F>> {
   const query = build(fields);
-  // A query builder brackets itself; plain SQL doesn't.
   return { query: is(query, SQL) ? sql`(${query})` : query, names: Object.keys(fields) };
 }
 
-// Writes a part's select; `together` is what runs it.
 export const selecting = new QueryBuilder();
 
 export async function together<P extends Parts>(db: Db | Tx, parts: P): Promise<RowsOf<P>> {
@@ -74,7 +68,6 @@ const assignments = <T extends PgTable>(table: T, values: Values<T>) => {
   });
 };
 
-// `insert … select <values> <from>`: a row for each row of `from`, so it writes nothing when that finds none.
 export function insertFrom<T extends PgTable, F extends Fields>(
   table: T,
   {

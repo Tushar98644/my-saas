@@ -119,18 +119,15 @@ describe("ready answers", () => {
       "q=software+engineer",
       "q=c%2B%2B+developer",
       "where=berlin%2C+germany",
-      // The job list pages' own.
       "country=CA&q=registered+nurse&workplace=remote",
       "country=CA&visa=1",
       "q=chef&where=berlin%2C+germany",
     ])
       expect(questions.board).toContain(asked);
-    // From page 2 a search is part of Pro: no public file holds one.
     expect(questions.board.join()).not.toContain("page=");
     expect(questions.board).not.toContain("role=data");
     expect(questions.board).not.toContain("q=acme");
     expect(questions.salaries).toContain("q=software+engineer");
-    // Every role and country is for an account.
     expect(questions.salaries.join()).not.toContain("full");
     expect(maybeReady("salaries", "full=1")).toBe(false);
   });
@@ -149,7 +146,6 @@ describe("ready answers", () => {
       expect(new Set(filesOf(name)).size).toBe(questions[name].length);
     expect(new Set(filesOf("board")).size).toBeLessThanOrEqual(READY_SIZES.board);
     expect(readyFile("board", "role=sales")).toMatch(/^board\/\d+\.json$/);
-    // So do a city's, with the cities around it.
     expect(readyFile("board", cityJobs("Berlin, Germany"))).toBe(
       cityFile("berlin, germany", READY_SIZES.cities),
     );
@@ -159,13 +155,11 @@ describe("ready answers", () => {
   });
 
   it("are looked for only where one may exist", () => {
-    // A company's jobs are in no public file: together they are the whole list.
     expect(maybeReady("board", "company=acme")).toBe(false);
     expect(maybeReady("board", "company=acme&role=sales")).toBe(false);
     expect(maybeReady("board", "company=acme&page=2")).toBe(false);
     expect(maybeReady("board", "level=mid%2Csenior")).toBe(false);
     expect(maybeReady("board", "level=mid&role=sales&workplace=remote")).toBe(false);
-    // Three choices only as a job list page has them.
     expect(maybeReady("board", "country=CA&q=nurse&workplace=remote")).toBe(true);
     expect(maybeReady("board", "q=nurse&where=toronto%2C+canada&workplace=remote")).toBe(true);
     expect(maybeReady("board", "country=CA&level=senior&q=nurse")).toBe(false);

@@ -6,7 +6,6 @@ import { whole } from "@/features/studio/components/otto";
 
 type ProvenCount = { proven: number; total: number };
 
-// What Otto says over the screener, in the page's language.
 export function screenerLine(
   t: Messages["studioTailor"]["otto"]["screener"],
   format: Format,

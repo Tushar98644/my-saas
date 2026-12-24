@@ -1,12 +1,3 @@
-// Company details and founders for the company pages (docs/job-files.md "Company details"): reads the companies of the
-// newest job files, looks at the ones seen longest ago on their own websites and in Wikidata, and writes the results
-// beside the job files. Only this script fetches anything; a page visit never does.
-//   bun scripts/jobs/company-facts.ts --limit 1500 --minutes 60   R2 (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY)
-//   bun scripts/jobs/company-facts.ts --dir out --limit 40        that folder (removals read from it too); the jobs come
-//                                                            from JOB_FILES_DIR, e.g. .jobs-data
-//   --without-logo   only the companies that have no logo yet
-//   --first-pass companies.json.gz   first fills every company from open data: that file (bulk.ts) and Wikidata
-// Stop it any time: the state is saved every 5,000 companies and the next run goes on from there.
 import type { FactsRecord } from "@/features/companies/lib/facts/types";
 
 const arg = (name: string) => {
@@ -20,7 +11,6 @@ const number = (name: string, fallback: number) => {
 };
 
 process.env.JOBS_FROM_FILES = "1";
-// One key pair in the workflow: the writer's also reads.
 process.env.R2_READ_ACCESS_KEY_ID ||= process.env.R2_ACCESS_KEY_ID ?? "";
 process.env.R2_READ_SECRET_ACCESS_KEY ||= process.env.R2_SECRET_ACCESS_KEY ?? "";
 
@@ -45,7 +35,6 @@ const { R2Client, r2ConfigFromEnv } = await import("@/lib/r2/client");
 
 // Jobs from shared job boards link to the board, whose pages are not ours to read for this.
 const SHARED_BOARDS = new Set<string>([...FEED_SOURCES, ...REGISTER_SOURCES]);
-// Room both buckets must have before a run writes.
 const PLANNED_BYTES = 20 * 1024 ** 2;
 const PLANNED_FILES = 5_000;
 
@@ -71,7 +60,6 @@ async function main() {
   const { scan } = ix.prep.data;
   const { boards } = await jobRun();
   const at = new Map<string, number>();
-  // The country of most of a company's jobs.
   const countryAt = (g: number) => {
     const jobs = new Map<number, number>();
     for (const row of ix.rows.subarray(ix.rowsAt[g]!, ix.rowsAt[g + 1]!)) {
@@ -105,7 +93,6 @@ async function main() {
     await firstPass({ companies, state, ask, pdl, now: started, log: console.log });
     console.log(`first pass, after: ${counts()}`);
   }
-  // Nothing once every website was read again: startups first, then the most open jobs, at most half the run.
   const people = await foundersPass({
     companies: [...companies].sort((a, b) => Number(b.startup) - Number(a.startup)),
     state,
@@ -130,7 +117,6 @@ async function main() {
     log: console.log,
     async postingOf({ slug, name }) {
       const g = at.get(slug)!;
-      // The company's newest jobs on its own hiring page first.
       const rows = Array.from(ix.rows.subarray(ix.rowsAt[g]!, ix.rowsAt[g + 1]!));
       const own = rows.filter(
         (row) => !SHARED_BOARDS.has(ix.prep.data.boardSource(scan.board[row]!) ?? ""),

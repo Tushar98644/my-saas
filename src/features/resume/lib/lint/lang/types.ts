@@ -3,17 +3,12 @@ import type { ContentLang } from "@/i18n/languages";
 export type PhraseIndex = ReadonlyMap<string, readonly string[][]>;
 export type VagueKind = "count" | "list" | "thing";
 
-// A word that marks a method when the next word fits, like "by moving" or "en automatisant".
 type MethodLead = { word: string; next: (word: string) => boolean };
 
-// Everything the word checks know about one language; a check whose part is missing is skipped.
 export type LintLanguage = {
   lang: ContentLang;
-  // Words read before the first real word of a line: "I", "we", "je", "j'ai".
   openerSkips: ReadonlySet<string>;
-  // French elisions ("l'", "d'") are their own tokens, so phrases match across them.
   elisions: boolean;
-  // Abbreviations whose dot isn't a full stop at the end of a line.
   abbreviations: ReadonlySet<string>;
   stock?: PhraseIndex;
   duty?: PhraseIndex;
@@ -22,7 +17,6 @@ export type LintLanguage = {
   result?: {
     words: ReadonlySet<string>;
     phrases: PhraseIndex;
-    // German compounds end in a result word: Kostensenkung, Umsatzsteigerung.
     suffixes: readonly string[];
     openers: ReadonlySet<string>;
   };
@@ -36,7 +30,6 @@ export type LintLanguage = {
   vague?: {
     index: PhraseIndex;
     kinds: ReadonlyMap<string, VagueKind>;
-    // Keys that take their dot with them, like "etc." and "usw.".
     dotted: ReadonlySet<string>;
   };
   tense?: { pastOf: ReadonlyMap<string, string> };
@@ -48,7 +41,6 @@ export type LintLanguage = {
   romanNumeralContext?: ReadonlySet<string>;
 };
 
-// Lowercase without accents, the way tokens are compared.
 export function fold(value: string): string {
   return value
     .normalize("NFKD")
@@ -56,10 +48,8 @@ export function fold(value: string): string {
     .toLowerCase();
 }
 
-// French words that lose their vowel before another word: l'équipe, d'une, j'ai, qu'il.
 export const ELIDED = /^(?:c|d|j|l|m|n|qu|s|t|jusqu|lorsqu|puisqu)$/;
 
-// Splits on spaces, and after an elided word ("d'équipe" is "d'" and "equipe").
 function phraseWords(phrase: string): string[] {
   return fold(phrase)
     .replaceAll("’", "'")

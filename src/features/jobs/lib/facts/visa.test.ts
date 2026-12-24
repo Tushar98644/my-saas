@@ -212,7 +212,6 @@ describe("visa registers", () => {
       [h1bApprovals(`${H1B}\n2023,HARBOR HEALTH LLC,2,0,0,0,62,1,TX,AUSTIN,78701`)],
       new Map([
         ["chime software", hiring(["kings langley"], [])],
-        // Two approvals are too few, and a short name waits for a hand check.
         ["harbor health", hiring([], ["TX"])],
         ["stripe", hiring(["london"], ["CA"])],
       ]),
@@ -225,7 +224,6 @@ describe("visa registers", () => {
     expect(visaRows({}, ukSkilledWorkers(UK), [], elsewhere, NOW)).toEqual([]);
   });
 
-  // As the daily run asks (read/ingest.ts): a table it can't read must not start a refresh.
   it("is due while the table can't be read, or holds only the names checked by hand", async () => {
     const holding = (rows: unknown[]) => ({ select: () => ({ from: async () => rows }) }) as never;
     const broken = {

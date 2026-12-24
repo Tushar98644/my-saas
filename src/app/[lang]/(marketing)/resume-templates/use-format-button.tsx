@@ -61,15 +61,13 @@ export type UseFormatButtonProps = {
   label?: string;
 };
 
-// Sits above the card-wide preview button, so it keeps its own clicks.
 export function UseFormatButton({ id, name, label = "Use this format" }: UseFormatButtonProps) {
   const { opening, prepare, open } = useOpenFormat();
   return (
     <SiteButton
-      variant="ghost"
-      size="sm"
+      variant="quiet"
       loading={opening === id}
-      className="relative z-10 self-start"
+      className="relative z-10 h-11 self-start bg-(--soft) px-5 text-[15px]/none font-semibold text-(--deep) hover:bg-ink hover:text-white"
       onPointerEnter={prepare}
       onFocus={prepare}
       onClick={() => void open(id)}
@@ -84,11 +82,10 @@ export function UseFormatButton({ id, name, label = "Use this format" }: UseForm
 export type PreviewFormatButtonProps = {
   id: TemplateId;
   name: string;
-  // "See the full {name} page" in the page's language.
   label?: string;
 };
 
-// Its hit area stretches over the whole card (the nearest positioned parent), so it comes after the picture.
+// Its hit area stretches over the whole card, so it comes after the picture.
 export function PreviewFormatButton({
   id,
   name,
@@ -104,7 +101,7 @@ export function PreviewFormatButton({
       onPointerDown={preload}
       onFocus={preload}
       onClick={() => showPreview(id)}
-      className="absolute inset-0 cursor-zoom-in rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-(--accent)"
+      className="absolute inset-0 cursor-zoom-in rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
     />
   );
 }
@@ -136,7 +133,6 @@ export function FormatPreviewHost({ formats, labels }: FormatPreviewHostProps) {
   useEffect(() => {
     if (id) prepare();
   }, [id, prepare]);
-  // Coming back to the page shouldn't reopen the preview it was left on.
   useEffect(() => () => showPreview(null), []);
   return (
     <FormatPreviewDialog

@@ -4,7 +4,6 @@ export type ResumeFile = { name: string; mimeType: string; buffer: Buffer };
 
 const DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
-// A one-page Word resume in plain paragraphs, the kind the rule-based reader sorts on its own.
 export async function resumeDocx(): Promise<ResumeFile> {
   const body = [
     "Morgan Lee",
@@ -32,12 +31,10 @@ export async function resumeDocx(): Promise<ResumeFile> {
   };
 }
 
-// A page of shapes with no text layer, like a scan: hiring software finds nothing to read.
 export async function scannedPdf(): Promise<ResumeFile> {
   return { name: "scan.pdf", mimeType: "application/pdf", buffer: Buffer.from(await noTextPdf()) };
 }
 
-// A resume.json in the jsonresume.org shape, read in the browser without any upload.
 export function jsonResume(): ResumeFile {
   const resume = {
     basics: {

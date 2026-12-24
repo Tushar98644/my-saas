@@ -11,11 +11,10 @@ import { log } from "@/lib/log";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// The confirmation email's link (double opt-in): GET asks, its button posts, and only the post turns the alert on.
+// Double opt-in: GET only asks, its button posts, and only the post turns the alert on.
 
 const tokenOf = (req: Request) => new URL(req.url).searchParams.get("t") ?? "";
 
-// The company's name as its page shows it; the slug when the page is gone.
 async function nameOf(slug: string): Promise<string> {
   try {
     return (await companyPage(slug))?.name ?? slug;

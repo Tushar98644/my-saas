@@ -10,9 +10,7 @@ vi.mock("next/headers", async () => ({
 type Handler = (req: Request, context: { params: Promise<Record<string, string>> }) => unknown;
 type RouteModule = { GET?: Handler };
 
-// Answers that are the same for everyone, or that hold no account's data.
 const PUBLIC = new Set([
-  // The job board: the same jobs, companies and pay for everyone, cached.
   "./board/route.ts",
   "./board/[id]/route.ts",
   "./board/[id]/more/route.ts",
@@ -29,14 +27,12 @@ const PUBLIC = new Set([
   "./billing/return/route.ts",
   "./billing/promo/route.ts",
   "./notifications/unsubscribe/route.ts",
-  // The MCP Server Card: public metadata, kept by the CDN.
   "./mcp/server-card/route.ts",
 ]);
 
 const modules = import.meta.glob<RouteModule>("./**/route.ts");
 const ID = "6b0f8d4e-6f2a-4c55-9f3e-2b7a1c9d0e11";
 
-// Every dynamic segment gets a well-formed value that names nothing, so each route answers for real.
 const params = new Proxy({} as Record<string, string>, {
   get: (_target, key) => (key === "then" ? undefined : key === "month" ? "2026-11" : ID),
 });

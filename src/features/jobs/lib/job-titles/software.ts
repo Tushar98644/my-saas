@@ -1,16 +1,13 @@
-// Is a title software or IT work, another engineer's, or neither? Any "engineer", "architect" or "analyst" used to count as
-// software. Read a part of the title at a time, in English words (translate.ts), from word lists alone.
-
 type Mark =
-  | "name" // The job by itself, unless another job follows: "systems analyst".
-  | "field" // What the job is about, enough alone unless another job is named: "cybersecurity", not "cybersecurity recruiter".
-  | "wired" // The same, unless a physical thing is named: "network technician", "battery application development".
-  | "alone" // The job by itself when it opens its part: "tech lead", not "surgical tech lead".
-  | "it" // Software or IT, whatever the job's own word: "IT manager", "SAP consultant".
-  | "code" // Software only for engineers, developers, administrators and the like: "Java", "mobile".
-  | "weak" // The same, unless a physical thing is named too: "infrastructure", "electrical infrastructure".
-  | "hard" // Engineers of physical things.
-  | "other" // Another job, whatever it is about: a seller, teacher or buyer of software.
+  | "name"
+  | "field" // What the job is about, enough alone unless another job is named.
+  | "wired" // The same, unless a physical thing is named.
+  | "alone" // The job by itself, but only when it opens its part.
+  | "it"
+  | "code" // Software only for engineers, developers, administrators and the like.
+  | "weak" // The same, unless a physical thing is named too.
+  | "hard"
+  | "other"
   | "engineer"
   | "developer"
   | "keeper" // Needs an "it" or "code" word: "Linux administrator".
@@ -72,7 +69,6 @@ const WORDS: Readonly<Record<Mark, string>> = {
 };
 
 const LEXICON = new Map<string, Mark>();
-// The most words a phrase has, by its first word.
 const LONGEST = new Map<string, number>();
 for (const [mark, list] of Object.entries(WORDS) as [Mark, string][])
   for (const named of list.split(","))
@@ -83,7 +79,6 @@ for (const [mark, list] of Object.entries(WORDS) as [Mark, string][])
     }
 
 const set = (list: string) => new Set(list.split(","));
-// What a developer develops when it is no code, and the programmers of machines and of events.
 const NOT_CODE = set(
   "business,estate,property,land,curriculum,training,recipe,fashion,apparel,product,project,content,course,talent,menu,franchise,community,leadership,organizational,organisational,market,network,sales,channel,partner,supplier," +
     "food,beauty,garment,knit,knitwear,footwear,accessories,people,client,instructional,wind,solar,energy,hotel,housing,retail,film,photo,site,green,fragrance,flavor,flavour,formulation,process,method,assay,concept,creative," +
@@ -91,21 +86,17 @@ const NOT_CODE = set(
     "production,arts,cultural,sport,sports,rural,regional,packaging,trade,dealer,portfolio,corporate,capability,career,kitchen,sample,pattern,textile,color,colour,hr,affars,geschafts,werkstoff,foncier,kurs,methoden,projekt,projekte,produkt,formulierungs,opleidings,opleiding,skol,kompetens,verksamhets",
 );
 const MACHINES = set("plc,scada,hmi,dcs,control,controls,robot,robotics,robotic");
-// What a software engineer may work on, though alone each names another job: "Software Engineer, Payroll Event Streaming".
 const TOPICS = set(
   "account,accounts,content,contents,finance,finances,financial,event,events,community,growth,marketing,talent,claims,insurance,revenue,revenues,payroll,tax,sourcing,procurement,purchasing,partnership,partnerships,communications," +
     "policy,training,curriculum,legal,compliance,audit,hr,human resources,customer success,customer service,customer support,customer care,licensing,contracts,store,stores,kitchen,sales,underwriting,investment,alliance,alliances,category,ux,scientist,scientists",
 );
-// An engineer of the books writes software: "Finance Systems Engineer".
 const MONEY = set("finance,finances,financial,accounting,payroll,hr,human resources");
-// Engineers of a site: "infrastructure" is then roads and pipes.
 const ON_SITE = set(
   "project,projects,site,field,design,resident,planning,estimating,commissioning,proposal,tender,civils",
 );
 const STAFF = set(
   "manager,managers,management,specialist,specialists,representative,executive,coordinator,associate,consultant,director,trainer,partner,officer,advisor,adviser,assistant,clerk,analyst,lead,agent",
 );
-// Names of software nobody but its own people puts in a title.
 const PRODUCTS = set(
   "sap,abap,s 4hana,s4 hana,4hana,servicenow,sharepoint,dynamics 365,d365,kubernetes,mulesoft,guidewire,mainframe,siem,cyberark,sailpoint,commvault,openshift,java,.net,dotnet",
 );
@@ -120,23 +111,18 @@ const FOUNDING =
 const TOKEN = /\.net\b|[\p{L}\p{N}]+(?:\.js\b|&[\p{L}\p{N}]+)*[+#]*/gu;
 
 export type Technical = {
-  // Software and IT; an engineer of something else or of nothing the title says; or nothing to say.
   kind: "software" | "engineer";
   // The title says what is engineered, so the post's skills can't make it software.
   hard: boolean;
-  // A start-up's first engineer writes software unless the title says otherwise.
   founding?: boolean;
   // Wins over whatever other kind the part names.
   sure: boolean;
-  // Told by what the job is about, not by a software job's own name.
   about?: boolean;
-  // Where the job's word ends in the part.
   end: number;
 };
 
 type Found = { mark: Mark; word: string; end: number; before: string; after: string };
 
-// The last part read is kept: up to three questions are asked of each.
 let lastRead: { part: string; marks: Found[] } = { part: "", marks: [] };
 
 function marksOf(part: string): Found[] {
@@ -174,7 +160,6 @@ function marksOf(part: string): Found[] {
 const SOFT = new Set<Mark>(["it", "code", "name", "field"]);
 const OPENS = new Set(["", "senior", "sr", "principal", "staff", "junior", "lead", "associate"]);
 
-// The nearest word that says what is engineered, before the job's word or else after it.
 function about(marks: readonly Found[], at: number): "soft" | "hard" | null {
   const onSite = marks.some(
     ({ mark, before }, i) => mark === "engineer" && (at < 0 || i === at) && ON_SITE.has(before),
@@ -202,7 +187,6 @@ export function technical(part: string): Technical | null {
     if (mark === "engineer" || mark === "developer") head = i;
   });
   const last = marks[head];
-  // A field of study, not the job: "Professor of Mechanical Engineering".
   const field = last?.word === "engineering" || last?.word === "architecture";
   const soft = marks.slice(0, head).some(({ mark }) => SOFT.has(mark));
   const isOther = ({ mark, word, after }: Found, i: number) =>
@@ -216,7 +200,6 @@ export function technical(part: string): Technical | null {
       if (last.before === "automation" && of !== "soft")
         return { kind: "engineer", hard: of === "hard", sure: false, end };
       const words = [last.before, ...(of === "soft" ? [] : [...part.split(" "), last.after])];
-      // "Developer Internship Program" is no program's developer.
       if (
         words.some((word) => NOT_CODE.has(word) && !(/^program/.test(word) && word !== last.before))
       )
@@ -239,7 +222,6 @@ export function technical(part: string): Technical | null {
       mark === "other" && !(named >= 0 && i > named && TOPICS.has(word) && !STAFF.has(after)),
   );
   const end = part.length;
-  // "Executive Assistant to the CTO": the boss named is not the job.
   if (marks.some(({ mark, before }, i) => mark === "name" && i > other && !BOSS_OF.has(before)))
     return { kind: "software", hard: false, sure: true, end };
   const software =
@@ -252,17 +234,13 @@ export function technical(part: string): Technical | null {
   return software ? { kind: "software", hard: false, sure: true, about: true, end } : null;
 }
 
-// What the title around an engineer says first: software in "Engineer II, Java", not in "Hardware Intern - Architecture, AI".
 export const aboutWhat = (title: string): "soft" | "hard" | null =>
   about(marksOf(title), -1) ?? (MOBILE_TEAM.test(title) ? "soft" : null);
-// "Staff Engineer, Mobile"; a "mobile engineer" also looks after buildings.
 const MOBILE_TEAM = /\bengineer(?:ing)?(?: manager| lead)? mobile$/;
 
-// Another job altogether: what follows is only what it is about ("Lecturer, AI for Programmers").
 export const namesOther = (part: string): boolean =>
   marksOf(part).some(({ mark }) => mark === "other");
 
-// The last chance for a title that names no kind of work anywhere: "SAP FI - Senior", "Azure + DevOps + GitHub".
 export function saysSoftware(title: string): boolean {
   const marks = marksOf(title);
   if (marks.some(({ mark }) => mark === "other" || mark === "hard")) return false;
@@ -275,7 +253,6 @@ export function saysSoftware(title: string): boolean {
   );
 }
 
-// A title that opens with a product alone: "SAP - Supply Chain Planning - Manager".
 export const isProduct = (part: string): boolean =>
   part
     .split(" ")
@@ -288,7 +265,6 @@ export const namesHard = (part: string): boolean =>
 const FILLERS = set(
   "technical,vice,president,senior,sr,junior,jr,principal,staff,i,ii,iii,iv,1,2,3,of,the,and,&,global,regional,group,summer,winter,2027,2026,project,program,programme,business,process",
 );
-// Nothing but ranks and common words, so the next part may name the job: "Senior Manager, IT".
 export function isGeneric(part: string): boolean {
   const marks = marksOf(part);
   return (

@@ -1,9 +1,6 @@
 import { decodeEntities } from "@/features/jobs/lib/posting/html";
 import type { Page, PageNode } from "../page/dom";
 
-// Tests only: enough of an HTML parser and of CSS selectors to run the readers on saved pages.
-// Web components' open shadow roots are written as declarative shadow DOM: <template shadowrootmode="open">.
-
 const VOID = new Set([
   "area",
   "base",
@@ -31,7 +28,6 @@ class MiniText {
   }
 }
 
-// The saved page, and the stretches of it (declarative shadow roots) that no element's innerHTML shows.
 type Source = { html: string; cuts: [number, number][] };
 
 class MiniElement implements PageNode {
@@ -39,7 +35,6 @@ class MiniElement implements PageNode {
   readonly kids: (MiniElement | MiniText)[] = [];
   innerStart = 0;
   innerEnd = 0;
-  // Set on a "#shadow-root": the element it belongs to.
   host: MiniElement | null = null;
   shadowRoot: MiniElement | null = null;
 
@@ -66,7 +61,6 @@ class MiniElement implements PageNode {
     return this.parent ? this.parent.getRootNode() : this;
   }
 
-  // A slot shows the host's children named for it ("slot" attribute), or the unnamed ones.
   assignedNodes(): (MiniElement | MiniText)[] {
     const host = this.tag === "slot" ? this.getRootNode().host : null;
     if (!host) return [];
@@ -145,7 +139,6 @@ function tagEnd(html: string, from: number): number {
   return html.length;
 }
 
-// Where a <template> opened at "from" closes, past any templates inside it.
 function templateClose(lower: string, from: number): number {
   let depth = 1;
   let at = from;
@@ -219,7 +212,6 @@ function parse(html: string, tag = "#document", source: Source = { html, cuts: [
     const attrs = readAttrs(raw.replace(/\/\s*$/, ""));
     const mode = name === "template" ? attrs.get("shadowrootmode") : undefined;
     if (mode !== undefined) {
-      // A declarative shadow root: its own tree on the element around it; a closed one can't be reached.
       const close = templateClose(lower, end + 1);
       const stop = close === -1 ? html.length : close;
       if (mode === "open" && current !== root) {

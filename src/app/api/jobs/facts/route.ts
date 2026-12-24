@@ -18,8 +18,6 @@ const listed = (params: URLSearchParams, name: string): string[] => [
   ),
 ];
 
-// Pay, workplace and company logo for the cards on My jobs (features/board/lib/facts.ts), at most 40 of each in one ask:
-// GET ?id=<public id>&id=...&company=<name>&company=... Signed in only; never an apply link.
 export const GET = userRoute(
   {
     signIn: "Sign in to see your saved jobs.",

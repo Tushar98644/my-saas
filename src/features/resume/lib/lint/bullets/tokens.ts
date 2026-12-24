@@ -8,7 +8,6 @@ export const CONTENT = /[\p{L}\p{N}]/u;
 const PHRASE_GAP = /^[\s\-‐‑]+$/u;
 const APOSTROPHE_THEN_LETTER = /^['’]\p{L}/u;
 
-// With elisions, "l'équipe" reads as "l'" and "equipe", so French phrases match across the apostrophe.
 export function tokenize(text: string, elisions = false): Token[] {
   return Array.from(text.matchAll(WORD), (match) => {
     const end = match.index + match[0].length;
@@ -68,7 +67,6 @@ export function findPhrases(tokens: readonly Token[], text: string, index: Phras
 
 const MAX_SKIPPED = 2;
 
-// The first real word: after a "1." and up to two words like "I", "we" or "j'ai".
 export function openerIndex(
   tokens: readonly Token[],
   text: string,

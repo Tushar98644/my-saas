@@ -23,7 +23,6 @@ function limitOf(tool: KeptTool, plan: PlanId): number {
 
 export type PlanFullWords = Messages["otto"]["full"];
 
-// `held` is how many the account has: one kept from a bigger plan can be well past the number.
 export function planFullCopy(words: PlanFullWords, format: Format) {
   return (tool: KeptTool, plan: PaidPlanId, held?: number, offerNext = true): string => {
     const limit = limitOf(tool, plan);

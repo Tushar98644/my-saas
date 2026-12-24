@@ -22,29 +22,21 @@ import {
   type SalariesResponse,
 } from "./types";
 
-// The questions the board's pages ask, in the app's one query client (src/lib/queries/client.ts): the same question
-// is asked once however many places show it, dropped when nobody waits for it any more, and asked once more after a
-// lost connection. What belongs to a person carries their id in its key, and signing out empties the client.
+// What belongs to a person carries their id in its key, and signing out empties the client.
 
 const MINUTE = 60_000;
-// The jobs change once a day.
 const SHARED_MS = 6 * 60 * MINUTE;
 export const SHARED = { staleTime: SHARED_MS, gcTime: SHARED_MS } as const;
 const OWN = { staleTime: 10 * MINUTE } as const;
 
-// The path of one job's or company's own answers.
 const of = (path: string, id: string, rest = "") => `${path}/${encodeURIComponent(id)}${rest}`;
 
 export type Search = {
-  // The words and filters these jobs are for: the corrected ones when the asked ones found nothing.
   query: BoardQuery;
   data: BoardResponse;
-  // The words as asked, when `query` holds their corrected spelling.
   instead: string | null;
 };
 
-// A search that found nothing and reads as misspelled: the corrected one and its jobs. Null when there is no better
-// spelling, or the person asked for these words as they are (`exact`).
 async function corrected(
   query: BoardQuery,
   data: BoardResponse,
@@ -57,7 +49,6 @@ async function corrected(
   return better.total > 0 ? { query: fixed, data: better } : null;
 }
 
-// correct: a misspelled search with no jobs answers with the corrected one's.
 export const searchQuery = (query: BoardQuery, correct: boolean) =>
   queryOptions({
     queryKey: ["board", "search", queryParams(query), { correct }] as const,
@@ -78,8 +69,6 @@ export const answerQuery = <T>(name: ReadyName, params: string) =>
     ...SHARED,
   });
 
-// What a title pays, with the words it was asked with: the last answer stays under its own name while the next loads.
-// `full`: every role and country, which only an account gets.
 type Pay = { q: string; where: string; pay: SalariesResponse };
 function payParams(q: string, where: string, full: boolean): string {
   const params = new URLSearchParams({
@@ -110,7 +99,6 @@ export const payQuery = (q: string, where: string, full = false) =>
     },
     staleTime: Infinity,
   });
-// The page's first question about the account brings the full answer along, as it does the jobs' fit (showsFit below).
 let payBeside: { asked: string; pay: Promise<SalariesResponse | null> } | null = null;
 export function showsPay(q: string, where: string): () => void {
   const asked = payParams(q, where, true);
@@ -124,7 +112,6 @@ export function showsPay(q: string, where: string): () => void {
   return () => askMeWith(null);
 }
 
-// One company's summary; null when there is no such company.
 export const companyQuery = (slug: string) =>
   queryOptions({
     queryKey: ["board", "company", slug] as const,
@@ -132,7 +119,6 @@ export const companyQuery = (slug: string) =>
     ...SHARED,
   });
 
-// One job on its own; null when it is gone.
 export const jobQuery = (id: string) =>
   queryOptions({
     queryKey: ["board", "job", id] as const,
@@ -141,7 +127,6 @@ export const jobQuery = (id: string) =>
     ...SHARED,
   });
 
-// Others like a job, and its company's other openings.
 export const moreQuery = (id: string) =>
   queryOptions({
     queryKey: ["board", "more", id] as const,
@@ -149,7 +134,6 @@ export const moreQuery = (id: string) =>
     ...SHARED,
   });
 
-// What a reader may see of a job's post depends on who they are and their plan.
 export type Reader = { id: string; pro: boolean } | null;
 export const postQuery = (id: string, reader: Reader) =>
   queryOptions({
@@ -170,23 +154,19 @@ export const foundersQuery = (userId: string, slug: string) =>
     ...OWN,
   });
 
-// Whether the person has a resume, and whether their plan hides some fits: every answer about fit says so.
 export type FitAbout = { hasResume: boolean; locked: boolean };
 export const fitAboutKey = (userId: string) => ["board-fit", userId, "about"] as const;
 const noteAbout = (client: QueryClient, userId: string, { hasResume, locked }: FitAbout) =>
   client.setQueryData<FitAbout>(fitAboutKey(userId), { hasResume, locked });
 
-// The device's day decides when Free's matches start again, as on the dashboard.
 const zone = () => encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC");
 
 const fitPath = (ids: string) =>
   `/api/board/fit?ids=${ids}&tz=${zone()}${company ? `&founders=${company}` : ""}`;
 
-// Who is looking and how the page's jobs fit them, in one request: useMe asks it in place of /api/me, and fitQuery takes
-// its half from here.
+// One request for both: useMe asks it in place of /api/me, and fitQuery takes its half from here.
 let joint: { ids: string; fit: Promise<BoardFitResponse | null> } | null = null;
-// The jobs whose fit the page shows, and the company whose page it is. Null while the jobs are on their way: a page that
-// is one file for every company or city knows them a moment after it opens, and what is asked about them waits for that.
+// Null while the jobs are on their way: what is asked about them waits for that.
 let shown: string | null = "";
 let company = "";
 const LATE_MS = 2_500;
@@ -203,7 +183,6 @@ function whenShown<T>(ask: (ids: string) => T | Promise<T>): Promise<T> {
     setTimeout(once, LATE_MS, "");
   });
 }
-// The last page's fit, for a visitor who comes back to it: as long as the account's own answer is kept (use-me.ts).
 const KEPT_MS = 5 * MINUTE;
 type KeptFit = { userId: string; ids: string; at: number; answer: BoardFitResponse };
 function keptFit(userId: string, ids: string): KeptFit | null {
@@ -211,7 +190,6 @@ function keptFit(userId: string, ids: string): KeptFit | null {
   const age = kept ? Date.now() - kept.at : -1;
   return kept?.userId === userId && kept.ids === ids && age >= 0 && age < KEPT_MS ? kept : null;
 }
-// `ids` is what the page opens with; the first question about the account then brings their fit along.
 export function showsFit(ids: string | null, of = ""): () => void {
   shown = ids;
   company = of;
@@ -224,7 +202,6 @@ export function showsFit(ids: string | null, of = ""): () => void {
     shown ??= "";
   };
 }
-// The page's one answer about its jobs, for what comes along with their fit; null on a page that shows none.
 const shownFit = (client: QueryClient, userId: string) =>
   whenShown((ids) => (ids ? client.fetchQuery(fitQuery(userId, ids)).catch(() => null) : null));
 function askMeAndFit(ids: string): Promise<MeResponse> {
@@ -250,7 +227,6 @@ export const fitQuery = (userId: string, ids: string) =>
     initialDataUpdatedAt: () => keptFit(userId, ids)?.at,
   });
 
-// The saved jobs' ids, for the bookmarks. The fit's answer names them, so a page that shows fit asks nothing more.
 export const savedIdsQuery = (userId: string) =>
   queryOptions({
     queryKey: queryKeys.savedJobIds(userId),
@@ -264,7 +240,6 @@ export const savedIdsQuery = (userId: string) =>
     staleTime: 10 * MINUTE,
   });
 
-// search: the board's own words and filters, which narrow it on Pro.
 export const bestQuery = (userId: string, page: number, search: string) =>
   queryOptions({
     queryKey: ["board-fit", userId, "best", page, search] as const,

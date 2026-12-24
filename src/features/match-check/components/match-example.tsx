@@ -1,21 +1,17 @@
-import { k } from "@/components/site/kit";
-import {
-  ANSWER_LIST,
-  AnswerPart,
-  Workbench,
-  WorkHalf,
-} from "@/features/tools/components/shared/workbench";
-import type { MatchCheck, MatchRow } from "@/features/match-check/lib/check";
+import { ExamplePanel } from "@/features/tools/components/shared/workbench";
+import type { MatchCheck, MatchCount, MatchRow } from "@/features/match-check/lib/check";
 import type { MatchCheckMessages } from "@/features/match-check/lib/copy";
 import type { MatchScore } from "@/features/match-check/lib/score";
 import type { Format } from "@/i18n/intl";
-import { RowItem } from "./match-result";
-import { ScoreFixes, ScoreValue } from "./match-score";
+import { SkillStatus } from "./match-result";
+import { ScoreFixes, ScoreRing, SkillCount } from "./match-score";
 
-export type Example = { score: MatchScore; rows: MatchRow[] };
+export type Example = {
+  score: MatchScore;
+  must: MatchCount;
+  rows: Pick<MatchRow, "id" | "term" | "status">[];
+};
 
-// A few lines of the sample's own result, for the page to print before anyone has checked anything: the changes worth
-// most, and a skill of each status.
 export function exampleOf({
   check,
   score,
@@ -24,15 +20,19 @@ export function exampleOf({
   score: MatchScore | null;
 }): Example {
   if (!score) throw new Error("The sample has no score");
-  const rows = (["missing", "listed", "shown"] as const).flatMap(
-    (status) => check.rows.find((row) => row.status === status) ?? [],
-  );
-  return { score: { ...score, parts: [], fixes: score.fixes.slice(0, 2) }, rows };
+  const rows = (["shown", "listed", "missing"] as const).flatMap((wanted) => {
+    const row = check.rows.find(({ status }) => status === wanted);
+    return row ? [{ id: row.id, term: row.term, status: row.status }] : [];
+  });
+  return {
+    score: { ...score, parts: [], fixes: score.fixes.slice(0, 2) },
+    must: check.must,
+    rows,
+  };
 }
 
-// What a check will show, in the result's own layout and marked as an example.
 export function MatchExample({
-  example,
+  example: { score, must, rows },
   t,
   format,
 }: {
@@ -41,25 +41,20 @@ export function MatchExample({
   format: Format;
 }) {
   return (
-    <section aria-labelledby="example-title" className="mt-8 flex flex-col gap-4 max-sm:mt-6">
-      <h2 id="example-title" className={k.h2}>
-        {t.example}
-      </h2>
-      <Workbench>
-        <WorkHalf id="example-score" title={t.score.title}>
-          <ScoreValue score={example.score} example t={t} format={format} />
-          <AnswerPart title={t.score.fixesTitle}>
-            <ScoreFixes score={example.score} t={t} format={format} />
-          </AnswerPart>
-        </WorkHalf>
-        <WorkHalf id="example-skills" title={t.result.groups.all}>
-          <ul className={ANSWER_LIST}>
-            {example.rows.map((row) => (
-              <RowItem key={row.id} rows={[row]} t={t} />
-            ))}
-          </ul>
-        </WorkHalf>
-      </Workbench>
-    </section>
+    <ExamplePanel id="example-title" title={t.example}>
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5">
+        <ScoreRing score={score} t={t} format={format} />
+        <SkillCount label={t.score.parts.must} count={must} t={t} format={format} />
+      </div>
+      <ul className="flex flex-col gap-2 border-t border-border pt-3.5">
+        {rows.map(({ id, term, status }) => (
+          <SkillStatus key={id} term={term} status={status} t={t} />
+        ))}
+      </ul>
+      <div className="border-t border-border pt-3.5">
+        <h3 className="mb-2 text-[15px]/6 font-semibold text-ink">{t.score.fixesTitle}</h3>
+        <ScoreFixes score={score} t={t} format={format} />
+      </div>
+    </ExamplePanel>
   );
 }

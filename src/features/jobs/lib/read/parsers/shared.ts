@@ -27,14 +27,11 @@ export type RawJob = {
   validThrough: number | null;
   url: string;
   text: string;
-  // The text is only the post's start, all its source's list gives.
   excerpt?: boolean;
   seniority?: Seniority | null;
-  // The kind of work the source itself states (official-kinds.ts), for a title that names none. Coded: it is an
-  // occupation's own code, surer than a title read in a language the rules know little of.
+  // coded: an occupation's own code, surer than a title in a language the rules know little of.
   work?: { kind: WorkKind; coded?: boolean };
-  // The pay range from the source's own salary fields (pay.ts payFromFields). Absent: normalize reads the text; null:
-  // the source's fields say the text's figure is no range (a lower bound only), so nothing is read.
+  // Absent: the text is read. Null: the source says the text's figure is no range, so it isn't.
   pay?: Pay | null;
   // What the hash reads instead of the fields, for a source whose list has no post (Workday).
   hashKey?: string;
@@ -60,7 +57,7 @@ export function joinLocation(parts: readonly (string | null | undefined)[]): str
 
 export const REMOTE_WORDS = /\b(?:remote|anywhere|distributed|work from home)\b/i;
 
-// A job's places, led by what the board's own workplace field says: "Hybrid · Berlin". The field beats the places' words.
+// The board's own workplace field beats the places' words.
 export function placed(
   field: string | null | undefined,
   places: readonly (string | null | undefined)[],
@@ -80,7 +77,7 @@ export function eachItem<T>(items: readonly unknown[], schema: z.ZodType<T>): T[
   });
 }
 
-// "Associate" is left out: on LinkedIn's scale it is a step above entry level, and a third of such posts ask for years.
+// "Associate" is left out: on LinkedIn's scale it is a step above entry level.
 const BOARD_LEVELS: Record<string, Seniority> = {
   internship: "intern",
   student: "intern",
@@ -101,8 +98,6 @@ export const levelFrom = (value: string | null | undefined): Seniority | null =>
 export const epochSeconds = (value: number | null | undefined) =>
   typeof value === "number" && value > 0 ? toTime(value * 1000) : null;
 
-// A place with its country named once, from a feed's ISO code: "Plano, TX" + "US" is "Plano, TX, United States";
-// the country alone when the post names no town.
 export function placeWithCountry(place: string, code: string | null | undefined): string {
   const iso = code?.trim().toUpperCase() ?? "";
   if (!isCountryCode(iso)) return place;
@@ -113,7 +108,7 @@ export function placeWithCountry(place: string, code: string | null | undefined)
   return named ? place : `${place}, ${countryName(iso)}`;
 }
 
-// A post that names no place is in the employer's one country, so it shows only to people who can work there.
+// A post that names no place shows only to people who can work in the employer's one country.
 export function withPlace(raws: RawJob[], place: string | undefined): RawJob[] {
   if (!place) return raws;
   return raws.map((raw) =>

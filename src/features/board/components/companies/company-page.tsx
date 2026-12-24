@@ -11,7 +11,7 @@ import { Drawing } from "../ui/drawing";
 import { JOB_ROWS, JobRow } from "../job/job-row";
 import { LockIcon } from "../ui/icons";
 import { JobSheet, LazyJobPanel } from "../job/job-sheet";
-import { BOARD_PATHS, useBoardHref } from "../ui/links";
+import { BOARD_PATHS, useBoardHref, useCompanyHref } from "../ui/links";
 import { Chips } from "../search/filter-chips";
 import { ListFind } from "../search/list-find";
 import { Logo } from "../ui/logo";
@@ -30,27 +30,23 @@ import { ListWaiting, useSlow } from "../ui/waiting";
 import { type BoardWords, useBoardWords } from "../ui/words";
 import { btn, H1, CARD, LIST_CARD, PAGE, BackLink, EmptyState, Facts, LEDE } from "../ui/ui";
 
-// So few jobs that a chart of them says less than the list itself.
 const FEW_JOBS = 6;
 const WEEK = 7;
 const KINDS_SHOWN = 6;
 const PLACES_SHOWN = 8;
 
-// The board's words with this page's own (c).
 function useWords() {
   const words = useBoardWords();
   const c = useMessages("boardCompany");
   return { ...words, words, c };
 }
 
-// What a click on a fact asks the list of jobs for.
 type Narrow = Pick<BoardQuery, "where" | "country" | "level" | "role" | "workplace">;
 export type Picking = { on: Narrow; pick: (patch: Partial<Narrow>) => void };
 const ALL: Narrow = { where: "", country: [], level: [], role: [], workplace: [] };
 
 const SECTION_TITLE = "text-[15.5px] leading-[1.4] font-semibold";
 
-// One card of the facts beside the jobs.
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="p-5.5 [&_small]:text-[12.5px] [&_small]:text-soft">
@@ -69,7 +65,6 @@ type Fact = {
   pick?: () => void;
 };
 
-// A fact with its number of jobs; on the company's own page it is a button that filters the list.
 function FactRow({
   fact: { name, n: jobs, on, pick },
   columns,
@@ -110,7 +105,6 @@ function FactRow({
   );
 }
 
-// Facts as bars, the longest for the most jobs.
 function Breakdown({ rows, bars = true }: { rows: Fact[]; bars?: boolean }) {
   const top = Math.max(1, ...rows.map(({ n }) => n));
   return (
@@ -145,7 +139,6 @@ function Breakdown({ rows, bars = true }: { rows: Fact[]; bars?: boolean }) {
   );
 }
 
-// Junior to director: the deeper the blue, the more senior, as on Salaries and the pay card.
 const LEVEL_TONE: Record<Seniority, string> = {
   intern: "#b5c5ee",
   junior: "#9aafe6",
@@ -162,7 +155,6 @@ const PLACE_TONE: Record<Workplace, string> = {
 };
 const PLACES: Workplace[] = ["remote", "hybrid", "onsite"];
 
-// How fast they hire: a bar a day, this week's in coral.
 function Speed({ company }: { company: CompanyDetail }) {
   const { c, n: count, countRich } = useWords();
   const days = company.postedByDay;
@@ -208,7 +200,6 @@ function Speed({ company }: { company: CompanyDetail }) {
   );
 }
 
-// Remote, hybrid and on-site as parts of one bar. One kind only is a sentence, and the page's heading says it.
 function Workplaces({ company, picking }: { company: CompanyDetail; picking?: Picking }) {
   const { c, workplaceChoice } = useWords();
   const rows = PLACES.map((key) => {
@@ -253,7 +244,6 @@ function Workplaces({ company, picking }: { company: CompanyDetail; picking?: Pi
   );
 }
 
-// Pay from the company's own job posts that list it: the middle half of it, with the median marked.
 function Pay({ company }: { company: CompanyDetail }) {
   const { c, rich, yearly, count } = useWords();
   const pay = company.pay;
@@ -285,7 +275,6 @@ function Pay({ company }: { company: CompanyDetail }) {
 const siteName = (website: string) =>
   website.replace(/^https?:\/\/(?:www\.)?/, "").replace(/\/$/, "");
 
-// What the company is, from public sources; only the facts we have.
 function About({ company, inHead }: { company: CompanyDetail; inHead: boolean }) {
   const { c, t, n } = useWords();
   const about = company.about;
@@ -341,7 +330,7 @@ const profileName = (url: string, other: string) =>
       ? "X"
       : other;
 
-// The names come from the server for Pro only; everyone else gets the number. Nothing when we know none.
+// The names come from the server for Pro only; everyone else gets the number.
 function Founders({ company }: { company: CompanyDetail }) {
   const { c, count: counted } = useWords();
   const { pro } = useViewer();
@@ -392,7 +381,7 @@ function Founders({ company }: { company: CompanyDetail }) {
           <button
             type="button"
             className={btn("light", "md", "mt-4")}
-            onClick={() => openProSheet(c.founders.pro)}
+            onClick={() => openProSheet("founders", c.founders.pro)}
           >
             <LockIcon />
             {counted(c.founders.see, count)}
@@ -406,7 +395,6 @@ function Founders({ company }: { company: CompanyDetail }) {
 const WITH_THE = /^(?:United |Netherlands|Philippines|Czech Republic|Dominican Republic)/;
 const named = (country: string) => (WITH_THE.test(country) ? `the ${country}` : country);
 
-// Where a company hires, in one line from its own jobs.
 function hiringLine(
   company: CompanyDetail,
   { hires }: Messages["boardCompany"],
@@ -433,7 +421,7 @@ function hiringLine(
 }
 
 function Similar({ company, wide = false }: { company: CompanyDetail; wide?: boolean }) {
-  const linkTo = useBoardHref();
+  const companyHref = useCompanyHref();
   const { c: words, t, count } = useWords();
   if (!company.similar.length) return null;
   return (
@@ -450,7 +438,7 @@ function Similar({ company, wide = false }: { company: CompanyDetail; wide?: boo
           <a
             key={c.slug}
             className="-mx-1.5 -my-1 flex items-center gap-3 rounded-lg px-1.5 py-1 text-[14.5px] transition-[background-color] duration-150 hover:bg-[#f4f6fb] [&_b]:tabular-nums [&>span:nth-child(2)]:flex-1"
-            href={linkTo(`${BOARD_PATHS.company}/${c.slug}`)}
+            href={companyHref(c.slug, c.page)}
           >
             <Logo company={c.name} src={c.logo} />
             <span>{c.name}</span>
@@ -462,8 +450,6 @@ function Similar({ company, wide = false }: { company: CompanyDetail; wide?: boo
   );
 }
 
-// inHead: the page's heading already says what the company does and links to its site, and a small company's list
-// is followed by the similar ones. picking: a click on a fact filters the jobs beside it.
 export function Side({
   company,
   inHead = false,
@@ -559,7 +545,6 @@ export function Side({
 
 type Narrowed = { key: string; label: string; patch: Partial<Narrow> };
 
-// The filters on, each to take off with a click.
 function onNow(on: Narrow, company: CompanyDetail, words: BoardWords): Narrowed[] {
   const place = company.places.find(
     (each) => each.name.toLowerCase() === on.where || on.country?.includes(each.country),
@@ -630,8 +615,7 @@ function KeyFacts({ company }: { company: CompanyDetail }) {
   return <Facts items={facts} />;
 }
 
-// Pages kept as one static file, whose last word is in the address: the browser reads it once the page is shown.
-// /company/<slug>, in any language: the last part of the path.
+// One static file for every company: the browser reads the slug from the address once it is shown.
 const slugOf = () =>
   decodeURIComponent(window.location.pathname.replace(/\/+$/, "").split("/").at(-1) ?? "")
     .toLowerCase()
@@ -663,7 +647,6 @@ function CompanyPage({ slug }: { slug: string }) {
   const ready = company && typeof company === "object" ? company : null;
   const name = ready?.name ?? c.thisCompany;
 
-  // The kinds of work of all its jobs, kept while the list is filtered.
   if (data && !roles) setRoles(data.facets.role ?? {});
 
   const on: Narrow = {
@@ -681,7 +664,6 @@ function CompanyPage({ slug }: { slug: string }) {
     on,
     pick: (patch) => {
       ask(patch);
-      // The facts run longer than a filtered list: back up to its top when that is off the screen.
       const list = document.getElementById("board-list");
       if (list && (narrow || list.getBoundingClientRect().top < 0))
         list.scrollIntoView({ block: "start" });

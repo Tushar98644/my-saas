@@ -5,7 +5,6 @@ export type SaveState = "saving" | "saved" | "device" | "local" | "retrying" | "
 
 export type SaveProblem = Extract<SaveState, "retrying" | "unsaved">;
 
-// The account's copy is the one that counts once there is one; this browser's is the fallback.
 export function saveState(local: LocalSave, backup: Backup, signedIn: boolean): SaveState {
   if (local === "pending") return "saving";
   if (!signedIn) return local === "failed" ? "unsaved" : "device";

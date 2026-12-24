@@ -17,11 +17,10 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const PER_MINUTE = 30;
-// Notes from one network, up to 20 a call: past them its visits aren't counted, so none uses up everybody's (ceiling.ts).
+// Per network, so one of them never uses up everybody's count; past them visits aren't counted.
 const NOTES = { hour: 600, day: 2_000 } as const;
 const NOT_NOTED = { noted: false, identified: false };
 
-// The browser's beacon: page views, named events and web vitals, sent on to PostHog from here.
 export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {
   const blocked = rejectCrossSite(req) ?? rejectNonJson(req);
   if (blocked) return blocked;
@@ -46,7 +45,6 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     return ok(NOT_NOTED, { headers: NO_STORE });
   try {
     const { visitor, linked, session, items } = beacon;
-    // The session's own claim names who is looking; the full check only where a row is written or ids are linked.
     const hint = await currentUserIdHint();
     const views = items.flatMap((item) => {
       if (hint === null || item.type !== "view" || item.opened) return [];

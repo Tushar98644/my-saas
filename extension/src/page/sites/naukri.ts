@@ -8,7 +8,6 @@ const LOCATION = "[class*='jhc__location']";
 const TEXT = ["[class*='dang-inner-html']", "[class*='job-desc']", "section[class*='JDC']"];
 const SKILLS = "[class*='key-skill'] a, [class*='key-skill'] span[class*='chip']";
 
-// Each city is its own link; without links the line reads "Location: Bengaluru".
 function location(root: PageNode): string {
   const field = root.querySelector(LOCATION);
   if (!field) return "";

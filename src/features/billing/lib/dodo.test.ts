@@ -17,7 +17,6 @@ import {
 import { dodoId, installFakeDodo, type DodoStatus, type FakeDodo } from "./dodo-testing";
 import type { BillingError } from "./errors";
 
-// Paddle ids are a prefix and 26 lowercase letters or digits.
 const paddleId = (kind: "sub" | "ctm" | "txn" | "pri", name: string | number) =>
   `${kind}_${String(name).padStart(26, "0")}`;
 

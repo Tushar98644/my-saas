@@ -1,4 +1,3 @@
-// next/font for the light pages: the classes and faces are written in ../fonts.css.
 type Face = { variable?: string; declarations?: { prop: string; value: string }[] };
 
 const face = (family: string) => (options: Face) => ({

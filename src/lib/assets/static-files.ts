@@ -10,14 +10,8 @@ import { PICTURES_PREFIX } from "@/lib/assets/pictures-version";
 import { DAY_PREFIX } from "@/lean/app/day-pages";
 import { LEAN_ASSET_PREFIX } from "@/lean/paths";
 
-// The app's own scripts, styles, fonts (.next/static) and pictures in the public bucket (docs/static-files.md). They were most of
-// a page's requests to Vercel, which counts every one, while the bucket's CDN counts none. The build uploads them
-// (scripts/site-build/static-files.ts) before Vercel puts the new deployment live, and never overwrites one.
-
 export const STATIC_PREFIX = "_next/static/";
-// One list of files per deploy, so files no recent deploy uses can go.
 export const DEPLOYS_PREFIX = "_next/deploys/";
-// Everything the build uploads, besides those lists.
 const PREFIXES = [STATIC_PREFIX, PICTURES_PREFIX, LEAN_ASSET_PREFIX, DAY_PREFIX] as const;
 // How far back a deployment can still be rolled back to, or an open tab still load its pages.
 const KEPT_DAYS = 60;
@@ -44,10 +38,9 @@ async function eachAtOnce<T>(items: readonly T[], run: (item: T) => Promise<void
   );
 }
 
-// A file on disk and its name in the bucket.
 export type BuiltFile = { key: string; file: string };
 
-// Every file of a build's folder that a browser may ask for. Source maps stay out of the public bucket.
+// Source maps stay out of the public bucket.
 export async function builtFiles(dir: string, prefix: string): Promise<BuiltFile[]> {
   const found = await readdir(dir, { recursive: true, withFileTypes: true });
   return found
@@ -58,10 +51,8 @@ export async function builtFiles(dir: string, prefix: string): Promise<BuiltFile
     });
 }
 
-// What the CDN would pack itself is packed here once, as tightly as it goes: a tenth to a sixth off every page.
 const PACKED = /\.(js|css|svg|json)$/;
 
-// R2 may hand a packed file back unpacked already.
 function unpacked(stored: Buffer | null): Buffer {
   if (!stored) return Buffer.alloc(0);
   try {
@@ -77,7 +68,6 @@ export async function uploadStaticFiles(
   built: readonly BuiltFile[],
   store: StaticStore,
   now = Date.now(),
-  // What else this deploy uses, so the clean-up keeps it: the day's pages, which are written over every day.
   used: readonly string[] = [],
 ): Promise<StaticUpload> {
   const files = built.map(({ key }) => key).sort();
@@ -100,9 +90,8 @@ export async function uploadStaticFiles(
       const asBefore = had.etag
         ? had.etag === createHash("md5").update(bytes).digest("hex")
         : had.size === bytes.length;
-      // Another version of the packer packs the same file another way.
       const same = asBefore || (packed && raw.equals(unpacked(await store.get(key))));
-      // Names carry a hash of what they hold. Writing over one would break the pages already using it.
+      // Names carry a hash of what they hold: writing over one would break the pages already using it.
       if (!same) throw new Error(`${key} is in the bucket with other contents.`);
       return;
     }
@@ -117,8 +106,7 @@ export async function uploadStaticFiles(
   return stats;
 }
 
-// The finished pages' script under the one name they know (src/lean/paths.ts LIVE_SCRIPT), written over by each deploy, and
-// so kept an hour, not a year. Its later parts are named from its own folder.
+// One name for every deploy, written over each time, and so kept an hour, not a year.
 export async function uploadLiveScript(file: string, store: StaticStore): Promise<void> {
   const cache = "public, max-age=3600, stale-while-revalidate=86400, no-transform";
   await store.put(
@@ -132,7 +120,6 @@ export async function uploadLiveScript(file: string, store: StaticStore): Promis
   );
 }
 
-// Deletes the files that no deploy of the last KEPT_DAYS, nor any of the last KEPT_DEPLOYS, was built with.
 export async function pruneStaticFiles(store: StaticStore, now = Date.now()): Promise<number> {
   const deploys = (await store.list(DEPLOYS_PREFIX)).map(({ key }) => key).sort();
   const old = deploys.slice(0, -KEPT_DEPLOYS).filter((key) => {
@@ -149,7 +136,7 @@ export async function pruneStaticFiles(store: StaticStore, now = Date.now()): Pr
       for (const file of JSON.parse(list.toString("utf8")) as string[]) used.add(file);
     },
   );
-  // A finished company page may be older than any deploy kept here: its fonts and drawings stay (15 small files).
+  // A finished company page may be older than any deploy kept here, so its fonts and drawings stay.
   const paged = (key: string) => key.startsWith(LEAN_ASSET_PREFIX) && !/\.(js|css)$/.test(key);
   const dead = (await listStatic(store)).filter(({ key }) => !used.has(key) && !paged(key));
   await eachAtOnce(dead, ({ key }) => store.delete(key));
@@ -157,9 +144,7 @@ export async function pruneStaticFiles(store: StaticStore, now = Date.now()): Pr
   return dead.length;
 }
 
-// Asks for one file of each kind as a page of ours would, and throws when a browser would refuse it. Each is asked for
-// twice without naming a site first, as crawlers do: the CDN then keeps that answer, and hands the same one to browsers,
-// so it must let our pages read the file too (the CDN's header rule, docs/static-files.md).
+// Asked twice without an origin, as crawlers do: the CDN hands that kept answer to browsers.
 export async function checkStaticFiles(url: string, files: string[], origin: string) {
   const ask = async (key: string, headers: Record<string, string>) => {
     const res = await fetch(`${url}/${key}`, { headers, signal: AbortSignal.timeout(20_000) });

@@ -12,7 +12,6 @@ import type { StopShape, TourStop } from "./tours";
 
 type TourEnd = { finished: boolean; reached: number; total: number };
 
-// The tip card renders in its own React root, outside any messages provider, so its words come in here.
 type TourLabels = Messages["onboarding"]["tip"];
 
 export type StartTourOptions = {
@@ -22,11 +21,9 @@ export type StartTourOptions = {
   onEnd: (end: TourEnd) => void;
 };
 
-// At most four first-run tips; the studio plans its own three (studio-plan.ts).
 const MAX_TIPS = 4;
 const REVEAL_ATTRIBUTE = "data-otto-tour-reveal";
 const SCREEN_TIMEOUT_MS = 6_000;
-// Bars that stay on screen while the page scrolls; the step bars carry data-tour-edge.
 const EDGE_SELECTOR = "header, nav, [data-tour-edge]";
 const RING: Record<StopShape, { padding: number; radius: string }> = {
   card: { padding: 6, radius: "rounded-3xl" },
@@ -258,7 +255,6 @@ function Tip({ stop, target, position, total, labels, onBack, onNext, onSkip }: 
   );
 }
 
-// The part of the screen no sticky bar covers; a bar holding the target doesn't count.
 function bandAround(target: Element, box: DOMRect) {
   const edges: DOMRect[] = [];
   for (const element of document.querySelectorAll(EDGE_SELECTOR)) {

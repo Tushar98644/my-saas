@@ -15,7 +15,6 @@ export const RESUME_CHECKER_PAGE: SeoPage = {
   lastModified: PRODUCT_PAGES_UPDATED,
 };
 
-// Each file check named by its passing result in file-checks.ts, in the order the report runs them.
 export const CHECK_NAMES = {
   "text-layer": "textReadable",
   "contact-email": "emailFound",
@@ -34,7 +33,6 @@ export const CHECK_NAMES = {
 
 export const CHECK_IDS = Object.keys(CHECK_NAMES) as CheckId[];
 
-// The numbers the answers quote, all from the plan config.
 export function resumeCheckerFaqValues(format: Format): Record<string, string> {
   return {
     checks: format.number(FREE_TOOLS.check.signedOut),

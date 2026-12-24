@@ -9,26 +9,23 @@ export type LinkedPair = Omit<ExamplePair, "slug"> & { href: string };
 
 export type RowWords = {
   lint: Pick<LintMessages, "quote" | "issues">;
-  // Why each flag matters, from the lint namespace's help.
   why: Readonly<Record<LintIssueId, string>>;
   labels: Messages["studioEditor"]["chips"];
   locale: Locale;
   pairs: Partial<Record<LintIssueId, LinkedPair>>;
 };
 
-// A line and what the check says about it, in the reader's language.
 export type LineRow = {
   line: string;
   flags: { id: LintIssueId; high: boolean; label: string; text: string; why?: string }[];
+  words: string[];
   pair?: LinkedPair;
 };
 
-// The pasted lines that hold a word: there is nothing to say about "???".
 export function linesToCheck(text: string): string[] {
   return pastedLines(text).filter((line) => /[\p{L}\p{N}]/u.test(line));
 }
 
-// Flags whose own text already says why they matter.
 const SAID: ReadonlySet<LintIssueId> = new Set([
   "duty",
   "first-person",
@@ -39,7 +36,6 @@ const SAID: ReadonlySet<LintIssueId> = new Set([
   "too-short",
 ] satisfies LintIssueId[]);
 
-// Why a flag matters and an example of a stronger line come once, at the first line they answer.
 export function lineRows(
   lines: readonly string[],
   results: readonly (readonly LintIssue[])[],
@@ -63,6 +59,7 @@ export function lineRows(
     const top = issues[0]?.id;
     const pair = top && !paired.has(top) ? pairs[top] : undefined;
     if (top && pair) paired.add(top);
-    return { line, flags, ...(pair && { pair }) };
+    const words = issues.flatMap(({ match }) => match ?? []);
+    return { line, flags, words, ...(pair && { pair }) };
   });
 }

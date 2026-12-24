@@ -15,12 +15,7 @@ import { PAINTS, type Paint, WidePanel, ToolFinder } from "./tool-finder";
 import type { ToolArt } from "./tool-sets";
 import { H2, Questions } from "../ui/ui";
 
-// What Otto offers besides the jobs, by what the visitor is trying to do: the tools, then the ones one country has
-// alone, Otto Jobs in an AI app, and questions. Each tool's words are in boardTools, said as it works today.
-
 type Words = Messages["boardTools"];
-// art: its drawing in public/board/tools. note: said only where it isn't simply free
-// with no account. lead: the few shown large at the top, on this paint, with an example of their result.
 type ToolPlan = {
   id: keyof Words["tools"];
   path: string;
@@ -102,7 +97,6 @@ const GROUPS: GroupPlan[] = [
   },
 ];
 
-// The tools this language has, in its own words.
 async function groupsIn(t: Words) {
   const [locale, href] = await Promise.all([getLocale(), getLocalize()]);
   const groups = await Promise.all(
@@ -135,7 +129,6 @@ async function groupsIn(t: Words) {
   return groups.filter(({ tools }) => tools.length);
 }
 
-// The calculators one country has alone (India's, Brazil's, Spain's and Mexico's), as plain lines.
 async function localTools() {
   const [locale, href] = await Promise.all([getLocale(), getLocalize()]);
   const shown = await Promise.all(

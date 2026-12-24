@@ -13,8 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return localizedMetadata({ ...map, path: PATH });
 }
 
-// The cities whose cards are in view as the page opens come with their details, the rest of the list without, and the
-// others with what the map draws of them: 8 KB in place of 44. The page gets them in full once it is used.
+// Only these cities come with details: 8 KB in place of 44.
 const IN_FULL = 10;
 const tenth = (degrees: number) => Math.round(degrees * 10) / 10;
 

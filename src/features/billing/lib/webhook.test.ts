@@ -105,7 +105,6 @@ const sendAs = (id: string, body: string) =>
 
 const paid = (fields: PaymentFields = {}) => paymentEvent("payment.succeeded", fields);
 
-// A JSON body with a valid signature but a payload of our choosing.
 const rawEvent = (type: string, data: unknown) =>
   JSON.stringify({ type, timestamp: dodoTime(Date.now()), data });
 
@@ -150,12 +149,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// The calls of one log event, or every call at that level without a name.
 const calls = (level: (typeof LEVELS)[number], name = "") =>
   vi.mocked(console[level]).mock.calls.filter((call) => String(call[0]).includes(name));
 const logged = (level: (typeof LEVELS)[number], name = "") => JSON.stringify(calls(level, name));
 
-// verifyWebhook's own cases are in dodo-events.test.ts.
 describe("signature", () => {
   it("accepts a body signed with the endpoint's secret, and answers 401 for another's or a stale one, changing nothing", async () => {
     await createUser();
@@ -236,7 +233,6 @@ describe("idempotency and order", () => {
   it("ignores a late redelivery: the newer event already wrote the state Dodo now sends", async () => {
     await tracked({ billingEventAt: 1_000 });
     expect(await send("subscription.updated", cancelling, 3_000)).toEqual(APPLIED);
-    // Dodo retries the older renewal with the subscription as it is now.
     expect(await send("subscription.renewed", cancelling, 2_000)).toEqual(IGNORED);
     const row = { planStatus: "scheduled_cancel", billingEventAt: 3_000 };
     expect(await reload()).toMatchObject(row);
@@ -330,7 +326,6 @@ describe("idempotency and order", () => {
   });
 });
 
-// How Dodo's statuses are read is toState's, in dodo-events.test.ts; these check the row it writes.
 describe("statuses", () => {
   const { start, monthEnd } = TEST_DATES;
   const nothingRenews = { planInterval: null, planRenewsAt: null, planPeriodEndsAt: null };
@@ -605,7 +600,6 @@ describe("checkout_completed analytics", () => {
       const ids = { payment_id: dodoId("pay", index), subscription_id: sub(`s${index}`) };
       expect(await deliver(paid({ ...ids, ...fields }))).toEqual(APPLIED);
     }
-    // Without a user_id, the stored subscription says who paid.
     expect(await deliver(paid({ metadata: choice }))).toEqual(APPLIED);
     expect(captured.mock.calls).toEqual(
       [...cases.map(([, props]) => props), { usd: 15 }].map((props) =>
@@ -700,7 +694,6 @@ describe("a subscription signed for a deleted account", () => {
     resetEnvForTests();
     current = {};
     lookup.mockReset();
-    // Dodo's own state: active until a cancel goes through.
     lookup.mockImplementation(async () =>
       DodoSubscriptionSchema.parse(subscriptionPayload("subscription.active", orphan(current))),
     );

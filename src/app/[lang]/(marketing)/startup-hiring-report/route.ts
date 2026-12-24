@@ -9,16 +9,10 @@ import {
 } from "@/features/jobs/lib/companies/public-pages-load";
 import { SEO_PATHS } from "@/content/paths";
 
-// The startup hiring report as lean HTML (src/lean/pages/hiring-report.tsx), one ISR entry per address. Kept a day:
-// its data changes once a day, and hourly rebuilds only cost CPU and invocations on the free plan. The ingest drops
-// it with the jobs cache (public-cache.ts), and a failed read throws, so Next keeps the last good page and reads
-// again on the next visit. During `next build` a failed read shows the empty state instead (keptRead), until the
-// daily run drops the jobs cache. English only until the hiringReport namespace is translated (src/i18n/pages.ts);
-// elsewhere it is a 404. Route handlers get no layouts: hiringReportFor checks the language and publishing.
+// Kept a day. A failed read throws, so Next keeps the last good page and reads again.
 export const dynamic = "force-static";
 export const revalidate = 86400;
 
-// Each language that publishes the report, rendered at build time as the App Router page was.
 export async function generateStaticParams(): Promise<{ lang: string }[]> {
   return (await publishedLocales(SEO_PATHS.hiringReport)).map((locale) => ({
     lang: localeSegment(locale),

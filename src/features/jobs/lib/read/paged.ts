@@ -1,12 +1,8 @@
 import { JobReadError } from "@/features/jobs/lib/posting/errors";
 import type { RawJob } from "./parsers";
 
-// A careers site that lists its jobs over several pages, in its own order (not by date): every read asks for all of
-// them, one after the other, until the page's own total is reached.
-
 export type JobPage = {
   jobs: RawJob[];
-  // Entries on the page, and in the whole list as the page says.
   listed: number;
   total: number;
 };
@@ -42,7 +38,7 @@ export async function readPages(
       whole = true;
       break;
     }
-    // A page that adds nothing (a site that repeats its last one) ends the list too, but closes nothing.
+    // A page that adds nothing (a site repeating its last one) ends the list, but closes nothing.
     if (found.size === before || found.size >= limits.perBoard || Date.now() >= stopAt) break;
   }
   return { raws: [...found.values()], incremental: !whole };

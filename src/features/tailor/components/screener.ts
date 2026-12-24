@@ -41,11 +41,9 @@ export type Screener = {
   unrelated: number;
   title: TitleCheck | null;
   summary: SummaryCheck;
-  // Besides the skills, which are asked about one by one: a line that reads weakly, the title, the summary.
   tips: FixFirst[];
 };
 
-// The reader's words for the screener; English when left out.
 export type ScreenerWords = { words: ReasonWords; lint: LintMessages; locale: Locale };
 
 export function buildScreener(

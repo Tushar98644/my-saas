@@ -1,10 +1,9 @@
 import { doorOf, type PageDoor } from "@/features/board/lib/page-door";
 import type { BoardQuery } from "../data/types";
 
-// A search's first page is everyone's, the next ones need a free account and the rest Pro (doorOf). A page they may not
-// see isn't even asked for: the first page is, and it stands blurred under the lock (page-lock.tsx).
+// A page they may not see isn't even asked for: the first one stands blurred under the lock.
 
-// A new search keeps the words and filters before it, never the page: so a lock never outlives its search.
+// Never the page, so a lock never outlives its search.
 export const nextSearch = (now: BoardQuery, patch: Partial<BoardQuery>): BoardQuery => ({
   ...now,
   ...patch,
@@ -13,8 +12,7 @@ export const nextSearch = (now: BoardQuery, patch: Partial<BoardQuery>): BoardQu
 
 export type PageViewer = { signedIn: boolean; pro: boolean; loading: boolean };
 
-// question: what to ask the server for. holding: whether the page is theirs isn't known yet. locked: what would open it.
-// refused: the server said no to it, whatever the account read earlier says (signed out or Pro ended since).
+// holding: not known yet whether the page is theirs. refused: the server said no to it.
 export function lockOf<Query extends { page: number }>(
   query: Query,
   viewer: PageViewer,

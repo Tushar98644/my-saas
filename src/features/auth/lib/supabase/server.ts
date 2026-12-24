@@ -5,8 +5,6 @@ import { supabaseConfig } from "@/lib/env";
 import { authCookieOptions } from "./cookies";
 import { fetchWithDeadline } from "./deadline";
 
-// Never cache it across requests: it carries one visitor's session.
-
 export type ServerSupabase = SupabaseClient;
 
 export function supabaseAuthConfigured(): boolean {

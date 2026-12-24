@@ -1,5 +1,3 @@
-// Years and degrees a post asks for, and the degree a resume shows. Each reader says nothing when unsure.
-
 const NUMBER_WORDS: Readonly<Record<string, number>> = {
   one: 1,
   two: 2,
@@ -18,10 +16,8 @@ const NUMBER_WORDS: Readonly<Record<string, number>> = {
 };
 
 const NUMBER = `(\\d{1,2}|${Object.keys(NUMBER_WORDS).join("|")})`;
-// "5+ years", "5-7 years", "at least two years", "two (2) years", "3 or more years".
 const YEARS_SOURCE = `\\b${NUMBER}\\s*(?:\\+|plus)?\\s*(?:\\(\\s*\\d{1,2}\\s*\\+?\\s*\\)\\s*)?(?:(?:-|–|—|to)\\s*${NUMBER}\\s*\\+?\\s*)?(?:or more\\s+)?(?:years?|yrs?)\\b`;
 
-// For post.ts: does a clause name a number of years at all.
 export const YEARS_WORDS = new RegExp(YEARS_SOURCE, "i");
 const YEARS_ASK = new RegExp(
   `(?:\\b(?:at least|minimum(?: of)?|min\\.?)\\s+)?${YEARS_SOURCE}`,
@@ -41,7 +37,6 @@ function numberOf(word: string | undefined): number | null {
   return value !== undefined && value >= 1 && value <= MAX_YEARS ? value : null;
 }
 
-// The years one clause asks for: the lower bound of a range, the number after "at least".
 function parseYearsAsk(clause: string): YearsAsk | null {
   if (OURS.test(clause)) return null;
   for (const match of clause.matchAll(YEARS_ASK)) {
@@ -55,7 +50,6 @@ function parseYearsAsk(clause: string): YearsAsk | null {
   return null;
 }
 
-// The most years any of the post's asks names: the ask for overall experience is usually the largest.
 export function yearsAsked(clauses: readonly string[]): YearsAsk | null {
   let best: YearsAsk | null = null;
   for (const clause of clauses) {
@@ -75,7 +69,7 @@ const DEGREE_RANK: Record<DegreeLevel, number> = {
   doctorate: 4,
 };
 
-// Long forms read anywhere; short forms ("BS", "MA") only next to "/", "or", "in" or "degree", so "MS Office" isn't one.
+// Short forms ("BS", "MA") count only beside "/", "or", "in" or "degree", so "MS Office" doesn't.
 const LEVEL_WORDS: readonly (readonly [Exclude<DegreeLevel, "any">, RegExp])[] = [
   [
     "doctorate",
@@ -117,14 +111,12 @@ function levelsIn(text: string, shortForms: boolean): DegreeLevel[] {
 
 const byRank = (a: DegreeLevel, b: DegreeLevel) => DEGREE_RANK[a] - DEGREE_RANK[b];
 
-// For post.ts: does a clause name a degree at all.
 export function namesDegree(clause: string): boolean {
   return levelsIn(clause, true).length > 0;
 }
 
 export type DegreeAsk = { level: DegreeLevel; equivalent: boolean; text: string };
 
-// The lowest degree a clause asks for ("Bachelor's or Master's" asks for a bachelor's).
 function parseDegreeAsk(clause: string): DegreeAsk | null {
   if (NICE.test(clause)) return null;
   const levels = levelsIn(clause, true).sort(byRank);
@@ -139,14 +131,12 @@ export function degreeAsked(clauses: readonly string[]): DegreeAsk | null {
   for (const clause of clauses) {
     const ask = parseDegreeAsk(clause);
     if (!ask) continue;
-    // The lowest degree any required line names is what the post needs.
     if (!best || DEGREE_RANK[ask.level] < DEGREE_RANK[best.level]) best = ask;
     else if (DEGREE_RANK[ask.level] === DEGREE_RANK[best.level] && ask.equivalent) best = ask;
   }
   return best;
 }
 
-// A resume's degree field on its own ("B.S.", "MA") is read for short forms at its start.
 const FIELD_SHORT: readonly (readonly [Exclude<DegreeLevel, "any">, RegExp])[] = [
   ["doctorate", /^(?:Ph\.?\s?D|D\.?Phil)\b/i],
   ["master", /^(?:M\.?S\.?c?|M\.?A|M\.?Eng|M\.?Ed|MFA|MPH|MPA)\b/],
@@ -162,7 +152,6 @@ function fieldLevels(field: string): DegreeLevel[] {
   return levels.length > 0 ? levels : ["any"];
 }
 
-// The highest degree a resume shows: its degree fields, then long forms ("Bachelor of", "MBA") anywhere else.
 export function resumeDegree(degreeFields: readonly string[], otherText = ""): DegreeLevel | null {
   const levels = [
     ...degreeFields.flatMap(fieldLevels),
@@ -176,6 +165,5 @@ export type DegreeFit = "met" | "missing" | "unclear";
 export function degreeFit(ask: DegreeAsk, have: DegreeLevel | null): DegreeFit {
   if (have === null) return "missing";
   if (DEGREE_RANK[have] >= DEGREE_RANK[ask.level]) return "met";
-  // A degree of unknown level against a named one can't be judged.
   return have === "any" ? "unclear" : "missing";
 }

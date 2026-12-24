@@ -1,9 +1,7 @@
 import WORDS from "@/data/job-titles/everyday.json";
 import { GENERIC_WORDS, titleKey } from "./title";
 
-// The last chance for a title no name of an occupation reads: words that alone tell the kind of work, each with a broad
-// occupation. "jobs" name one wherever they stand ("RN, Emergency Department"); what a job is "about" counts only at the
-// end or before a common word ("Pharmacy Intern", "Hospice Team Member"; not "Retail Media Planner").
+// "jobs" count anywhere in a title; what a job is "about" only at the end or before a common word.
 
 type Word = { code: string; about: boolean };
 const READ = new Map<string, Word>();
@@ -43,8 +41,6 @@ const COMMON = new Set([
   "time",
 ]);
 
-// A job's word anywhere in the first part that has one, else what the title is about; the word that ends last, the longer
-// at a tie. A later part tells what the job is about only when nothing before it says more: "Associate, Direct Lending".
 export function everydayOccupation(parts: readonly (readonly string[])[]): string | null {
   let common = true;
   for (const words of parts) {

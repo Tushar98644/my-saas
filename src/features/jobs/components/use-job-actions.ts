@@ -57,7 +57,6 @@ export function useJobActions({
   const format = useFormat();
   const [busy, setBusy] = useState<{ id: string; action: "apply" | "tailor" } | null>(null);
   const saveQueue = useRef(new Map<string, Promise<void>>());
-  // The saved count on screen now, and how many answers from the server have set it.
   const savedCount = useRef(data?.savedCount ?? 0);
   const countAnswers = useRef(0);
   useEffect(() => {
@@ -94,7 +93,6 @@ export function useJobActions({
     posting: QueuedJob["posting"],
     from: JobOrigin | null,
   ) {
-    if (!resume) return;
     rememberJobOrigin(job.id, from);
     queueJobForTailor({
       link: job.url,
@@ -107,7 +105,8 @@ export function useJobActions({
       jobId: job.id,
       posting,
     });
-    actions.open(resume.id, "tailor");
+    if (resume) actions.open(resume.id, "tailor");
+    else setBusy(null);
   }
 
   async function tailor(job: MatchedJob, from: JobOrigin | null = "matches") {
@@ -121,7 +120,6 @@ export function useJobActions({
       text = post.text;
       posting = post.posting ?? undefined;
     } catch (error) {
-      // Free has no link to read instead.
       if (!job.url || !readsLink(job)) {
         setBusy(null);
         failToast(t.cantOpen, error);
@@ -135,9 +133,7 @@ export function useJobActions({
     toast({ title: t.closed, description: t.otherMatches });
   }
 
-  // A link from an email names a job that may not be on this page, so it's read by its id.
   async function tailorById(id: string, from: JobOrigin | null) {
-    if (!resume) return;
     const shown = data?.jobs.find((item) => item.id === id);
     if (shown) {
       if (tailoredFor(copies, shown)) openTailored(shown, from);
@@ -166,7 +162,6 @@ export function useJobActions({
     }
   }
 
-  // Opens where the copy is downloaded and the job applied to.
   function openTailored(job: MatchedJob, from: JobOrigin | null = "matches") {
     const copy = tailoredFor(copies, job);
     if (!copy) return;
@@ -204,7 +199,7 @@ export function useJobActions({
         countAnswers.current += 1;
         show(res.saved, res.savedCount);
       } catch (error) {
-        // Only this job goes back: others may have been saved since. A count the server gave since never had this one.
+        // Only this job goes back: others may have been saved since.
         const counted = countAnswers.current === answersBefore;
         show(job.saved, savedCount.current - (counted ? step : 0));
         if (isApiError(error, "upgrade_required")) openUpgradePrompt("saved");

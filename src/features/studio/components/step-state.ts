@@ -12,7 +12,6 @@ export type StepContext = {
 export function stepStatus(step: StudioStep, context: StepContext): StepStatus {
   if (step === "upload") return "available";
   if (!context.hasResume) return "disabled";
-  // Only an uploaded file has a recruiter view; samples, scratch and imports never will.
   if (step === "review" && !context.hasReport) return "hidden";
   return "available";
 }

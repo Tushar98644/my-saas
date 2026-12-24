@@ -1,7 +1,5 @@
 import { MINUTE_MS } from "@/lib/time";
 
-// Days on the person's own calendar: when today started where they are.
-
 const DAY_PARTS = { year: "numeric", month: "2-digit", day: "2-digit" } as const;
 
 export function knownTimeZone(timeZone: string | null | undefined): string {
@@ -14,7 +12,6 @@ export function knownTimeZone(timeZone: string | null | undefined): string {
   }
 }
 
-// The date where the person is, as YYYY-MM-DD.
 export function dayIn(at: number, timeZone: string): string {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-US", { ...DAY_PARTS, timeZone })
@@ -24,7 +21,6 @@ export function dayIn(at: number, timeZone: string): string {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
-// Minutes ahead of UTC at that moment; null for a zone nobody knows.
 export function offsetMinutes(timeZone: string, at: number): number | null {
   try {
     const name = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
@@ -39,7 +35,7 @@ export function offsetMinutes(timeZone: string, at: number): number | null {
   }
 }
 
-// The moment a day starts in a time zone, checked twice so a clock change that night is caught.
+// Checked twice, so a clock change that night is caught.
 export function startOfDay(day: string, timeZone: string): number {
   const midnight = Date.parse(`${day}T00:00:00Z`);
   const first = offsetMinutes(timeZone, midnight) ?? 0;

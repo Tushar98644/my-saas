@@ -6,7 +6,6 @@ import type { SavedPostsResponse } from "@/features/extension/lib/types";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Jobs saved from Otto for Chrome, for the board's To apply column; the post text stays behind.
 export const GET = userRoute(
   {
     signIn: "Sign in to see your saved jobs.",

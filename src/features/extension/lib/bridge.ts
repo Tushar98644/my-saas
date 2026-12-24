@@ -1,11 +1,9 @@
-// The connect page and the extension's bridge script talk through window.postMessage on this site only.
 export const PAGE_SOURCE = "otto-sensei";
 export const EXTENSION_SOURCE = "otto-for-chrome";
 
 export type PageMessage =
   | { source: typeof PAGE_SOURCE; type: "hello" }
   | { source: typeof PAGE_SOURCE; type: "token"; token: string; expiresAt: number }
-  // Sent on the person's press: the extension opens its own small window with "Let Otto open on every job site".
   | { source: typeof PAGE_SOURCE; type: "all-sites" };
 
 export type ExtensionMessage =
@@ -14,13 +12,11 @@ export type ExtensionMessage =
       type: "ready";
       version: string;
       email: string | null;
-      // Whether Otto opens by itself on every job site; null from extensions before 0.2.6, which can't.
       allSites: boolean | null;
     }
   | { source: typeof EXTENSION_SOURCE; type: "connected"; email: string }
   | { source: typeof EXTENSION_SOURCE; type: "failed"; message: string };
 
-// The every-site permission changed (granted in that window, or removed in the browser's settings); read with readAllSitesMessage.
 export type AllSitesMessage = {
   source: typeof EXTENSION_SOURCE;
   type: "all-sites";

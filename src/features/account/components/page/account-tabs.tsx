@@ -14,7 +14,6 @@ import { PlanTab } from "./plan-tab";
 import { ProfileTab } from "./profile-tab";
 import { useAccountTab } from "./use-account-tab";
 
-// Loaded when it opens: its job choices bring the job title tables, by far the page's biggest part.
 const loadPreferences = () => import("./preferences-tab").then((module) => module.PreferencesTab);
 const PreferencesTab = dynamic(loadPreferences, {
   loading: () => (
@@ -53,7 +52,6 @@ export function AccountTabs({
       className="max-w-4xl gap-6 lg:grid lg:max-w-none lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-x-6"
     >
       {heading ? <div className="lg:col-start-2 lg:row-start-1">{heading}</div> : null}
-      {/* Tabs on top on phones; from lg a settings menu down the left, each tab with its icon and what's in it. */}
       <TabList
         aria-label={words.label}
         className="w-full self-stretch bg-surface-strong sm:w-auto sm:self-start lg:sticky lg:top-16 lg:col-start-1 lg:row-span-4 lg:row-start-1 lg:flex lg:w-full lg:flex-col lg:items-stretch lg:gap-1.5 lg:overflow-visible lg:bg-transparent lg:p-0"

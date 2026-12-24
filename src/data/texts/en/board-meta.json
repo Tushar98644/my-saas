@@ -1,7 +1,7 @@
 {
   "jobs": {
     "title": "Find open jobs that match your resume",
-    "description": "Search open jobs by title, place and pay, and see which ones fit your resume. Otto tailors your resume and fills in the application. Free to start."
+    "description": "Otto Sensei finds open jobs that match your resume every day, tailors your resume and fills in the application. Free to search, Pro from $6 a week."
   },
   "companies": {
     "title": "Companies hiring now, and what they pay",
@@ -24,10 +24,10 @@
   },
   "pricing": {
     "title": "Pricing: Pro from {week} a week, cancel anytime",
-    "description": "Pro opens the apply link on every job, tailors your resume and fills in the forms. {week} a week, {month} a month or {threeMonths} for 3 months. Searching is free."
+    "description": "Otto Sensei Pro costs {week} a week, {month} a month or {threeMonths} for 3 months. It opens every apply link, tailors your resume and fills in forms. Searching is free."
   },
   "extension": {
-    "title": "Chrome extension that fills in job forms",
-    "description": "Otto for Chrome fills in job application forms from your resume, on the company's own site. You check every answer and press submit yourself."
+    "title": "Chrome extension to autofill Workday job applications",
+    "description": "Otto for Chrome fills in Workday, Greenhouse, Lever and Ashby applications from your resume. You check every answer and press submit. Pro, from $6 a week."
   }
 }

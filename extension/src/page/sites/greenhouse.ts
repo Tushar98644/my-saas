@@ -5,7 +5,6 @@ const TITLE = [".job__title h1", "h1.section-header", ".app-title", "#header h1"
 const LOCATION = [".job__location", "#header .location", ".location"];
 const TEXT = [".job__description", "#content", ".job-post-content"];
 
-// "Job Application for Product Designer at Acme" names the company the page doesn't print.
 function companyFromTitle(title: string): string {
   return /\sat\s(.+)$/.exec(title)?.[1]?.trim() ?? "";
 }

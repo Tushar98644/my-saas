@@ -1,5 +1,3 @@
-// Pure and safe in the browser: which app page a path is, and the utm tags our own emails carry.
-
 export const DASHBOARD_SECTIONS = [
   "home",
   "resumes",
@@ -58,13 +56,11 @@ export const EMAIL_CAMPAIGNS = [
   "views",
   "career_checkin",
   "january",
-  // New jobs at a followed company, for a visitor with no account (src/features/companies/lib/alerts).
   "company_alerts",
 ] as const;
 export type EmailCampaign = (typeof EMAIL_CAMPAIGNS)[number];
 
 export const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content"] as const;
-// Read from any landing for page views; only our own emails' tags are taken off the address.
 export const TRAFFIC_UTM_KEYS = [...UTM_KEYS, "utm_term"] as const;
 
 const SOURCE = "otto";

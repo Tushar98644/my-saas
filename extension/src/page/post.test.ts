@@ -317,7 +317,6 @@ describe("the toolbar button on other sites", () => {
     expect(readDeclaredPost(pageFromHtml(html("Berlin (Hybrid)"), url))?.location).toMatch(
       /^Hybrid · Berlin/,
     );
-    // No place line saying so: the office stays as it is.
     expect(readDeclaredPost(pageFromHtml(html("Berlin, Berlin"), url))?.location).not.toMatch(
       /Remote|Hybrid/,
     );

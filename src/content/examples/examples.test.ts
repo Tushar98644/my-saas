@@ -23,7 +23,6 @@ function copyOf(example: (typeof ROLE_EXAMPLES)[number]): string[] {
   ];
 }
 
-// What stays as written in every language: the made-up person's name and contacts, employers, schools, dates, links.
 const FIXED = new Set([
   ...[
     "slug",
@@ -40,13 +39,11 @@ const FIXED = new Set([
   ...["location", "url", "company", "school", "startDate", "endDate", "link", "issuer", "date"],
 ]);
 
-// Where an example's words are, each as a path: "tips.0.title".
 function textPaths(value: unknown, path = ""): string[] {
   if (typeof value === "string") return [path];
   if (typeof value !== "object" || value === null) return [];
   return Object.entries(value).flatMap(([key, item]) => {
     const at = path ? `${path}.${key}` : key;
-    // A project's name is written out in each language; the skills posts name stay as US posts write them.
     const kept = FIXED.has(key) && !(key === "name" && path !== "resume.basics");
     return kept || /^skills\.\d+\.items$/.test(at) ? [] : textPaths(item, at);
   });

@@ -7,7 +7,6 @@ import {
   type Locale,
 } from "./config";
 
-// The app's language, chosen in its settings; read by src/proxy.ts for the app paths below.
 export const LOCALE_COOKIE = "otto_lang";
 
 export function localeCookieOptions() {
@@ -30,7 +29,7 @@ const APP_SECTIONS = [
   "/extension",
 ] as const;
 
-// Served outside [lang]: route folders, Next's files and public/'s folders (routing.test.ts keeps this in step).
+// Served outside [lang]; routing.test.ts keeps this in step with the folders.
 const OUTSIDE_LANG = new Set([
   "api",
   "auth",
@@ -45,7 +44,6 @@ const OUTSIDE_LANG = new Set([
   "sitemaps",
 ]);
 
-// App-level metadata routes; files at public/'s root have extensions the matcher in src/proxy.ts already skips.
 const ROOT_FILES = new Set([
   "/apple-icon",
   "/opengraph-image",
@@ -61,7 +59,6 @@ const ROOT_FILES = new Set([
 export type LocaleRoute =
   | { action: "pass" }
   | { action: "redirect"; pathname: string; status: 307 | 308; cookie?: Locale }
-  // pathname is the visible path without a locale prefix; the page renders from /{segment}{pathname}.
   | { action: "serve"; locale: Locale; pathname: string };
 
 function isWithin(pathname: string, section: string): boolean {
@@ -80,7 +77,6 @@ export function internalPath(locale: Locale, pathname: string): string {
   return `/${localeSegment(locale)}${pathname === "/" ? "" : pathname}`;
 }
 
-// What src/proxy.ts does with a path before sign-in checks: English is unprefixed, /en/* moves there for good.
 export function routeLocale(pathname: string, cookie: string | undefined): LocaleRoute {
   const [, first = "", ...rest] = pathname.split("/");
   if (ROOT_FILES.has(pathname) || (rest.length > 0 && OUTSIDE_LANG.has(first))) {
@@ -97,7 +93,6 @@ export function routeLocale(pathname: string, cookie: string | undefined): Local
       return { action: "redirect", pathname: unprefixed, status: 308 };
     return { action: "serve", locale: prefixed, pathname: unprefixed };
   }
-  // A prefix that isn't live yet is just an unknown path: /en/es/… is the English 404.
   const locale = isAppPath(pathname) ? (cookieLocale(cookie) ?? DEFAULT_LOCALE) : DEFAULT_LOCALE;
   return { action: "serve", locale, pathname };
 }

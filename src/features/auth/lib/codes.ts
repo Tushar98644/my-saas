@@ -36,7 +36,6 @@ export type AuthErrorCode =
 export class AuthError extends Error {
   readonly code: AuthErrorCode;
   readonly retryAfterMs?: number;
-  // Passing it gets the code sent.
   readonly check?: HumanCheck;
 
   constructor(code: AuthErrorCode, message: string, retryAfterMs?: number, check?: HumanCheck) {
@@ -93,7 +92,7 @@ function sendFailure(error: SupabaseAuthError): AuthError {
   return new AuthError("email_send_failed", AUTH_MESSAGES.email_send_failed);
 }
 
-// Never looks the address up, so the response is the same with or without an account. A new account's code email reads in `locale`.
+// Never looks the address up, so the answer is the same with or without an account.
 export async function requestLoginCode(
   req: Request,
   email: string,
@@ -102,7 +101,6 @@ export async function requestLoginCode(
 ): Promise<{ devCode?: string }> {
   const address = normalizeEmail(email);
   const supabase = devAuthActive() ? null : await requireSupabase();
-  // The network first: one already refused can't use up somebody else's email address.
   const own = [
     {
       key: `code:ip:day:${clientNetwork(req)}`,
@@ -111,11 +109,9 @@ export async function requestLoginCode(
     },
     { key: `code:email:${address}`, max: EMAIL_LIMITS.loginCodesPerHour, windowMs: HOUR_MS },
   ];
-  // With the human check on, the day's codes past the first ones are for people who passed it.
   const { loginCodesPerDayTogether, loginCodesUnchecked } = EMAIL_LIMITS;
   const unchecked = turnstileConfig() ? loginCodesUnchecked : loginCodesPerDayTogether;
   const everyone = { key: "code:everyone", max: unchecked, windowMs: DAY_MS };
-  // A development code sends no email.
   const refused = await rateLimitsInTurn(supabase ? [...own, everyone] : own, now);
   const most = loginCodesPerDayTogether - unchecked;
   const check =
@@ -140,7 +136,6 @@ export async function requestLoginCode(
   }
 
   if (!supabase) return { devCode: await requestDevCode(address, now) };
-  // Supabase stores data only when this creates the account; English sends exactly what it always did.
   const data = locale === DEFAULT_LOCALE ? {} : { data: { [AUTH_LOCALE_KEY]: locale } };
   const { error } = await supabase.auth.signInWithOtp({
     email: address,
@@ -148,8 +143,6 @@ export async function requestLoginCode(
   });
   if (error) {
     const failure = sendFailure(error);
-    // No email left, so it isn't one of the day's, nor one of the visitor's unless they gave a bad address or asked too
-    // fast.
     const counted = check === "passed" ? checkedKey("code") : everyone.key;
     const theirs = failure.code === "invalid_email" || failure.code === "rate_limited";
     await Promise.all([
@@ -185,7 +178,6 @@ export async function verifyLoginCode(
   if (error) {
     if (error.status === 429)
       throw new AuthError("rate_limited", AUTH_MESSAGES.wait, SUPABASE_RESEND_WAIT_MS);
-    // otp_expired covers both wrong and expired codes: Supabase doesn't say which.
     if (isAuthApiError(error) && error.status >= 400 && error.status < 500) {
       throw new AuthError("invalid_code", AUTH_MESSAGES.invalid_code);
     }

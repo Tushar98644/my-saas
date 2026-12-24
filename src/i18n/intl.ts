@@ -13,11 +13,10 @@ export type Format = {
     unit: Intl.RelativeTimeFormatUnit,
     options?: Intl.RelativeTimeFormatOptions,
   ): string;
-  // The form for count, with {count} written as a number in this language.
   plural(forms: PluralForms, count: number, values?: Record<string, MessageValue>): string;
 };
 
-// Building an Intl formatter is slow and these run per row, so each locale and option set is built once.
+// Building an Intl formatter is slow and these run per row, so each is built once.
 const built = new Map<string, unknown>();
 
 function once<T>(kind: string, tag: string, options: object | undefined, make: () => T): T {

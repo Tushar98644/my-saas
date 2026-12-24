@@ -10,6 +10,7 @@
   "intro": "A thank-you, a follow-up or a check-in: add a few details and copy a short, polite email.",
   "privacy": "Written in your browser. Nothing you type leaves it.",
   "tool": {
+    "title": "Your details",
     "kind": "Which email",
     "kinds": {
       "thankYou": "Thank you after an interview",

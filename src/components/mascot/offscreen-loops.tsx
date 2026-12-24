@@ -2,13 +2,11 @@
 
 import { useEffect } from "react";
 
-// Otto's endless idle loops; the ones that play twice and stop are left alone.
 const LOOP_NAMES = ["blink", "page", "nod", "point", "chin", "tilt"].map(
   (name) => `[class*="animate-otto-${name}"]`,
 );
 const LOOPS = `:is(${[...LOOP_NAMES, '[class*="animate-scene-"]'].join(",")}):not([class*="iteration-count"])`;
 
-// A loop pauses with its whole drawing, so parts that move together stay in step.
 function unitOf(loop: Element): Element {
   return loop.closest("svg") ?? loop.parentElement ?? loop;
 }
@@ -19,7 +17,6 @@ function loopsIn(node: Node): Element[] {
   return node.matches(LOOPS) ? [node, ...found] : found;
 }
 
-// Marks drawings scrolled out of view with data-offscreen; globals.css pauses their loops there.
 export function PauseOffscreenLoops() {
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;

@@ -3,7 +3,6 @@ import { roundPoint, type Point } from "./filter-memory";
 const TEN_MINUTES_MS = 10 * 60_000;
 const WAIT_MS = 15_000;
 
-// The browser's own location, rounded to about 1 km; it is never stored.
 export function locate(): Promise<Point> {
   return new Promise((resolve, reject) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {

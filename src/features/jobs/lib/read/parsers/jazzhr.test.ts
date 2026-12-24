@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { jazzhrCompanyName, parseJazzhr } from "./jazzhr";
 import { FeedShapeError } from "./shared";
 
-// Shaped like a JazzHR careers page at {company}.applytojob.com/apply (trimmed).
 const PAGE = `<html><head><title>Acme &amp; Co - Career Page</title></head><body>
 <div class='col col-xs-7 jobs-list'>
 <h2 class='page-title page-title-open'>Current Openings</h2>

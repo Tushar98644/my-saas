@@ -3,7 +3,6 @@ import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
 import { countText } from "./count";
 
-// What Otto says across the studio's steps, in the page's language.
 type Otto = Messages["studio"]["otto"];
 type CheckCounts = { fail: number; warn: number; pass: number };
 

@@ -37,7 +37,6 @@ export function SaveStatus({ resumeId }: { resumeId: string | null }) {
 
   const state = saveState(local, backup, user !== null);
   const { label, detail } = t.states[state];
-  // Signed out, nothing goes to the cloud.
   const Icon = state === "saving" && !user ? Save : ICONS[state];
   const problem = isSaveProblem(state);
 

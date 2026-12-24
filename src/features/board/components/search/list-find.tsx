@@ -4,14 +4,12 @@ import { useState } from "react";
 import { useMessages } from "@/i18n/client";
 import { btn } from "../ui/ui";
 
-// The search at the top of one company's or one city's jobs. An emptied box shows all of them again.
 export function ListFind({
   label,
   applied,
   onFind,
 }: {
   label: string;
-  // The words the list shows now; "Show all" elsewhere on the page empties the box through it.
   applied: string;
   onFind: (q: string) => void;
 }) {

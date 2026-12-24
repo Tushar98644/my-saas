@@ -1,4 +1,3 @@
-// Frees plans left by test payments; a dry run without --apply, --help lists the modes.
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { connectionTarget, DIRECT_URL_VARS, directDatabaseUrl } from "../../src/db/connection";

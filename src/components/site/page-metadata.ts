@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BRAND } from "@/config/brand";
 import { DEFAULT_LOCALE, openGraphLocale, type Locale } from "@/i18n/config";
 import { localizedPath } from "@/i18n/pages";
+import { SEO_LIMITS } from "@/lib/seo/limits";
 
 export type PageMetadataOptions = {
   title: string;
@@ -9,30 +10,27 @@ export type PageMetadataOptions = {
   path: string;
   absoluteTitle?: boolean;
   noindex?: boolean;
-  // The page's language and every language it is published in (src/i18n/publish.ts); English alone when left out.
+  // The page search engines should list instead of this one; hreflang is then that page's to say.
+  canonical?: string;
   locale?: Locale;
   locales?: readonly Locale[];
-  // An article's dates, byline and topic, which make its og:type "article".
   article?: { publishedTime: string; modifiedTime: string; authors: string[]; section?: string };
-  // Feeds the page points readers to, by MIME type, such as the blog's RSS.
   feeds?: Record<string, string>;
 };
 
-// The root layout's title template appends this to every page title that isn't absolute.
 export const TITLE_SUFFIX = ` · ${BRAND.name}`;
 
 export function fullTitle({
   title,
   absoluteTitle = false,
 }: Pick<PageMetadataOptions, "title" | "absoluteTitle">): string {
-  return absoluteTitle ? title : `${title}${TITLE_SUFFIX}`;
+  const branded = `${title}${TITLE_SUFFIX}`;
+  return absoluteTitle || branded.length > SEO_LIMITS.title ? title : branded;
 }
 
-// A root-level image route (src/app/opengraph-image.tsx) gets no hash suffix in its path. Its size and alt
-// text are left out (docs/page-weight/REPORT.md): the 1200x630 PNG says its own size, and no share card reads alt.
+// A root-level image route gets no hash suffix in its path.
 const OG_IMAGE = { url: "/opengraph-image", type: "image/png" };
 
-// Each published language's address, and English for everyone else (x-default); nothing for a page in one language.
 function languageAlternates(path: string, locales: readonly Locale[]) {
   if (locales.length < 2) return {};
   const languages: Record<string, string> = {};
@@ -48,6 +46,7 @@ export function pageMetadata({
   path,
   absoluteTitle = false,
   noindex = false,
+  canonical,
   locale = DEFAULT_LOCALE,
   locales = [locale],
   article,
@@ -56,11 +55,11 @@ export function pageMetadata({
   const shareTitle = fullTitle({ title, absoluteTitle });
   const url = localizedPath(locale, path);
   return {
-    title: absoluteTitle ? { absolute: title } : title,
+    title: shareTitle === title ? { absolute: title } : title,
     description,
     alternates: {
-      canonical: url,
-      ...languageAlternates(path, locales),
+      canonical: canonical ?? url,
+      ...(canonical ? {} : languageAlternates(path, locales)),
       ...(feeds ? { types: feeds } : {}),
     },
     ...(noindex ? { robots: { index: false, follow: true } } : {}),
@@ -73,9 +72,7 @@ export function pageMetadata({
       description,
       images: [{ ...OG_IMAGE }],
     },
-    // X reads og:title, og:description and og:image when its own tags are missing. Next copies the title and
-    // description over anyway; an empty images list (not left out, which Next fills from openGraph) keeps the
-    // twitter:image and twitter:image:alt tags off the page.
+    // X falls back to the og: tags; without this empty list Next would copy images from openGraph.
     twitter: { card: "summary_large_image", images: [] },
   };
 }

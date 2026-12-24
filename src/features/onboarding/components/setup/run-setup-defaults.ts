@@ -19,7 +19,6 @@ export function runSetupDefaults(userId: string, due: DefaultsDue, own: readonly
   sendSetupDefaults(userId, body)
     .then((res) => {
       const cached = getQueryClient().getQueryData<WorkProfileData>(queryKeys.workProfile(userId));
-      // A save the person made while this was on its way is newer than this reply.
       if (res.updatedAt === null || (cached?.updatedAt ?? -1) >= res.updatedAt) return;
       storeWorkProfile(userId, res.profile, res.updatedAt, res.lookingFor);
     })

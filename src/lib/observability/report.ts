@@ -11,8 +11,6 @@ const FLUSH_TIMEOUT_MS = 2_000;
 
 let loading: Promise<Sdk> | null = null;
 
-// Asked for by every error, set up by the first. Routes are bundled apart, each with its own copy of this file: init
-// gives a second caller the client that is already there.
 export function loadSentry(): Promise<Sdk> {
   loading ??= import("@sentry/nextjs").then(
     (Sentry) => {
@@ -27,7 +25,6 @@ export function loadSentry(): Promise<Sdk> {
   return loading;
 }
 
-// Resolves once `capture` has run, never rejects; the report itself goes out behind the response.
 export async function withSentry(capture: (Sentry: Sdk) => void): Promise<void> {
   const captured = loadSentry().then((Sentry) => {
     capture(Sentry);
@@ -35,7 +32,6 @@ export async function withSentry(capture: (Sentry: Sdk) => void): Promise<void> 
   });
   const sent = captured.then((Sentry) => Sentry.flush(FLUSH_TIMEOUT_MS)).catch(() => false);
   try {
-    // A function can be frozen the moment it responds; after() keeps it alive until the report is out.
     after(sent);
   } catch {}
   await captured.catch(() => {});

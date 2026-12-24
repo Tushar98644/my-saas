@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = { themeColor: "#ffffff" };
 
-// The same file for everyone, kept by the CDN: it holds no account. The browser asks POST /api/start who is signed in.
+// The same file for everyone, kept by the CDN: never put anything of an account in it.
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <MessagesFor namespaces={DASHBOARD_NAMESPACES}>

@@ -1,19 +1,19 @@
-import { useId, useState, type Ref } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { SiteButton } from "@/components/site/button";
-import { Icon } from "@/components/site/icons";
 import { ROUTES } from "@/components/site/routes";
+import { PAINT_CLASS } from "@/components/site/tool-art";
 import { localizeCheck } from "@/features/resume/lib/checks/text";
 import type { RecruiterCheck, RecruiterReport } from "@/features/resume/lib/checks/types";
 import { countText } from "@/features/studio/components/count";
+import { Count } from "@/features/tools/components/shared/answer-parts";
+import { Mark } from "@/features/tools/components/shared/drawn";
 import {
   ANSWER_LIST,
   ANSWER_NOTE,
-  AnswerPart,
-  WorkError,
   Answer,
-  WorkColumn,
+  WorkError,
 } from "@/features/tools/components/shared/workbench";
 import { useFormat, useMessages, useProvidedMessages } from "@/i18n/client";
 import type { Messages } from "@/i18n/messages";
@@ -22,10 +22,8 @@ import { cn } from "@/lib/utils";
 export type CheckerWords = Messages["resumeChecker"]["tool"];
 export type Finding = Pick<RecruiterCheck, "id" | "title" | "detail" | "fix">;
 
-// The studio's store loads only on intent, so the page itself stays light.
 const loadOpener = () => import("@/features/match-check/components/open-studio");
 
-// Mounts only once a Free account with a resume already saved hands over another one.
 const UpgradeHost = dynamic(() =>
   import("@/features/account/components/upgrade/upgrade-prompt").then(
     (module) => module.UpgradePromptHost,
@@ -35,40 +33,93 @@ const UpgradeHost = dynamic(() =>
 const KINDS = { pdf: "PDF", docx: "Word" };
 const isUnread = ({ copy }: RecruiterCheck) => copy?.key.endsWith("NotChecked") ?? false;
 
-// What a file check found and how to fix it. `problem`: these get in the way for sure, so their names are red.
-export function Findings({
+function Findings({
+  id,
   title,
   checks,
-  problem,
 }: {
+  id: string;
   title: string;
-  checks: readonly Finding[];
-  problem?: boolean;
+  checks: readonly RecruiterCheck[];
 }) {
   const { howToFix } = useMessages("studio").checks;
   if (checks.length === 0) return null;
   return (
-    <AnswerPart title={title}>
+    <Answer id={id} title={title} live={false} className={PAINT_CLASS.coral}>
       <ul className={cn(ANSWER_LIST, "wrap-anywhere")}>
         {checks.map((check) => (
-          <li key={check.id} className="flex flex-col gap-0.5">
-            <h4 className={problem ? "font-semibold text-fail-ink" : "font-semibold"}>
-              {check.title}
-            </h4>
-            <p className="text-pretty text-muted">{check.detail}</p>
+          <Check key={check.id} kind={check.status === "fail" ? "bad" : "half"} check={check}>
             {check.fix ? (
-              <p className="text-pretty">
+              <p className="mt-1 text-pretty">
                 <span className="font-medium">{howToFix}</span> {check.fix}
               </p>
             ) : null}
-          </li>
+          </Check>
         ))}
       </ul>
-    </AnswerPart>
+    </Answer>
   );
 }
 
-// A file's report: what the checks found, then the text software reads from it.
+function Check({
+  kind,
+  check,
+  children,
+}: {
+  kind: "good" | "half" | "bad";
+  check: RecruiterCheck;
+  children?: ReactNode;
+}) {
+  return (
+    <li className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+      <span className="mt-0.5">
+        <Mark kind={kind} />
+      </span>
+      <div>
+        <h3 className="font-semibold">{check.title}</h3>
+        <p className="text-pretty text-muted">{check.detail}</p>
+        {children}
+      </div>
+    </li>
+  );
+}
+
+const STRIP = { failed: "bg-paint-coral-ink", warned: "bg-paint-coral", passed: "bg-(--paint)" };
+
+export function FileCounts({
+  id,
+  ...counts
+}: Record<keyof typeof STRIP, number> & { id?: string }) {
+  const { review } = useMessages("studio");
+  const format = useFormat();
+  const forms = { failed: review.problems, warned: review.warnings, passed: review.filePassed };
+  const keys = ["failed", "warned", "passed"] as const;
+  return (
+    <div className="flex flex-col gap-4">
+      <div
+        id={id}
+        className="grid grid-cols-3 gap-4 max-sm:grid-cols-[1fr_1fr_min-content] max-sm:gap-3"
+      >
+        {keys.map((key) => (
+          <Count
+            key={key}
+            count={counts[key]}
+            text={countText(format, forms[key], counts[key])}
+            format={format}
+          />
+        ))}
+      </div>
+      <div aria-hidden className="flex gap-1.25">
+        {keys.flatMap((key) =>
+          Array.from({ length: counts[key] }, (_, i) => (
+            <span key={key + i} className={cn("h-1.75 flex-1 rounded-full", STRIP[key])} />
+          )),
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function ResumeReport({
   file,
   report,
@@ -82,15 +133,12 @@ export function ResumeReport({
   t: CheckerWords;
   ref: Ref<HTMLElement>;
 }) {
-  const { checks: words, review } = useMessages("studio");
-  // Only a page in another language brings them: a report comes in English.
+  const { checks: words } = useMessages("studio");
   const translated = useProvidedMessages("fileChecks");
   const format = useFormat();
-  const countsId = useId();
   const checks = report.checks.map((check) =>
     translated ? localizeCheck(check, translated, format.locale) : check,
   );
-  // A fix two findings share (a scan: no text, pages are pictures) is said once.
   const found = checks
     .filter((check) => check.status !== "pass" && !isUnread(check))
     .map((check, i, all) =>
@@ -99,73 +147,67 @@ export function ResumeReport({
   const failed = found.filter((check) => check.status === "fail");
   const warned = found.filter((check) => check.status === "warn");
   const passed = checks.filter((check) => check.status === "pass");
-  const counts = [
-    failed.length ? countText(format, review.problems, failed.length) : null,
-    warned.length ? countText(format, review.warnings, warned.length) : null,
-    passed.length ? countText(format, review.filePassed, passed.length) : null,
-  ].filter((line) => line !== null);
+  // A scan has no text to edit.
+  const readable = report.readText.trim() !== "";
+
+  const passedCard = passed.length ? (
+    <Answer live={false} id="passed-title" title={t.report.passed}>
+      <ul
+        className={cn(
+          ANSWER_LIST,
+          "wrap-anywhere",
+          found.length > 0 && "gap-x-10 lg:grid lg:grid-cols-2 lg:divide-y-0 lg:border-y-0",
+        )}
+      >
+        {passed.map((check) => (
+          <Check key={check.id} kind="good" check={check} />
+        ))}
+      </ul>
+    </Answer>
+  ) : null;
 
   return (
-    <WorkColumn>
-      <Answer
-        live={false}
+    <div data-tool="" className="flex flex-col gap-5 max-sm:gap-4">
+      <section
         ref={ref}
-        id="report-title"
         tabIndex={-1}
-        aria-describedby={countsId}
-        // A file's name or an email address can be wider than a phone.
-        className="scroll-mt-20 wrap-anywhere outline-hidden"
-        title={
-          <span className="my-1.5 line-clamp-3" title={file.name}>
+        aria-labelledby="report-title"
+        aria-describedby="report-counts"
+        className="grid scroll-mt-20 items-center gap-x-10 gap-y-6 rounded-[20px] bg-(--soft) p-7 outline-hidden max-sm:p-4.5 lg:grid-cols-2"
+      >
+        <div className="flex flex-col items-start gap-4">
+          <h2
+            id="report-title"
+            className="line-clamp-3 font-display text-[28px]/[1.2] tracking-[-0.015em] wrap-anywhere text-ink max-sm:text-[24px]"
+            title={file.name}
+          >
             {file.name}
-          </span>
-        }
-        actions={
-          <SiteButton variant="ghost" size="sm" onClick={onReset}>
+          </h2>
+          <SiteButton variant="ghost" onClick={onReset}>
             {t.report.again}
           </SiteButton>
-        }
-      >
-        <p
-          id={countsId}
-          className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]/6 font-medium text-ink tabular-nums"
-        >
-          {counts.map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-        </p>
-        <Findings title={words.fail} checks={failed} problem />
-        <Findings title={words.warn} checks={warned} />
+        </div>
+        <FileCounts
+          id="report-counts"
+          failed={failed.length}
+          warned={warned.length}
+          passed={passed.length}
+        />
         {checks.some(isUnread) ? (
-          <p className="text-[15px]/6 text-pretty text-muted">{t.report.unread}</p>
+          <p className="text-[15px]/6 text-pretty text-ink lg:col-span-2">{t.report.unread}</p>
         ) : null}
-        {passed.length ? (
-          <details className="group" open={found.length === 0}>
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-lg text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-              {t.report.passed}
-              <Icon
-                name="plus"
-                className="flex-none text-muted transition-[rotate] duration-200 group-open:rotate-45"
-              />
-            </summary>
-            <ul className={ANSWER_LIST}>
-              {passed.map((check) => (
-                <li key={check.id} className="grid grid-cols-[auto_1fr] gap-x-2.5">
-                  <Icon name="check" className="mt-1 text-accent" />
-                  <span className="font-medium">{check.title}</span>
-                  <span className="col-start-2 text-[14px]/5 text-pretty text-muted">
-                    {check.detail}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </details>
-        ) : null}
-        {/* A scan has no text to edit. */}
-        {report.readText.trim() ? <OpenInBuilder file={file} t={t.builder} /> : null}
-      </Answer>
-      <ReadText report={report} />
-    </WorkColumn>
+      </section>
+      <div className="grid gap-5 max-sm:gap-4 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-5 *:last:flex-1 max-sm:gap-4">
+          <Findings id="problems-title" title={words.fail} checks={failed} />
+          <Findings id="warnings-title" title={words.warn} checks={warned} />
+          {found.length > 0 ? null : passedCard}
+          {readable ? <OpenInBuilder file={file} t={t.builder} /> : null}
+        </div>
+        <ReadText report={report} />
+      </div>
+      {found.length > 0 ? passedCard : null}
+    </div>
   );
 }
 
@@ -174,7 +216,12 @@ function ReadText({ report }: { report: RecruiterReport }) {
   const format = useFormat();
   const text = report.readText.replace(/\r\n?/g, "\n").trimEnd();
   return (
-    <Answer live={false} id="read-title" title={t.title}>
+    <Answer
+      live={false}
+      id="read-title"
+      title={t.title}
+      className={cn(text && "lg:h-0 lg:min-h-[max(100%,480px)] lg:*:last:min-h-0")}
+    >
       <p className={cn(ANSWER_NOTE, "flex flex-wrap gap-x-4")}>
         <span>{KINDS[report.kind]}</span>
         <span>{countText(format, counts.pages, report.pageCount)}</span>
@@ -185,7 +232,7 @@ function ReadText({ report }: { report: RecruiterReport }) {
           role="region"
           aria-label={t.region}
           tabIndex={0}
-          className="max-h-128 overflow-auto border-y border-border py-3 font-mono text-[13.5px]/5.5 text-ink focus-visible:outline-2 focus-visible:outline-accent max-sm:max-h-96"
+          className="max-h-96 min-h-0 flex-1 overflow-auto border-y border-border py-3 font-mono text-[13.5px]/5.5 text-ink focus-visible:outline-2 focus-visible:outline-accent lg:max-h-none"
         >
           <ol>
             {text.split("\n").map((line, i) => (
@@ -210,7 +257,6 @@ function ReadText({ report }: { report: RecruiterReport }) {
   );
 }
 
-// Hands the checked file to the studio, the same way the dashboard's upload button does.
 function OpenInBuilder({ file, t }: { file: File; t: CheckerWords["builder"] }) {
   const router = useRouter();
   const [opening, setOpening] = useState(false);
@@ -227,7 +273,6 @@ function OpenInBuilder({ file, t }: { file: File; t: CheckerWords["builder"] }) 
     setFailed(false);
     try {
       const { openStudioWithFile } = await loadOpener();
-      // "Replace it" in the prompt trashes the old resume and runs this again.
       if (await openStudioWithFile(file, () => void open())) {
         router.push(ROUTES.studio);
         return;
@@ -240,11 +285,10 @@ function OpenInBuilder({ file, t }: { file: File; t: CheckerWords["builder"] }) 
   }
 
   return (
-    <div className="flex flex-col items-start gap-3">
-      <p className="text-[15px]/6 text-pretty text-muted">{t.body}</p>
+    <div className="flex flex-1 flex-col items-start gap-3.5 rounded-[20px] bg-(--soft) p-7 max-sm:p-4.5">
+      <p className="text-[16px]/6 text-pretty text-ink">{t.body}</p>
       {failed ? <WorkError>{t.failed}</WorkError> : null}
       <SiteButton
-        variant="ghost"
         loading={opening}
         onPointerEnter={prepare}
         onFocus={prepare}

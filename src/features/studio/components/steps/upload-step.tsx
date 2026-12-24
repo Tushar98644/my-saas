@@ -76,7 +76,6 @@ export function UploadStep() {
       : { status: "reading", file: handed };
   });
   const [guided, setGuided] = useState(guidedDraftRequested);
-  // The import can't be aborted, so a result that lands after the user has moved on is dropped.
   const mounted = useRef(false);
   const handedStarted = useRef(false);
 
@@ -92,7 +91,6 @@ export function UploadStep() {
   const reading = state.status === "reading";
   const pro = useProTools();
 
-  // Only paid plans can draft with Otto, so only they fetch the form ahead of a click.
   useEffect(() => {
     if (pro === true) return whenIdle(() => void guidedDraftLoader.load().catch(() => {}));
   }, [pro]);
@@ -165,7 +163,6 @@ export function UploadStep() {
     setStep("fix");
   }
 
-  // Free has no drafts, so Pro is offered before the questions, not after them.
   async function startGuided() {
     void guidedDraftLoader.load().catch(() => {});
     if ((await unlockFeature("draft")) && (await roomForResume())) setGuided(true);
@@ -181,7 +178,6 @@ export function UploadStep() {
   function trySample() {
     const sample = openSample();
     if (sample.created) track("resume_imported", { source: "sample" });
-    // A format picked on a gallery is what the sample is for, so it opens on Download in that format.
     if (format) openFormat(useStudioStore.getState(), format, sample.id);
     else setStep("fix");
   }
@@ -306,7 +302,7 @@ function localImportError(t: Messages["studio"]["upload"], error: LocalImportErr
   return error.message;
 }
 
-// Read in while signed in, a first resume may open its matches straight away (first-matches.ts).
 function expectMatchesIfSignedIn(resumeId: string): void {
-  if (signedInUserId()) expectFirstMatches(resumeId);
+  // A job waits to be tailored for: the matches are offered beside it, never opened over it.
+  if (signedInUserId() && !jobWaiting()) expectFirstMatches(resumeId);
 }

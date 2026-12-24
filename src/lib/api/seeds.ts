@@ -4,8 +4,6 @@ import type { ApplicationsResponse, JobMatchesResponse } from "@/lib/api/types";
 import type { Resume } from "@/features/resume/lib/schema";
 import type { KnownResumes, OlderCopy, ResumeList } from "@/features/resume/lib/sync/api-types";
 
-// What POST /api/start answered for each read, so opening the app asks once (src/features/dashboard/components/start.ts).
-
 export type SeedKey =
   | "me"
   | "extension"
@@ -23,8 +21,6 @@ export type SeedKey =
   | "laterFacts"
   | "laterHistory";
 
-// The second line of its answer (src/app/[lang]/dashboard/start-later.ts), each part null when the page has to ask.
-// `asked`: the question answered, word for word; `shown`: counted as seen, as only the Jobs page's are.
 export type LaterMatches = { asked: string; shown: boolean; answer: JobMatchesResponse };
 export type LaterFacts = JobFactsResponse & { asked: { ids: string[]; companies: string[] } };
 export type LaterHistory = BillingHistoryResponse;
@@ -34,22 +30,17 @@ export type StartLater = {
   history: LaterHistory | null;
 };
 
-// Each resolves to the route's own JSON answer, or null when the browser should ask the route itself.
 export type ApiSeeds = Partial<Record<SeedKey, Promise<unknown>>>;
 
-// The account's resumes, as POST /api/resumes lists them: the version of each, and in full where this browser didn't
-// have that one.
 export type ResumeVersions = {
   resumes: { id: string; updatedAt: number; resume?: Resume; older?: OlderCopy }[];
   deletedIds: string[];
 };
 
-// The page of applications after the first, for accounts past one page, with the cursor it answers.
 export type NextApplications = { cursor: string; page: ApplicationsResponse };
 
 export const SEED_TTL_MS = 15_000;
-// A seed still on its way after this is given up on, and the read goes to the network. Longer than POST /api/start takes
-// to be asked twice (dashboard/components/ask-start.ts), so a slow answer never becomes a call for each list.
+// Longer than POST /api/start takes to be asked twice, so a slow answer never becomes many calls.
 export const SEED_WAIT_MS = 14_000;
 
 type Planted = { value: Promise<unknown>; until: number };
@@ -57,7 +48,7 @@ type Planted = { value: Promise<unknown>; until: number };
 const planted = new Map<SeedKey, Planted>();
 let closed = false;
 
-// Once for each start (`again`: a later one), and never after a write: an answer from before it could be out of date.
+// Never after a write: an answer from before it could be out of date.
 export function plantSeeds(seeds: ApiSeeds, now = Date.now(), again = false): void {
   if (closed && !again) return;
   closed = true;
@@ -73,7 +64,6 @@ export function dropSeeds(): void {
   planted.clear();
 }
 
-// The layout's answer for this read, used once; null means ask the network.
 export function takeSeed(key: SeedKey, now = Date.now()): Promise<unknown> | null {
   const seed = planted.get(key);
   if (!seed) return null;
@@ -86,7 +76,6 @@ export function takeSeed(key: SeedKey, now = Date.now()): Promise<unknown> | nul
   return Promise.race([seed.value, giveUp]).finally(() => clearTimeout(timer));
 }
 
-// What POST /api/resumes would answer; null when a resume the browser needs isn't here.
 export function listFromVersions(versions: ResumeVersions, known: KnownResumes): ResumeList | null {
   const resumes: Resume[] = [];
   const unchanged: string[] = [];
@@ -94,7 +83,6 @@ export function listFromVersions(versions: ResumeVersions, known: KnownResumes):
   for (const { id, updatedAt, resume, older: copy } of versions.resumes) {
     if (known[id] === updatedAt) unchanged.push(id);
     else if (resume) resumes.push(resume);
-    // Held here in another version, it is needed whole.
     else if (copy && known[id] === undefined) older.push(copy);
     else return null;
   }

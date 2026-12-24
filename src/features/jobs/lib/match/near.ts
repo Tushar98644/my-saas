@@ -4,14 +4,12 @@ import type { JobFilters } from "../types";
 
 function idsNear(near: NonNullable<JobFilters["near"]>): number[] {
   const city = near.city !== null ? cityById(near.city) : null;
-  // A city with no distance asked keeps that city's own jobs.
   if (city && near.km === null) return [city.id];
   const point =
     city ?? (near.lat !== null && near.lng !== null ? { lat: near.lat, lng: near.lng } : null);
   return point && near.km !== null ? cityIdsNear(point, near.km) : [];
 }
 
-// The cities a place or distance filter keeps, as GeoNames ids; null when none is asked, empty when its place is unknown.
 export function nearCityIds(filters: Pick<JobFilters, "near" | "area">): number[] | null {
   const near = filters.near ? idsNear(filters.near) : null;
   const area = filters.area ? cityIdsIn(filters.area.country, filters.area.admin) : null;
@@ -20,7 +18,6 @@ export function nearCityIds(filters: Pick<JobFilters, "near" | "area">): number[
   return near.filter((id) => inArea.has(id));
 }
 
-// A state asked on its own also keeps the jobs that name it but no city ("Remote - California", "Texas, US").
 export function nearArea(filters: Pick<JobFilters, "near" | "area">): AreaText | null {
   return filters.area && !filters.near ? areaText(filters.area.country, filters.area.admin) : null;
 }

@@ -1,20 +1,16 @@
 import { CONTENT_LANGS, DEFAULT_CONTENT_LANG, type ContentLang } from "./languages";
 
-// Dependency-free: common words, word endings and accents, scored per language.
-
 type DetectedLang = ContentLang | "unknown";
 export type Detection = { lang: DetectedLang; confidence: number };
 
 type Scores = Record<ContentLang, number>;
 
 const MAX_CHARS = 20_000;
-// Evidence below this reads as unsure, however lopsided it is.
 const ENOUGH_EVIDENCE = 6;
 const MIN_EVIDENCE = 2;
 const MIN_CONFIDENCE = 0.5;
 const CAPITALIZED_WEIGHT = 0.3;
 
-// Function words: an all-caps one ("MIT", "LA") doesn't count, and a capitalized one ("Los Angeles") counts less.
 const FUNCTION_WORDS: Record<ContentLang, string> = {
   en: `the and of to in for with on at by from an is was were are be been as that this these those
     which who our my i we it its has have had will would can not or but into over than their they you
@@ -37,7 +33,6 @@ const FUNCTION_WORDS: Record<ContentLang, string> = {
     werden haben`,
 };
 
-// Words resumes and job posts use a lot, so a short line still gives something to go on.
 const VOCABULARY: Record<ContentLang, string> = {
   en: `experience team years skills managed developed led built improved customers responsible`,
   es: `año años equipo empresa gestión desarrollo proyectos clientes ventas experiencia
@@ -50,7 +45,6 @@ const VOCABULARY: Record<ContentLang, string> = {
     arbeit heute ingenieur verbesserung verantwortlich zeit nutzer`,
 };
 
-// Each word's weight is shared by every language that uses it, so "de" counts a third each for es, pt and fr.
 function weightsOf(lists: Record<ContentLang, string>): ReadonlyMap<string, Partial<Scores>> {
   const owners = new Map<string, ContentLang[]>();
   for (const lang of CONTENT_LANGS) {
@@ -68,7 +62,7 @@ function weightsOf(lists: Record<ContentLang, string>): ReadonlyMap<string, Part
 const FUNCTION_WEIGHTS = weightsOf(FUNCTION_WORDS);
 const VOCABULARY_WEIGHTS = weightsOf(VOCABULARY);
 
-// Longest first; only the first ending that fits counts, on words of 5 letters or more.
+// Longest first: only the first ending that fits counts.
 const ENDINGS: readonly [string, Partial<Scores>][] = [
   ["ções", { pt: 1 }],
   ["ção", { pt: 1 }],
@@ -144,7 +138,6 @@ function add(scores: Scores, weights: Partial<Scores> | undefined, times = 1): v
 
 type Word = { lower: string; text: string };
 
-// French elisions split off ("l'équipe" is "l'" and "équipe"); English contractions stay whole.
 function detectionWords(text: string): Word[] {
   const words: Word[] = [];
   for (const [match] of text.replaceAll("’", "'").matchAll(WORD)) {
@@ -178,7 +171,6 @@ function scoresOf(text: string): Scores {
   return scores;
 }
 
-// Unsure (too little text, or two languages too close) comes back as "unknown".
 export function detectLanguage(text: string): Detection {
   const scores = scoresOf(text);
   const ranked = [...CONTENT_LANGS].sort((a, b) => scores[b] - scores[a]);

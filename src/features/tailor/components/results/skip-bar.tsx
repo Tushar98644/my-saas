@@ -6,7 +6,6 @@ import { useMessages } from "@/i18n/client";
 import { useStudioStore } from "@/features/resume/lib/store/resume-store";
 import { cn } from "@/lib/utils";
 
-// The Tailor step's bar before there are results to make a copy from.
 export function SkipBar() {
   const setStep = useStudioStore((s) => s.setStep);
   const t = useMessages("studioTailor").skip;

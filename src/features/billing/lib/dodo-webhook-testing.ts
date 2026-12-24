@@ -8,7 +8,6 @@ import type { DodoSubscription } from "./dodo-status";
 
 export const DODO_WEBHOOK_TEST_SECRET = `whsec_${Buffer.from("otto-sensei-dodo-webhook-test-key").toString("base64")}`;
 
-// Builders sign metadata ids with this, as checkout does with BILLING_SIGNING_SECRET.
 export const BILLING_TEST_SIGNING_SECRET = "otto_billing_signing_test_secret";
 
 export const DODO_TEST_IDS = {
@@ -24,16 +23,13 @@ export const DODO_TEST_PRODUCTS = {
   proWeek: "pdt_TestProWeek00000001",
   proMonth: "pdt_TestProMonth00000001",
   pro3Month: "pdt_TestPro3Month0000001",
-  // Products of the plans no longer sold: their subscriptions still read as Pro.
   legacyProMonthly: "pdt_TestOldProMonth00001",
   legacyProYearly: "pdt_TestOldProYear000001",
   legacyMaxMonthly: "pdt_TestOldMaxMonth00001",
   legacyMaxYearly: "pdt_TestOldMaxYear000001",
-  // The $1 trial once sold: no longer ours, so it must never give Pro.
   oldTrial: "pdt_TestOldProTrial00001",
 } as const;
 
-// Dodo writes microseconds, like 2026-11-08T10:00:00.000000Z.
 export function dodoTime(ms: number): string {
   return new Date(ms).toISOString().replace("Z", "000Z");
 }
@@ -46,7 +42,6 @@ export const TEST_DATES = {
   yearEnd: Date.UTC(2027, 10, 8, 10),
 } as const;
 
-// A subscription still inside trial days, so its full price isn't paid yet.
 export const UNPAID_TRIAL = {
   trial_period_days: 7,
   next_billing_date: dodoTime(START + 7 * DAY_MS),
@@ -54,7 +49,6 @@ export const UNPAID_TRIAL = {
 
 type Metadata = Record<string, unknown> | null;
 
-// A sig key that is already present, even as undefined, is left alone so tests can forge or drop it.
 function signedMetadata(metadata: Metadata, secret = BILLING_TEST_SIGNING_SECRET): Metadata {
   if (!metadata) return metadata;
   const signed = { ...metadata };
@@ -128,7 +122,6 @@ export type SubscriptionFields = Partial<Omit<DodoSubscription, "customer">> & {
   recurring_pre_tax_amount?: number;
 };
 
-// Pro monthly, paid and active by default; the status follows the event name unless given.
 export function subscriptionPayload(
   type = "subscription.active",
   fields: SubscriptionFields = {},
@@ -187,12 +180,10 @@ export type PaymentFields = Partial<Omit<DodoPayment, "customer">> & {
   retry_attempt?: number;
   error_code?: string | null;
   checkout_session_id?: unknown;
-  // A one-time payment's products and amounts; tests may send odd ones.
   product_cart?: unknown;
   tax?: unknown;
 };
 
-// The first charge of a new subscription by default; the status follows the event name.
 export function paymentEvent(
   type = "payment.succeeded",
   fields: PaymentFields = {},
@@ -272,7 +263,6 @@ export function refundEvent(
 
 export type DisputeFields = Partial<DodoDispute> & { remarks?: string | null };
 
-// The dispute_status follows the event name, as dispute.lost carries dispute_lost.
 export function disputeEvent(
   type = "dispute.opened",
   fields: DisputeFields = {},

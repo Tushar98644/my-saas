@@ -14,7 +14,6 @@ import {
 } from "./dom";
 import { SITE_READERS } from "./sites";
 
-// "form": an application form's own title and words, standing in until the job's post is found.
 type PostSource = "jsonld" | "page" | "readable" | "selection" | "form";
 
 export type JobPost = {
@@ -53,7 +52,6 @@ function readJsonLd(root: PageNode): PostFields | null {
 const SKIP = new Set("NAV HEADER FOOTER ASIDE FORM SCRIPT STYLE NOSCRIPT SVG".split(" "));
 const BLOCKS = new Set("P LI UL OL H2 H3 H4 BLOCKQUOTE TABLE PRE".split(" "));
 
-// The element whose own paragraphs and lists hold the most text: usually the post itself.
 function largestBlock(root: PageNode): PageNode | null {
   let best: PageNode | null = null;
   let bestScore = 0;
@@ -81,7 +79,6 @@ export function readReadable(root: PageNode, tab = ""): PostFields {
   };
 }
 
-// The heading the tab's title starts with: a career site's first h1 is often its company ("RethinkFirst").
 function headingTitle(root: PageNode, tab: string): string {
   const first = oneLine(root.querySelector("h1")?.textContent);
   const start = oneLine(tab).toLowerCase();
@@ -113,7 +110,6 @@ function finish(
     site,
     url: canonicalJobUrl(url) ?? url,
     title,
-    // Workday names the legal entity: "2100 NVIDIA USA".
     company: oneLine(fields.company)
       .replace(/^\d{2,}\s+(?=\p{L})/u, "")
       .slice(0, EXTENSION_LIMITS.companyChars),
@@ -123,7 +119,6 @@ function finish(
   };
 }
 
-// JSON-LD first, then the site's own selectors, then the page's largest block of text.
 export function readPost(page: Page): JobPost | null {
   const url = new URL(page.url);
   const site = jobSiteOf(page.url);
@@ -156,7 +151,6 @@ export function readPost(page: Page): JobPost | null {
   );
 }
 
-// Any other page: only a JobPosting the page declares itself, or the text the person selects.
 export function readDeclaredPost(page: Page): JobPost | null {
   const ld = readJsonLd(page.root);
   if (!ld) return null;
@@ -167,7 +161,7 @@ export function readDeclaredPost(page: Page): JobPost | null {
 const WORK_MODE = /\b(remote|hybrid)\b/i;
 const SAYS_MODE = /\b(?:remote|hybrid|on-?site|in[- ]office)\b/i;
 
-// JSON-LD often names only the office; the page's own place line ("Berlin, Berlin (Remote)") says how the work is done.
+// JSON-LD often names only the office; the page's own place line says how the work is done.
 function withWorkMode(root: PageNode, location: string): string {
   if (!location || SAYS_MODE.test(location)) return location;
   const city = (location.split(",")[0] ?? "").trim().toLowerCase();
@@ -198,10 +192,8 @@ function readMicrodata(root: PageNode): PostFields | null {
   };
 }
 
-// A page Otto found a job on by itself (detect.ts): what it declares, else its title and largest block of text.
 export function readPagePost(page: Page): JobPost | null {
   const site = jobSiteOf(page.url);
-  // A board's split view: the panel's job, under its own address.
   const board = readBoardPost(page);
   if (board) return finish(site, board.url, board, "page");
   const declared = readDeclaredPost(page);
@@ -226,19 +218,15 @@ export function readPagePost(page: Page): JobPost | null {
 const BARE_HEADING =
   /^(?:apply|apply now|application|application form|job application|apply for this (?:job|role|position)|submit (?:your )?application)$/i;
 
-// "Apply" says nothing about the job: the tab's title does.
 function bareless(heading: string, tabTitle: string): string {
   return heading && !BARE_HEADING.test(heading) ? heading : oneLine(tabTitle) || heading;
 }
 
-// A form with no post anywhere: its heading (or the tab's title) and its words, so the badge and Fill with Otto still show.
 export function readFormPost(page: Page): JobPost | null {
   const title = bareless(oneLine(page.root.querySelector("h1")?.textContent), page.title);
   const company = attribute(page.root, "meta[property='og:site_name']", "content");
   const readable = readReadable(page.root, page.title).text;
   const body = page.root.querySelector("body") ?? page.root;
-  // Words inside a form don't count as a post's text; its questions still say what the job is about,
-  // web components' labels too.
   const questions = deepAll(body, "label, legend").map((node) => oneLine(textOf(node)));
   const text = readable || [blockText(body), ...new Set(questions)].filter(Boolean).join("\n");
   return finish(jobSiteOf(page.url), page.url, { title, company, text }, "form");

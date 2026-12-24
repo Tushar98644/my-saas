@@ -11,7 +11,6 @@ import { trackDashboardView, trackEmailClick, trackReturn } from "./retention";
 
 const DAY_PARTS = { year: "numeric", month: "2-digit", day: "2-digit" } as const;
 
-// The date where the person is, as YYYY-MM-DD; an unknown zone falls back to UTC.
 export function calendarDay(now: number, timeZone?: string): string {
   let format: Intl.DateTimeFormat;
   try {
@@ -29,9 +28,6 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
 }
 
-// What signedIn (features/auth/lib/session.ts) is asked, to mark the day in the statement that finds the account: no
-// row unless it is the account's first app page on that day, and never a day moved backwards. It writes, so the
-// session is checked before the statement and not beside it. Nothing without a day.
 type Marked = { previous: string | null };
 export const markingDay = (day: string | null) => ({
   reads: (id: AccountId, now: number): { marked?: Part<Marked> } =>
@@ -59,7 +55,6 @@ export const markingDay = (day: string | null) => ({
 
 export type AppView = { section: DashboardSection; email?: EmailLanding | null };
 
-// `marked`: what the statement above gave back, for the day it asked about.
 export function trackAppView(
   userId: string,
   { section, email }: AppView,
@@ -73,8 +68,6 @@ export function trackAppView(
     trackReturn(userId, section, mark.previous === null ? null : daysBetween(mark.previous, day));
 }
 
-// Off without a key; and crawlers, speed tests, headless browsers and people who refuse to be counted aren't visits.
-// PostHog can't tell without the agent.
 export const isCounted = (req: Request): boolean =>
   Boolean(posthogKey()) &&
   !trackingRefusedByHeaders(req.headers) &&

@@ -20,7 +20,6 @@ import { StartHere } from "./library/start-here";
 import { PageHeader } from "./page-header";
 import { useStudioActions } from "./use-studio-actions";
 
-// The signed-in start page. Without a resume it's the place to add one; after that, the next step and today's state.
 export function DashboardHome() {
   const t = useMessages("dashboard");
   const loading = useFirstLoadPending();

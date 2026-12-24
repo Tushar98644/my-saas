@@ -11,7 +11,6 @@ import type { BoardJob } from "../data/types";
 
 type Field = { label: string; value: string; tall?: boolean; wide?: boolean };
 
-// How applying works: the job opens on the company's own site, and the Otto extension fills that page.
 // Nothing is sent from Otto; the visitor presses the company's own Submit button.
 export function ApplyWindow({
   t,
@@ -24,7 +23,6 @@ export function ApplyWindow({
   job: BoardJob;
   onClose?: () => void;
   inline?: boolean;
-  // It stands still until this is true.
   play?: boolean;
 }) {
   const { company } = job;
@@ -47,7 +45,6 @@ export function ApplyWindow({
       },
     ];
   }, [company, inline, t]);
-  // The field being filled, from 1, and how much of it is written; those before it are full.
   const [{ step, chars }, setAt] = useState({ step: 0, chars: 0 });
 
   useEffect(() => {
@@ -193,7 +190,6 @@ export function ApplyWindow({
           </header>
           <ul className="flex flex-col gap-2.25">
             {[t.step1, fmt(t.step2, { company }), "LinkedIn", t.step4].map((label, i) => {
-              // The fields each line covers: the first three, then one each.
               const at = i + 3;
               return (
                 <li
@@ -221,7 +217,6 @@ export function ApplyWindow({
   );
 }
 
-// Words in the room the full text takes, so the window is as tall before Otto writes as after.
 function Held({ full, children }: { full: string; children: string }) {
   return (
     <span className="grid *:[grid-area:1/1]">
@@ -231,8 +226,6 @@ function Held({ full, children }: { full: string; children: string }) {
   );
 }
 
-// In the tour the window floats over the board; on the extension page it sits in the page, and Otto's list goes under
-// the form where the window is narrow.
 function Frame({
   inline,
   onClose,
@@ -242,7 +235,6 @@ function Frame({
   onClose?: () => void;
   children: ReactNode;
 }) {
-  // Escape closes this window and leaves the job behind it open.
   useEffect(() => {
     if (inline) return;
     const onKey = (event: KeyboardEvent) => {

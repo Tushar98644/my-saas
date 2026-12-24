@@ -2,9 +2,6 @@ import { readDocs } from "@/features/jobs/lib/store/packs";
 import { queryWords } from "@/features/jobs/lib/read/records";
 import type { BoardData } from "./data";
 
-// ---- q: the search postings' docs, as scan rows.
-
-// How many docs have a word that starts with this one.
 export async function docsWith(data: BoardData, word: string): Promise<number> {
   const lists = await data.postings(word);
   return lists.length === 1
@@ -12,7 +9,6 @@ export async function docsWith(data: BoardData, word: string): Promise<number> {
     : new Set(lists.flatMap((list) => readDocs(list))).size;
 }
 
-// The docs of a list (packs.ts readDocs) that every word before this one (the `turn`-th) has too, marked with it.
 function mark(marks: Uint8Array, list: Uint8Array, turn: number): void {
   let doc = -1;
   for (let i = 0; i < list.length;) {
@@ -27,7 +23,6 @@ function mark(marks: Uint8Array, list: Uint8Array, turn: number): void {
   }
 }
 
-// 1 for each row with every word of q; null when q has none.
 export async function qRowsFor(data: BoardData, q: string): Promise<Uint8Array | null> {
   const words = queryWords(q);
   if (words.length === 0) return null;

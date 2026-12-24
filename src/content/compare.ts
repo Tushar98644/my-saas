@@ -14,8 +14,7 @@ import { TEMPLATE_INFO } from "@/features/resume/lib/pdf/templates";
 import { TEMPLATE_IDS } from "@/features/resume/lib/schema";
 import { fillWords } from "./words";
 
-type CompareSource = { label: string; url: string };
-// The answer is 2 to 4 words that stand alone; the detail adds to it without repeating it.
+type CompareSource = { label: string; url: string; checked?: string };
 export type CompareCell = { answer: string; detail?: string };
 type CompareRow = { label: string; otto: CompareCell; them: CompareCell };
 export type CompareNote = { title: string; text: string };
@@ -27,33 +26,35 @@ export type Competitor = {
   summary: string;
   rows: readonly CompareRow[];
   strengths: readonly string[];
-  // Each difference rests on a fact about the other product from its cited pages.
   differences: readonly CompareNote[];
-  // Plain facts about Otto that say nothing about the other product.
   extras: readonly CompareNote[];
   // Both finish "Pick <name> if …", so each starts in lower case.
   pickThem: string;
   pickOtto: string;
   sources: readonly CompareSource[];
-  // The day every fact about this product was read from its own pages.
   checked: string;
-  // Set when the product's site shows each country its own prices; the ones here were shown in India.
   pricedByCountry?: boolean;
-  // Set when the facts are as the product's own pages listed them that month, not read on the day in checked.
   asListed?: boolean;
-  // The paid plan's price for one month in US dollars, as its pricing page shows it, said on the page's first screen
-  // beside Otto's free check. Only for a plain monthly price (not weekly, yearly or by country). checked is the day
-  // it was read when that's later than the product's own checked day.
+  // US dollars a month; only for a plain monthly price, not weekly, yearly or by country.
   monthly?: { plan: string; usd: number; checked?: string };
-  // English search title and description shaped like what buyers search ("<name> free plan and pricing");
-  // without them, or in another language, the page uses the "<name> alternative" pattern.
   search?: { title: string; description: string };
+  worth?: Worth;
+};
+
+// Facts come from the product's own pages; what they don't say, the text leaves out.
+export type Worth = {
+  checked: string;
+  title: string;
+  lead: string;
+  rival: string;
+  heading: string;
+  notes: readonly CompareNote[];
+  sources: readonly CompareSource[];
 };
 
 type Shared = CompareNote | string;
 
-// src/data/compare/<locale>.json. otto and notes are what several products share: a row's otto cell, and a string in
-// differences or extras, is a name from there. Texts hold compareValues() as {proMonthly} or {usd:29}.
+// Strings in otto, differences and extras are names from the shared otto and notes.
 export type CompareFile<Product = { sources: readonly { label: string }[] }> = {
   counts: Record<string, PluralForms>;
   otto: Record<string, CompareCell>;
@@ -68,7 +69,6 @@ export type CompareFile<Product = { sources: readonly { label: string }[] }> = {
   >;
 };
 
-// Otto's own numbers and prices, already in the page's language.
 function compareValues(format: Format, counts: CompareFile["counts"]) {
   const usd = (amount: number | string) =>
     format.currency(Number(amount), "USD", { trailingZeroDisplay: "stripIfInteger" });
@@ -77,7 +77,6 @@ function compareValues(format: Format, counts: CompareFile["counts"]) {
   return {
     usd,
     number: (value: string) => format.number(Number(value)),
-    // A long date, from "2026-06-18".
     date: (day: string) =>
       format.date(new Date(`${day}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" }),
     freeFormats: format.list(
@@ -115,10 +114,21 @@ const REZI_PRO_USD = ENGLISH.products.rezi.monthly.usd;
 
 export const COMPETITORS: readonly Competitor[] = productsOf<Competitor>(ENGLISH, formatFor("en"));
 
-// Newest first, so the index and the full text name the latest check.
-export const COMPETITORS_CHECKED = COMPETITORS.map((competitor) => competitor.checked)
-  .sort()
-  .at(-1)!;
+export const compareUpdated = ({ checked, worth }: Competitor): string =>
+  worth && worth.checked > checked ? worth.checked : checked;
+
+export function compareSources({
+  sources,
+  worth,
+  checked,
+}: Competitor): (CompareSource & { checked: string })[] {
+  const read = [...sources, ...(worth?.sources ?? [])].map(
+    (source) => [source.url, { ...source, checked: source.checked ?? checked }] as const,
+  );
+  return [...new Map(read).values()];
+}
+
+export const COMPETITORS_CHECKED = COMPETITORS.map(compareUpdated).sort().at(-1)!;
 
 export function compareTitle(competitor: Pick<Competitor, "name">): string {
   return `Otto Sensei vs ${competitor.name}`;

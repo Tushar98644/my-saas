@@ -31,7 +31,6 @@ function formatTarget(
   return id ? (resumes[id] ?? null) : null;
 }
 
-// A sample takes the format's section order too; someone's own resume keeps theirs until they move it.
 export function inFormat(resume: Resume, id: TemplateId): Resume {
   const hint = TEMPLATE_INFO[id].sectionOrderHint;
   const sectionOrder =
@@ -55,7 +54,6 @@ export function clearChosenFormat(): void {
   chosen = null;
 }
 
-// With nothing to apply it to, the format waits on Upload for the resume that comes next.
 export function openFormat(
   store: FormatStore,
   id: TemplateId,

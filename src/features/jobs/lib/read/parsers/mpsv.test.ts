@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { mpsvDetailUrl, parseMpsv } from "./mpsv";
 import { FeedShapeError } from "./shared";
 
-// Shaped like one vacancy of the register (trimmed).
 const VACANCY = {
   portalId: 67272804,
   pozadovanaProfese: { cs: "Svářeč" },
@@ -42,7 +41,6 @@ describe("parseMpsv", () => {
     const job = read({ ...hourly, mesicniMzdaOd: 180, mesicniMzdaDo: 230 });
     expect(job.pay).toEqual({ currency: "CZK", period: "hour", min: 180, max: 230 });
     expect(job.text).toContain("Hourly pay: 180 CZK to 230 CZK");
-    // A month's pay under the hourly kind is nobody's pay.
     expect(read(hourly).pay).toBeNull();
   });
 

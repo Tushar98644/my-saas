@@ -7,7 +7,6 @@ import type { CompanySnapshot } from "@/features/jobs/lib/types";
 import { useRegionName } from "./near-filter";
 import { cityLabel } from "./view";
 
-// The card's line about the employer: its open jobs here, whether it's hiring now, where most jobs are.
 export function EmployerLine({
   employer,
   onOpen,

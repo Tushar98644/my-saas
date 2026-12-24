@@ -11,8 +11,7 @@ import type { Resume } from "@/features/resume/lib/schema";
 import { DAY_MS } from "@/lib/time";
 import { memoryFilters, NO_MEMORY, type FilterMemory, type Point } from "./filter-memory";
 
-// What a page asks for its matches. No "use client": POST /api/start asks the same for a browser that never has, and its
-// answer is used only when the two are the same to the letter.
+// No "use client": POST /api/start must build the same request, to the letter.
 
 export function matchesBody(
   request: Omit<JobMatchesRequestBody, "deviceTimeZone" | "view">,

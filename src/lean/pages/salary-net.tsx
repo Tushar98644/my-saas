@@ -1,8 +1,4 @@
 /** @jsxImportSource @/lean */
-// Brazil's salário líquido calculator (/pt-br/salary-to-hourly-calculator/calculadora-salario-liquido) as plain
-// HTML: gross to net pay with the 2026 INSS and income tax tables (src/features/salaries/lib/br-net.ts), a worked example, a
-// table of common salaries linking their monthly pages, and the tables themselves. Portuguese only, written to
-// public/_l/p by scripts/site-build/lean-build.ts beside the salary amount pages; src/lean/client/br-net.ts runs the form.
 import { SEO_PATHS } from "@/content/paths";
 import { money, payNumber } from "@/features/salaries/lib/amount-copy";
 import { payAmountPath } from "@/features/salaries/lib/amounts";
@@ -37,13 +33,14 @@ const brl = (value: number) => money(value, LOCALE, true);
 const whole = (value: number) => money(value, LOCALE, false);
 const percent = percentIn(LOCALE, 1);
 
-// The example salary, and the salaries the table lists after the 2026 minimum wage (Decreto 12.797/2025), each one a
-// monthly amount page (src/features/salaries/lib/amounts.ts).
+// The table lists these after the 2026 minimum wage (Decreto 12.797/2025).
 const EXAMPLE = 3_000;
 const MINIMUM_WAGE = 1_621;
 const SALARIES = [
   2_000, 2_500, 3_000, 3_500, 4_000, 4_500, 5_000, 5_500, 6_000, 7_000, 8_000, 9_000, 10_000,
 ];
+
+const GROSS = [MINIMUM_WAGE, ...SALARIES];
 
 export function renderSalaryNet(assets: LeanAssets): Promise<string> {
   const { irrf, ...pay } = brNet2026({ gross: EXAMPLE });
@@ -72,7 +69,6 @@ export function renderSalaryNet(assets: LeanAssets): Promise<string> {
     }),
     gross: whole(EXAMPLE),
   };
-  // Under the result: which deduction the tax used, and what the 2026 reduction did to it.
   const note = [irrf.deduction === "simplified" ? notes.simplified : notes.legal];
   if (irrf.reduction > 0) note.push(irrf.tax === 0 ? notes.zeroed : notes.reduced);
   const { deducted, base, table, reduction: off } = irrf;
@@ -87,6 +83,7 @@ export function renderSalaryNet(assets: LeanAssets): Promise<string> {
     words: w,
     values,
     form: {
+      currency: "BRL",
       id: "sl",
       says: {
         e: form.empty,
@@ -95,13 +92,14 @@ export function renderSalaryNet(assets: LeanAssets): Promise<string> {
         z: notes.zeroed,
         r: notes.reduced,
       },
-      name: form.title,
+      title: form.title,
       fields: [
         { name: "b", label: form.gross, value: payNumber(EXAMPLE, LOCALE) },
         { name: "d", label: form.dependents, type: "int", max: 20, value: "0" },
         { name: "o", label: form.other, placeholder: "0", hint: form.otherHint },
       ],
       main: "net",
+      parts: ["net", "inss", "irrf", "other"],
       labels: w.rows,
       rows: each(brl, {
         gross: pay.gross,
@@ -117,7 +115,8 @@ export function renderSalaryNet(assets: LeanAssets): Promise<string> {
         title={w.tableTitle}
         intro={w.tableIntro}
         head={w.tableHead}
-        rows={[MINIMUM_WAGE, ...SALARIES].map((gross) => {
+        bars={{ column: 3, sizes: GROSS.map((gross) => brNet2026({ gross }).net) }}
+        rows={GROSS.map((gross) => {
           const { inss, irrf, net } = brNet2026({ gross });
           const salary = whole(gross);
           return [
@@ -138,6 +137,7 @@ export function renderSalaryNet(assets: LeanAssets): Promise<string> {
             table: {
               head: w.inssHead,
               rows: INSS_2026.map(({ rate }, i) => [inssBands[i], percent(rate)]),
+              bars: { column: 1, sizes: INSS_2026.map(({ rate }) => rate) },
             },
           },
           {

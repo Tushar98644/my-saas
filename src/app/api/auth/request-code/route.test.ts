@@ -7,7 +7,6 @@ vi.mock(
   async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
 );
 
-// config.ts lists only English as live today; Spanish stands in for a language once it goes live.
 vi.mock("@/i18n/config", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/i18n/config")>();
   const live = new Set(["en", "es"]);

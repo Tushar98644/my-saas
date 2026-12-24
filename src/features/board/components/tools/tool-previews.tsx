@@ -4,12 +4,9 @@ import { fmt } from "@/i18n/fmt";
 import type { Messages } from "@/i18n/messages";
 import { rich } from "@/i18n/rich";
 
-// What each of the large cards gives back, drawn small as one white result on the card's paint. Every check, number and
-// flag is what the tool itself says: the match score is its own example's, the flags are the ones it finds in this
-// message (tools-page.test.tsx).
+// Every check, number and flag is what the tool itself says; tools-page.test.tsx holds them to it.
 type Words = Messages["boardTools"]["preview"];
 
-// A made-up person's name, the same in every language.
 const SAMPLE_NAME = "Maya Lee";
 const SCORE = 68;
 

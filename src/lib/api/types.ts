@@ -47,16 +47,14 @@ export type ApiErrorCode =
   | "auth_unavailable"
   | "server_error";
 
-// busy: the door is shut to everybody without an account, so signing in helps (lib/limits/ceiling.ts).
-// copies: no place left for another tailored copy; the month's allowance has nothing to do with it.
-export type ApiErrorReason = "ai_budget" | "busy" | "copies";
+// busy: shut to everybody without an account, so signing in helps.
+export type ApiErrorReason = "ai_budget" | "busy" | "copies" | "free_posts";
 
 export type ApiErrorBody = {
   ok: false;
   error: { code: ApiErrorCode; message: string; reason?: ApiErrorReason; check?: HumanCheck };
 };
 
-// With `human_check`: what the browser needs to show the check, its words in the reader's language.
 export type HumanCheck = {
   siteKey: string;
   action: string;
@@ -83,7 +81,6 @@ export const FixRequestSchema = z.object({
     .array(z.object({ question: z.string().max(300), answer: z.string().trim().max(500) }))
     .max(5)
     .default([]),
-  // The resume's language, when the editor knows it.
   lang: z.enum(CONTENT_LANGS).optional().catch(undefined),
 });
 export type FixRequestBody = z.input<typeof FixRequestSchema>;
@@ -105,7 +102,6 @@ export type TailorResponse = {
   demo: boolean;
 };
 
-// What the person liked about the job on its card (match-deck.tsx): the letter's "why this job" starts there.
 export const JOB_LIKE_KINDS = ["role", "company", "place", "skills"] as const;
 export type JobLikeKind = (typeof JOB_LIKE_KINDS)[number];
 export const JobLikeSchema = z.object({
@@ -168,7 +164,6 @@ export type JobPosting = {
 };
 export type JobResponse = { ok: true; posting: JobPosting };
 
-// locale: the sign-in page's language, for a new account's code email; anything unknown is ignored.
 export const RequestCodeSchema = z.object({
   email: z.email().max(254),
   locale: z.string().max(16).optional().catch(undefined),
@@ -193,11 +188,9 @@ export type MeResponse = {
   billing: {
     mode: BillingMode;
     offer: Record<PaidPlanId, BillingInterval[]>;
-    // FIRST_MONTH is on and this account may have it; signed out, whether it is on.
     firstMonth?: boolean;
     paymentIssue?: boolean;
     cancelScheduled?: boolean;
-    // Present only while prepaid credit is on sale.
     credit?: CreditInfo;
   };
   auth: { mode: AuthMode };
@@ -205,12 +198,10 @@ export type MeResponse = {
 
 export type CreditInfo = { balanceCents: number; monthCents: number; usable: boolean };
 
-// On a metered answer that credit paid for, as creditSpent.
 export type CreditNote = { cents: number; balanceCents: number };
 
 export const PutResumeSchema = ResumeSchema;
 export type ResumesResponse = { ok: true; resumes: Resume[]; deletedIds: string[] };
-// first: this save made the account's first resume of its own (not a sample or a tailored copy).
 export type PutResumeResponse = { ok: true; deleted: boolean; first?: boolean };
 
 export {
@@ -260,9 +251,8 @@ export type PromoResponse = { ok: true; promo: PromoOffer | null };
 export const CheckoutRequestSchema = z.object({
   plan: z.enum(PAID_PLANS).default("pro"),
   interval: z.enum(BILLING_INTERVALS).default("month"),
-  // The page showed the first-month price (FIRST_MONTH): the checkout charges that or is refused.
   firstMonth: z.boolean().optional(),
-  // The page to go back to once the plan is active; the route keeps it only if it is a page on this site.
+  // The route keeps it only if it is a page on this site.
   next: z.string().max(512).optional(),
 });
 export type CheckoutRequestBody = z.input<typeof CheckoutRequestSchema>;

@@ -12,6 +12,5 @@ export function downloadJsonResume(resume: Resume): void {
   document.body.append(link);
   link.click();
   link.remove();
-  // Revoked on the next tick: some browsers start the download after click() returns.
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }

@@ -1,8 +1,7 @@
 import coverage from "@/data/resume/font-coverage.json";
 import type { PdfFontName } from "./fonts";
 
-// Inclusive code point ranges, flattened: [start, end, start, end, ...]. `families` is what each family
-// draws in every one of its faces, `drawable` what every format prints, fallbacks included.
+// Inclusive code point ranges, flattened: [start, end, start, end, ...].
 function inRanges(ranges: readonly number[], codePoint: number): boolean {
   let low = 0;
   let high = ranges.length / 2 - 1;

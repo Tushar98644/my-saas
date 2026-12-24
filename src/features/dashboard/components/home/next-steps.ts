@@ -46,7 +46,6 @@ function dayAfter(day: number, days: number): number {
   return next.getTime();
 }
 
-// Interview days are stored as local noon, so the window runs on local calendar days.
 function interviewsSoon(applications: readonly Application[], now: number): Application[] {
   const today = startOfDay(now);
   const end = dayAfter(today, INTERVIEW_DAYS + 1);
@@ -67,7 +66,6 @@ function followUpsDue(applications: readonly Application[], now: number): Applic
     .sort((a, b) => (a.followUpAt ?? 0) - (b.followUpAt ?? 0));
 }
 
-// Dated things first, then what makes the matches better (the search, the resume), then the rest of the setup.
 export function nextSteps(facts: NextStepFacts): NextStep[] {
   const steps: NextStep[] = [];
   if (facts.ownResumes === 0) steps.push({ kind: "upload" });
@@ -79,7 +77,6 @@ export function nextSteps(facts: NextStepFacts): NextStep[] {
   }
   const due = followUpsDue(facts.applications, facts.now);
   if (due.length > 0) steps.push({ kind: "follow_up", due });
-  // With no resume yet, the upload above is the first step.
   const left = (facts.setup?.items ?? []).flatMap((item) =>
     item.done || item.id === "resume" ? [] : [item.id],
   );
@@ -90,7 +87,6 @@ export function nextSteps(facts: NextStepFacts): NextStep[] {
   return steps.slice(0, UP_NEXT_ROWS);
 }
 
-// The setup's own weak line comes first, so fixing it ticks the setup row off.
 export function fixTarget(
   own: readonly Resume[],
   setupLine: WeakLineTarget | null,

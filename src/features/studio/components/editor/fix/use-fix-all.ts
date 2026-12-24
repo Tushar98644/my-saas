@@ -96,7 +96,6 @@ export function useFixAll(resumeId: string) {
     [resumeId],
   );
 
-  // Reads one line and writes the answer into its row; false when no other line should be asked for.
   const readLine = useCallback(
     async (item: FixAllItem): Promise<boolean> => {
       const { bulletId } = item;
@@ -120,7 +119,6 @@ export function useFixAll(resumeId: string) {
     [ask, halt, update],
   );
 
-  // Each run has its own stop flag, so a resumed run never shares a queue with a stopped one.
   const run = useCallback(
     async (items: readonly FixAllItem[]) => {
       const control: Run = { halted: false };
@@ -265,7 +263,6 @@ export function useFixAll(resumeId: string) {
     flashLine(bulletId);
   }
 
-  // One edit for every accepted line, so a single Undo takes them all back.
   function acceptAll() {
     const resume = getResume(resumeId);
     if (!resume) return;

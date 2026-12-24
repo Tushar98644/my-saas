@@ -16,7 +16,6 @@ describe("the lock on a search's later pages", () => {
     const off = nextSearch(on, { workplace: [] });
     const again = nextSearch(second, { q: "nurse" });
     for (const next of [on, off, again]) expect(lockOf(next, out).locked).toBeNull();
-    // What is asked for is the same, cached answer as under the lock.
     expect(queryParams(off)).toBe(queryParams(lockOf(second, out).question));
   });
 

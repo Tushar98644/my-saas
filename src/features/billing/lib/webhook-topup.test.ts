@@ -44,7 +44,6 @@ function deliver(body: string, config: WebhookConfig = CONFIG) {
   return processWebhook(body, standardWebhookHeaders(body, DODO_WEBHOOK_TEST_SECRET), config);
 }
 
-// Odd values for the fields only top-ups read; any other payment must not notice them.
 const ODD_TOPUP_FIELDS = {
   product_cart: "not a cart",
   total_amount: "lots",
@@ -78,7 +77,6 @@ async function balanceOf(userId: string): Promise<number> {
   return row?.cents ?? -1;
 }
 
-// What our checkout makes: a pending record, then a one-time payment of the $1 product times the dollars.
 async function checkout(userId: string, usd: number) {
   const started = await startTopup(userId, usd * 100, Date.now());
   if (!started.ok) throw new Error("no room");
@@ -124,7 +122,6 @@ describe("a top-up payment", () => {
     const body = payment();
     expect(await deliver(body)).toEqual(APPLIED);
     expect(await balanceOf(userId)).toBe(1000);
-    // A redelivery has a new webhook-id; the payment id still counts once.
     expect(await deliver(body)).toEqual(DUPLICATE);
     expect(await balanceOf(userId)).toBe(1000);
     expect(captureServerEvent).toHaveBeenCalledWith(userId, "credit_added", { usd: 10 });
@@ -206,7 +203,6 @@ describe("a top-up refunded or disputed", () => {
     expect(await processWebhook(refund, headers, CONFIG)).toEqual(APPLIED);
     expect(await balanceOf(userId)).toBe(0);
     expect(await processWebhook(refund, headers, CONFIG)).toEqual(DUPLICATE);
-    // A redelivery under a new webhook-id is logged again, but the refund takes nothing twice.
     await (await getDb()).update(users).set({ creditCents: 250 }).where(eq(users.id, userId));
     expect(await deliver(refund)).toEqual(APPLIED);
     expect(await balanceOf(userId)).toBe(250);
@@ -241,7 +237,6 @@ describe("a top-up refunded or disputed", () => {
     expect(await balanceOf(userId)).toBe(2000);
     expect(await deliver(disputeEvent("dispute.lost"))).toEqual(APPLIED);
     expect(await balanceOf(userId)).toBe(0);
-    // Accepted after lost is the same dispute: nothing more to take.
     expect(await deliver(disputeEvent("dispute.accepted"))).toEqual(APPLIED);
     expect(await balanceOf(userId)).toBe(0);
   });

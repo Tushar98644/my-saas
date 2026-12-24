@@ -14,7 +14,6 @@ afterEach(async () => {
   for (const step of cleanup.splice(0).reverse()) await step();
 });
 
-// The deploy's own client, postgres.js, talking to an in-memory PGlite through a bare protocol relay.
 function relay(db: PGlite): net.Server {
   return net.createServer((socket) => {
     let buffer: Buffer = Buffer.alloc(0);

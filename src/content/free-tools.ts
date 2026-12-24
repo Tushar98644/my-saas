@@ -44,11 +44,9 @@ export type HubTool = {
   id: HubToolId;
   page: SeoPage;
   audience: "seekers" | "hiring";
-  // Comes with Pro: the hub labels it, and the no-account lists leave it out.
   pro: boolean;
 };
 
-// The tools /free-tools lists, in its order.
 export const HUB_TOOLS: readonly HubTool[] = [
   { id: "resumeChecker", page: RESUME_CHECKER_PAGE, audience: "seekers", pro: false },
   { id: "bulletChecker", page: BULLET_CHECKER_PAGE, audience: "seekers", pro: false },
@@ -66,9 +64,6 @@ export const HUB_TOOLS: readonly HubTool[] = [
   { id: "hiringSignals", page: HIRING_SIGNALS_PAGE, audience: "hiring", pro: false },
 ];
 
-// Tools one language has alone, in that language's own words, listed after the shared ones: Brazil's, Spain's and
-// Mexico's in their language with no English page, and India's in English with no other language's page.
-// art: its drawing in public/board/tools.
 export type LocalTool = { name: string; text: string; path: string; art: ToolArt };
 
 const LABOR_ART: Record<LaborKind, ToolArt> = {
@@ -148,14 +143,12 @@ export const LOCAL_TOOLS: Partial<Record<Locale, readonly LocalTool[]>> = {
   ],
 };
 
-// What those tools are about, over their list.
 export const LOCAL_TITLE: Partial<Record<Locale, string>> = {
   en: "Pay in India",
   "pt-BR": "Salário e rescisão no Brasil",
   es: "Sueldos en España y México",
 };
 
-// Public directories that list Otto Jobs; names stay as written.
 export const MCP_LISTINGS = [
   {
     name: "MCP Registry",
@@ -168,12 +161,10 @@ function servedHubTools(served: (page: SeoPage) => boolean = isServed): HubTool[
   return HUB_TOOLS.filter((tool) => served(tool.page));
 }
 
-// The tools that need no account and no plan.
 export function noAccountTools(served?: (page: SeoPage) => boolean): HubTool[] {
   return servedHubTools(served).filter((tool) => !tool.pro);
 }
 
-// How docs/mcp.md adds Otto Jobs to Claude Code.
 export function claudeCodeCommand(serverUrl: string): string {
   return `claude mcp add --transport http otto-jobs ${serverUrl}`;
 }

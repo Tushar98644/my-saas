@@ -8,11 +8,10 @@ export type EmailMessage = {
   html: string;
   text: string;
   headers?: Record<string, string>;
-  // ASCII letters, digits, "_" and "-" only.
   tags?: { name: string; value: string }[];
 };
 
-// refused: Resend answered that it took none of the batch, so nothing went out and it can be tried again.
+// refused: Resend took none of the batch, so it can be tried again.
 export type BatchResult = { sent: number; failed: number; refused?: true };
 
 export type EmailSender = {
@@ -35,8 +34,7 @@ export function emailConfigured(): boolean {
   return emailConfig() !== null;
 }
 
-// The sender's postal address the footer of every optional email must carry (CAN-SPAM); a PO box or virtual
-// mailbox is fine. MAIL_POSTAL_ADDRESS, or EMAIL_POSTAL_ADDRESS from before; unset, optional emails stay off.
+// CAN-SPAM: every optional email must carry a postal address; unset, they stay off.
 export function mailPostalAddress(): string | null {
   const raw =
     process.env.MAIL_POSTAL_ADDRESS?.trim() || process.env.EMAIL_POSTAL_ADDRESS?.trim() || "";
@@ -52,7 +50,6 @@ export function emailSender(): EmailSender | null {
   const config = emailConfig();
   if (!config) return null;
   const { apiKey, from } = config;
-  // The SDK loads with the first send, so the routes that only ask whether email is on never load it.
   let resend: Promise<Resend> | null = null;
   const client = () =>
     (resend ??= import("resend").then(
@@ -73,7 +70,6 @@ export function emailSender(): EmailSender | null {
       );
       if (error) {
         const status = error.statusCode ?? 0;
-        // A 409 can mean an earlier try with this key is still going through.
         const refused = status >= 400 && status < 500 && status !== 409;
         const retry = status === 0 || status === 429 || status >= 500;
         return { ok: false, retry, refused, reason: error.name };

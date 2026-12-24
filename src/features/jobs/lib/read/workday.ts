@@ -26,39 +26,28 @@ import { STORE_LIMITS } from "../store/store";
 import { DAY_MS } from "@/lib/time";
 
 export const WORKDAY_LIMITS = {
-  // Newest first, US jobs, then the other target countries, then the rest, so one giant tenant can't crowd out the others.
-  // The CI job database keeps 20,000 a site: a few employers list more (CVS Health and Dollar Tree about 18,000 each).
+  // US jobs first, then the other target countries, so one giant tenant can't crowd out the others.
   perBoard: STORE_LIMITS.worldwide ? 20_000 : 100,
-  // Of those, outside the target countries: Accenture alone lists 31,000 in India.
   perBoardElsewhere: 5_000,
-  // Each post is its own request, read only when the job is new or its listing changed.
   postsPerRead: 120,
   readMs: 180_000,
   saveMarginMs: 15_000,
   startBeforeMs: 60_000,
-  // CI only: post reads one Workday shard (wd1, wd5, ...) may make in a run, over all its sites. The list adds the jobs
-  // without them (STORE_LIMITS.listOnlyRows), so the posts can wait for a later run or the person who opens the job.
-  // 1,500 until 2026-12-22, when all of a shard's sites were due on one day and none the next (onItsDay).
+  // For a whole shard in a run: the list adds jobs without their posts, so those can wait.
   postsPerShard: 750,
-  // A day read stops at the first page whose jobs are all stored; this many pages at most.
   dayPages: 10,
 } as const;
 
-// How a read goes: a day read lists only the newest jobs, a full read (weekly, on the site's own day) the whole list.
 export type WorkdayReadOptions = {
   readAt: number;
   deadline: number;
   full?: boolean;
-  // Post reads left for the site's shard this run (shared by its sites); none means no shard budget.
   posts?: { left: number };
-  // robots.txt by host, once a run: a tenant's sites share their host.
   robots?: Map<string, Promise<string | null>>;
-  // Posts from a file, asked before the site; null without one.
   filed?: () => Promise<WorkdayPosts | null>;
 };
 
-// A Cloudflare challenge or a 429 from a Workday shard: the whole shard is done for the run (one probe
-// saw one challenged shard answer every tenant with a challenge for about half an hour).
+// A challenged shard answers every tenant with a challenge for about half an hour.
 export function isShardStop(error: unknown): boolean {
   return (
     error instanceof JobReadError &&
@@ -73,15 +62,12 @@ export function tokenHash(token: string): number {
   return Math.abs(hash);
 }
 
-// Every other day is a board's own, so half of them are read each day.
 export const onItsDay = (token: string, now: number): boolean =>
   tokenHash(token) % 2 === Math.floor(now / DAY_MS) % 2;
 
-// Each site's full read falls on its own weekday, so a seventh of the sites sweep each day; a site not read on that
-// day (they are read every other day) sweeps on its next read, not a week or more later.
+// Each site has its own weekday; one not read that day lists everything on its next read.
 export function fullReadDay(token: string, now: number, readBefore: number | null = null): boolean {
   const day = Math.floor(now / DAY_MS);
-  // Days since the site's weekday: 0 today, 6 when it is tomorrow.
   const since = (((day - (tokenHash(token) % 7)) % 7) + 7) % 7;
   return since === 0 || (readBefore !== null && Math.floor(readBefore / DAY_MS) < day - since);
 }
@@ -96,13 +82,11 @@ export type WorkdayRead = {
   partial: boolean;
   // Listed only the newest jobs: saved without closing what it didn't list.
   incremental?: boolean;
-  // The shard answered with a challenge or a 429 during the posts: stop it for the run.
   shardStop?: boolean;
 };
 
 const ROBOT = "OttoResumeBot";
 
-// The US comes first (owner priority, 2026-11-23), then the other target countries, then the rest.
 const FIRST_COUNTRY = "US";
 
 // A missing robots.txt allows everything (RFC 9309); any other failure stops the read.
@@ -143,8 +127,6 @@ async function allowed(
 
 type Known = (listings: WorkdayListing[]) => Promise<Map<string, number>>;
 
-// The newest jobs only: pages until one holds no job the store lacks. Undefined when the store holds none of the
-// site's jobs on the first page (a site not read yet), so the caller reads it in full.
 async function listNew(
   board: WorkdayBoard,
   get: WorkdayFetch,
@@ -171,10 +153,9 @@ async function listNew(
   return [...out.values()];
 }
 
-// How often a search over Workday's limit is split again.
 const SPLITS = 3;
 
-// Every job the site lists. Cut short at stopAt: whole is then false, and what it didn't reach is not closed.
+// Cut short at stopAt, whole is false and what it didn't reach is not closed.
 async function listAll(
   board: WorkdayBoard,
   get: WorkdayFetch,
@@ -187,7 +168,6 @@ async function listAll(
   let whole = true;
   let most: number = WORKDAY_LIMITS.perBoard;
 
-  // False when the read must stop: the site's share is full or the time is up.
   const read = async (
     facets: Record<string, string[]>,
     first: WorkdayPage,
@@ -261,7 +241,6 @@ export async function readWorkday(
     return raw ? [{ listing, raw }] : [];
   });
   const stored = await storedHashes(listed.map(({ raw }) => raw.externalId));
-  // CI: a job the posts can't reach this run still goes in from its list entry (store.ts listOnlyRows).
   const listOnly = STORE_LIMITS.listOnlyRows;
   const wanting = listed.some(({ raw }) => stored.get(raw.externalId) !== contentHash(raw));
   const file = wanting ? ((await filed?.()) ?? null) : null;
@@ -271,7 +250,7 @@ export async function readWorkday(
     Date.now() + WORKDAY_LIMITS.readMs,
   );
 
-  // Sites post one job many times under one title and place; the store keeps one, so only one is read.
+  // Sites post one job many times under one title and place, so only one is read.
   const twin = (listing: WorkdayListing) => `${listing.title}\u0000${listing.locationsText}`;
   const kept = new Set(
     listed.filter(({ raw }) => stored.has(raw.externalId)).map(({ listing }) => twin(listing)),
@@ -279,7 +258,6 @@ export async function readWorkday(
 
   const raws: RawJob[] = [];
   let posts = 0;
-  // A list cut short is due again in the next run.
   let partial = all !== null && !all.whole;
   let shardStop = false;
   let postsDone = false;
@@ -298,7 +276,6 @@ export async function readWorkday(
       kept.add(twin(listing));
       continue;
     }
-    // Its post was read by older rules: no request to read it again, only the file does.
     if (hash === olderHash(raw)) {
       raws.push(raw);
       continue;
@@ -306,7 +283,6 @@ export async function readWorkday(
     const budgetGone = shardPosts !== undefined && shardPosts.left <= 0;
     if (postsDone || budgetGone || posts >= WORKDAY_LIMITS.postsPerRead || Date.now() >= stopAt) {
       postsDone = true;
-      // Without list-only rows a new job waits for its post, so the site is read again soon.
       if (!listOnly) partial = true;
       if (known || listOnly) {
         raws.push(raw);
@@ -328,7 +304,6 @@ export async function readWorkday(
       if (job) raws.push(job);
     } catch (error) {
       const reason = error instanceof JobReadError ? error.reason : null;
-      // A post that closed since the list just drops; a slow or refusing host ends this read's posts.
       if (reason !== "not_found" && (known || listOnly)) raws.push(raw);
       if (reason === "timeout" || reason === "blocked") {
         partial = true;

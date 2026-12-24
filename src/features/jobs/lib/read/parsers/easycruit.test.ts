@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { easycruitListUrl, parseEasycruit } from "./easycruit";
 import { FeedShapeError } from "./shared";
 
-// Shaped like a career site's export at {company}.easycruit.com/export/xml/vacancy/list.xml (trimmed; made-up jobs).
 const vacancy = (id: number, title: string, town: string, countries: string[], host: string) => `
   <Vacancy id="${id}" date_start="2026-12-02" date_end="2027-01-10" reference_number="" date_modified="2026-12-01 23:30:27">
   <Versions><Version language="nb"><Title>${title}</Title><Location>${town}</Location><Region>${countries

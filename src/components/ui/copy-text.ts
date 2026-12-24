@@ -2,10 +2,8 @@
 
 import { toast } from "./toast";
 
-// The toasts in the reader's language: `paste` is the whole "Paste the address where it goes." line.
 export type CopyWords = { copied: string; paste: string; cantCopy: string; selectText: string };
 
-// `quiet` skips the success toast when the control shows "Copied" itself; failures always say so.
 export async function copyText(
   text: string,
   what: string,

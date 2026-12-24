@@ -158,7 +158,7 @@ export function profileHash(profile: MatchProfile): string {
 }
 
 export type RankRequest = {
-  // Null for a signed-out visitor (guest.ts): nothing of theirs is read, cached or kept.
+  // Null for a signed-out visitor: nothing of theirs is read, cached or kept.
   userId: string | null;
   view: "matches" | "saved";
   profile: MatchProfile;
@@ -170,20 +170,13 @@ export type RankRequest = {
   now: number;
   free?: boolean;
   cache?: boolean;
-  // Only the counts are read: the jobs come as the pool has them, without their links.
   countOnly?: boolean;
-  // Already read by the caller; left out, they're read here.
   counts?: StoredCounts | null;
   known?: KnownAccount;
-  // Logs the jobs shown, in the statement that reads or keeps the page.
   log?: Omit<ShownLog, "variant" | "now">;
-  // Goes with the statement that reads or keeps the page, like the log.
   beside?: Beside;
-  // Writes the answer doesn't wait for (the day's cache); without it they're awaited here.
   defer?: (write: () => Promise<void>) => void;
-  // The post languages the list keeps (job-langs.ts); null or left out keeps every language.
   langs?: readonly ContentLang[] | null;
-  // The reader's words for the reasons, notes and visa lines; English when left out.
   copy?: MatchCopy;
 };
 
@@ -311,10 +304,8 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
             page,
             request.workProfile,
             request.deviceTimeZone,
-            // Only a list of fewer post languages, or in another language, has a key of its own.
             ...(langs ? [{ langs }] : []),
             ...(copy.locale === "en" ? [] : [{ locale: copy.locale }]),
-            // Only someone whose passes taught the ranking something has a key of its own.
             ...(learned ? [{ skips }] : []),
           ],
         })
@@ -328,19 +319,16 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
     if (hit) return withSaved(db, known, hit, counts, now);
   }
 
-  // The index keeps the weights it was built with; if it can't be read, poolOpenings falls back too.
   const [weights, stats] = await Promise.all([
     counts ? indexWeights(db, counts).catch(() => skillWeights(db)) : skillWeights(db),
     counts ? Promise.resolve(counts) : jobStats(db, now),
   ]);
   const weight = (skill: string) => weights.get(skill) ?? DEFAULT_SKILL_WEIGHT;
-  // Without stored title vectors (a new database, or before the first embedding run) the rules decide.
   const vectorsKnown = titlesKnown(personTitles(lookingFor, request.profile).map(titleVectorKey));
   const role = await personRole(db, lookingFor, request.profile).catch(() => null);
   const query = poolQueryOf(person, lookingFor, filters, weights, langs);
   const { places: accepted, gate } = query;
   const interns = query.interns === true;
-  // Past the pages ranked here in full, each page reads the next openings in the index's own order.
   const deep =
     !request.free && !filters.eligibleOnly && request.page > CANDIDATE_POOL / JOB_PAGE_SIZE;
   const offset = deep ? (request.page - 1) * JOB_PAGE_SIZE : 0;
@@ -368,7 +356,6 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
       continue;
     }
     if (!gateAllows(gate ?? null, read) || (!interns && row.seniority === "intern")) continue;
-    // A job the gate let in stays at least a neighbouring kind; its title then orders it.
     const floor = gate && kindOf(person, read).weight >= KIND.same ? KIND.same : 0;
     const facts = {
       ...read,
@@ -415,7 +402,6 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
       },
     });
   }
-  // Levels two or more steps away follow every nearer one instead of being dropped.
   const atLevel = (far: boolean) =>
     capPerCompany(scored.filter((item) => item.far === far).sort(compareRanked));
   const ranked = [...atLevel(false), ...atLevel(true)].map((item, index) => ({
@@ -430,8 +416,6 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
   const newToday = deep
     ? 0
     : ranked.filter((job) => (firstSeen.get(job.id) ?? 0) >= now - DAY_MS).length;
-  // Next goes to the following page of this same ranking, so it's kept now too. A request that spent its second round
-  // trip on title vectors keeps nothing: this server knows them now, so the next one does.
   const keeps = cacheKey !== null && (vectorsKnown || !request.known);
   const next = request.page + 1;
   const nextKey =
@@ -440,8 +424,7 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
       : null;
   const jobsOf = (page: number) =>
     deep ? ranked : ranked.slice((page - 1) * JOB_PAGE_SIZE, page * JOB_PAGE_SIZE);
-  // The pool's rows have no links. These pages get theirs on every plan: who may see one is decided where a job leaves
-  // the server (paywall.ts), and the weekly email keeps only jobs that have one.
+  // Links are read for every plan: who may see one is decided as a job leaves (paywall.ts).
   const read = request.countOnly
     ? []
     : [...jobsOf(request.page), ...(nextKey ? jobsOf(next) : [])].map((job) => job.id);
@@ -467,7 +450,6 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
     variant: MATCH_VARIANT,
   });
   const result = pageOf(request.page);
-  // A guest has nothing saved or passed, and their list shows no employer or history facts.
   if (!userId || !known || request.countOnly) return result;
   const answer = await withSaved(db, known, result, counts, now);
   const entries = keeps
@@ -489,7 +471,6 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
 
 type Person = ReturnType<typeof personFrom>;
 
-// What the match index query asks for a person, a role and filters; the map reads the same (map.ts).
 export function poolQueryOf(
   person: Person,
   lookingFor: LookingFor,
@@ -514,7 +495,6 @@ export function poolQueryOf(
       majors: person.majors,
       byFamily: person.families.size > 0,
     },
-    // Only the person's own kind of work is shown, however many skills another job shares.
     gate: roleGate(lookingFor),
     interns: person.seniority === "intern",
     langs,
@@ -523,7 +503,7 @@ export function poolQueryOf(
   };
 }
 
-// The employer's facts follow the latest build, so the cached page never holds them either.
+// The employer's facts follow the latest build, so the cached page never holds them.
 async function withCompanies(
   db: Db,
   counts: StoredCounts | null,
@@ -567,7 +547,6 @@ async function withSaved(
   };
 }
 
-// The job's kind of role by title vectors: its title's code when embedded, else what the index read.
 function titleKind(
   role: PersonRole,
   title: string,

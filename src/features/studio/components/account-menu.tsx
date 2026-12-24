@@ -12,7 +12,6 @@ export type AccountMenuProps = {
   onSignIn: () => void;
 };
 
-// The studio's top bar and the dashboard's phone bar; both layouts send accountMenu.
 export function AccountMenu({ onSignIn }: AccountMenuProps) {
   const { user, me, loading } = useMe();
   const t = useMessages("accountMenu");

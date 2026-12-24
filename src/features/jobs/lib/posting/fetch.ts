@@ -23,7 +23,7 @@ export type FetchOptions = {
   timeoutMs?: number;
   // Sent as a JSON POST; a redirect is then refused rather than replayed elsewhere.
   json?: unknown;
-  // A keyed API's own headers (USAJOBS wants its key and the registered email as the user agent).
+  // USAJOBS wants its key and the registered email as the user agent.
   headers?: Record<string, string>;
 };
 
@@ -51,7 +51,7 @@ function errorCode(error: unknown): string | null {
 
 function statusError(status: number, mitigated?: string | null): JobReadError {
   if (status === 401) return new JobReadError("login_required");
-  // A Cloudflare challenge ("cf-mitigated") or a 429 says slow down to the whole host or shard, not one page.
+  // A Cloudflare challenge or a 429 says slow down to the whole host or shard, not one page.
   if (mitigated) return new JobReadError("blocked", { detail: "challenge" });
   if (status === 429) return new JobReadError("blocked", { detail: "http_429" });
   // 999 is LinkedIn's answer to anything it takes for a bot.

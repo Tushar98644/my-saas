@@ -92,38 +92,28 @@ import {
 export const INGEST_LIMITS = {
   maxBytes: 24 * 1024 * 1024,
   timeoutMs: 25_000,
-  // On GitHub, where there is memory for it: SpaceX's and Anduril's boards are over 40 MB with their post text, and
-  // were skipped as too large until 2026-12-20.
+  // On GitHub, where there is memory for it: a few boards are over 40 MB with their post text.
   ciMaxBytes: 128 * 1024 * 1024,
   ciTimeoutMs: 90_000,
-  // A SuccessFactors site's job feed: Wipro's took 105 s (2026-12-22).
   sfFeedMs: 4 * MINUTE_MS,
-  // robots.txt is the first request to an employer's own site: one that is down holds its worker this long.
+  // The first request to an employer's own site: one that is down holds its worker this long.
   robotsMs: 15_000,
   // More workers would outrun the 5-connection database pool.
   workers: 4,
-  // Workers a Workday site may hold while other boards wait; it spends most of a read waiting on its own host.
   workdayWorkers: 2,
   refreshAfterMs: 20 * HOUR_MS,
-  // A Workday site costs a request per 20 jobs listed and one per new post, so it's read every other day.
   workdayRefreshAfterMs: 44 * HOUR_MS,
-  // CI only: a Workday site is read on its own every other day (workday.ts onItsDay), or when this old, after a day the
-  // run missed or a read cut short. Every site due on the same day took wd3 115 minutes (2026-12-21).
   workdayOffDayAfterMs: 60 * HOUR_MS,
-  // CI only: a site with no new job for this long is read every third day, so the hosts' time goes to the sites that
-  // change. A job closes after two reads without it (STORE_LIMITS.missedRunsToClose), so within a week there too.
+  // A job closes after two reads without it, so within a week here too.
   quietAfterMs: 45 * DAY_MS,
   quietRefreshAfterMs: 68 * HOUR_MS,
   himalayasPages: 10,
-  // CI only: every new job, then, with a key, one 4-day slice of the last 60 days, the next one each day: every job is
-  // seen again within 15 days. 20 jobs and 1 s a page: a busy day posts about 4,400, so up to 18 minutes.
   himalayasSliceMs: 4 * DAY_MS,
   himalayasSlices: 15,
   himalayasMs: 20 * MINUTE_MS,
   jobicyPages: 25,
   // 500 a page; the API answers at most 10,000 rows a query.
   usajobsPages: 20,
-  // The closing rebuild's finishing passes, within a cron call's last minute.
   finishMs: 15_000,
 } as const;
 
@@ -132,7 +122,7 @@ export const answerLimits = (ci: boolean) =>
     ? { maxBytes: INGEST_LIMITS.ciMaxBytes, timeoutMs: INGEST_LIMITS.ciTimeoutMs }
     : { maxBytes: INGEST_LIMITS.maxBytes, timeoutMs: INGEST_LIMITS.timeoutMs };
 
-// One connection per worker and the feed reader, or postgres.js pipelines queries and the pooler loses replies.
+// One per worker and the feed reader: with pipelined queries the pooler loses replies.
 export const ingestConnections = (workers: number) => workers + 1;
 
 // Lever's robots.txt asks for 1 s and Himalayas allows 60/min; the rest get a gentle pace.
@@ -147,26 +137,20 @@ export const HOST_SPACING_MS: Record<string, number> = {
   "pinpointhq.com": 1_000,
   // Jobvite refused a second feed 5 s after a large one, never at 15 s.
   "app.jobvite.com": 15_000,
-  // Every Teamtailor careers site is its own subdomain; paced as one service, as Recruitee and Personio are.
+  // Each site is its own subdomain, paced as one service.
   "teamtailor.com": 1_000,
   "feed.homerun.co": 1_000,
-  // Every JazzHR employer is its own subdomain of applytojob.com (robots.txt allows all but /cb); paced as one service.
   "applytojob.com": 500,
   "zohorecruit.com": 1_000,
   "zohorecruit.in": 1_000,
   "zohorecruit.eu": 1_000,
   "zohorecruit.com.au": 1_000,
   "careers.jobscore.com": 1_000,
-  // Lever's EU instance, the same Postings API (robots.txt `Crawl-delay: 1`).
+  // Lever's EU instance: robots.txt asks for `Crawl-delay: 1`.
   "api.eu.lever.co": 1_000,
-  // Manatal's Career Page Public API (no robots.txt): one host for every careers page.
   "api.careers-page.com": 1_000,
-  // HRMOS (no robots.txt): one host for every company's careers page.
   "hrmos.co": 1_000,
-  // Every HireHive careers site is its own subdomain (robots.txt allows all); paced as one service.
   "hirehive.com": 1_000,
-  // Every softgarden and EasyCruit board is its own subdomain, and every PageUp one a path on one host; each paced as
-  // one service.
   "softgarden.io": 1_000,
   "easycruit.com": 1_000,
   "careers.pageuppeople.com": 1_500,
@@ -181,9 +165,7 @@ export const HOST_SPACING_MS: Record<string, number> = {
   "remoteok.com": 1_000,
   "jobicy.com": 2_000,
   "data.usajobs.gov": 1_000,
-  // A SAP SuccessFactors career site is the employer's own host (jobs.example.com): each is paced alone at the 1 s
-  // fallback, one request at a time, and collector 6 reads a few sites side by side (docs/job-files.md, "Collectors").
-  // Every Workday tenant is its own host, read one request at a time (owner decision 2026-11-22).
+  // Every Workday tenant is its own host, read one request at a time.
   "*.myworkdayjobs.com": 1_500,
 };
 
@@ -213,25 +195,17 @@ export type IngestOptions = {
   spacing?: Record<string, number>;
   workers?: number;
   visa?: boolean;
-  // How long the closing rebuild may spend finishing rows the compact-jobs migration copied.
   finishMs?: number;
-  // False when a later step rebuilds the index anyway: each rebuild reads every open job out of the database.
+  // False when a later step rebuilds it: each rebuild reads every open job out of the database.
   rebuild?: boolean;
-  // One line per phase and per board, for a run's log.
   progress?: (line: string) => void;
-  // Workday paced per shard (wd1, wd5, ...): one request at a time each, however many tenants it serves. On by default
-  // with the CI job database.
+  // One request at a time for each shard, however many tenants it serves.
   workdayShardPace?: boolean;
-  // Every Workday site's whole list now, read lately or not (the stalest first), instead of a seventh of them a day.
   workdayAll?: boolean;
-  // Every board now, read lately or not (the stalest first): a one-off catch-up, e.g. after a run left jobs out.
   everyBoard?: boolean;
-  // A collector of the daily matrix (collect.ts): reads only its own boards and feeds and hands each read to the sink
-  // (a file) instead of the database; the merge job saves them. No visa refresh, tidy, weights or index here.
   collect?: { sink: IngestSink; only: (source: JobSourceId, token: string) => boolean };
 };
 
-// Where a read goes: the database (saveJobs and friends), or a collector's file.
 export type IngestSink = {
   save: (
     scope: { source: JobSourceId; board: string },
@@ -254,8 +228,7 @@ export const databaseSink = (db: Db): IngestSink => ({
   dueAgain: (source, token, at) => dueAgain(db, source, token, at),
 });
 
-// The MPSV register links each vacancy to the Labour Office portal's page for it (parsers/mpsv.ts mpsvDetailUrl), an
-// address the portal builds in the browser; three were opened on 18 Dec 2026 and each showed its vacancy.
+// The portal builds this address in the browser: three were opened by hand and showed their vacancy.
 const MPSV_LINK_CHECKED: boolean = true;
 
 const SOURCE_HOSTS: Record<
@@ -301,7 +274,6 @@ function boardHost(source: BoardSource, token: string): string {
 
 const WORKDAY_HOST = /^[a-z0-9-]+\.(wd\d{1,4})\.myworkdayjobs\.com$/i;
 
-// A Workday tenant's shard, wd1 or wd5: the unit a challenge stops.
 export function workdayShard(host: string): string | null {
   return WORKDAY_HOST.exec(host)?.[1]?.toLowerCase() ?? null;
 }
@@ -326,15 +298,11 @@ export function pacer(spacing: Record<string, number>, fallback: number, shardPa
 
 type Pace = ReturnType<typeof pacer>;
 
-// A Phenom site lists every job on every read (its search isn't by date), so it waits two days too, as an HRMOS page and
-// a Talentsoft site do.
 const refreshAfter = (source: BoardSource) =>
   source === "workday" || source === "phenom" || source === "hrmos" || source === "talentsoft"
     ? INGEST_LIMITS.workdayRefreshAfterMs
     : INGEST_LIMITS.refreshAfterMs;
 
-// The boards whose newest job is older than quietAfterMs, or that list none. Workday's stay out: their day read is a
-// page or two, and their whole list has its own weekday.
 async function quietBoards(db: Db, now: number): Promise<Set<number>> {
   const rows = await db
     .select({ id: jobBoards.id })
@@ -412,7 +380,7 @@ async function getJson(
   }
 }
 
-// Recruitee and Personio put the company in the host name, so a token must be one DNS label.
+// The company is in the host name, so a token must be one DNS label.
 const HOST_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
 function hostLabel(token: string): string {
@@ -422,7 +390,6 @@ function hostLabel(token: string): string {
 
 const ZOHO_HOST = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.zohorecruit\.(?:com|in|eu|com\.au)$/;
 
-// A Jobvite company id, as its careers page and feed links carry it.
 const JOBVITE_ID = /^[A-Za-z0-9]{4,20}$/;
 
 export function boardUrl(source: BoardSource, token: string): URL {
@@ -433,7 +400,6 @@ export function boardUrl(source: BoardSource, token: string): URL {
     case "lever":
       return new URL(`https://api.lever.co/v0/postings/${name}?mode=json`);
     case "ashby":
-      // With the salary summary each posting shows (parsers/ashby.ts ashbyPay).
       return new URL(
         `https://api.ashbyhq.com/posting-api/job-board/${name}?includeCompensation=true`,
       );
@@ -451,14 +417,12 @@ export function boardUrl(source: BoardSource, token: string): URL {
       if (!JOBVITE_ID.test(token)) throw new FeedShapeError(`bad token ${token}`);
       return new URL(`https://app.jobvite.com/CompanyJobs/Xml.aspx?c=${token}`);
     case "teamtailor":
-      // 200 a page: the store keeps a non-startup board's newest 200 (the feed's default is 100).
       return new URL(`https://${hostLabel(token)}.teamtailor.com/jobs.rss?per_page=200`);
     case "homerun":
       return new URL(`https://feed.homerun.co/${hostLabel(token)}`);
     case "jazzhr":
       return new URL(jazzhrListUrl(hostLabel(token)));
     case "zoho": {
-      // "{company}.zohorecruit.{com,in,eu,com.au}/{portal}"
       const [host, portal = "Careers", ...more] = token.split("/");
       if (
         !host ||
@@ -474,13 +438,11 @@ export function boardUrl(source: BoardSource, token: string): URL {
     case "levereu":
       return new URL(`https://api.eu.lever.co/v0/postings/${name}?mode=json`);
     case "phenom":
-      // The site's host and its region and language: "careers.example.com/global/en"
       return new URL(phenomSearchUrl(phenomSite(token)));
     case "hrmos":
       if (!/^[A-Za-z0-9_-]{1,80}$/.test(token)) throw new FeedShapeError(`bad token ${token}`);
       return new URL(hrmosListUrl(token));
     case "successfactors":
-      // The career site's host: "jobs.example.com"
       if (!SF_HOST.test(token)) throw new FeedShapeError(`bad token ${token}`);
       return new URL(sfSearchUrl(token));
     case "manatal":
@@ -494,7 +456,6 @@ export function boardUrl(source: BoardSource, token: string): URL {
     case "talentsoft":
       return new URL(talentsoftListUrl(hostLabel(token)));
     case "pageup":
-      // The employer's client number: "541"
       if (!/^\d{1,6}$/.test(token)) throw new FeedShapeError(`bad token ${token}`);
       return new URL(pageupFeedUrl(token));
     case "workday":
@@ -504,13 +465,11 @@ export function boardUrl(source: BoardSource, token: string): URL {
 
 type BoardRead = { raws: RawJob[]; partial: boolean; incremental?: boolean; shardStop?: boolean };
 
-// What one run shares across its boards: robots.txt by host, and each Workday shard's post budget.
 type RunState = {
   robots: Map<string, Promise<string | null>>;
   shardPosts: Map<string, { left: number }>;
   worldwide: boolean;
   workdayAll: boolean;
-  // Posts of the run's Workday sites from a file.
   workdayPosts: () => Promise<WorkdayPosts | null>;
 };
 
@@ -522,9 +481,7 @@ const newRunState = (worldwide: boolean, workdayAll = false): RunState => ({
   workdayAll,
 });
 
-// Careers pages on the employer's own host, where the employer can close robots.txt to everyone (Teamtailor and Pinpoint
-// ones do). Asked on the board's weekday, before its first read, and each day while its last read failed, also when its
-// jobs come from Stapply's file: one that forbids us is asked again but not read. The systems with one host for all are checked by hand (docs/job-sources.md).
+// An employer can close robots.txt on its own host: one that forbids us is asked again, not read.
 const EMPLOYER_HOSTS: ReadonlySet<BoardSource> = new Set([
   "teamtailor",
   "pinpoint",
@@ -535,7 +492,7 @@ const EMPLOYER_HOSTS: ReadonlySet<BoardSource> = new Set([
   "jazzhr",
 ]);
 
-// robots.txt, once a run per host; a missing file, or a web page in its place, allows all.
+// A missing robots.txt, or a web page in its place, allows all.
 async function hostAllows(url: URL, pace: Pace, deadline: number, run: RunState) {
   let pending = run.robots.get(url.host);
   if (!pending) {
@@ -591,7 +548,6 @@ async function readBoard(
       {
         readAt: now,
         deadline,
-        // CI: the newest jobs daily, the whole list on the site's weekday.
         full: !run.worldwide || run.workdayAll || fullReadDay(token, now, readBefore),
         posts,
         robots: run.robots,
@@ -638,7 +594,6 @@ async function readBoard(
           getText(page, "xml", pace, deadline, undefined, undefined, INGEST_LIMITS.sfFeedMs),
       },
       (ids) => storedHashes(db, { source, board: token }, ids),
-      // CI: the newest jobs daily, the whole list on the site's own weekday.
       {
         deadline,
         full: !run.worldwide || run.workdayAll || fullReadDay(token, now, readBefore),
@@ -751,7 +706,7 @@ function failureStatus(error: unknown): "not_found" | "failed" {
 
 type UsajobsAccess = { key: string; email: string };
 
-// USAJOBS stays off until the owner sets the key and the email it was registered with (docs/setup.md 10f).
+// Off until the key and the email it was registered with are set (docs/setup.md 10f).
 function usajobsAccess(): UsajobsAccess | null {
   const { USAJOBS_API_KEY: key, USAJOBS_EMAIL: email } = env();
   return key && email ? { key, email } : null;
@@ -785,8 +740,6 @@ async function readUsajobs(access: UsajobsAccess, pace: Pace, deadline: number) 
   return raws;
 }
 
-// The feed is newest first, and a cursor is a place in it, "time|id": a walk can start at any time. `within`: the slice
-// read whole, so a job we hold from then that it left out has closed (they close about 4 in 10 before their end date).
 export async function readHimalayas(
   get: (url: URL) => Promise<unknown>,
   lastFetchedAt: number | null,
@@ -796,7 +749,7 @@ export async function readHimalayas(
 ): Promise<{ raws: RawJob[]; within?: readonly [number, number] }> {
   const raws: RawJob[] = [];
   const until = Math.min(deadline, now + INGEST_LIMITS.himalayasMs);
-  // Back from one time to another, and how far it got: the newest job of the last page, so one odd date can't jump.
+  // How far it got is the newest job of the last page, so one odd date can't jump.
   const walk = async (from: number, to: number) => {
     let cursor: string | null =
       from === now ? "" : Buffer.from(`${new Date(from).toISOString()}|0`).toString("base64url");
@@ -812,14 +765,12 @@ export async function readHimalayas(
     return at;
   };
   await walk(now, (lastFetchedAt ?? now - DAY_MS) - 6 * HOUR_MS);
-  // Without a key they allow less and don't say how much (429 after 416 pages, 2026-12-22): only the new jobs, and as
-  // nothing then says which older ones closed, none is kept past 30 days.
+  // Without a key they allow less: only new jobs are read, and none is kept past 30 days.
   if (!keyed) return { raws, within: [0, now - STORE_LIMITS.feedMaxAgeMs] };
   const { himalayasSliceMs: slice, himalayasSlices: slices } = INGEST_LIMITS;
   const from = now - (Math.floor(now / DAY_MS) % slices) * slice;
   try {
     const reached = await walk(from, from - slice);
-    // A job changed meanwhile has moved to the front.
     await walk(now, now - HOUR_MS);
     return Date.now() < until ? { raws, within: [reached, from] } : { raws };
   } catch (error) {
@@ -887,7 +838,6 @@ async function getBytes(url: URL, pace: Pace, maxBytes: number): Promise<Buffer>
   return body;
 }
 
-// A minute without a byte ends the read; the register asks again from where it stopped.
 const STALL_MS = 60_000;
 
 async function getRange(url: URL, pace: Pace, deadline: number, from: number) {
@@ -985,7 +935,6 @@ async function readFeeds(
     if (Date.now() >= deadline) return;
     const source = feed.source as FeedSource | RegisterSource;
     try {
-      // A register is read whole: saved as a snapshot, so what it dropped closes.
       const get = registerFetch(pace, deadline);
       const key = env().HIMALAYAS_API_KEY;
       const headers = key ? { Authorization: `Bearer ${key}` } : undefined;
@@ -1022,7 +971,6 @@ async function readFeeds(
             room,
           }),
         );
-        // Let go as it is written.
         lists.delete(board);
       }
       totals.feeds += 1;
@@ -1087,9 +1035,7 @@ export async function runJobsIngest(
     },
     now,
   );
-  // Workday shards, and other systems' hosts, that answered with a challenge or a 429: done for this run. Workable
-  // takes about 500 reads, then refuses every one for a while (2026-12-20); counted as failures, those refusals closed
-  // the jobs of 1,244 boards.
+  // Done for this run: counted as failures, such refusals closed the jobs of 1,244 boards.
   const stoppedShards = new Set<string>();
   const totals: Totals = {
     added: 0,
@@ -1107,16 +1053,13 @@ export async function runJobsIngest(
   };
   const failed: string[] = [];
 
-  // First, so slow register downloads only shorten the board reads and the closing rebuild has the new facts.
   const say = options.progress ?? (() => {});
   const visa = options.visa === false || collect ? -1 : await refreshVisaIfDue(db, deadline);
   say(`visa registers: ${visa < 0 ? "not due" : `${visa} companies`}`);
   const synced = await syncBoards(db, seeds);
   totals.closed += synced.dropped;
-  // A collector saves nothing here: the merge job keys and measures once, over every collector's reads.
   const dedupe = collect ? undefined : await openDedupeKeys(db);
   say(`boards synced, ${dedupe?.size ?? 0} open jobs keyed`);
-  // Measured once a run: how many jobs may be added before the cap or the database size limit (store.ts).
   const room = collect ? undefined : await jobRoom(db);
   if (room) say(`room for ${room.left} more jobs (cap ${room.cap})`);
   const company = new Map(seeds.map((seed) => [`${seed.ats}:${seed.token}`, seed.company]));
@@ -1156,8 +1099,6 @@ export async function runJobsIngest(
   const dueWorkday = queue.flatMap(({ source, token }) =>
     source === "workday" ? [workdayBoard(token)] : [],
   );
-  // Only with the CI job database: elsewhere a site keeps 100 jobs, and their posts are read from it. Read beside the
-  // sites' lists; the first site with a job to look up waits for it.
   let closePosts = () => {};
   if (worldwide && !options.seeds && dueWorkday.length > 0) {
     const reading = readWorkdayPosts(dueWorkday, now).then((posts) => {
@@ -1195,10 +1136,8 @@ export async function runJobsIngest(
         stopped = true;
         return;
       }
-      // A Workday read needs a minute for its list, so none starts that close to the deadline.
       const early = deadline - Date.now() >= WORKDAY_LIMITS.startBeforeMs;
       const alone = queue.every((board) => board.source === "workday");
-      // Paced per shard, a Workday read waits on its shard, not on the other boards: any worker may take one.
       const workday = early && (alone || shardPace || workdayBusy < INGEST_LIMITS.workdayWorkers);
       const board = takeBoard(queue, pace, workday);
       if (!board) {
@@ -1207,7 +1146,6 @@ export async function runJobsIngest(
       }
       const source = board.source as BoardSource;
       const shard = source === "workday" ? shardOf(board.token) : null;
-      // Workday answers for a shard of its sites, the other systems for their whole host.
       const answers = source === "workday" ? shard : boardHost(source, board.token);
       if (source === "workday") workdayBusy += 1;
       const started = Date.now();
@@ -1224,7 +1162,6 @@ export async function runJobsIngest(
         )
           throw new JobReadError("blocked", { detail: "robots" });
         const listed = asks && refused ? null : await fromFile(source, board.token, board.openJobs);
-        // Left due: the next run reads it.
         if (!listed && refused) {
           stopped = true;
           continue;
@@ -1271,7 +1208,7 @@ export async function runJobsIngest(
           stopped = true;
           continue;
         }
-        // A challenge or a 429 is the shard's or host's answer to us, not the board's fault: the board stays due.
+        // The shard's or host's answer to us, not the board's fault: the board stays due.
         if (answers && isShardStop(error)) {
           if (!stoppedShards.has(answers)) {
             stoppedShards.add(answers);
@@ -1319,7 +1256,6 @@ export async function runJobsIngest(
   say(
     `tidied: ${tidy.expired} expired, ${tidy.aged} aged, ${tidy.trimmed} trimmed, ${tidy.history} history keys dropped`,
   );
-  // A call that added, changed and closed nothing leaves the weights, the index and cached Matches pages as they are.
   const changed =
     visa > 0 ||
     synced.changed > 0 ||
@@ -1346,7 +1282,6 @@ export async function runJobsIngest(
       boardsLeft: queue.length,
       ...(await jobsFileStats(db)),
     },
-    // A board with posts left to read is due again, so the next call carries on with it.
     complete: !stopped && totals.boardsPartial === 0,
     failed,
   };

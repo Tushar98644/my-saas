@@ -6,22 +6,16 @@ import { billingMode } from "./mode";
 import { promoCovers, readPromo, type Promo } from "./promo";
 import { neverPaid, type KnownBilling } from "./paid-before";
 
-// Pro's first month at FIRST_MONTH.priceUsd, then the monthly price (docs/first-month.md). A Dodo code takes the
-// difference off the first payment only.
-
-// Whether the pages show it at all: to everyone signed out, and to the accounts firstMonthOpen lets have it.
 export function firstMonthShown(): boolean {
   return (
     FIRST_MONTH.on && billingMode() !== "disabled" && offeredIntervals("pro").includes("month")
   );
 }
 
-// Once per person: Free, and never billed here, under this email before either.
 export async function firstMonthOpen(user: SessionUser, known?: KnownBilling): Promise<boolean> {
   return firstMonthShown() && (await neverPaid(user, known));
 }
 
-// What stops the code from charging exactly the price shown; empty when it is right.
 export function firstMonthProblems(promo: Promo | null, product: string): string[] {
   if (!promo) return [`Dodo has no usable code ${FIRST_MONTH.code}`];
   const problems: string[] = [];
@@ -41,7 +35,6 @@ export function firstMonthProblems(promo: Promo | null, product: string): string
   return problems;
 }
 
-// The code to check out with, or null while Dodo's own copy doesn't match what the pages say.
 export async function firstMonthCode(product: string): Promise<string | null> {
   const promo = await readPromo(FIRST_MONTH.code);
   const problems = firstMonthProblems(promo, product);

@@ -59,23 +59,18 @@ import { BOARD_PAGE_SIZE, canonicalQuery, type BoardQuery } from "./query";
 import { understand } from "./understand";
 import { preparedFor, roleRankOf, searchBoard, whereTest, type Prepared } from "./search";
 
-// Fit on the public board, for a signed-in person with a resume: the Jobs tab's own reading of a job against the
-// resume (match.ts matchJob for the label and the skills, order.ts's role, skills and level parts with their weights
-// for the number). Recency and place are left out: they rank a list, they don't say how well a job fits.
+// Recency and place are left out: they rank a list, they don't say how well a job fits.
 
 export const FIT_MAX_IDS = 20;
 const MISSING_SHOWN = 2;
 
 export type BoardFit = {
   id: string;
-  // 0..100.
   score: number;
   label: MatchLabel | null;
-  // "Matches 5 of 7 skills; missing SQL, Tableau"
   reason: string;
   found: string[];
   missing: string[];
-  // The match's own notes ("A step up: senior", "Asks for 5+ years").
   notes: string[];
 };
 
@@ -84,20 +79,15 @@ export type BoardFitResponse = {
   // Free: fits holds only today's best matches; every other job's score stays on the server.
   locked: boolean;
   fits: BoardFit[];
-  // The ids of the jobs they saved.
   saved?: string[];
 };
-// ?me=1: GET /api/me's answer beside it; fit null when only that half could be read.
 export type BoardFitAndMe = { fit: BoardFitResponse | null; me: Omit<MeResponse, "ok"> };
 
-// "Best fit" over every open job. On Free: today's matches and how many more there are.
 export type BoardBestResponse = BoardFitResponse & {
   jobs: BoardJob[];
   page: number;
   pages: number;
-  // Matching jobs beyond the ones sent; 0 on Pro, whose pages hold them all.
   more: number;
-  // A Pro search by fit: the jobs in the search, and how many of them (the closest) are listed in order.
   search?: { total: number; ranked: number };
 };
 
@@ -112,7 +102,6 @@ export function fitReason(found: readonly string[], keywords: readonly string[],
   return `${head}; missing ${missing.slice(0, MISSING_SHOWN).join(", ")}${more}`;
 }
 
-// One job, as the Jobs tab reads it: its title, every skill it names, its level and least years.
 export function jobFit(
   person: MatchPerson,
   lookingFor: Pick<LookingFor, "title">,
@@ -170,11 +159,9 @@ function jobOfRow(prep: Prepared, row: number, id: string, title: string) {
   };
 }
 
-// A search by fit: every job in it is scored from the scan alone, then the closest are read and scored in full.
 export const FIT_RANKED = 400;
 
-// jobFit's number (0..1) from the scan's own codes, for every row of a search: no title or card is read, so only the
-// small lift for a title that says the role asked for is missing.
+// From the scan's own codes, so only the small lift for a title that says the role is missing.
 function quickFit(prep: Prepared, person: MatchPerson, weight: (skill: string) => number) {
   const { scan, skillNames } = prep.data;
   const skills = new Map<number, { weight: number; has: boolean }>();
@@ -215,7 +202,6 @@ function quickFit(prep: Prepared, person: MatchPerson, weight: (skill: string) =
       found += skill.weight;
       count++;
     }
-    // Another kind of work needs two shared skills to count as a match at all (match.ts matchJob).
     if (role.kind < KIND.same && count < 2) found = 0;
     const coverage = asked === 0 ? 0 : found / asked;
     const skillScore = 0.5 * coverage + 0.5 * Math.min(1, found / SCORE_LIMITS.skillsFull);
@@ -227,7 +213,6 @@ function quickFit(prep: Prepared, person: MatchPerson, weight: (skill: string) =
   };
 }
 
-// The k rows with the highest score, best first; the earlier (newer) row first on a tie.
 export function closestRows(rows: readonly number[], score: (row: number) => number, k: number) {
   const scores = Float64Array.from(rows, score);
   return Array.from(rows, (_, i) => i)
@@ -236,18 +221,15 @@ export function closestRows(rows: readonly number[], score: (row: number) => num
     .map((i) => rows[i]!);
 }
 
-// Whether the query narrows the board at all; its page, order and open job don't.
 export const narrows = (query: BoardQuery): boolean =>
   canonicalQuery({ ...query, page: 1, sort: "new", companies: false, job: "" }) !== "";
 
 type Reader = { id: string; plan: PlanId };
-// defer: writes that can wait until the answer is sent.
 type Ask = {
   timeZone?: string | null;
   locale?: Locale;
   now?: number;
   defer?: (write: () => Promise<void>) => void;
-  // What the statement that signed the person in read of them (fitReads); left out, it's read here.
   rows?: FitRows;
 };
 
@@ -280,7 +262,6 @@ async function readerOf(db: Db, known: Known, now: number, parts?: readonly Boar
   return { data, lookingFor, person, weight, prep: preparedFor(data, now) };
 }
 
-// What a job's fit is read from, beside its title (jobOfRow): under half of the board's columns.
 const FIT_PARTS: BoardPart[] = ["id", "byId", "blocks", "level", "facts", "skillAt", "skills"];
 
 async function fitsOf(db: Db, known: Known, publicIds: readonly string[], now: number) {
@@ -301,7 +282,6 @@ async function fitsOf(db: Db, known: Known, publicIds: readonly string[], now: n
   });
 }
 
-// The Jobs tab's own ranking, asked the way its route asks (api/jobs/matches), so both show the same jobs.
 async function matchesOf(db: Db, user: Reader, known: Known, page: number, ask: Ask, now: number) {
   const free = !hasProTools(user.plan);
   const locale = ask.locale ?? "en";
@@ -327,8 +307,7 @@ async function matchesOf(db: Db, user: Reader, known: Known, page: number, ask: 
   return { ranked, jobs: ranked.jobs.slice(0, left) };
 }
 
-// The fit of these board jobs (public ids, at most FIT_MAX_IDS) for this person; jobs the board wouldn't show are
-// left out. hasResume false: the person has no resume yet. Free gets only the ones among today's matches.
+// hasResume false: no resume yet. Free gets only the ones among today's matches.
 export async function boardFit(
   db: Db,
   user: Reader,
@@ -347,7 +326,6 @@ export async function boardFit(
   return { hasResume: true, locked, fits: await fitsOf(db, known, ids, now) };
 }
 
-// A Pro search by fit: the closest jobs over every page of the search, not only the one on screen.
 async function searchBest(
   db: Db,
   known: Known,
@@ -355,7 +333,6 @@ async function searchBest(
   now: number,
 ): Promise<Omit<BoardBestResponse, "hasResume" | "locked">> {
   const { data, lookingFor, person, weight, prep } = await readerOf(db, known, now);
-  // The same jobs the board's own search shows ("nurse london" is a role and a place there too).
   const understood = understand(prep, query);
   const q = understood?.what ?? query.q;
   const found = searchBoard(prep, {
@@ -390,8 +367,6 @@ async function searchBest(
   };
 }
 
-// The person's best matches as board rows with their fit, closest first: over every open job, or on Pro over the
-// jobs of `query` when it narrows the board.
 export async function boardBest(
   db: Db,
   user: Reader,
@@ -415,7 +390,6 @@ export async function boardBest(
     shown.map((job) => job.id),
     now,
   );
-  // The dashboard's ranking picks the jobs; the number on each row decides their order here.
   const scoreOf = new Map(fits.map((fit) => [fit.id, fit.score]));
   return {
     hasResume: true,
@@ -424,7 +398,6 @@ export async function boardBest(
     fits,
     page: ranked.page,
     pages: locked ? 1 : Math.max(1, Math.ceil(ranked.total / ranked.pageSize)),
-    // The number the dashboard's own "more with Pro" line gives (jobs-page.tsx).
     more: locked ? Math.max(0, ranked.matching - jobs.length) : 0,
   };
 }

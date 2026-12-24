@@ -40,9 +40,6 @@ import { POST as guest } from "./guest/route";
 import { POST as matches } from "./matches/route";
 import { GET as savedList } from "./saved/route";
 
-// What people get while the jobs come from the job files, as in production: the links a page shows are read for that
-// page alone, and Free gets none.
-
 vi.mock(
   "next/headers",
   async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
@@ -85,14 +82,12 @@ const ranked = async (body: Partial<JobMatchesRequestBody> = {}) => {
 
 describe("jobs from the job files", () => {
   let dir = "";
-  // Each job's link as the database has it.
   let linkOf: Map<string, string>;
   let read: { key: string; bytes: number }[] = [];
   const kinds = () => ({
     links: read.filter(({ key }) => key.includes("/links/")).length,
     posts: read.filter(({ key }) => key.includes("/posts/")).length,
   });
-  // How many link files hold these jobs.
   const linkFiles = (jobs: readonly { id: string }[]) =>
     new Set(jobs.map(({ id }) => linkShard(Number.parseInt(id.replaceAll("-", "").slice(-12), 16))))
       .size;
@@ -118,7 +113,6 @@ describe("jobs from the job files", () => {
       { source: "greenhouse", board: "acme" },
       [
         ...Array.from({ length: 45 }, (_, i) => raw(String(i + 1))),
-        // One opening in two cities: the copy in Paris stands in for its lead.
         raw("lead", { company: "Twins", title: "Platform Engineer", postedAt: NOW - HOUR_MS }),
         raw("copy", { company: "Twins", title: "Platform Engineer", location: "Paris, France" }),
       ],
@@ -179,10 +173,8 @@ describe("jobs from the job files", () => {
     const pages = kept.map(({ value }) => value as unknown as JobMatchesResponse);
     expect(pages.map(({ page }) => page).sort()).toEqual([1, 2]);
     for (const page of pages) linked(page.jobs);
-    // Only those two pages' links were read, and no post.
     expect(kinds()).toEqual({ links: linkFiles(pages.flatMap(({ jobs }) => jobs)), posts: 0 });
 
-    // The kept page comes back whole, and the third is ranked again.
     coldServer();
     const second = await ranked({ page: 2 });
     expect(kinds().links).toBe(0);
@@ -256,7 +248,6 @@ describe("jobs from the job files", () => {
 
   describe("saved", () => {
     const SAVED = "https://saved.example/";
-    // One with its copy, one whose copy has no link, one with no copy, and one that has closed.
     const save = async (user: SessionUser) => {
       const [one, two, three] = [...linkOf].filter(([, url]) => url.startsWith(LINK));
       const job = {
@@ -325,7 +316,6 @@ describe("jobs from the job files", () => {
     });
   });
 
-  // POST /api/start brings the opened page's matches and facts on its second line (dashboard/start-later.ts).
   describe("with the app's first answer", () => {
     const BODY = { profile: PROFILE, filters: DEFAULT_FILTERS, page: 1, view: "matches" };
     beforeEach(async () => void (await (await getDb()).delete(rateLimits)));
@@ -371,7 +361,6 @@ describe("jobs from the job files", () => {
         void (await (await getDb()).update(rateLimits).set({ count: DAILY_JOBS.links }));
       await open("/dashboard/jobs", { jobs: BODY });
       await full();
-      // The page kept from before, and one ranked anew.
       for (const jobs of [BODY, { ...BODY, profile: { ...PROFILE, years: 9 } }])
         expect((await open("/dashboard/jobs", { jobs, facts: true })).second).toEqual({
           matches: null,
@@ -393,7 +382,6 @@ describe("jobs from the job files", () => {
       expect(answer).toEqual({ ...routes, requestId: expect.any(String) });
       expect(JSON.stringify(second)).not.toContain(LINK);
       expect(await linksCounted(id)).toBe(0);
-      // 30 a minute from both together.
       for (let asked = 2; asked < 30; asked++)
         expect((await matches(post("jobs/matches", BODY))).status).toBe(200);
       expect((await open("/dashboard/jobs", { jobs: BODY })).second!.matches).toBeNull();
@@ -411,7 +399,6 @@ describe("jobs from the job files", () => {
         updatedAt: resume.updatedAt,
       });
       const { second, statements } = await open("/dashboard", { jobs: true });
-      // The statement that opens the app, its titles' vectors, and the page kept and counted.
       expect(statements).toBeLessThanOrEqual(3);
       const asked = openingMatchesRequest(
         resume,
@@ -422,7 +409,6 @@ describe("jobs from the job files", () => {
       );
       expect(second!.matches).toMatchObject({ asked: JSON.stringify(asked), shown: false });
       expect(second!.matches!.answer.total).toBe((await ranked(asked!)).total);
-      // The same where the browser holds the resume already, so the lists come without its words.
       const held = await open(
         "/dashboard/jobs",
         { jobs: true },
@@ -475,7 +461,6 @@ describe("jobs from the job files", () => {
       expect((await open("/dashboard/jobs", { jobs: false, facts: true })).second).toBeUndefined();
     });
 
-    // Slow files, as a server that has just started reads them: the lists go at once, and then the second line.
     async function openSlowly(email: string) {
       const { id } = await signIn("pro", email);
       const files = sourceFromEnv();

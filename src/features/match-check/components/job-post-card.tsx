@@ -1,16 +1,18 @@
 "use client";
 
 import { ArrowUpRight } from "lucide-react";
-import type { ClipboardEvent, ReactNode, RefObject } from "react";
+import type { ClipboardEvent, RefObject } from "react";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { TabPanel, Tabs } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
-import { WORK_BOX, WORK_LINK } from "@/features/tools/components/shared/workbench";
+import { TabPanel } from "@/components/ui/tabs";
+import { TEXT_LIMITS } from "@/config/plans";
+import { BOX_BODY, PasteText } from "@/features/tools/components/shared/paste-box";
+import { WORK_LINK } from "@/features/tools/components/shared/workbench";
 import { fmt } from "@/i18n/format";
+import type { Format } from "@/i18n/intl";
 import type { MatchCheckMessages } from "@/features/match-check/lib/copy";
 import { cn } from "@/lib/utils";
-import { InputHead } from "./input-head";
+import { InputCard } from "./input-head";
 import { isJobLink, isPostText, type JobMode } from "./inputs";
 import type { HiringSystemLink } from "./job-link";
 import type { JobLinkReader } from "./use-job-link";
@@ -19,7 +21,6 @@ const pasted = (event: ClipboardEvent) => event.clipboardData.getData("text").tr
 
 type LinkWords = MatchCheckMessages["link"];
 
-// A new tab, so the resume and post pasted here are still here after reading the guide.
 function SystemLine({ system, t }: { system: HiringSystemLink; t: LinkWords }) {
   return (
     <p className="text-sm/6 text-muted">
@@ -74,6 +75,7 @@ function LinkPanel({ reader, linkRef, error, onShowText, t }: LinkPanelProps) {
         <Input
           ref={linkRef}
           type="url"
+          className="bg-surface"
           inputMode="url"
           value={reader.link}
           autoComplete="off"
@@ -111,7 +113,7 @@ function LinkPanel({ reader, linkRef, error, onShowText, t }: LinkPanelProps) {
         </p>
       ) : null}
       {posting && read?.ok ? (
-        <div className="flex flex-col rounded-xl border border-border bg-(--surface-2) px-4 py-3">
+        <div className="flex flex-col rounded-xl bg-surface px-4 py-3 shadow-(--ring)">
           <p className="text-[14px]/5 text-muted">{t.from}</p>
           <p className="mt-0.5 text-[15px]/6 font-semibold break-words text-ink">
             {posting.title || t.untitled}
@@ -137,7 +139,6 @@ export type JobPostCardProps = {
   text: string;
   onTextChange: (text: string) => void;
   error: string | null;
-  hint: ReactNode;
   textRef: RefObject<HTMLTextAreaElement | null>;
   linkRef: RefObject<HTMLInputElement | null>;
   reader: JobLinkReader;
@@ -145,6 +146,7 @@ export type JobPostCardProps = {
   onShowText: () => void;
   onPasteLink: (link: string) => void;
   t: MatchCheckMessages;
+  format: Format;
 };
 
 export function JobPostCard({
@@ -153,7 +155,6 @@ export function JobPostCard({
   text,
   onTextChange,
   error,
-  hint,
   textRef,
   linkRef,
   reader,
@@ -161,41 +162,41 @@ export function JobPostCard({
   onShowText,
   onPasteLink,
   t,
+  format,
 }: JobPostCardProps) {
   return (
-    <Tabs
+    <InputCard
+      title={t.post.title}
+      label={t.post.tabs}
+      tabs={[
+        { value: "paste", text: t.pasteText },
+        { value: "link", text: t.post.link, warm: reader.prepare },
+      ]}
+      invalid={Boolean(error) && mode === "paste"}
       value={mode}
       onValueChange={(value) => onModeChange(value === "link" ? "link" : "paste")}
-      className="min-w-0 gap-3"
     >
-      <InputHead
-        title={t.post.title}
-        label={t.post.tabs}
-        tabs={[
-          { value: "paste", text: t.pasteText },
-          { value: "link", text: t.post.link, warm: reader.prepare },
-        ]}
-      />
-      <TabPanel value="paste" tabIndex={-1}>
-        <Field label={t.post.label} hideLabel error={error} hint={error ? null : hint}>
-          <Textarea
-            ref={textRef}
-            value={text}
-            spellCheck={false}
-            placeholder={t.post.placeholder}
-            className={WORK_BOX}
-            onFocus={onFocus}
-            onChange={(event) => onTextChange(event.target.value)}
-            onPaste={(event) => {
-              const link = pasted(event);
-              if (event.currentTarget.value.trim() !== "" || !isJobLink(link)) return;
-              event.preventDefault();
-              onPasteLink(link);
-            }}
-          />
-        </Field>
+      <TabPanel value="paste" tabIndex={-1} className="flex flex-1 flex-col">
+        <PasteText
+          ref={textRef}
+          label={t.post.label}
+          hint={t.post.hint}
+          error={error}
+          value={text}
+          max={TEXT_LIMITS.jobPostChars}
+          format={format}
+          spellCheck={false}
+          placeholder={t.post.placeholder}
+          onFocus={onFocus}
+          onText={onTextChange}
+          onTake={(pasted) => {
+            if (!isJobLink(pasted)) return false;
+            onPasteLink(pasted);
+            return true;
+          }}
+        />
       </TabPanel>
-      <TabPanel value="link" tabIndex={-1}>
+      <TabPanel value="link" tabIndex={-1} className={cn("p-4", BOX_BODY)}>
         <LinkPanel
           reader={reader}
           linkRef={linkRef}
@@ -204,6 +205,6 @@ export function JobPostCard({
           t={t.link}
         />
       </TabPanel>
-    </Tabs>
+    </InputCard>
   );
 }

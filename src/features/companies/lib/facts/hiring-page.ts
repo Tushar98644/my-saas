@@ -2,16 +2,12 @@ import type { Fetcher, Hiring } from "./refresh";
 import { registrable } from "./domain";
 import { BOARD_RATIO, ICON_RATIO, logoPicture } from "./logo";
 
-// The page a company keeps on its hiring system, where it puts its own logo and often its website. Read by the
-// company refresh under the same rules as a company's site (fetch.ts), and only when the page is that company's.
-
 const host = (token: string, shared: string) =>
   token.includes(".") ? token : `${token}.${shared}`;
 
 export type HiringPage = { url: string; picture?: true; accept?: string };
 const JSON_PAGE = { accept: "application/json" };
 
-// The page's address; picture when the system serves the logo itself there.
 export function hiringPage({ source, token }: Hiring): HiringPage | null {
   if (!/^[\w.%/-]+$/.test(token)) return null;
   switch (source) {
@@ -33,7 +29,6 @@ export function hiringPage({ source, token }: Hiring): HiringPage | null {
       return { url: `https://apply.workable.com/api/v1/accounts/${token}`, ...JSON_PAGE };
     case "pinpoint":
       return { url: `https://${host(token, "pinpointhq.com")}/` };
-    // The Swedish public employment service: the token is one of the company's ads.
     case "jobtech":
       return { url: `https://jobsearch.api.jobtechdev.se/ad/${token}`, ...JSON_PAGE };
     case "workday": {
@@ -47,7 +42,6 @@ export function hiringPage({ source, token }: Hiring): HiringPage | null {
   }
 }
 
-// Where each system keeps the company's picture, the square one first. Never the system's own logo.
 const LOGOS: Record<string, RegExp[]> = {
   ashby: [/"logoSquareImageUrl":"(https:[^"]+)"/, /"logoWordmarkImageUrl":"(https:[^"]+)"/],
   greenhouse: [
@@ -81,8 +75,6 @@ export function hiringLogos(source: string, html: string): string[] {
   return [...new Set(found.filter((url): url is string => Boolean(url)))];
 }
 
-// The website the company gave its hiring system, or its own careers site when the system sends visitors on to it: the
-// company's word, so it need not read like its name.
 const WEBSITES: Record<string, RegExp> = {
   ashby: /"publicWebsite":"(https?:[^"]+)"/,
   greenhouse: /"logo":\{"href":"(https?:[^"]+)"/,
@@ -104,7 +96,6 @@ export function statedDomain(source: string, html: string, page: URL): string | 
 const SYSTEMS =
   "(?:greenhouse\\.io|lever\\.co|ashbyhq\\.com|myworkdayjobs\\.com|workable\\.com|applytojob\\.com|pinpointhq\\.com|teamtailor\\.com|recruitee\\.com|personio\\.(?:de|com))";
 
-// Whether a page links to this very hiring page, which says whose site it is.
 export function linksToHiring(html: string, { token }: Hiring): boolean {
   const id = token.split("/")[0]!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   if (id.length < 3) return false;
@@ -116,7 +107,6 @@ export function linksToHiring(html: string, { token }: Hiring): boolean {
 
 export type HiringLogo = { picture: Buffer; square: boolean };
 
-// The first of these pictures that can be used; a square one wins over a written name.
 export async function readHiringLogo(
   pictures: readonly (string | Buffer)[],
   fetcher: Fetcher,

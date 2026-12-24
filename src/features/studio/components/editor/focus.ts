@@ -21,7 +21,6 @@ export function editThenFocus(edit: () => void, targetId: string | null, caret?:
   const element = document.getElementById(targetId);
   if (!element) return;
   element.focus();
-  // Text inputs of type email or number throw on setSelectionRange, so only lines get a caret.
   if (caret !== undefined && element instanceof HTMLTextAreaElement) {
     const at = caret === "start" ? 0 : caret === "end" ? element.value.length : caret;
     element.setSelectionRange(at, at);

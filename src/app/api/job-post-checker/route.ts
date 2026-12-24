@@ -19,7 +19,6 @@ import { log } from "@/lib/log";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-// The same for everyone, so one read a day serves every check of a role family and level.
 const dailyPool = cachedForDay(
   "job-post-checker-pool-v1",
   async (family: RoleFamily, level: Level) => similarPool(await getDb(), family, level, Date.now()),

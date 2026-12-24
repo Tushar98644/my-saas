@@ -14,11 +14,10 @@ export const HIRING_SIGNALS_LIMITS = {
   titles: 3,
   days: 30,
   timeout: PUBLIC_SEARCH_LIMITS.timeout,
-  // The newest openings matching the words that are read (the search postings run newest first).
   packedMatches: 20_000,
 } as const;
 
-// Employers' own boards only: feeds (Himalayas, Remote OK, Jobicy, USAJOBS) never count, and a Jobvite id names no careers page to link.
+// Employers' own boards only: feeds never count, and a Jobvite id names no careers page.
 export const HIRING_SIGNAL_SOURCES = [
   "greenhouse",
   "lever",
@@ -55,14 +54,12 @@ function idList(value: number[] | string): number[] {
   return Array.isArray(list) ? list.map(Number).filter(Number.isFinite) : [];
 }
 
-// Employers with the most matching openings first posted in the last 30 days, one row per company board so every count, title, link and credit comes from one board.
 export async function companiesHiring(
   db: Db,
   filters: { q: string; remote?: boolean },
   now: number,
 ): Promise<HiringSignals> {
   const words = queryWords(filters.q);
-  // The search postings name the openings that match, and only their boards' parts are read.
   const packed =
     words.length > 0
       ? (
@@ -141,7 +138,6 @@ export async function companiesHiring(
   });
 }
 
-// companiesHiring's SQL over the job files' scan (src/features/jobs/lib/files): the same groups, counts and order.
 async function fileCompaniesHiring(
   packed: number[] | null,
   filters: { remote?: boolean },
@@ -192,7 +188,7 @@ async function fileCompaniesHiring(
     .slice(0, HIRING_SIGNALS_LIMITS.companies);
   const picked = top.map((group) => ({
     group,
-    // mode(): the most used way of writing the name, the first in order on a tie.
+    // As SQL's mode(): the most used way of writing the name, the first in order on a tie.
     company: [...group.names].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]![0],
     ids: [...group.jobs]
       .sort((a, b) => b.at - a.at || a.id - b.id)

@@ -8,7 +8,7 @@ import { escapeHtml, INK, MUTED } from "./email-style";
 import { letterEmail, type EmailBlock, type EmailLinks } from "./layout";
 import { emailMessages } from "./locale";
 
-// The two optional emails (src/lib/cron/optional-emails.ts). Titles, companies and places come from job posts: capped, and escaped by the layout or here.
+// Titles, companies and places come from job posts: capped, and escaped by the layout or here.
 
 export type DigestJob = {
   id: string;
@@ -22,20 +22,16 @@ export type DigestJob = {
 export type UpdatesEmailBase = {
   to: string;
   locale: Locale;
-  // The sender's postal address, already checked to be set.
   postalAddress: string;
   links: EmailLinks;
-  // Jobs and Pro, tagged for click counts (emailLink).
   jobsUrl: string;
   proUrl: string;
 };
 
 export type MatchesEmailInput = UpdatesEmailBase & {
-  // New matches found; Free lists its closest few of them.
   found: number;
   jobs: readonly DigestJob[];
   free: boolean;
-  // Matches only Pro shows ("+N more on Pro").
   more: number;
 };
 
@@ -61,7 +57,6 @@ function reason(locale: Locale): string {
   return fmt(updates(locale).reason, { brand: BRAND.name });
 }
 
-// The Jobs tab opens the job ready to tailor; the employer's page stays one link away.
 export function tailorUrl(jobsUrl: string, jobId: string): string {
   const url = new URL(jobsUrl);
   url.searchParams.set("tailor", jobId);
@@ -78,7 +73,7 @@ function jobList(input: MatchesEmailInput): EmailBlock {
       title: clip(job.title),
       detail: [clip(job.company), remote, place].filter(Boolean).join(" · "),
       tailor: tailorUrl(input.jobsUrl, job.id),
-      // Apply links are for Pro (src/features/jobs/lib/match/paywall.ts): Free's email links Otto only.
+      // Apply links are for Pro, so Free's email links Otto only.
       post: input.free ? "" : job.url,
     };
   });
@@ -97,7 +92,6 @@ function jobList(input: MatchesEmailInput): EmailBlock {
   return { text, html };
 }
 
-// Free sees "+N more on Pro" and its price; Pro sees its top matches and nothing to buy.
 function upsell(input: MatchesEmailInput) {
   if (!input.free) return { after: [], secondary: undefined };
   const format = formatFor(input.locale);

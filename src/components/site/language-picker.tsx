@@ -6,7 +6,6 @@ import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils";
 import { pageLanguages, type LanguageLinks } from "./page-languages";
 
-// The same page in each language it is published in; full page loads, so <html lang> and the page's words change together.
 export function LanguagePicker({
   label,
   current,
@@ -17,11 +16,9 @@ export function LanguagePicker({
   label: string;
   current: Locale;
   links: LanguageLinks;
-  // Drawn by the server (the site-v2 footer), so its icon code stays there.
   icon: ReactNode;
   className?: string;
 }) {
-  // Null outside the app router (tests).
   const languages = pageLanguages(usePathname() ?? "", links);
   if (languages.length < 2) return null;
   return (

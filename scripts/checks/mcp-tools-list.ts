@@ -1,5 +1,4 @@
-// Writes src/lib/mcp/tools-list.json, the tools/list answer the MCP route sends without loading the SDK.
-// Run after changing a tool: bun scripts/checks/mcp-tools-list.ts (src/lib/mcp/static-replies.test.ts fails until then).
+// Run after changing an MCP tool; static-replies.test.ts fails until then.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { sdkToolsList } from "../../src/lib/mcp/sdk-tools-list";

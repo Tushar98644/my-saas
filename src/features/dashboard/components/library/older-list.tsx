@@ -14,8 +14,6 @@ import type { StudioActions } from "../use-studio-actions";
 
 const FIRST = 10;
 
-// Tailored copies only the account holds. Each comes back to this browser before anything is done to it, so a deleted
-// one waits in Recently deleted like any other.
 export function OlderList({
   copies,
   actions,

@@ -2,7 +2,7 @@
   "boardMeta": {
     "jobs": {
       "title": "Encontre vagas que combinam com seu currículo",
-      "description": "Busque vagas abertas por cargo, lugar e salário e veja quais combinam com seu currículo. O Otto o personaliza e preenche a candidatura. Grátis para começar."
+      "description": "O Otto Sensei encontra todo dia vagas que combinam com seu currículo, adapta o currículo e preenche a candidatura. Busca grátis; Pro desde US$6 por semana."
     },
     "companies": {
       "title": "Empresas contratando agora e quanto pagam",
@@ -25,11 +25,11 @@
     },
     "pricing": {
       "title": "Preços: Pro a partir de {week} por semana",
-      "description": "O Pro abre o link de candidatura de todas as vagas, personaliza seu currículo e preenche formulários. {week} por semana, {month} por mês ou {threeMonths} por 3 meses."
+      "description": "O Otto Sensei Pro custa {week} por semana, {month} por mês ou {threeMonths} por 3 meses. Abre todos os links de candidatura e preenche formulários. Buscar é grátis."
     },
     "extension": {
-      "title": "Extensão do Chrome que preenche candidaturas",
-      "description": "O Otto para Chrome preenche formulários de candidatura com seu currículo, no site da própria empresa. Você confere cada resposta e envia."
+      "title": "Extensão do Chrome que preenche candidaturas do Workday",
+      "description": "O Otto para Chrome preenche candidaturas do Workday, Greenhouse, Lever e Ashby com seu currículo. Você confere e envia. No Pro, desde US$6 por semana."
     }
   },
   "boardMap": {
@@ -206,7 +206,7 @@
       "popular": "Popular",
       "save": "Economize {amount}",
       "get": "Assinar o Pro por {price}",
-      "comeBack": "Você entra primeiro e depois volta a esta página",
+      "comeBack": "Você entra primeiro e depois segue para o pagamento",
       "first": {
         "tag": "Primeiro mês",
         "then": "Depois, {price} por mês",
@@ -236,7 +236,7 @@
   },
   "boardTools": {
     "h1": "Ferramentas grátis para buscar emprego",
-    "lede": "{count} ferramentas grátis. Sem conta, salvo quando uma diz o contrário.",
+    "lede": "O Otto Sensei tem {count} ferramentas grátis. Sem conta, salvo quando uma diz o contrário.",
     "find": "Encontre uma ferramenta",
     "findHint": "Busque: golpe ou salário",
     "kinds": "Tipos de ferramentas",
@@ -438,7 +438,7 @@
   },
   "boardExtension": {
     "h1": "Candidate-se no site da empresa. O Otto preenche o formulário.",
-    "lede": "Veja sua compatibilidade com cada vaga. Com o Pro, o Otto preenche a candidatura e você confere.",
+    "lede": "O Otto para Chrome preenche candidaturas do Workday, Greenhouse, Lever e Ashby com seu currículo. Ver sua compatibilidade com cada vaga é grátis. Preencher formulários vem com o Pro, desde US$6 por semana.",
     "add": "Adicionar ao Chrome, grátis",
     "needs": "Precisa de uma conta grátis do Otto Sensei. Em 9 idiomas.",
     "again": "Ver de novo",
@@ -474,11 +474,11 @@
       },
       "fill": {
         "title": "Preencher com o Otto",
-        "text": "Preenche os formulários com seu currículo e as respostas que você salvou, e anexa seu currículo."
+        "text": "Preenche candidaturas do Workday, Greenhouse, Lever e Ashby com seu currículo e as respostas que você salvou, e anexa seu currículo."
       },
       "draft": {
         "title": "Escrever com o Otto",
-        "text": "Escreve uma primeira resposta para cada pergunta aberta com base no seu currículo. Você edita antes de enviar."
+        "text": "O Otto escreve uma primeira resposta para cada pergunta aberta da candidatura, com base no seu currículo e na vaga. O Pro inclui 50 por mês. Você edita cada uma antes de enviar."
       },
       "private": {
         "title": "Privado por padrão",
@@ -494,7 +494,7 @@
   "boardPricing": {
     "h1": "Candidate-se a todas as vagas que quiser",
     "h1Count": "Candidate-se a qualquer uma de {count} vagas",
-    "lede": "Buscar é grátis. O Pro abre o link de candidatura de todas as vagas, direto para a vaga original.",
+    "lede": "Buscar no Otto Sensei é grátis. O Pro custa US$6 por semana, US$20 por mês ou US$40 por 3 meses, e abre o link de candidatura de todas as vagas, direto para a vaga original.",
     "counts": "{today} novas hoje, de {companies} empresas.",
     "free": "Buscar continua grátis",
     "freeLine": "A busca, as empresas, quanto as vagas pagam, o mapa e todas as ferramentas grátis, por quanto tempo você quiser.",
@@ -1128,6 +1128,7 @@
       "post": "Descrição da vaga",
       "about": "Sobre a vaga",
       "postLocked": "Entre para ler a descrição completa",
+      "postsPro": "Mais descrições completas por dia e o link de candidatura de cada vaga",
       "postFailed": "A descrição não carregou.",
       "noPost": "Não temos a descrição desta vaga. Ela está no anúncio original.",
       "noRest": "O restante está no anúncio original.",
@@ -1298,19 +1299,19 @@
       "faq": {
         "from": {
           "q": "De onde vêm as vagas?",
-          "a": "Das páginas de carreiras das próprias empresas e de sites de vagas públicos. O Otto lê tudo de novo todo dia."
+          "a": "O Otto Sensei lê as vagas nas páginas de carreiras das próprias empresas e em sites de vagas públicos, e confere tudo de novo todo dia."
         },
         "age": {
           "q": "Quão antiga uma vaga pode ser?",
-          "a": "{days} dias no máximo. Uma vaga sai da lista quando a empresa a fecha ou {days} dias depois de publicada."
+          "a": "Uma vaga fica no Otto Sensei enquanto a empresa a mantém publicada, com a data de publicação. Quando a empresa a fecha, ela sai da lista na próxima verificação diária."
         },
         "free": {
-          "q": "O Otto Sensei é grátis?",
-          "a": "Qualquer pessoa vê a primeira página de cada busca: o cargo, a empresa, o local, o salário e as primeiras linhas. Uma conta grátis abre as 120 primeiras páginas e até 20 descrições completas por dia, por quanto tempo você quiser. O Pro abre todas as páginas e o link de candidatura, personaliza seu currículo e preenche os formulários."
+          "q": "O Otto Sensei é grátis? Quanto custa o Pro?",
+          "a": "Buscar no Otto Sensei é grátis. Qualquer pessoa vê a primeira página de cada busca. Uma conta grátis abre as 120 primeiras páginas e até 20 descrições completas por dia, por quanto tempo você quiser. O Pro custa US$6 por semana, US$20 por mês ou US$40 por 3 meses (dezembro de 2026). Ele abre todas as páginas e o link de candidatura, personaliza seu currículo e preenche os formulários."
         },
         "fit": {
-          "q": "Como o Otto encontra as vagas que combinam comigo?",
-          "a": "Adicione seu currículo. O Otto compara com todas as vagas abertas, coloca primeiro as que mais combinam e explica por quê. O plano grátis mostra {count} por dia."
+          "q": "O Otto Sensei encontra todo dia vagas que combinam com meu currículo?",
+          "a": "Sim. Adicione seu currículo e todo dia o Otto Sensei o compara com todas as vagas abertas, coloca primeiro as que mais combinam e explica por quê. O plano grátis mostra as {count} melhores por dia, e o Pro mostra todas."
         }
       }
     }
@@ -1697,8 +1698,7 @@
       "privacy": "Verificado no seu navegador. Seu texto nunca sai dele.",
       "submit": "Verificar meu currículo",
       "sample": {
-        "try": "Testar um exemplo",
-        "clear": "Limpar"
+        "try": "Testar um exemplo"
       },
       "empty": "Cole um texto para verificar.",
       "result": {
@@ -1709,7 +1709,6 @@
         },
         "clean": "Nenhuma das palavras ou hábitos típicos de IA. Isso não prova quem escreveu, só que esses sinais não aparecem.",
         "line": "Linha {number}",
-        "lines": "Linhas {numbers}",
         "words": {
           "title": "Palavras que a IA usa muito",
           "why": "Uma vez, cada uma tudo bem. Juntas, soam como um chatbot. Troque pelo verbo simples e pelo que você realmente fez.",
@@ -2213,7 +2212,7 @@
       "sideTitle": "Vai se candidatar pelo {name}?",
       "sideText": "Veja quais habilidades da vaga seu currículo mostra. Grátis, sem login.",
       "moreTitle": "Mais guias de ATS",
-      "templatesLink": "Modelos de currículo em uma coluna de texto real",
+      "templatesLink": "Modelos de currículo compatíveis com ATS",
       "compareLink": "Como o Otto se compara a outras ferramentas",
       "companiesLink": "Empresas que contratam pelo {name}"
     },
@@ -2307,8 +2306,7 @@
       "ended": "Estas linhas são de um emprego que já deixei",
       "submit": "Verificar minhas linhas",
       "sample": {
-        "try": "Testar um exemplo",
-        "clear": "Limpar"
+        "try": "Testar um exemplo"
       },
       "example": "O que você recebe: um exemplo",
       "empty": "Cole pelo menos uma linha para verificar.",
@@ -2804,6 +2802,12 @@
       }
     }
   },
+  "fields": {
+    "paste": "Colar",
+    "clear": "Limpar",
+    "less": "Menos",
+    "more": "Mais"
+  },
   "fileChecks": {
     "results": {
       "textReadable": {
@@ -3117,7 +3121,7 @@
       "description": "Ferramentas grátis para sua busca de emprego, sem conta: verifique seu currículo e suas linhas, compare com uma vaga e use modelos e exemplos grátis.",
       "baseDescription": "Ferramentas grátis para sua busca de emprego, sem conta: compare seu currículo com uma vaga e use modelos e exemplos de currículo grátis por cargo."
     },
-    "intro": "Verifique seu currículo, teste as linhas dele e compare com uma vaga. As ferramentas desta página funcionam sem conta e sem cartão.",
+    "intro": "As ferramentas grátis do Otto Sensei verificam seu currículo, testam as linhas dele e comparam com uma vaga. Funcionam sem conta e sem cartão.",
     "baseIntro": "Compare seu currículo com uma vaga e use modelos e exemplos grátis. As ferramentas desta página funcionam sem conta e sem cartão.",
     "tools": {
       "resumeChecker": {
@@ -3182,11 +3186,11 @@
       "submit": "O Otto nunca aperta Enviar. Você confere cada formulário e envia.",
       "account": "Precisa de uma conta grátis do {brand}.",
       "soon": "Em breve na Chrome Web Store.",
-      "summary": "Uma extensão do Chrome que compara as vagas com seu currículo, na própria página. O selo, a compatibilidade, a checagem da permissão de trabalho e Salvar são grátis; Preencher com o Otto e Escrever com o Otto vêm com {pro}."
+      "summary": "Uma extensão do Chrome que compara as vagas com seu currículo na própria página e preenche candidaturas do Workday, Greenhouse, Lever e Ashby. O selo, a compatibilidade, a checagem da permissão de trabalho e Salvar são grátis; Preencher com o Otto e Escrever com o Otto vêm com {pro}."
     },
     "mcp": {
       "title": "Otto Jobs no Claude e no ChatGPT",
-      "intro": "O Otto Jobs é um conector grátis e só de leitura para assistentes de IA. Peça vagas abertas com suas palavras, e cada resposta leva à vaga original. Sem login.",
+      "intro": "O Otto Jobs é um conector grátis e só de leitura para assistentes de IA. Peça vagas abertas com suas palavras, e cada resposta leva à vaga no Otto Sensei. Sem login.",
       "url": "URL do servidor",
       "claude": {
         "one": "Abra Configurações, depois Connectors, e escolha “Add custom connector”.",
@@ -3201,14 +3205,14 @@
         "three": "Escolha “Create as a plugin”.",
         "plans": "O ChatGPT não diz quais planos permitem servidores próprios."
       },
-      "never": "Ele nunca mostra descrições de vagas: cada resultado cita a fonte e leva à vaga original.",
+      "never": "Ele nunca mostra descrições completas de vagas: cada resultado cita a fonte e leva à vaga no Otto Sensei.",
       "listed": "Listado em"
     },
     "faqTitle": "Perguntas",
     "faq": {
       "account": {
         "question": "Preciso de conta para usar essas ferramentas?",
-        "answer": "Não. As ferramentas desta página funcionam sem conta e sem cartão, exceto as marcadas com {pro}. O Otto para Chrome precisa de uma conta grátis."
+        "answer": "Não. As ferramentas grátis do Otto Sensei funcionam sem conta e sem cartão, exceto as marcadas com {pro}. O Otto para Chrome precisa de uma conta grátis."
       },
       "score": {
         "question": "As ferramentas dão uma nota ao meu currículo?",
@@ -3216,7 +3220,7 @@
       },
       "mcp": {
         "question": "O que o Otto Jobs faz no Claude ou no ChatGPT?",
-        "answer": "Ele busca as vagas abertas no Otto por cargo, habilidade, empresa ou lugar, e traz as mais novas com links para as vagas originais. É só de leitura e não precisa de login."
+        "answer": "O Otto Jobs busca as vagas abertas no Otto Sensei por cargo, habilidade, empresa ou lugar, e traz as mais novas com um link para cada uma. É só de leitura e não precisa de login."
       }
     }
   },
@@ -3297,56 +3301,9 @@
       "privacy": "Guardamos seu e-mail com a sua nota. Leia a <link>política de privacidade</link>."
     }
   },
-  "home": {
-    "faq": {
-      "items": {
-        "matches": {
-          "question": "O Otto encontra vagas que combinam com meu currículo?",
-          "answer": "Sim. Todo dia o Otto lê as vagas abertas nas páginas de carreira das empresas e em fontes públicas de vagas e compara cada uma com o seu currículo. Elas chegam uma por vez, como cartões: deslize para a direita para salvar uma vaga e para a esquerda para pular, e o Otto pergunta o motivo para aprender o que você não quer. O Free mostra suas {matches} vagas mais próximas por dia; o {pro} mostra todas."
-        },
-        "apply": {
-          "question": "O Otto se candidata às vagas por mim?",
-          "answer": "Não, de propósito. No {pro}, o Otto preenche a candidatura com o seu currículo no próprio formulário da vaga e escreve rascunhos de respostas às perguntas. Você confere tudo e clica em Enviar, então nada é enviado sem você ler."
-        },
-        "free": {
-          "question": "Baixar é grátis mesmo?",
-          "answer": "Sim. Editar, as verificações do recrutador e os downloads em PDF são grátis, sem paywall no último passo, e o Free inclui {fixes} ajustes de linha e {tailors} versões personalizadas por mês com o Otto. O Pro soma todos os links de candidatura, o resto da ajuda de IA do Otto, mais formatos, mais currículos e downloads em Word."
-        },
-        "ats": {
-          "question": "O que é um ATS?",
-          "answer": "Um sistema de rastreamento de candidatos (applicant tracking system): o software que a maioria dos empregadores usa para receber e organizar candidaturas. Ele lê o texto do seu arquivo, e layouts elaborados podem embaralhar esse texto. O Otto mostra exatamente o que ele lê."
-        },
-        "invent": {
-          "question": "O Otto vai inventar coisas no meu currículo?",
-          "answer": "Não. O Otto pede fatos, como números e resultados, e só usa o que você conta para ele. Você revisa cada mudança antes de ela entrar no seu currículo."
-        },
-        "talk": {
-          "question": "Posso falar em vez de digitar?",
-          "answer": "Sim. As caixas onde você escreve para o Otto têm um microfone, inclusive nas perguntas do Otto quando ele ajusta uma linha. Aperte e fale, depois aperte de novo quando terminar. Funciona em qualquer navegador moderno. Em alguns navegadores, como Brave e Firefox, você precisa estar logado. O Otto guarda só o texto."
-        },
-        "account": {
-          "question": "Preciso de uma conta?",
-          "answer": "Não para revisar, editar ou baixar. Os backups, os {fixes} ajustes de linha e as {tailors} versões personalizadas por mês do Otto precisam de uma conta grátis: entre com o Google ou com um código de 6 dígitos enviado por e-mail, sem senha. O resto da ajuda de IA do Otto e a lista completa de vagas compatíveis (o Free mostra as {matches} mais próximas) vêm com o {pro}. O {pro} custa {proPrice}"
-        },
-        "data": {
-          "question": "Onde meus dados ficam guardados?",
-          "answer": "Seus currículos ficam salvos no seu navegador. Se você entrar na sua conta, também guardamos um backup para você abri-los em qualquer dispositivo. Lemos os arquivos enviados para extrair o texto e depois os descartamos. Os detalhes estão na nossa <link>política de privacidade</link>."
-        },
-        "cancel": {
-          "question": "Posso cancelar quando quiser?",
-          "answer": "Sim. Cancele seu plano na página da sua conta quando quiser. Você continua com ele até o fim do período que pagou, e não é cobrado de novo."
-        },
-        "anyJob": {
-          "question": "Funciona para qualquer vaga?",
-          "answer": "Sim, do primeiro emprego a cargos de nível sênior, em qualquer área. A personalização funciona com qualquer vaga que você colar. O Otto lê melhor currículos escritos em inglês. Os <link>exemplos de currículo</link> mostram {count} cargos, de recém-formados a vendas."
-        }
-      }
-    }
-  },
   "homeClose": {
     "cta": {
-      "check": "Adicionar meu currículo",
-      "continueWith": "Continuar com {title}"
+      "check": "Adicionar meu currículo"
     },
     "footer": {
       "tagline": "Toda a sua busca de emprego em um só lugar. O Otto rascunha. Você decide.",
@@ -3375,6 +3332,7 @@
     "intro": "Agradecimento, follow-up ou consulta: adicione alguns dados e copie um e-mail curto e educado.",
     "privacy": "Escrito no seu navegador. Nada do que você digita sai dele.",
     "tool": {
+      "title": "Seus dados",
       "kind": "Qual e-mail",
       "kinds": {
         "thankYou": "Agradecimento após a entrevista",
@@ -3531,8 +3489,8 @@
         "answer": "Não. O texto colado é verificado no seu navegador e nunca sai dele. Um arquivo enviado vai para o nosso servidor para que o texto seja lido, do jeito que o software de recrutamento lê, e depois é descartado. Um link de vaga também vai para o nosso servidor, que abre a vaga e devolve o texto dela. Você não precisa de conta."
       },
       "tailoring": {
-        "question": "Qual é a diferença disso para a personalização?",
-        "answer": "Esta verificação mostra o que já está lá. A personalização vai além: o Otto lê a vaga pelo significado, coloca suas melhores linhas para a vaga primeiro, escreve um resumo para ela e ajuda você a adicionar linhas para o que falta, a partir de fatos que você der, numa cópia personalizada. Veja <link>o que cada plano inclui</link>."
+        "question": "O Otto Sensei consegue adaptar meu currículo a uma vaga?",
+        "answer": "Sim. Esta verificação mostra o que já está lá, e a personalização vai além: o Otto Sensei lê a vaga pelo significado, coloca suas melhores linhas para a vaga primeiro, escreve um resumo para ela e ajuda você a adicionar o que falta, a partir de fatos que você der. O plano grátis inclui 2 currículos personalizados por mês e o Pro, 150. Veja <link>o que cada plano inclui</link>."
       }
     },
     "closing": {
@@ -3565,39 +3523,30 @@
     "meta": {
       "hubTitle": "Vagas em startups: vagas abertas, verificadas todo dia",
       "hubDescription": {
-        "one": "{count} vaga aberta em uma startup ou empresa investida, verificada todo dia. Navegue por área, cidade, remoto e Y Combinator e candidate-se no anúncio original.",
-        "other": "{count} vagas abertas em startups e empresas investidas, verificadas todo dia. Navegue por área, cidade, remoto e Y Combinator e candidate-se no anúncio original."
+        "one": "{count} vaga aberta em uma startup ou empresa investida, verificada todo dia. Navegue por área, cidade, remoto e Y Combinator.",
+        "other": "{count} vagas abertas em startups e empresas investidas, verificadas todo dia. Navegue por área, cidade, remoto e Y Combinator."
       },
-      "hubDescriptionNone": "Vagas abertas em startups e empresas investidas, verificadas todo dia. Navegue por área, cidade, remoto e Y Combinator e candidate-se no anúncio original.",
+      "hubDescriptionNone": "Vagas abertas em startups e empresas investidas, verificadas todo dia. Navegue por área, cidade, remoto e Y Combinator.",
       "facetDescription": {
-        "one": "{title}: {count} vaga aberta agora, das páginas de vagas das empresas e verificada todo dia. Veja quem está contratando e candidate-se no anúncio original.",
-        "other": "{title}: {count} vagas abertas agora, das páginas de vagas das empresas e verificadas todo dia. Veja quem está contratando e candidate-se no anúncio original."
+        "one": "{title}: {count} vaga aberta agora, das páginas de vagas das empresas e verificada todo dia. Veja quem está contratando agora.",
+        "other": "{title}: {count} vagas abertas agora, das páginas de vagas das empresas e verificadas todo dia. Veja quem está contratando agora."
       },
       "companyTitle": {
-        "one": "{company} carreiras: {count} vaga aberta ({month})",
-        "other": "{company} carreiras: {count} vagas abertas ({month})"
-      },
-      "companyTitleShort": {
         "one": "{company} carreiras: {count} vaga aberta",
         "other": "{company} carreiras: {count} vagas abertas"
       },
       "companyTitleNone": "{company} carreiras e vagas abertas",
       "companyDescription": {
-        "one": "{count} vaga aberta na {company}, da própria página de carreiras e verificada todo dia. Onde estão as vagas, qual sistema de recrutamento usa e como se candidatar.",
-        "other": "{count} vagas abertas na {company}, da própria página de carreiras e verificadas todo dia. Onde estão as vagas, qual sistema de recrutamento usa e como se candidatar."
+        "one": "{count} vaga aberta na {company}.",
+        "other": "{count} vagas abertas na {company}."
       },
-      "companyDescriptionSystem": {
-        "one": "{count} vaga aberta na {company}, verificada todo dia na própria página de carreiras. Candidate-se pelo {system}: onde ela está e como fazer seu currículo ser lido.",
-        "other": "{count} vagas abertas na {company}, verificadas todo dia na própria página de carreiras. Candidate-se pelo {system}: onde estão e como fazer seu currículo ser lido."
-      },
-      "companyDescriptionMixed": {
-        "one": "{count} vaga aberta na {company}, da página de carreiras e de sites de vagas públicos, verificada todo dia. Onde estão as vagas, qual sistema de recrutamento usa e como se candidatar.",
-        "other": "{count} vagas abertas na {company}, da página de carreiras e de sites de vagas públicos, verificadas todo dia. Onde estão as vagas, qual sistema de recrutamento usa e como se candidatar."
-      },
-      "companyDescriptionBoards": {
-        "one": "{count} vaga aberta na {company}, de sites de vagas públicos e verificada todo dia. Onde estão as vagas e como se candidatar.",
-        "other": "{count} vagas abertas na {company}, de sites de vagas públicos e verificadas todo dia. Onde estão as vagas e como se candidatar."
-      },
+      "companyDescriptionSystem": "Equipes, locais e como se candidatar pelo {system}.",
+      "companyTitleSystem": "{title} no {system}",
+      "companyTitlePay": "{title}, salário {pay}",
+      "companyDescriptionPay": "Salário mais comum: {pay}.",
+      "companyDescriptionRemote": "{share} são remotas.",
+      "companyDescriptionApply": "Equipes, locais e como se candidatar.",
+      "companyDescriptionDaily": "Verificado todo dia.",
       "directoryTitle": "Empresas contratando, de A a Z: {letter}",
       "directoryDescription": {
         "one": "{count} empresa que começa com {letter} tem vagas abertas na própria página de carreiras. Onde estão as vagas, qual sistema de recrutamento usa e como se candidatar.",
@@ -3613,7 +3562,7 @@
       "family": "Vagas de {family} em startups",
       "city": "Vagas em startups em {city}",
       "remote": "Vagas remotas em startups",
-      "yc": "Vagas em startups da Y Combinator"
+      "yc": "Vagas da Y Combinator"
     },
     "hub": {
       "eyebrow": "Vagas em startups",
@@ -3645,6 +3594,27 @@
       "seeAll": "Ver todas as vagas em startups",
       "onBoard": "Ver mais na busca de vagas"
     },
+    "yc": {
+      "intro": {
+        "one": "{count} vaga aberta em {companies}, lida todo dia na página de vagas de cada startup. {percent} dessas vagas são remotas.",
+        "other": "{count} vagas abertas em {companies}, lidas todo dia na página de vagas de cada startup. {percent} dessas vagas são remotas."
+      },
+      "companies": {
+        "one": "{count} startup da Y Combinator",
+        "other": "{count} startups da Y Combinator"
+      },
+      "metaTitle": "Vagas da Y Combinator: {count} em startups",
+      "metaDescription": "{count} vagas em {companies}, verificadas todo dia. Veja as vagas por área e cidade, quantas são remotas e quem está contratando.",
+      "hiring": "Quem as startups da YC estão contratando",
+      "roles": "As áreas com mais vagas são {roles}. As cidades com mais vagas são {cities}.",
+      "newest": "As vagas mais novas são de {names}.",
+      "note": "O Otto Sensei não faz parte da Y Combinator. A YC tem a própria lista de vagas em startups em <link>ycombinator.com/jobs</link>.",
+      "guide": "<link>Como conseguir uma vaga em uma startup da YC</link>",
+      "hub": {
+        "one": "<link>Vagas da Y Combinator</link>: hoje há {count} vaga aberta em startups da YC.",
+        "other": "<link>Vagas da Y Combinator</link>: hoje há {count} vagas abertas em startups da YC."
+      }
+    },
     "familyWords": {
       "engineering": "engenharia",
       "data": "dados e IA",
@@ -3661,11 +3631,13 @@
     "stats": {
       "label": "Em resumo",
       "jobs": "Vagas abertas",
+      "new": "Novas em 7 dias",
       "companies": "Empresas contratando",
       "remote": "Remoto",
       "yc": "Em startups da YC",
       "hybrid": "Híbrido",
       "city": "Cidade principal",
+      "pay": "Salário comum",
       "none": "Nenhuma",
       "share": "{percent}%"
     },
@@ -3675,7 +3647,7 @@
       "posted": "Publicada em {date}",
       "via": "via {source}",
       "newTab": "(abre o anúncio original em uma nova aba)",
-      "unlock": "Desbloqueie os links de candidatura — a partir de {price}",
+      "unlock": "Desbloqueie os links de candidatura a partir de {price}",
       "unlockNote": "Ler uma vaga é grátis. O link de candidatura está no Pro.",
       "count": {
         "one": "{count} vaga aberta",
@@ -3705,19 +3677,59 @@
       "updated": "Atualizado em {date}",
       "applyTitle": "Como se candidatar às vagas da {company}",
       "applySystem": "A {company} recebe candidaturas pelo {system}, seu sistema de recrutamento.",
-      "applyFeed": "As vagas da {company} aqui vêm do {system}, um site de vagas remotas.",
-      "applyRemote": "{remote}% das vagas abertas dizem ser remotas e {hybrid}% híbridas.",
-      "applyOnSite": "Nenhuma das vagas abertas diz remoto ou híbrido.",
-      "applyCity": "A maioria fica em {city}.",
-      "applySteps": "Abra uma vaga acima para ler o anúncio completo e se candidatar na própria página da {company}. Antes de enviar seu currículo, <link>compare-o com o anúncio</link> para que as habilidades pedidas fiquem fáceis de achar.",
+      "applySteps": "Abra uma vaga acima para ver o salário, o nível e as primeiras linhas. Com uma conta grátis você lê a descrição completa, e o Pro abre o link para se candidatar na própria página da {company}. Antes de enviar seu currículo, <link>compare-o com o anúncio</link> para que as habilidades pedidas fiquem fáceis de achar.",
       "systemGuide": "Como o {system} lê seu currículo",
+      "newWeek": {
+        "one": "{count} vaga nova nos 7 dias anteriores",
+        "other": "{count} vagas novas nos 7 dias anteriores"
+      },
+      "payTitle": "Quanto a {company} paga?",
+      "payMiddle": "O salário mais comum é de {pay}.",
+      "payRange": "Metade das vagas fica entre {low} e {high}.",
+      "payFrom": "Calculado com {count} vagas abertas que informam o salário.",
+      "perYear": "{pay} por ano",
+      "perHour": "{pay} por hora",
+      "applyTitleSystem": "Como se candidatar à {company} pelo {system}",
+      "countries": "Por país: {places}.",
+      "countriesMore": {
+        "one": "Por país: {places} e mais {count}.",
+        "other": "Por país: {places} e mais {count}."
+      },
+      "questions": "Perguntas sobre as vagas da {company}",
+      "remote": "A {company} contrata remoto?",
+      "remoteYes": {
+        "one": "Sim. {count} das {total} vagas abertas é remota ({share}).",
+        "other": "Sim. {count} das {total} vagas abertas são remotas ({share})."
+      },
+      "remoteNo": "Agora não. Nenhuma das vagas abertas diz ser remota.",
+      "hybrid": {
+        "one": "{count} é híbrida.",
+        "other": "{count} são híbridas."
+      },
+      "remoteIn": "Países citados nas vagas remotas: {places}.",
+      "remoteInMore": {
+        "one": "Países citados nas vagas remotas: {places} e mais {count}.",
+        "other": "Países citados nas vagas remotas: {places} e mais {count}."
+      },
+      "entry": "A {company} tem estágio ou vagas sem experiência?",
+      "entryYes": "Sim. Abertas agora: {jobs}.",
+      "entryNo": "Agora não. Nenhuma das vagas abertas diz ser de estágio ou júnior.",
+      "interns": {
+        "one": "{count} de estágio",
+        "other": "{count} de estágio"
+      },
+      "juniors": {
+        "one": "{count} júnior",
+        "other": "{count} júnior"
+      },
       "jobs": "Vagas abertas na {company}",
       "roles": "Por área",
       "cities": "Onde estão as vagas",
       "moreJobs": {
-        "one": "As {shown} mais novas de {count} vaga aberta. Veja todas na página de carreiras.",
-        "other": "As {shown} mais novas de {count} vagas abertas. Veja todas na página de carreiras."
+        "one": "As {shown} mais novas de {count} vaga aberta. <link>Ver todas</link>",
+        "other": "As {shown} mais novas de {count} vagas abertas. <link>Ver todas</link>"
       },
+      "liveJobs": "<link>Ver estas vagas com salário e nível</link>",
       "none": "Nenhuma vaga aberta agora. Chegam novas todo dia.",
       "matchJob": "Ver se combina",
       "tailorJob": "Personalizar meu currículo",
@@ -3780,7 +3792,7 @@
     },
     "about": {
       "title": "De onde vêm estas vagas",
-      "text": "O Otto lê todo dia a página de vagas de cada empresa e lista as vagas que encontra lá. Vagas publicadas há mais de 90 dias e candidaturas gerais ficam de fora, e uma vaga publicada em várias cidades aparece uma vez só."
+      "text": "O Otto lê todo dia a página de vagas de cada empresa e lista as vagas que encontra lá. Candidaturas gerais ficam de fora, e uma vaga publicada em várias cidades aparece uma vez só."
     },
     "unavailable": "A lista de vagas não está disponível agora. Tente de novo em alguns minutos."
   },
@@ -3845,6 +3857,7 @@
       "lead": "Liderança ou acima"
     },
     "tool": {
+      "form": "Sua vaga",
       "privacy": "Para quem contrata. Sua vaga é lida no nosso servidor e depois descartada.",
       "jobTitle": {
         "label": "Título da vaga",
@@ -3869,7 +3882,6 @@
       "submit": "Comparar com vagas abertas",
       "sample": {
         "try": "Testar um exemplo",
-        "clear": "Limpar",
         "title": "Engenheira de back-end sênior",
         "post": "Você vai criar e manter os serviços do nosso app de reservas, em um time de seis pessoas.\n\nO que buscamos:\n- Mais de 5 anos de experiência em desenvolvimento back-end\n- Bom domínio de Python e PostgreSQL\n- Experiência com AWS e Docker\n- Escrita clara: planejamos em documentos, não em reuniões"
       },
@@ -3943,6 +3955,7 @@
       "didntLoad": "As vagas não carregaram",
       "tryAgain": "Tentar de novo",
       "emptyTitle": "As vagas que combinam com seu currículo vão aparecer aqui",
+      "heldTitle": "Personalize seu currículo para a {company}",
       "noFilterMatches": "Nenhuma vaga corresponde a esses filtros.",
       "clearFilters": "Limpar filtros",
       "undo": "Desfazer",
@@ -3977,6 +3990,7 @@
       },
       "filtered": "Nada corresponde a esses filtros. Tente afrouxar algum deles.",
       "noResume": "Adicione um currículo e eu encontro vagas abertas que combinem com ele.",
+      "held": "Guardei a vaga {title} para você. Adicione seu currículo e vamos direto personalizá-lo.",
       "noJobs": "Ainda não há vagas aqui. Os sites são lidos uma vez por dia.",
       "noSkills": "Não encontrei habilidades neste currículo. Adicione uma seção de habilidades e eu busco de novo."
     },
@@ -4121,7 +4135,7 @@
       "openApplication": ": abrir esta candidatura",
       "markApplied": "Marcar como candidatada",
       "openJob": "Abrir vaga",
-      "unlock": "Desbloqueie os links de candidatura — a partir de {price}",
+      "unlock": "Desbloqueie os links de candidatura a partir de {price}",
       "unlockNote": "Ler uma vaga é grátis. O link de candidatura está no Pro.",
       "opensPosting": "(abre a vaga da {company} em uma nova aba)",
       "moreFor": "Mais para {title}",
@@ -5103,6 +5117,7 @@
     "heading": {
       "signIn": "Entrar",
       "upgrade": "Entre para fazer o upgrade",
+      "tailor": "Entre para personalizar seu currículo",
       "jobs": "Entre para ver suas vagas compatíveis"
     },
     "studio": "Só quer revisar um currículo? <link>Abra o estúdio</link>. Não precisa de conta.",
@@ -5211,7 +5226,6 @@
       "none": "Nenhuma habilidade ou ferramenta que o Otto conhece nesta vaga",
       "noneBody": "O Otto procura as habilidades, ferramentas, licenças e idiomas que ele conhece, e esta vaga não cita nenhum deles. Cole a vaga inteira, com os requisitos, e verifique de novo.",
       "body": "O Otto procurou cada habilidade, ferramenta e licença que a vaga cita, palavra por palavra, do jeito que os filtros de palavras-chave fazem.",
-      "count": "{label}: {found} de {total} encontrados",
       "listed": {
         "one": "Uma aparece só numa lista, como suas habilidades. Recrutadores procuram uma linha que diga onde você a usou.",
         "other": "{count} aparecem só numa lista, como suas habilidades. Recrutadores procuram uma linha que diga onde você as usou."
@@ -5240,7 +5254,7 @@
       "label": "Nota de compatibilidade: {score} de 100. {band}",
       "bands": {
         "strong": "Muito compatível",
-        "close": "Quase lá: corrija a lista abaixo",
+        "close": "Quase lá: corrija alguns pontos",
         "gaps": "Faltam pontos importantes"
       },
       "how": "{got} de {max} pontos das partes que se aplicam, levados a 100.",
@@ -5377,6 +5391,7 @@
     "intro": "Informe o dia em que pede demissão e o aviso prévio para ver seu último dia e os dias úteis que faltam.",
     "privacy": "A conta é feita no seu navegador. Nada é enviado.",
     "tool": {
+      "title": "Quando você pede demissão",
       "given": "Dia do pedido de demissão",
       "amount": "Aviso prévio",
       "unit": "Unidade",
@@ -5973,9 +5988,10 @@
     "eyebrow": "Grátis, sem cadastro",
     "title": "Verificador de currículo grátis:",
     "titleEm": "veja como o software de recrutamento lê seu arquivo",
-    "intro": "Envie um PDF ou Word e veja o texto que o software lê e o que corrigir.",
+    "intro": "O verificador grátis do Otto Sensei mostra o texto que um ATS lê no seu PDF ou Word e o que corrigir.",
     "privacy": "Seu arquivo é lido no nosso servidor com regras fixas, sem IA, e depois descartado.",
     "tool": {
+      "form": "Seu currículo",
       "example": "O que você recebe: um exemplo",
       "checks": "{count} verificações no seu arquivo",
       "label": "Escolha o arquivo do seu currículo para verificar",
@@ -6000,23 +6016,23 @@
     "faq": {
       "looksAt": {
         "question": "O que o verificador olha?",
-        "answer": "O próprio arquivo: se o software de recrutamento consegue tirar o texto, se encontra seu e-mail e telefone no texto principal, e não só no cabeçalho ou rodapé, se há títulos de seção claros e se colunas, tabelas, caixas de texto, imagens ou caracteres de ícone atrapalham. Ele também olha o formato das datas, o tamanho e os marcadores."
+        "answer": "O verificador de currículo do Otto Sensei faz 13 verificações no próprio arquivo: se o software de recrutamento consegue tirar o texto, se encontra seu e-mail e telefone no texto principal, e não só no cabeçalho ou rodapé, se há títulos de seção claros e se colunas, tabelas, caixas de texto, imagens ou caracteres de ícone atrapalham. Ele também olha o formato das datas, o tamanho e os marcadores."
       },
       "noScore": {
         "question": "Por que não há uma nota?",
         "answer": "Um único número diria mais do que uma verificação de arquivo sabe. Cada sistema de recrutamento lê e classifica currículos do seu jeito, então o verificador mostra cada verificação e o texto que tirou, e deixa o julgamento com você. Para uma pontuação de compatibilidade de 0 a 100 contra uma vaga, com cada ponto à mostra, use a verificação de compatibilidade grátis."
       },
       "readText": {
-        "question": "O que é “O que o software de recrutamento lê”?",
-        "answer": "O texto que o verificador tirou do seu arquivo, linha por linha, na ordem em que leu. A maioria dos sistemas de recrutamento tira o texto de um jeito bem parecido, embora os sistemas reais variem um pouco. Se algo falta ali ou está fora de ordem, vale a pena corrigir."
+        "question": "Como vejo o que um ATS lê no meu currículo?",
+        "answer": "Envie o arquivo ao verificador de currículo do Otto Sensei. Em “O que o software de recrutamento lê” você vê o texto que ele tirou, linha por linha, na ordem em que leu. A maioria dos sistemas de recrutamento tira o texto de um jeito bem parecido, embora os sistemas reais variem um pouco. Se algo falta ali ou está fora de ordem, vale a pena corrigir."
       },
       "stored": {
         "question": "Meu arquivo fica guardado?",
         "answer": "Não. Seu arquivo vai para o nosso servidor para o texto ser lido, é verificado com regras fixas, sem IA, e depois é descartado. Só anotamos dados como o tamanho e o número de páginas, para manter o serviço funcionando. Você não precisa de conta nem de e-mail."
       },
       "free": {
-        "question": "É grátis mesmo?",
-        "answer": "Sim. Sem conta, sem e-mail e sem cartão. Para continuar grátis para todos, você pode verificar até {checks} arquivos por dia, e mais com uma conta grátis."
+        "question": "O verificador de currículo é grátis mesmo?",
+        "answer": "Sim. O verificador de currículo do Otto Sensei não pede conta, e-mail nem cartão. Para continuar grátis para todos, você pode verificar até {checks} arquivos por dia, e mais com uma conta grátis."
       },
       "files": {
         "question": "Quais arquivos ele lê?",
@@ -6119,6 +6135,7 @@
     "intro": "Preencha alguns dados e copie uma carta curta e educada para enviar ou imprimir.",
     "privacy": "A carta é escrita no seu navegador. Nada é enviado.",
     "tool": {
+      "title": "Seus dados",
       "name": "Seu nome",
       "manager": "Nome do seu gestor (opcional)",
       "company": "Empresa",
@@ -6227,14 +6244,14 @@
   },
   "resumeTemplates": {
     "meta": {
-      "title": "Modelos de currículo ATS: {count} formatos, {free} grátis",
-      "description": "{count} modelos de currículo, cada um com uma coluna de texto real, testados lendo o PDF de volta. {freeFormats} são grátis em PDF; mais {proCount} vêm com o {pro}."
+      "title": "{count} modelos de currículo compatíveis com ATS, {free} grátis",
+      "description": "{count} modelos de currículo compatíveis com ATS: uma coluna de texto real, com o PDF testado. {freeFormats} são grátis; mais {proCount} e Word vêm com o {pro}."
     },
     "crumb": "Modelos de currículo",
     "eyebrow": "Modelos de currículo",
-    "title": "{count} formatos de currículo,",
+    "title": "{count} modelos de currículo compatíveis com ATS,",
     "titleEm": "cada um com uma coluna de texto real.",
-    "intro": "Cada um copia um layout muito usado, e cada PDF é testado lendo-o de volta.",
+    "intro": "Compatível com ATS quer dizer que o software de recrutamento lê cada palavra na ordem certa. Cada modelo copia um layout muito usado, e testamos cada PDF lendo-o de volta.",
     "planNote": "{freeFormats} são grátis em PDF. Os outros {proCount} vêm com o {pro}, e você pode testá-los antes.",
     "formatsTitle": "Formatos",
     "preview": "Ver a página inteira do {name}",
@@ -6287,9 +6304,17 @@
       }
     },
     "faq": {
+      "friendly": {
+        "question": "O que torna um modelo de currículo compatível com ATS?",
+        "answer": "O software precisa ler suas palavras na ordem certa. Para isso, o texto tem que poder ser selecionado e copiado, em uma só coluna, com títulos simples e os contatos no texto principal. O Greenhouse, por exemplo, diz que colunas, tabelas e contatos em cabeçalho, rodapé ou caixa de texto atrapalham a leitura (<link>fonte no nosso guia do Greenhouse</link>). Não existe selo ATS oficial, e nenhum modelo acrescenta uma habilidade que a vaga pede."
+      },
       "free": {
         "question": "Estes modelos de currículo são grátis?",
         "answer": "{freeFormats} são grátis, sem paywall na hora de baixar e sem precisar de conta. Os outros {proCount} formatos vêm com o {pro}. No {free}, um currículo em um formato do {pro} é baixado em {fallback}."
+      },
+      "files": {
+        "question": "Tem modelo para Word ou Google Docs?",
+        "answer": "De graça, você baixa seu próprio currículo em PDF, em {freeFormats}. O arquivo Word (.docx) vem com o {pro}. Não há versão para Google Docs."
       },
       "ats": {
         "question": "O software de recrutamento vai conseguir ler esses modelos?",
@@ -6349,6 +6374,8 @@
       "privacy": "A conta é feita no seu navegador. Nada é enviado.",
       "limits": "Use de {min} a {max}.",
       "whole": "Use um número inteiro.",
+      "less": "Menos",
+      "more": "Mais",
       "number": "Use um número acima de 0, como {example}."
     },
     "faqTitle": "Como a calculadora funciona",
@@ -6428,7 +6455,7 @@
       "otto": "Otto, a lontra, lendo um currículo",
       "title": "Quer ganhar mais por hora?",
       "cta": "Ver vagas",
-      "note": "O Otto encontra todo dia vagas que combinam com seu currículo."
+      "note": "Veja vagas abertas que dizem quanto pagam, as mais bem pagas primeiro."
     }
   },
   "scamCheck": {
@@ -6448,8 +6475,7 @@
       "privacy": "Verificado no seu navegador. O texto nunca sai dele.",
       "submit": "Procurar sinais de alerta",
       "sample": {
-        "try": "Testar um exemplo",
-        "clear": "Limpar"
+        "try": "Testar um exemplo"
       },
       "empty": "Cole uma vaga ou mensagem para verificar.",
       "result": {
@@ -6458,9 +6484,7 @@
           "one": "{count} sinal de alerta.",
           "other": "{count} sinais de alerta."
         },
-        "clean": "Nenhum dos sinais de alerta comuns. Isso não prova que a vaga é real, então faça mesmo assim as verificações abaixo.",
-        "found": "Encontrado: {found}",
-        "quote": "“{words}”"
+        "clean": "Nenhum dos sinais de alerta comuns. Isso não prova que a vaga é real, então faça mesmo assim as verificações abaixo."
       },
       "flags": {
         "money": {
@@ -6651,6 +6675,7 @@
         "comparisons": "Comparativos",
         "blog": "Blog",
         "jobLists": "Vagas por cargo e lugar",
+        "visaSponsors": "Empresas que patrocinam visto",
         "startupJobs": "Vagas em startups",
         "hiringReport": "Relatório de contratações em startups",
         "students": "Para estudantes",
@@ -7090,7 +7115,7 @@
         },
         "postedOn": "Publicada em {date}",
         "opensPost": "(abre a vaga)",
-        "unlock": "Desbloqueie os links de candidatura — a partir de {price}",
+        "unlock": "Desbloqueie os links de candidatura a partir de {price}",
         "unlockNote": "Ler uma vaga é grátis. O link de candidatura está no Pro.",
         "note": "Grátis: cadastre-se e este currículo fica salvo, com novas vagas compatíveis todo dia.",
         "see": {

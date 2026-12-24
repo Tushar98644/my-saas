@@ -1,5 +1,3 @@
-// Builds the lean pages (docs/page-weight/architecture.md): hashed assets into public/_l/a, then every published
-// salary hub and salary amount page into public/_l/p. Run by scripts/site-build/lean-build.ts before `next build`; the output is git-ignored.
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -49,7 +47,7 @@ async function writeHashed(
   return servedAsset(file);
 }
 
-// Otto as a still drawing (no loop; an <img> can't run the page's CSS), in his own colours.
+// A still drawing in its own colours: an <img> can't run the page's CSS.
 async function ottoSvg(pose: "read" | "worried" | "point"): Promise<string> {
   const [{ renderToStaticMarkup }, { drawOtto }, { OTTO_VIEWBOX }] = await Promise.all([
     import("react-dom/server"),
@@ -62,7 +60,6 @@ async function ottoSvg(pose: "read" | "worried" | "point"): Promise<string> {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${OTTO_VIEWBOX}">${drawing}</svg>`;
 }
 
-// site.css through Tailwind (only its @apply rules and the theme they use) and lightningcss.
 type Fonts = Record<"text" | "signs" | "title" | "mono", string>;
 async function buildCss(fonts: Fonts): Promise<string> {
   const [{ compile }, { transform, browserslistToTargets }] = await Promise.all([
@@ -86,7 +83,7 @@ async function buildCss(fonts: Fonts): Promise<string> {
   return code.toString();
 }
 
-// Bun's bundler, typed here: the project has no Bun type definitions (scripts run under Bun, tests under Node).
+// The project has no Bun type definitions: scripts run under Bun, tests under Node.
 type BunBuildOutput = { path: string; kind: string; text(): Promise<string> };
 type BunBuild = (options: Record<string, unknown>) => Promise<{
   success: boolean;
@@ -94,9 +91,12 @@ type BunBuild = (options: Record<string, unknown>) => Promise<{
   outputs: BunBuildOutput[];
 }>;
 
-const PRODUCTION = { "process.env.NODE_ENV": JSON.stringify("production") };
+// A setting that isn't there reads as undefined: a browser has no `process`.
+const PRODUCTION = {
+  "process.env.NODE_ENV": JSON.stringify("production"),
+  "process.env": "{}",
+};
 
-// Bundles src/lean/client/<name>.ts for each name into public/_l/a, and returns where each one is served.
 async function bundle(
   publicDir: string,
   names: readonly string[],
@@ -156,7 +156,6 @@ async function buildScript(publicDir: string): Promise<string> {
 async function buildAssets(publicDir: string): Promise<LeanAssets> {
   await mkdir(path.join(publicDir, LEAN_ASSET_DIR), { recursive: true });
   const [text, signs, title, mono] = await Promise.all(
-    // The light pages (./app) serve the same files under the same names, so a browser fetches each once.
     (["geist-latin", "geist-signs", "newsreader-title-latin", "geist-mono-latin"] as const).map(
       async (name) =>
         writeHashed(
@@ -171,9 +170,7 @@ async function buildAssets(publicDir: string): Promise<LeanAssets> {
   const sheet = await buildCss({ text, signs, title, mono });
   const css = await writeHashed(publicDir, "s", "css", sheet);
   const read = await writeHashed(publicDir, "o-read", "svg", await ottoSvg("read"));
-  // The lean 404 (src/lean/pages/not-found.tsx), as the App Router's not-found page draws him.
   const worried = await writeHashed(publicDir, "o-worried", "svg", await ottoSvg("worried"));
-  // A resume example's closing panel (src/lean/pages/resume-examples.tsx).
   const point = await writeHashed(publicDir, "o-point", "svg", await ottoSvg("point"));
   const js = await buildScript(publicDir);
   // Built apart from the shared script, so no chunk of theirs ever lands in a.js's imports.
@@ -191,14 +188,12 @@ async function buildAssets(publicDir: string): Promise<LeanAssets> {
     scripts: pageScripts(own),
     scripted: classesIn(sheet, texts.join("\n")),
   };
-  // The names for pages printed at request time (company pages): next.config.ts inlines this file.
   await writeFile(path.join(publicDir, LEAN_ASSET_MANIFEST), JSON.stringify(assets));
   return assets;
 }
 
 export type LeanPage = { locale: Locale; path: string; file: string };
 
-// The guides and calculators that exist in one language only, beside its amount pages.
 export const ONE_LANGUAGE_PAGES: readonly {
   locale: Locale;
   slug: string;
@@ -228,9 +223,7 @@ export const ONE_LANGUAGE_PAGES: readonly {
   })),
 ];
 
-// Every salary amount page in every language that publishes the salary calculator, and nothing for the rest:
-// a language that doesn't publish it has no file, so its address is a 404. A language's monthly amounts
-// (src/features/salaries/lib/amounts.ts payAmountsFor) are in that language only.
+// A language that doesn't publish the calculator has no file, so its address is a 404.
 export async function writeSalaryPages(
   publicDir: string,
   assets: LeanAssets,
@@ -256,7 +249,6 @@ export async function writeSalaryPages(
   return pages;
 }
 
-// The salary hub in each language that publishes it; the rest have no file, so their address is a 404.
 export async function writeSalaryHubs(
   publicDir: string,
   assets: LeanAssets,

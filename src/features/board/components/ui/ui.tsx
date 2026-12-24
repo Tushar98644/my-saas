@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/* The job board's shared looks. Each one is written here once; pages pass only what differs. */
-
 const LOOK = {
   ink: "bg-neutral-950 text-white hover:bg-neutral-800 disabled:cursor-default disabled:opacity-60",
   light: "bg-white text-neutral-950 shadow-button hover:shadow-button-hover",
@@ -14,7 +12,6 @@ const SIZE = {
   lg: "h-11.5 px-5.5 text-[15px]",
 };
 
-// The board's one button, for a <button>, an <a> or a <Link>.
 export const btn = (look: keyof typeof LOOK, size: keyof typeof SIZE = "md", extra?: string) =>
   cn(
     "relative inline-flex cursor-pointer items-center justify-center gap-2 rounded-full font-medium tracking-[-0.005em] whitespace-nowrap transition-[background-color,box-shadow,scale] duration-150 active:scale-[0.99]",
@@ -38,11 +35,9 @@ export const LEDE =
   "mt-2 max-w-[56ch] text-[16px] leading-[1.55] text-pretty text-neutral-600 max-sm:text-[15.5px] [&_b]:font-semibold [&_b]:text-neutral-950 [&_b]:tabular-nums";
 
 export const CARD = "rounded-2xl bg-white p-5.5 shadow-line";
-// A list of jobs: a card that runs edge to edge on a phone.
 export const LIST_CARD =
   "overflow-hidden rounded-2xl bg-white shadow-line max-sm:mx-[calc(-1*var(--edge,16px))] max-sm:rounded-none max-sm:border-y max-sm:border-neutral-200 max-sm:shadow-none [&_[tabindex]:focus]:outline-none";
 
-// A page's column. On a phone every control in it is at least 44px tall.
 export const PAGE =
   'mx-auto max-w-340 px-10 max-sm:px-4 max-sm:[&_button:not(h3_>_button)]:min-h-11 max-sm:[&_input:not([type="radio"],[type="checkbox"])]:min-h-11 max-sm:[&_nav_a]:inline-flex max-sm:[&_nav_a]:min-h-11 max-sm:[&_nav_a]:items-center max-sm:[&_section>a]:inline-flex max-sm:[&_section>a]:min-h-11 max-sm:[&_section>a]:items-center max-sm:[&_select]:min-h-11';
 
@@ -65,7 +60,6 @@ export function CardHead({
   );
 }
 
-// Pay by level: one bar a level, lighter to darker, with the middle pay at its end.
 const TONES = ["#9aafe6", "#6f8bdc", "#4d6bd6", "#2f4ec4", "#243ea0"];
 export function PayBars({
   rows,
@@ -76,13 +70,11 @@ export function PayBars({
     key: string;
     label: ReactNode;
     title?: string;
-    // Where the bar starts, in percent of the row: a range begins at its low end.
     from?: number;
     size: number;
     value: ReactNode;
   }[];
   small?: boolean;
-  // How far along the tones the first bar is.
   start?: number;
 }) {
   return (
@@ -117,7 +109,6 @@ export function PayBars({
   );
 }
 
-// The top of a list page: its title, one line, the search under them, and a drawing beside.
 export function PageHead({
   title,
   lede,
@@ -162,7 +153,6 @@ export function BackLink({
   );
 }
 
-// Up to a few numbers in a row; four or more stand in two columns on a phone.
 export function Facts({ items }: { items: (readonly [string, ReactNode])[] }) {
   return (
     <dl

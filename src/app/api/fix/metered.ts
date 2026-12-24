@@ -34,7 +34,7 @@ import { DAY_MS, MINUTE_MS } from "@/lib/time";
 import { creditField, keep, refusedUnit, requirePlanFeature } from "../metered-free";
 import { copiesFull, copyReads } from "../resumes/backups";
 
-// Order matters: sign-in, plan, burst limit, validation, nothing to do, stored result, AI budget, allowance or credit, then the call.
+// Order: sign-in, plan, burst, validation, nothing to do, stored result, AI budget, allowance, call.
 
 export type MeteredCopy = {
   signIn: string;
@@ -49,7 +49,6 @@ export type FollowUp<I, R> = {
   opensPass: (result: R) => boolean;
 };
 
-// What a run knows about the request beyond its body: the language the app is shown in, left out for English.
 export type RunContext = { ui?: Locale };
 
 export type MeteredRoute<S extends z.ZodType, R> = {
@@ -57,11 +56,8 @@ export type MeteredRoute<S extends z.ZodType, R> = {
   schema: S;
   copy: MeteredCopy;
   run: (input: z.output<S>, user: SessionUser, context: RunContext) => Promise<R>;
-  // The answer for input with nothing to work on, given without a call or a unit.
   nothingToDo?: (input: z.output<S>) => R | null;
-  // Its result becomes a tailored copy: with no place left for one, nothing is started and nothing is used up.
   makesCopy?: boolean;
-  // Calls that ride on the unit an earlier call on the same subject took, like answers to Otto's questions.
   followUp?: FollowUp<z.output<S>, R>;
 };
 
@@ -107,7 +103,6 @@ export const meteredLimit = (feature: Feature): AccountLimit => ({
   windowMs: MINUTE_MS,
 });
 
-// account: the session's by default; Otto for Chrome's token routes pass the token's, its meteredLimit counted.
 export async function runMetered<S extends z.ZodType, R>(
   req: Request,
   route: MeteredRoute<S, R>,
@@ -161,7 +156,6 @@ export async function runMetered<S extends z.ZodType, R>(
     const full = copies !== undefined && copies.count >= MAX_TAILORED_COPIES;
     const claim = await claimRun(payer, feature, {
       key: runKey,
-      // With no place left it only looks for a result already paid for.
       resume: full || isResume(req),
       pass: followUp?.isFollowUp(body.data) ? subject : undefined,
     });

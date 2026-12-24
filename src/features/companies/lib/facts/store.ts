@@ -7,11 +7,7 @@ import type { R2Client } from "@/lib/r2/client";
 import { compact } from "./names";
 import type { CompanyAbout, FactsRecord, Founder, Removals } from "./types";
 
-// Where company details live in the job files' buckets, outside v/ (which is deleted after 3 days):
-//   public   company-facts/<shard>.br        slug -> CompanyAbout
-//   private  company-founders/<shard>.br     slug -> Founder[] (Pro only)
-//   private  state/company-facts/<shard>.br  slug -> FactsRecord (sources and dates; never served)
-//   private  company-facts/removals.json     Removals, edited by hand, never in the repository
+// Outside v/, which is deleted after 3 days. removals.json is edited by hand, never in the repo.
 
 const FACT_SHARDS = 64;
 export const REMOVALS_KEY = "company-facts/removals.json";
@@ -20,14 +16,12 @@ export const factKeys = {
   founders: (shard: number) => `company-founders/${shard}.br`,
   state: (shard: number) => `state/company-facts/${shard}.br`,
 };
-// The pictures (logo.ts) and which companies have one: slug -> version, for the site.
 export const LOGO_INDEX = "company-logos/index.br";
 export const logoKey = (slug: string) => `company-logos/${slug}.webp`;
 const LOGO_CACHE = "public, max-age=2592000";
 export const putLogo = (store: FactStore, slug: string, picture: Uint8Array) =>
   store.put("public", logoKey(slug), picture, LOGO_CACHE, "image/webp");
 const FACTS_CACHE = "public, max-age=3600";
-// The logo list is written again every few minutes while a refresh runs.
 export const LOGOS_KEPT_MS = 10 * 60_000;
 
 export const factShard = (slug: string): number =>
@@ -62,8 +56,7 @@ export const r2Store = (client: R2Client): FactStore => ({
     client.put(bucketName(bucket), key, bytes, { cache, type }),
 });
 
-// No file: nobody asked yet. A file that can't be read as a removal list throws: the refresh stops and the site shows
-// no details, rather than show someone who asked not to be.
+// An unreadable list throws: better no details than showing someone who asked not to be shown.
 export function parseRemovals(bytes: Uint8Array | null): Removals {
   if (bytes === null) return { companies: [], people: [] };
   const value = JSON.parse(Buffer.from(bytes).toString("utf8")) as Partial<Removals> | null;
@@ -100,37 +93,47 @@ export function keptFounders(
   return founders.filter((founder) => !out.has(compact(founder.name)));
 }
 
-// slug -> how many founders we know, for the finished company pages: a number may be public, the names never.
-export async function founderCounts(store: FactStore): Promise<Map<string, number>> {
-  const [list, ...shards] = await Promise.all([
-    store.get("private", REMOVALS_KEY),
-    ...Array.from({ length: FACT_SHARDS }, (_, shard) =>
-      store.get("private", factKeys.founders(shard)),
-    ),
+async function everyShard<T>(
+  store: FactStore,
+  bucket: Bucket,
+  key: (shard: number) => string,
+): Promise<[slug: string, value: T][]> {
+  const shards = await Promise.all(
+    Array.from({ length: FACT_SHARDS }, (_, shard) => store.get(bucket, key(shard))),
+  );
+  return shards.flatMap((bytes) =>
+    bytes ? Object.entries(readJsonFile<Record<string, T>>(bytes)) : [],
+  );
+}
+
+const readRemovals = async (store: FactStore) =>
+  parseRemovals(await store.get("private", REMOVALS_KEY));
+
+export async function companyAbouts(store: FactStore): Promise<Map<string, CompanyAbout>> {
+  const [removals, abouts] = await Promise.all([
+    readRemovals(store),
+    everyShard<CompanyAbout>(store, "public", factKeys.about),
   ]);
-  const removals = parseRemovals(list);
+  return new Map(abouts.filter(([slug]) => !companyRemoved(removals, slug)));
+}
+
+// A founder count may be public, the names never.
+export async function founderCounts(store: FactStore): Promise<Map<string, number>> {
+  const [removals, founders] = await Promise.all([
+    readRemovals(store),
+    everyShard<Founder[]>(store, "private", factKeys.founders),
+  ]);
   return new Map(
-    shards
-      .flatMap((bytes) =>
-        bytes ? Object.entries(readJsonFile<Record<string, Founder[]>>(bytes)) : [],
-      )
+    founders
       .map(([slug, people]) => [slug, keptFounders(removals, slug, people).length] as const)
       .filter(([, count]) => count > 0),
   );
 }
 
-export async function readState(store: FactStore): Promise<Map<string, FactsRecord>> {
-  const shards = await Promise.all(
-    Array.from({ length: FACT_SHARDS }, (_, shard) => store.get("private", factKeys.state(shard))),
-  );
-  return new Map(
-    shards.flatMap((bytes) =>
-      bytes ? Object.entries(readJsonFile<Record<string, FactsRecord>>(bytes)) : [],
-    ),
-  );
-}
+export const readState = async (store: FactStore): Promise<Map<string, FactsRecord>> =>
+  new Map(await everyShard<FactsRecord>(store, "private", factKeys.state));
 
-// Takes out everyone on the removal list, their sources included, so a removal also leaves the private state.
+// Their sources go too, so a removal also leaves the private state.
 export function applyRemovals(state: Map<string, FactsRecord>, removals: Removals): void {
   for (const [slug, record] of state) {
     if (companyRemoved(removals, slug)) {
@@ -172,8 +175,7 @@ export async function writeState(
   return bytes;
 }
 
-// The files the site reads, whole, from the state. Founders first: a public file never runs ahead of the private one.
-// The list the site reads to know who has a logo. Written as the refresh goes, so new logos show the same hour.
+// Founders first: a public file never runs ahead of the private one.
 export async function publishLogos(store: FactStore, state: ReadonlyMap<string, FactsRecord>) {
   const logos = jsonFile(
     Object.fromEntries([...state].flatMap(([slug, { logo }]) => (logo ? [[slug, logo]] : []))),

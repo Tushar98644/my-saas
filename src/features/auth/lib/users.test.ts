@@ -9,7 +9,6 @@ import { deleteUserData, ensureUser, toSessionUser } from "./users";
 
 const NOW = Date.UTC(2026, 10, 6, 12);
 
-// The visitor's cookies; empty unless a test sets one, as outside a request.
 const jar = vi.hoisted(() => new Map<string, string>());
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -191,7 +190,6 @@ describe("toSessionUser", () => {
       id: row.id,
       email: "linus@example.com",
       plan: "pro",
-      // A stored yearly plan reads as the 3-month length.
       planInterval: "3month",
       planRenewsAt: NOW + 1000,
       planPeriodStartsAt: null,

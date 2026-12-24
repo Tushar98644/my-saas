@@ -3,18 +3,13 @@ import path from "node:path";
 import { R2Client } from "@/lib/r2/client";
 import { bucketName, type Bucket } from "./layout";
 
-// Where the exporter writes: R2 (the daily workflow) or a local folder (dev, tests).
-
-// encoding: how the bytes are packed (Content-Encoding), which every browser opens on its own.
 export type PutMeta = { type?: string; cache?: string; encoding?: "br" };
 
 export interface FileSink {
-  // Called once before the first put, with about how many bytes and files the run will write.
   begin(plannedBytes: number, plannedFiles: number): Promise<void>;
   put(bucket: Bucket, key: string, bytes: Uint8Array, meta?: PutMeta): Promise<void>;
 }
 
-// A folder with public/ and private/ in it, as the buckets hold them.
 export function localSink(dir: string): FileSink {
   return {
     async begin() {},
@@ -26,7 +21,7 @@ export function localSink(dir: string): FileSink {
   };
 }
 
-// The owner's limit (2026-12-18): R2's free 10 GB, with room. Both buckets together.
+// R2's free plan is 10 GB: this is for both buckets together, with room.
 export const R2_MAX_BYTES = 5 * 1024 ** 3;
 
 export class BucketFullError extends Error {
@@ -38,8 +33,7 @@ export class BucketFullError extends Error {
   }
 }
 
-// What both buckets hold. R2 counts a listing as a write for every thousand files in it (45 a time), so the daily run
-// lists once and notes the sum in R2_HELD_FILE for its later steps, each adding what it is about to write.
+// R2 counts a listing as a write for every thousand files, so the daily run lists only once.
 const heldFile = () => process.env.R2_HELD_FILE?.trim() || null;
 export async function heldBytes(client: R2Client): Promise<number> {
   const file = heldFile();
@@ -56,8 +50,7 @@ async function noteHeld(bytes: number): Promise<void> {
   if (file) await writeFile(file, String(bytes)).catch(() => undefined);
 }
 
-// Uploads at most `parallel` files at once. begin() lists both buckets first and refuses the whole run (nothing
-// written) when what they hold plus this run would pass R2_MAX_BYTES, or its files the month's writes (r2/budget.ts).
+// begin() refuses the whole run, before anything is written, when it would pass a limit.
 export function r2Sink(client: R2Client, parallel = 32, maxBytes = R2_MAX_BYTES): FileSink {
   let ready = false;
   let running = 0;
@@ -67,7 +60,6 @@ export function r2Sink(client: R2Client, parallel = 32, maxBytes = R2_MAX_BYTES)
       running++;
       return;
     }
-    // A finished upload hands its slot straight to the next one waiting.
     await new Promise<void>((resolve) => waiting.push(resolve));
   };
   const release = () => {

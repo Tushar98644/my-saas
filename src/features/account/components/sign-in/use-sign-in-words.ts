@@ -6,7 +6,6 @@ import { signedOutNote } from "../copy";
 
 export type SignInWords = Messages["signIn"];
 
-// Pages with a provider read the signIn namespace; /login, which has none, passes the words.
 export function useSignInWords(words?: SignInWords): SignInWords {
   return useWordsOr("signIn")(words, (signIn) => signIn);
 }

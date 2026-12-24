@@ -24,8 +24,6 @@ export function productId(plan: PaidPlanId, interval: BillingInterval): string |
   return productIds()[plan][interval];
 }
 
-// Products sold until 2026-12-18 (Pro and Max, monthly and yearly) and 2026-12-20 (Pro for 2 weeks): never sold
-// again, but a subscription still on one reads as Pro, a yearly one as the longest length sold now.
 function legacyProducts(): (ProductPlan & { legacyId: string })[] {
   const e = env();
   const month = (id: string | undefined) => ({
@@ -52,7 +50,6 @@ export function topupProductId(): string | undefined {
   return env().DODO_TOPUP_PRODUCT_ID;
 }
 
-// Prepaid credit is shown and sold only once its product is set, in mock mode too.
 export function creditOffered(): boolean {
   const mode = billingMode();
   const id = topupProductId();

@@ -4,7 +4,6 @@ import { TextLink } from "@/components/site/text-link";
 import { rich } from "@/i18n/rich";
 import type { SignInWords } from "./use-sign-in-words";
 
-// The legal pages in the reader's language where they're published; the English paths otherwise.
 export type LegalLinks = { terms: string; privacy: string };
 
 const ENGLISH_LINKS: LegalLinks = { terms: ROUTES.terms, privacy: ROUTES.privacy };

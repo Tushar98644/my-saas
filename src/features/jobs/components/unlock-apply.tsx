@@ -1,7 +1,5 @@
 "use client";
 
-// What a job shows in place of its apply link for guests and Free (src/features/jobs/lib/match/paywall.ts empties the link on
-// the server): "Unlock apply links — from $6", to the pricing page in the page's language.
 import { ViewLink } from "@/features/dashboard/components/view-link";
 import { Lock } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button";

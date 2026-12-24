@@ -3,8 +3,6 @@ import { useSignInLink } from "../ui/links";
 import { btn } from "../ui/ui";
 import { useBoardWords } from "../ui/words";
 
-// The last line of a list whose rest a free account opens, with ListLock's look and words (page-lock.tsx). `shown` false
-// keeps its place while it isn't known who is looking.
 export function LockLine({ line, shown }: { line: string; shown: boolean }) {
   const { t } = useBoardWords();
   const signIn = useSignInLink();

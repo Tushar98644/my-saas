@@ -1,8 +1,7 @@
 import { lightPage } from "@/lean/app/route";
 import { refusePageFlood } from "@/lib/limits/flood";
 
-// Printed on request and kept by the CDN, not saved as a page (ISR): each made-up city name a bot tried was saved for
-// good. It holds only the city's name and photo, never its jobs, so a copy is right until the next deploy.
+// Kept by the CDN, not ISR: each made-up city name a bot tried was saved for good.
 const PAGE_CACHE = "max-age=2592000";
 const NOT_FOUND_CACHE = "max-age=86400";
 

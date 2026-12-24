@@ -13,8 +13,9 @@ import {
 } from "@/features/salaries/lib/amounts";
 import { ATS_GUIDES, INDEXED_ATS_GUIDES, isIndexed } from "@/content/ats";
 import { BLOG_ARTICLES, blogArticlesIn, latestBlogUpdate } from "@/content/blog";
-import { COMPETITORS } from "@/content/compare";
+import { COMPETITORS, compareUpdated } from "@/content/compare";
 import { ROLE_EXAMPLES } from "@/content/examples";
+import { gonePages } from "@/content/kept";
 import { IN_CHECKED, IN_LABOUR_CHECKED } from "@/features/salaries/lib/in-copy";
 import { FREE_TOOL_PAGES, inHandPages, isServed } from "@/content/pages";
 import {
@@ -27,6 +28,7 @@ import {
 } from "@/content/paths";
 import { AI_CRAWLERS, BLOCKED_CRAWLERS } from "@/lib/seo/crawlers";
 import { absoluteUrl } from "@/lib/seo/urls";
+import { robotsAllows } from "@/features/jobs/lib/read/robots";
 import { isLeanPath } from "@/lean/paths";
 import { redirectOf } from "@/lean/routing-testing";
 import { GET as getFullText } from "./llms-full.txt/route";
@@ -41,13 +43,12 @@ const ATS_SYSTEMS = words(`
   greenhouse lever ashby workday icims taleo successfactors smartrecruiters workable bamboohr
   jobvite recruitee teamtailor
 `);
-// Guides with one sourced note: served, but kept out of search until they have more.
 const THIN_GUIDES = ATS_GUIDES.filter((guide) => !isIndexed(guide)).map(
   (guide) => `/ats/${guide.id}`,
 );
 const COMPARISONS = words(`
   jobscan rezi kickresume resume-io enhancv novoresume zety teal canva simplify huntr jobright
-  lazyapply careerflow flowcv reactive-resume
+  lazyapply careerflow flowcv reactive-resume jobcopilot aiapply
 `);
 const EXAMPLES = words(`
   software-engineer new-grad data-analyst frontend-developer backend-developer data-scientist
@@ -61,17 +62,14 @@ const EXAMPLES = words(`
   dental-assistant
 `);
 const TOOLS = ["/job-application-tracker"];
-// The salary amounts read alike in every language, so only their English pages are listed.
 const AMOUNTS = PAY_AMOUNTS.map((item) => payAmountPath(item.slug));
 const under = (paths: readonly string[], prefix: string, name: string) =>
   paths.filter((path) => path.startsWith(`${prefix}/${name}`));
-// The hub, and each tool page another branch builds once src/i18n/pages.ts serves it.
 const FREE_TOOLS = [
   "/free-tools",
   ...FREE_TOOL_PAGES.filter(isServed).map((page) => page.path),
   ...PAY_AMOUNTS.map((item) => payAmountPath(item.slug)),
 ];
-// Every language lists the blog's index and articles only where they are translated (docs/blog-translation.md).
 const BLOG = ["/blog", ...BLOG_ARTICLES.map((article) => `/blog/${article.slug}`)];
 const BLOG_IN = new Map<string, readonly string[]>(
   await Promise.all(
@@ -100,12 +98,10 @@ const GUIDES = [
   ...BLOG,
 ];
 const LEGAL = ["/privacy", "/terms", "/refunds", "/acceptable-use"];
-// The job board's pages beside the home page; Companies is in the companies sitemap.
 const BOARD = ["/map", "/salaries", "/chrome-extension"];
 const PRODUCT = ["/", ...BOARD, "/pricing", "/job-match", "/resume-builder", ...TOOLS];
 const APP = fileURLToPath(new URL(".", import.meta.url));
 
-// The lean pages' templates (src/lean/pages), by the section they fill: its hub, and a page under it.
 const LEAN_TEMPLATES: Record<string, [hub: string, page: string]> = {
   "salary-to-hourly-calculator": ["salary-hub", "salary-amount"],
   "resume-examples": ["resume-examples", "resume-examples"],
@@ -115,7 +111,6 @@ const LEAN_TEMPLATES: Record<string, [hub: string, page: string]> = {
   "hiring-signals": ["hiring-signals", "hiring-signals"],
 };
 
-// The page file Next serves for a path, dynamic segments included.
 function pageFileFor(path: string): string | undefined {
   const parts = path.split("/").filter(Boolean);
   const candidates = [
@@ -133,7 +128,6 @@ const SITEMAP = await sitemap();
 const TRANSLATED = /^\/(es|pt-br|fr|de)(\/|$)/;
 
 describe("sitemap", () => {
-  // India's in-hand salary pages: English alone (Indian searches are English), no other language's twin.
   const IN_HAND = new Set(inHandPages().map((page) => page.path));
   const entries = SITEMAP.filter(
     (entry) => !TRANSLATED.test(pathOf(entry.url)) && !IN_HAND.has(pathOf(entry.url)),
@@ -147,7 +141,6 @@ describe("sitemap", () => {
       expect(entry?.alternates, page.path).toBeUndefined();
       expect(entry?.lastModified, page.path).toBe(page.lastModified);
     }
-    // The in-hand pages on the day their tax rules were checked, the gratuity, hike and leave calculators on theirs.
     expect(inHandPages().filter((page) => page.lastModified === IN_CHECKED).length).toBeGreaterThan(
       30,
     );
@@ -212,29 +205,33 @@ describe("sitemap", () => {
   it("lists every indexable page once in each language, the guides (P5) included, and never sign-in", () => {
     const paths = SITEMAP.map((entry) => pathOf(entry.url));
     expect(new Set(paths).size).toBe(paths.length);
-    // Pages in one language alone: the monthly salaries, Brazil's 42-hour week guide, net pay calculator and five
-    // labour calculators, and
-    // Spain's and Mexico's net pay calculators and Mexico's finiquito and aguinaldo calculators in Spanish.
     const ownLanguage = new Map(
       (["es", "pt-BR", "fr", "de"] as const).map((locale) => [
         `/${localeSegment(locale)}`,
         monthlyAmountsFor(locale).length + (locale === "pt-BR" ? 7 : locale === "es" ? 4 : 0),
       ]),
     );
-    // The English amounts a language has no page for (src/features/salaries/lib/kept-amounts.ts).
     const without = new Map(
       (["es", "pt-BR", "fr", "de"] as const).map((locale) => [
         `/${localeSegment(locale)}`,
         PAY_AMOUNTS.length - payAmountsFor(locale).length + monthlyAmountsFor(locale).length,
       ]),
     );
+    const gone = (prefix: string, section = "/") =>
+      gonePages(ENABLED_LOCALES.find((locale) => `/${localeSegment(locale)}` === prefix)!).filter(
+        (path) => path.startsWith(section),
+      ).length;
     for (const prefix of ["/es", "/pt-br", "/fr", "/de"]) {
       const own = paths.filter((path) => path === prefix || path.startsWith(`${prefix}/`));
       const alone = ownLanguage.get(prefix) ?? 0;
-      // The blog only where its articles are translated: the index and each translated article.
       const blog = BLOG_IN.get(prefix) ?? [];
       expect(own, prefix).toHaveLength(
-        entries.length - BLOG.length + blog.length + alone - (without.get(prefix) ?? 0),
+        entries.length -
+          BLOG.length +
+          blog.length +
+          alone -
+          (without.get(prefix) ?? 0) -
+          gone(prefix),
       );
       expect(
         own.filter((path) => path.includes("/blog")),
@@ -247,7 +244,9 @@ describe("sitemap", () => {
       const area = (name: string) => own.filter((path) => path.startsWith(`${prefix}/${name}`));
       expect(area("compare/"), prefix).toHaveLength(COMPARISONS.length);
       expect(area("compare"), prefix).toHaveLength(COMPARISONS.length + 1);
-      expect(area("resume-examples/"), prefix).toHaveLength(ROLE_EXAMPLES.length);
+      expect(area("resume-examples/"), prefix).toHaveLength(
+        ROLE_EXAMPLES.length - gone(prefix, "/resume-examples/"),
+      );
       expect(area("ats/"), prefix).toHaveLength(INDEXED_ATS_GUIDES.length);
       expect(area("resume-templates"), prefix).toHaveLength(1);
       expect(own).not.toContain(`${prefix}/login`);
@@ -257,7 +256,8 @@ describe("sitemap", () => {
         BLOG.length * 4 +
         [...BLOG_IN.values()].reduce((sum, paths) => sum + paths.length, 0) +
         [...ownLanguage.values()].reduce((a, b) => a + b) -
-        [...without.values()].reduce((a, b) => a + b) +
+        [...without.values()].reduce((a, b) => a + b) -
+        [...without.keys()].reduce((sum, prefix) => sum + gone(prefix), 0) +
         IN_HAND.size,
     );
     const month = SITEMAP.find(
@@ -312,7 +312,7 @@ describe("sitemap", () => {
               : example
                 ? example.updated
                 : competitor
-                  ? competitor.checked
+                  ? compareUpdated(competitor)
                   : article
                     ? article.updated
                     : path === "/blog"
@@ -322,9 +322,7 @@ describe("sitemap", () => {
                             .sort()
                             .at(-1)
                         : path === "/compare"
-                          ? COMPETITORS.map((item) => item.checked)
-                              .sort()
-                              .at(-1)
+                          ? COMPETITORS.map(compareUpdated).sort().at(-1)
                           : SEO_PAGES_UPDATED;
       expect(entry.lastModified, path).toBe(day);
       expect(String(entry.lastModified), path).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -364,21 +362,23 @@ describe("robots", () => {
     crawlDelay?: number;
   }[];
   const KEPT_OUT = ["/api/", "/dashboard", "/account"];
+  const PREVIEWS = words(`
+    facebookexternalhit meta-externalfetcher LinkedInBot Twitterbot Slackbot WhatsApp Discordbot
+    TelegramBot
+  `);
   const BLOCKED = words(`
     AhrefsBot SemrushBot MJ12bot DotBot DataForSeoBot BLEXBot Barkrowler SerpstatBot AwarioBot
     ClaudeBot anthropic-ai GPTBot CCBot ShapBot meta-externalagent FacebookBot Bytespider Amazonbot
     cohere-ai Diffbot Timpibot ImagesiftBot omgili
   `);
-  // Search engines, AI search bots and link previews: they bring the visitors.
   const WELCOME = words(`
     Googlebot Bingbot Applebot DuckDuckBot YandexBot PetalBot OAI-SearchBot ChatGPT-User
-    Claude-SearchBot Claude-User PerplexityBot Perplexity-User facebookexternalhit
-    meta-externalfetcher LinkedInBot Twitterbot Slackbot WhatsApp Discordbot TelegramBot
+    Claude-SearchBot Claude-User PerplexityBot Perplexity-User
   `);
 
-  // The served robots.txt, read the way crawlers read it: a bot follows the one group that names
-  // it (letter case aside), else the "*" group.
-  const groups = resolveRobots(result)
+  // As crawlers read it: a bot follows the one group that names it, else the "*" group.
+  const body = resolveRobots(result);
+  const groups = body
     .split("\n\n")
     .filter((group) => group.startsWith("User-Agent:"))
     .map((group) => {
@@ -391,10 +391,46 @@ describe("robots", () => {
   const groupFor = (bot: string) =>
     (groups.find((group) => group.agents.includes(bot.toLowerCase())) ??
       groups.find((group) => group.agents.includes("*")))!.lines;
-  const OPEN_LINES = ["Allow: /", ...KEPT_OUT.map((path) => `Disallow: ${path}`)];
+  const allows = (bot: string, path: string) => robotsAllows(body, bot, path);
 
   it("allows crawling but keeps out the API and the signed-in pages", () => {
-    expect(rules[0]).toEqual({ userAgent: "*", allow: "/", disallow: KEPT_OUT });
+    expect(rules[0]).toMatchObject({ userAgent: "*", allow: "/" });
+    expect(rules[0]?.disallow).toEqual(expect.arrayContaining(KEPT_OUT));
+  });
+
+  it("keeps search engines off searches and open jobs, in every language", () => {
+    for (const path of [
+      "/?q=software+engineer&country=CA&job=abc",
+      "/es?startup=1&role=design",
+      "/job-match?job=https%3A%2F%2Fexample.com",
+      "/company/acme?job=abc",
+      "/pt-br/company/acme?pro=week",
+      "/login?next=%2Fdashboard",
+    ])
+      for (const bot of ["Googlebot", "Bingbot", "PerplexityBot"])
+        expect(allows(bot, path), path).toBe(false);
+    for (const path of [
+      "/",
+      "/es",
+      "/?ref=producthunt",
+      "/?utm_source=x&utm_medium=social&utm_campaign=launch&utm_content=a&utm_term=b",
+      "/pricing?code=OTTO",
+      "/companies/acme",
+      "/companies",
+      "/company/acme",
+      "/es/company/acme",
+      "/job-match",
+      "/login",
+    ])
+      expect(allows("Googlebot", path), path).toBe(true);
+  });
+
+  it("lets link previews read an open job's address, which people share", () => {
+    for (const bot of PREVIEWS) {
+      expect(allows(bot, "/?job=abc"), bot).toBe(true);
+      expect(allows(bot, "/company/acme"), bot).toBe(true);
+      expect(allows(bot, "/api/board"), bot).toBe(false);
+    }
   });
 
   it("names the main AI search crawlers, with the same rules as everyone else", () => {
@@ -410,13 +446,13 @@ describe("robots", () => {
     }
     expect(AI_CRAWLERS).not.toContain("GPTBot");
     expect(AI_CRAWLERS).not.toContain("ClaudeBot");
-    expect(rules[1]).toEqual({ userAgent: [...AI_CRAWLERS], allow: "/", disallow: KEPT_OUT });
-    expect(rules).toHaveLength(3);
+    expect(rules[1]).toEqual({ ...rules[0], userAgent: [...AI_CRAWLERS] });
+    expect(rules).toHaveLength(4);
   });
 
   it("blocks link-index bots and AI training crawlers from every page", () => {
     expect([...BLOCKED_CRAWLERS]).toEqual(BLOCKED);
-    expect(rules[2]).toEqual({ userAgent: BLOCKED, disallow: "/" });
+    expect(rules[3]).toEqual({ userAgent: BLOCKED, disallow: "/" });
     for (const bot of BLOCKED) expect(groupFor(bot), bot).toEqual(["Disallow: /"]);
   });
 
@@ -432,7 +468,7 @@ describe("robots", () => {
   });
 
   it("never blocks or slows the search engines, the AI search bots or link previews", () => {
-    for (const bot of WELCOME) expect(groupFor(bot), bot).toEqual(OPEN_LINES);
+    for (const bot of [...WELCOME, ...PREVIEWS]) expect(allows(bot, "/pricing"), bot).toBe(true);
     expect(rules.some((rule) => "crawlDelay" in rule)).toBe(false);
   });
 
@@ -442,21 +478,20 @@ describe("robots", () => {
       absoluteUrl("/sitemaps/startup-jobs.xml"),
       absoluteUrl("/sitemaps/companies.xml"),
       absoluteUrl("/sitemaps/jobs.xml"),
+      absoluteUrl("/sitemaps/visa-sponsors.xml"),
     ]);
   });
 
   it("keeps every page a sitemap lists open to the crawlers that aren't blocked", async () => {
-    const blockedGroup = rules[2];
-    const kept = rules.filter((rule) => rule !== blockedGroup).flatMap((rule) => rule.disallow);
     const listed = [
       ...(await sitemap()).map((entry) => pathOf(entry.url)),
       "/llms.txt",
       "/llms-full.txt",
       ...(result.sitemap as string[]).map(pathOf),
     ];
-    for (const path of listed) {
-      for (const prefix of kept) expect(path.startsWith(prefix)).toBe(false);
-    }
+    for (const path of listed)
+      for (const bot of ["Googlebot", "PerplexityBot", "Twitterbot"])
+        expect(allows(bot, path), path).toBe(true);
   });
 });
 
@@ -510,5 +545,14 @@ describe("redirects", () => {
       }
     }
     expect(await redirectOf("/p/maya")).toEqual({ to: "/", permanent: false });
+  });
+  it("sends the old cover letter page to the resume builder for good, in every language", async () => {
+    for (const locale of ENABLED_LOCALES) {
+      const prefix = locale === DEFAULT_LOCALE ? "" : `/${localeSegment(locale)}`;
+      const to = { to: `${prefix}/resume-builder`, permanent: true };
+      expect(await redirectOf(`${prefix}/cover-letter-generator`), locale).toEqual(to);
+      expect(await redirectOf(to.to)).toBeUndefined();
+    }
+    expect((await redirectOf("/en/cover-letter-generator"))?.to).toBe("/resume-builder");
   });
 });

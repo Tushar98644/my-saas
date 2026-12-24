@@ -11,8 +11,6 @@ import { useBoardWords } from "../ui/words";
 
 const noop = () => {};
 
-// A page of a search they may not see yet: the first page's rows, blurred, under one card saying what opens it, a free
-// account or Pro. Nothing more is loaded.
 export function PageLock({
   door,
   jobs,
@@ -25,7 +23,6 @@ export function PageLock({
   jobs: BoardJob[];
   total: number;
   signedIn: boolean;
-  // As the rows of the list it stands in for (job-row.tsx).
   compact: boolean;
   own?: boolean;
 }) {
@@ -48,7 +45,6 @@ export function PageLock({
   );
 }
 
-// The same for any list: its first page's rows, and what Pro opens of it.
 export function ListLock({
   door,
   proLine,
@@ -87,7 +83,7 @@ export function ListLock({
             <button
               type="button"
               className={btn("ink", "md", "max-sm:h-11")}
-              onClick={() => openProSheet(line)}
+              onClick={() => openProSheet("pages", line)}
             >
               {nav.getPro}
             </button>

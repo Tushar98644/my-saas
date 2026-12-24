@@ -6,10 +6,7 @@ import { bucketName } from "@/features/jobs/lib/files/layout";
 import { BucketFullError, heldBytes, R2_MAX_BYTES } from "@/features/jobs/lib/files/sink";
 import type { R2Client } from "@/lib/r2/client";
 
-// The daily workflow's job database between runs (docs/job-files.md, "Job database in the workflow"): one archive a
-// run under state/jobs-db/ in the private bucket, outside v/, so the 3-day rule never deletes it. A save writes the
-// new archive first and the pointer (current.json) after it, so a reader always finds a whole archive; it keeps the
-// current archive and the one before it, and deletes older ones only after the pointer moved.
+// The archive is written first and the pointer after it, so a reader always finds a whole one.
 
 export const STATE_PREFIX = "state/jobs-db/";
 export const POINTER_KEY = `${STATE_PREFIX}current.json`;
@@ -21,23 +18,18 @@ export type StateEntry = z.infer<typeof Entry>;
 const Pointer = Entry.extend({
   at: z.number(),
   run: z.string(),
-  // Runs that began from a restored archive, counted since the bootstrap (which saves 0). scripts/db/jobs-cutover.ts
-  // waits for at least 1: the restore path has then worked once end to end.
+  // Runs that began from a restored archive; scripts/db/jobs-cutover.ts waits for at least 1.
   runs: z.number().int().min(0),
   bootstrappedAt: z.number(),
-  // The archives before this one, newest first, for a restore when this one can't be read.
-  // Up to 2: pointers saved while 3 archives were kept still read.
   previous: z.array(Entry).max(2),
 });
 export type JobDbPointer = z.infer<typeof Pointer>;
 
-// Where the archives live: the private R2 bucket in the workflow, a folder in tests and on a laptop.
 export interface StateStore {
   get(key: string): Promise<Buffer | null>;
   put(key: string, bytes: Uint8Array, type?: string): Promise<void>;
   delete(key: string): Promise<void>;
   list(prefix: string): Promise<{ key: string; size: number }[]>;
-  // What both job buckets hold, for the 5 GB guard (sink.ts R2_MAX_BYTES).
   heldBytes(): Promise<number>;
 }
 
@@ -97,7 +89,6 @@ export class NoStateError extends Error {
   }
 }
 
-// The newest archive whose bytes match the pointer; an older one (with a warning) when the newest can't be read.
 export async function fetchState(
   store: StateStore,
   log: (line: string) => void = () => {},
@@ -125,15 +116,12 @@ export function stateKey(now: number, run: string): string {
   return `${STATE_PREFIX}${stamp}-${run.replace(/[^a-z0-9-]/gi, "").slice(0, 24) || "r"}.tar.zst`;
 }
 
-// Writes the archive, then the pointer, then deletes archives the pointer no longer names. Refuses (nothing written)
-// when the buckets would pass the 5 GB guard with it.
 export async function saveState(
   store: StateStore,
   archive: Uint8Array,
   info: { now: number; run: string; runs: number; bootstrap: boolean },
   maxBytes = R2_MAX_BYTES,
 ): Promise<{ pointer: JobDbPointer; deleted: string[] }> {
-  // A bootstrap keeps the archives before it too, as a way back.
   const before = await readPointer(store).catch(() => null);
   // The guard counts what stays: the archives this save drops go once the pointer has moved.
   const stays = new Set(

@@ -5,7 +5,6 @@ import { resumeTitle } from "@/features/resume/lib/ops";
 import { useStudioStore } from "@/features/resume/lib/store/resume-store";
 import { undoToast } from "./undo-toast";
 
-// `words` puts the toast in the reader's language; English without it.
 export function trashWithUndo(id: string, words?: { trashed: string; undo: string }): boolean {
   const store = useStudioStore.getState();
   const resume = store.resumes[id];

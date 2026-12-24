@@ -146,7 +146,6 @@ function entries(
             }),
           ]
         : []),
-      // The list on each paragraph too, not only on the style: many parsers read just this.
       ...entry.bullets.map((bullet) => bulletXml(run(bullet.text, bulletText(look)))),
     ];
   });

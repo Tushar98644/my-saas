@@ -38,7 +38,6 @@ export function useLetterDownload(
   return { rendering, download };
 }
 
-// The letter kept with a tailored copy.
 export function useCopyLetter(resume: Resume) {
   const t = useMessages("studioDownload").letter;
   const letter = resume.tailor?.coverLetter?.trim() ?? "";

@@ -1,8 +1,4 @@
-// Mexico's finiquito and aguinaldo calculators on their lean pages (src/lean/pages/salary-mx-labor.tsx), bundled by
-// scripts/site-build/lean-build.ts. The sums are src/features/salaries/lib/mx-labor.ts; the notes come from the forms'
-// data- attributes: data-e (nothing to show) on both; the finiquito's data-y (seniority) and data-n (no prima de
-// antigüedad on a resignation); the aguinaldo's data-i (the art. 96 comparison), data-f (no ISR) and data-d (the
-// deadline).
+// data-e nothing to show, -y seniority, -n no prima, -i art. 96, -f no ISR, -d the deadline.
 import { fmt } from "@/i18n/fmt";
 import { mxAguinaldo2026, mxFiniquito2026, type MxReason } from "@/features/salaries/lib/mx-labor";
 import { parseAmount } from "@/features/salaries/lib/parse-amount";
@@ -16,7 +12,6 @@ const MXN = new Intl.NumberFormat("es-MX", {
   useGrouping: "always",
 });
 
-// A whole number of days from a field, or its fallback when empty or not a number.
 function days(text: string | undefined, fallback: number): number {
   const value = Number.parseInt(text ?? "", 10);
   return Number.isFinite(value) && value >= 0 ? value : fallback;

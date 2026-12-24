@@ -15,7 +15,6 @@ function latestSampleId({ resumes, order }: Library): string | null {
   return latest?.id ?? null;
 }
 
-// Trying the sample again opens the copy already here instead of stacking up another.
 export function openSample(now = Date.now()): { id: string; created: boolean } {
   const store = useStudioStore.getState();
   const existing = latestSampleId(store);

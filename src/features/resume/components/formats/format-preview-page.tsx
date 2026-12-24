@@ -26,7 +26,6 @@ export type SamplePageProps = {
 
 type Soft = { round: number; state: "loading" | "loaded" | "failed" };
 
-// The card's copy shows at once, scaled up; the sharp page fades in over it once it has loaded.
 export function SamplePage({ info, alt, words, onReady }: SamplePageProps) {
   const { tried, failedAt, retry } = useImageTries();
   const [soft, setSoft] = useState<Soft>({ round: 0, state: "loading" });

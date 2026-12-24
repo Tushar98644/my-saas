@@ -6,9 +6,8 @@ import { log } from "@/lib/log";
 import { DAY_MS } from "@/lib/time";
 import type { EmailUpdates, EmailUpdatesBody } from "./types";
 
-// The one-tap opt-in for optional emails (weekly matches and rare campaigns like the January push). Nobody is in until they say yes; the account switch or any email's unsubscribe link takes them out.
+// Nobody is in until they say yes; the switch or any unsubscribe link takes them out.
 
-// The dashboard card waits this long after sign-up unless matches are already on screen.
 export const NEW_ACCOUNT_MS = 3 * DAY_MS;
 
 export async function readEmailUpdates(
@@ -42,7 +41,6 @@ export function updatesOf(
   };
 }
 
-// The choice as it stands after the change; null when the account is gone.
 export async function saveEmailUpdates(
   userId: string,
   change: EmailUpdatesBody,
@@ -86,7 +84,6 @@ export async function saveEmailUpdates(
   return updatesOf(saved, now);
 }
 
-// Off, and the card never asks again.
 function optedOut(now: number) {
   return {
     marketingOptInAt: null,
@@ -95,7 +92,6 @@ function optedOut(now: number) {
   };
 }
 
-// The one-click unsubscribe; false when the account is gone.
 export async function stopEmailUpdates(userId: string, now = Date.now()): Promise<boolean> {
   return (await saveEmailUpdates(userId, { optIn: false }, now)) !== null;
 }

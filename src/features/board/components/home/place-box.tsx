@@ -8,13 +8,11 @@ import { Icon } from "../ui/icons";
 export type PlaceOption = {
   value: string;
   label: string;
-  // The heading above the first of its kind.
   group?: string;
 };
 
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-// Names that start with the words come first, then names with a later word that does.
 function matching(options: PlaceOption[], typed: string): PlaceOption[] {
   const words = plain(typed.trim());
   if (!words) return options;
@@ -25,8 +23,6 @@ function matching(options: PlaceOption[], typed: string): PlaceOption[] {
   return [...starts, ...later];
 }
 
-// One choice from a list, found by typing. The box shows the choice until it is typed in; leaving it unpicked keeps the
-// choice as it was. Arrow keys move, Enter picks, Escape closes the list only.
 export function PlaceBox({
   id,
   label,
@@ -42,7 +38,6 @@ export function PlaceBox({
 }) {
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
-  // null: the list is closed.
   const [typed, setTyped] = useState<string | null>(null);
   const [at, setAt] = useState(0);
   const chosen = options.find((option) => option.value === value) ?? options[0]!;
@@ -101,7 +96,6 @@ export function PlaceBox({
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
-          // The choice is the placeholder while the list is open, so typing starts clean and it is still seen.
           placeholder={chosen.label}
           value={typed ?? chosen.label}
           onFocus={open}

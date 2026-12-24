@@ -2,7 +2,7 @@ import { globSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import vercel from "../../vercel.json";
 
-// The rules in vercel.json run in front of the CDN, where no other test would see them stop a real visitor.
+// vercel.json's rules run in front of the CDN, where no other test sees them stop a real visitor.
 type Rule = {
   src: string;
   methods?: string[];
@@ -71,7 +71,7 @@ describe("the firewall rules in vercel.json", () => {
   });
 });
 
-// People's Chrome renews itself, so a name from ten versions ago is nearly always a program's. A person who has one passes the check in a second or two.
+// People's Chrome renews itself, so a version this old is nearly always a program's.
 describe("the human check for a Chrome too old for people", () => {
   const chrome = (version: string, system = "Windows NT 10.0; Win64; x64", after = "") =>
     `Mozilla/5.0 (${system}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${version} Safari/537.36${after}`;
@@ -81,7 +81,6 @@ describe("the human check for a Chrome too old for people", () => {
       for (const path of ["/", "/company/acme", "/pt-br/company/acme", "/jobs"])
         expect(checked(path, chrome(version)), `${version} ${path}`).toBe(true);
     expect(checked("/", chrome("101.0.4951.64", undefined, " Edg/101.0.1210.47"))).toBe(true);
-    // Nor does a word more, or new numbers, help it past.
     expect(checked("/", chrome("145.0.77.12x", undefined, " OPR/1"))).toBe(true);
   });
 

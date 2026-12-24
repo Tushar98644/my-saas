@@ -12,22 +12,18 @@ import {
 
 describe("India's income tax, tax year 2026-27", () => {
   it("charges the new regime's slabs with 4% cess (Income-tax Act, 2025, s. 202(1))", () => {
-    // 20,000 + 40,000 + 60,000 on ₹16 lakh, past the rebate.
     expect(regimeTax(1_600_000, "new")).toMatchObject({ slabTax: 120_000, rebate: 0 });
     expect(regimeTax(1_600_000, "new").tax).toBeCloseTo(124_800, 6);
-    // + 80,000 + 1,00,000 to ₹24 lakh, then 30%.
     expect(regimeTax(2_400_000, "new").tax).toBeCloseTo(312_000, 6);
     expect(regimeTax(2_500_000, "new").tax).toBeCloseTo(343_200, 6);
   });
 
   it("takes the whole tax away up to ₹12 lakh and gives marginal relief just above (s. 156(2))", () => {
     expect(regimeTax(1_200_000, "new")).toMatchObject({ slabTax: 60_000, rebate: 60_000, tax: 0 });
-    // The tax department's example: ₹12.10 lakh owes ₹61,500 on the slabs, cut to the ₹10,000 above ₹12 lakh.
     const above = regimeTax(1_210_000, "new");
     expect(above.slabTax).toBeCloseTo(61_500, 6);
     expect(above.rebate).toBeCloseTo(51_500, 6);
     expect(above.tax).toBeCloseTo(10_400, 6);
-    // Relief ends where the slab tax no longer exceeds the income above ₹12 lakh (about ₹12,70,588).
     expect(regimeTax(1_270_000, "new").tax).toBeCloseTo(70_000 * 1.04, 6);
     expect(regimeTax(1_280_000, "new").rebate).toBe(0);
   });
@@ -35,7 +31,6 @@ describe("India's income tax, tax year 2026-27", () => {
   it("charges the old regime's slabs with its ₹12,500 rebate up to ₹5 lakh (s. 156(1), Finance Bill 2026)", () => {
     expect(regimeTax(500_000, "old")).toMatchObject({ slabTax: 12_500, rebate: 12_500, tax: 0 });
     expect(regimeTax(500_100, "old").tax).toBeCloseTo(12_520 * 1.04, 6);
-    // 12,500 + 1,00,000 + 30% of 75,500.
     expect(regimeTax(1_075_500, "old").tax).toBeCloseTo(135_150 * 1.04, 6);
   });
 });
@@ -53,7 +48,6 @@ describe("in-hand salary from a CTC", () => {
     expect(pay.newRegime).toMatchObject({ taxable: 1_089_000, tax: 0 });
     expect(pay.year).toBe(1_125_500);
     expect(rupees(pay.month)).toBe("₹93,792");
-    // Old regime: 11,64,000 - 50,000 - 2,500 - 36,000 = 10,75,500 taxable.
     expect(pay.oldRegime.taxable).toBe(1_075_500);
     expect(rupees(pay.oldMonth)).toBe("₹82,079");
   });
@@ -66,10 +60,8 @@ describe("in-hand salary from a CTC", () => {
   });
 
   it("keeps EPF on basic below the ceiling, and taxes 15 LPA past the rebate", () => {
-    // 3 LPA: basic ₹12,500 a month, under the ceiling.
     expect(inHand(3 * LAKH).employeePf).toBe(18_000);
     const pay = inHand(15 * LAKH);
-    // 14,64,000 - 75,000 = 13,89,000: 60,000 + 15% of 1,89,000 = 88,350, plus cess.
     expect(pay.newRegime.tax).toBeCloseTo(91_884, 6);
     expect(rupees(pay.month)).toBe("₹1,11,135");
   });

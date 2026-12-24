@@ -3,12 +3,10 @@ import type studioTailorEn from "@/data/texts/en/studio-tailor.json";
 import type { Translation } from "@/i18n/types";
 import type { BulletRef } from "@/features/resume/lib/ops";
 
-// Where a resume line sits, in the reader's language.
 export type ResumePlaces = Translation<typeof studioTailorEn.reasons.places>;
 
 type PlaceWords = Pick<ResumePlaces, "at" | "experience" | "project" | "education">;
 
-// A bullet's job, project or school as listBullets labels it, in the reader's words.
 export function refPlace(
   ref: Pick<BulletRef, "section" | "parentLabel" | "roleTitle" | "company">,
   places: PlaceWords,

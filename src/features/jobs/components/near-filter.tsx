@@ -25,7 +25,6 @@ import { cn } from "@/lib/utils";
 import { NO_PLACE, POINT_KM, type FilterMemory, type Point } from "./filter-memory";
 import { locate } from "./geolocate";
 import { areaLabel, cityLabel } from "./view";
-import { QUIET_FIELD } from "@/features/dashboard/components/paint";
 
 const TYPING_PAUSE_MS = 200;
 const COUNTRIES_SHOWN = 2;
@@ -33,7 +32,6 @@ const COUNTRIES_SHOWN = 2;
 type Results =
   { query: string; cities: CityOption[]; areas: AreaOption[] } | { query: string; error: true };
 
-// One place for the Location box: a city, a state, a country or the person's own spot, or none.
 export type PlacePick = Pick<FilterMemory, "nearCity" | "area" | "country" | "nearKm"> & {
   point: Point | null;
 };
@@ -41,13 +39,11 @@ export type PlacePick = Pick<FilterMemory, "nearCity" | "area" | "country" | "ne
 type LocationFilterProps = {
   city: CityOption | null;
   area: AreaOption | null;
-  // A picked country, while it's the Looking for line's place.
   country: string | null;
   km: NearKm | null;
   point: Point | null;
   onPlace: (pick: PlacePick) => void;
   onKm: (km: NearKm | null) => void;
-  // A country is the Looking for line's place, so it can be picked only once that line can change.
   countries: boolean;
 };
 
@@ -58,7 +54,6 @@ export function useRegionName() {
 
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
-// Countries whose name, in the reader's words or in English, starts with what was typed.
 function countriesFor(typed: string, regionName: RegionName | undefined): string[] {
   const key = plain(typed);
   if (key.length < 2) return [];
@@ -89,7 +84,6 @@ export function LocationFilter({
   const [closed, setClosed] = useState(false);
   const [locating, setLocating] = useState(false);
   const [denied, setDenied] = useState(false);
-  // After a pick the box becomes the place and its ✕; after the ✕ it's the box again. Focus follows.
   const focusNext = useRef<"remove" | "input" | null>(null);
   const typed = query.trim();
 
@@ -169,10 +163,8 @@ export function LocationFilter({
       : [];
   const open = !chosen && !closed && current !== null;
   const listed = open && options.length > 0;
-  // The first suggestion is the one Enter picks until the arrow keys move.
   const active = cursor.query === typed ? Math.min(cursor.index, options.length - 1) : 0;
   const optionId = (index: number) => `${ids}-option-${index}`;
-  // Only a city or the person's own spot has a middle to measure from; near me always measures.
   const measured = point !== null || city !== null;
   const status = !current
     ? ""
@@ -295,7 +287,7 @@ export function LocationFilter({
                 aria-activedescendant={listed ? optionId(active) : undefined}
                 autoComplete="off"
                 spellCheck={false}
-                className={cn(QUIET_FIELD, "pl-10")}
+                className="pl-10"
               />
               <div
                 className={cn(
@@ -377,7 +369,6 @@ export function LocationFilter({
           </Button>
         )}
       </div>
-      {/* Only how many places were found is read out, not the list itself. */}
       <p aria-live="polite" className="sr-only">
         {chosen ? "" : status}
       </p>

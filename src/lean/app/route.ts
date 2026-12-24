@@ -1,4 +1,3 @@
-// The route handler of a light page (docs/light-pages.md): `route.ts` beside each view.tsx under src/app/[lang].
 import { print } from "@generated/light/server.js";
 import { DEFAULT_LOCALE, isEnabledLocale, localeFromSegment, localeSegment } from "@/i18n/config";
 import { publishedLocales } from "@/i18n/publish";
@@ -10,7 +9,6 @@ import { keptHeaders } from "./kept";
 type Params = Record<string, string>;
 type Context = { params: Promise<Params> };
 
-// `name` is the view's folder under src/app/[lang]; `host` reads what the page shows from the database.
 export function lightPage(name: string, host: Host = {}) {
   return async function GET(_request: Request, { params: given }: Context): Promise<Response> {
     const params = await given;
@@ -31,7 +29,6 @@ export function lightPage(name: string, host: Host = {}) {
   };
 }
 
-// The address people see for it: folder groups are left out, and English has no prefix.
 function addressOf(name: string, params: Params): string {
   const rest = name
     .split("/")
@@ -43,7 +40,6 @@ function addressOf(name: string, params: Params): string {
   return `/${[...lang, ...rest].join("/")}`;
 }
 
-// The languages a page is printed in at build time.
 export async function languagesOf(path: string): Promise<{ lang: string }[]> {
   return (await publishedLocales(path)).map((locale) => ({ lang: localeSegment(locale) }));
 }

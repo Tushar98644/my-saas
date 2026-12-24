@@ -12,17 +12,14 @@ import {
 } from "./shared";
 import type { PhenomSite } from "../careers";
 
-// An employer's Phenom career site on its own host (`careers.roche.com/global/en`). robots.txt allows the search page
-// (`/{site}/search-results`, disallowing only apply, chat and tracking paths), which carries its first jobs in the page
-// itself (`phApp.ddo`, the data the page is drawn from): 10 a page with title, place, date and a short summary, and the
-// count of every job by country. The post is the job's own page, read live (docs/job-sources.md).
+// robots.txt allows the search page, which carries its jobs in `phApp.ddo`.
 
 export const PHENOM_PAGE_SIZE = 10;
 
 export const phenomSearchUrl = (site: PhenomSite, from = 0) =>
   `${site.base}/search-results?from=${from}&s=1`;
 
-// The object after `phApp.ddo = ` in the page, read to its closing brace (strings may hold braces).
+// Read to its closing brace, as strings may hold braces.
 export function phenomData(html: string): unknown {
   const start = html.indexOf("{", html.indexOf("phApp.ddo = "));
   if (html.indexOf("phApp.ddo = ") < 0 || start < 0) throw new FeedShapeError("phenom");
@@ -74,7 +71,7 @@ const Search = z.object({
 
 export type PhenomPage = { jobs: RawJob[]; total: number; countries: Record<string, number> };
 
-// "2026-08-25T00:00:00.000+0000": the offset without its colon, which Date.parse doesn't read everywhere.
+// The offset has no colon ("+0000"), which Date.parse doesn't read everywhere.
 const phenomTime = (value: string | null | undefined) =>
   toTime(value?.replace(/([+-]\d{2})(\d{2})$/, "$1:$2"));
 
@@ -95,7 +92,6 @@ export function parsePhenomSearch(html: string, site: PhenomSite, company: strin
   const { totalHits, data } = parsed.data.eagerLoadRefineSearch;
   const seen = new Set<string>();
   const jobs = eachItem(data.jobs, Job).flatMap((job): RawJob[] => {
-    // The page's own canonical link names the job by its sequence number; the job id opens it too.
     const url = httpsLink(phenomJobUrl(site, job.jobSeqNo || job.jobId, job.title));
     if (!url || seen.has(job.jobId)) return [];
     seen.add(job.jobId);

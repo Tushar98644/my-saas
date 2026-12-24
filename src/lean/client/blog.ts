@@ -1,10 +1,6 @@
-// A lean blog article's two interactive bits (src/lean/pages/blog.tsx), bundled by scripts/site-build/lean-build.ts:
-// the contents list marks the section being read (legal-contents.tsx), and the copy button copies the template
-// or checklist at the top (copy-button.tsx), saying so for two seconds.
-
-// A little below where a heading lands after a jump, so the jumped-to section counts as read (legal-contents.tsx).
+// A little below where a heading lands after a jump, so the jumped-to section counts as read.
 const READ_LINE_PX = 128;
-// A short last section may never reach the read line, so the pick holds while the jump's own scroll lands.
+// A short last section may never reach the read line, so the pick holds while the jump lands.
 const JUMP_HOLD_MS = 600;
 const COPIED_MS = 2000;
 
@@ -60,8 +56,6 @@ export function startContents(root: Document = document): void {
   window.addEventListener("resize", schedule);
 }
 
-// The top block as plain text (src/content/blog topText): a template's parts as "Label: text" a blank line
-// apart, a checklist's items as "- item" lines.
 export function topTextOf(list: Element): string {
   const items = [...list.children];
   if (list.tagName === "OL")
@@ -98,7 +92,6 @@ export function startCopy(root: ParentNode = document): void {
     try {
       await navigator.clipboard.writeText(topTextOf(list));
     } catch {
-      // As copyText() says it on the App Router page, in the page's language (data-f, data-h).
       toast(
         button.dataset.f ?? "Couldn't copy",
         button.dataset.h ?? "Select the text in the box and copy it from there.",

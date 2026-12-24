@@ -30,7 +30,6 @@ const bodyText = (max: number) =>
     .transform(cleanText)
     .pipe(z.string().min(1).max(max));
 
-// Warnings only advise, so extra or overlong ones are trimmed instead of failing the save.
 const warningList = z
   .array(z.string().max(WRITING_LIMITS.warningChars * 4))
   .max(WRITING_LIMITS.warnings * 4)
@@ -59,7 +58,6 @@ export const UpdateWritingSchema = z.object({ text: bodyText(WRITING_LIMITS.lett
 
 export const WritingIdSchema = z.uuid();
 
-// "createdAt.id" of the last letter shown.
 export const BeforeSchema = z
   .string()
   .regex(/^\d{1,15}\../)

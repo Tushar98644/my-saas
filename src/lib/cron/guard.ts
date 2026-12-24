@@ -10,20 +10,17 @@ import { CEILINGS } from "@/lib/limits/ceiling";
 import { log } from "@/lib/log";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
 
-// What the guard outside the site (workers/guard, docs/guard.md) reads every morning: numbers and account ids, never an
-// email, a name or an address. It only reads.
+// Numbers and account ids only, never an email, a name or an address.
 export type GuardNumbers = {
   databaseBytes: number;
   connections: number;
   maxConnections: number;
-  // Yesterday's use of everything that everybody shares. A shut door stops counting, so one at its limit was shut.
   doors: { key: string; used: number; limit: number }[];
   newAccounts: number;
   newAccountsNormally: number;
-  // Accounts that used up their result pages of yesterday: the limit has stopped them already.
   stopped: { id: string; plan: string; pages: number }[];
   jobsHours: number | null;
-  // What OpenRouter says of our key, so that the guard needs no key that can spend money.
+  // What OpenRouter says of our key, so the guard needs no key that can spend money.
   ai: { usage?: unknown; limit?: unknown; reset?: unknown } | null;
 };
 
@@ -113,7 +110,6 @@ export async function readGuardNumbers(now: number): Promise<GuardNumbers> {
     maxConnections: Number(server[0]?.most),
     doors: [...SHARED].map(([key, limit]) => ({ key, used: used.get(key) ?? 0, limit })),
     newAccounts: fresh,
-    // The seven days before yesterday.
     newAccountsNormally: ((accounts[0]?.week ?? 0) - fresh) / 7,
     stopped,
     jobsHours: renewed === null ? null : (now - renewed) / HOUR_MS,

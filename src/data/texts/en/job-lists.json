@@ -3,7 +3,12 @@
   "crumbShort": "Jobs",
   "listMeta": {
     "title": "{title}: {about} open now",
-    "description": "{count} open {said}, checked every day. See the pay, company and place of each one before you apply."
+    "titleShort": "{title} ({about})",
+    "open": "{count} open {said}.",
+    "openWeek": "{count} open {said}, {week} new this week.",
+    "pay": "Usual pay {low} to {high} a year.",
+    "companies": "{names} hire the most.",
+    "daily": "Checked every day."
   },
   "hubMeta": {
     "title": "Jobs by role, country and city",
@@ -12,7 +17,10 @@
   "hubIntro": "{count} open jobs, checked every day. Pick a role or a place to see the newest ones.",
   "intro": "{count} open jobs.",
   "introWeek": "{count} open jobs, {week} posted in the last 7 days.",
+  "near": "More jobs like these",
+  "forRole": "The open ones we know, checked every day, by country and city.",
   "related": "Related lists",
+  "sponsors": "Companies that sponsor visas and are hiring now",
   "kinds": "Kinds of job",
   "newest": "Newest jobs",
   "seeAll": "See all {count} jobs",
@@ -23,7 +31,8 @@
     "open": "Open jobs",
     "week": "Posted this week",
     "remote": "Remote",
-    "visa": "Company sponsors visas"
+    "visa": "Could sponsor a visa",
+    "entry": "Entry-level"
   },
   "remote": "Remote",
   "hybrid": "Hybrid",
@@ -32,16 +41,47 @@
     "open": "On {date} there are {count} open {said} on Otto Sensei.",
     "week": "{count} of them were posted in the last 7 days.",
     "companies": "{names} have the most.",
-    "pay": "Where the post states pay, the usual offer at {level} level is about {pay} a year ({count} posts).",
     "remote": "{count} can be done remotely."
+  },
+  "ask": {
+    "pay": "How much do {said} pay?",
+    "payText": "{count} posts here state pay we can compare. Half of them offer between {low} and {high} a year, and {middle} is the middle.",
+    "payLevel": "At {level} level the usual offer is about {pay} a year.",
+    "skills": "What skills do {said} ask for?",
+    "skillsText": "Of the posts that name their skills, {skills}.",
+    "skillFirst": "{share} ask for {name}",
+    "skill": "{share} for {name}"
+  },
+  "visa": {
+    "title": "Why is a job on this list?",
+    "all": "Every post here offers visa sponsorship itself.",
+    "some": "The posts marked Offers a visa say so themselves. The others are for work that usually needs a degree, their posts rule nothing out, and {register}.",
+    "none": "These jobs are for work that usually needs a degree, their posts rule nothing out, and {register}.",
+    "uk": "the employer is on the UK register of licensed sponsors",
+    "us": "the employer has approved H-1B petitions on record in the United States",
+    "both": "the employer is on the UK register of licensed sponsors or has approved H-1B petitions on record in the United States",
+    "promise": "A licence or a past petition is not a promise for one job. The employer decides each time, so ask early.",
+    "source": "The UK register contains public sector information licensed under the <link>Open Government Licence v3.0</link>.",
+    "offer": "Offers a visa"
+  },
+  "apply": {
+    "title": "Apply to {said}",
+    "text": "Sign in for free to read the full posts. Pro opens every apply link, tailors your resume for each job and fills the forms.",
+    "signIn": "Sign in to read the posts",
+    "pro": "See what Pro does"
   },
   "byCity": "{what} by city",
   "byCountry": "{what} by country",
   "others": "Other jobs",
   "othersIn": "Other jobs in {place}",
+  "byRole": "{what} by role",
+  "kindsIn": "Jobs in {place} by kind",
+  "every": "All jobs",
   "hub": {
     "countries": "Jobs by country",
     "cities": "Jobs by city",
-    "remote": "Remote jobs by country"
+    "remote": "Remote jobs by country",
+    "visa": "Visa sponsorship jobs by country and role",
+    "startups": "Startup jobs by country and role"
   }
 }

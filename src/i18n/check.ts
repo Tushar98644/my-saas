@@ -18,7 +18,6 @@ function isPluralForms(value: unknown): value is Readonly<Record<string, string>
 
 const sorted = (values: string[]) => [...values].sort().join(" ");
 
-// Allowed tags only, each opened and closed in turn, never nested.
 function tagProblem(text: string): string | null {
   const tags = tagsOf(text);
   for (let i = 0; i < tags.length; i += 2) {
@@ -86,7 +85,6 @@ function walk(
     if (typeof value !== "string") out.push(`${path}: should be text`);
     else {
       checkText(path, value, english as string | undefined, out);
-      // Only words count: a template of placeholders alone, like "{count} {label}", reads the same everywhere.
       if (checkSame && value === english && /\p{L}/u.test(value.replace(/\{\w+\}/g, ""))) {
         out.push(`${path}: still in English`);
       }
@@ -120,7 +118,6 @@ function walk(
   }
 }
 
-// Problems in one locale's messages: against English when given, else the English source's own rules.
 export function checkMessages(
   locale: Locale,
   messages: unknown,

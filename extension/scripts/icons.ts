@@ -1,4 +1,3 @@
-// bun extension/scripts/icons.ts: the extension's PNG icons and store tiles, drawn from Otto's mark (src/app/icon.svg).
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
@@ -20,7 +19,6 @@ function tile(
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${extra}<g transform="translate(${x} ${y}) scale(${scale})">${inner}</g></svg>`;
 }
 
-// Toolbar sizes fill the square; the store icon keeps the 16 px margin the Web Store asks for.
 const SIZES: [string, number, number][] = [
   ["16", 16, 16],
   ["32", 32, 32],

@@ -14,7 +14,6 @@ import {
 } from "./regions";
 import { rowOf, syntheticScan } from "./synthetic-scan";
 
-// What match-index.ts fileScored's places test keeps.
 const keeps = (pl: string, accepted: Set<string>) =>
   pl === "" || accepted.has(pl) || pl.split(" ").some((word) => accepted.has(word));
 
@@ -47,7 +46,6 @@ describe("region scans", () => {
       const key = `${scan.board[i]}:${scan.grp[i]}`;
       groupRows.set(key, [...(groupRows.get(key) ?? []), i]);
     }
-    // Compared as text and reported together: an assertion per row and place list took half a minute on CI.
     const whole = Array.from({ length: scan.n }, (_, i) => JSON.stringify(rowOf(scan, i)));
     const missed: string[] = [];
     const changed: string[] = [];

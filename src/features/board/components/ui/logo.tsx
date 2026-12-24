@@ -5,8 +5,6 @@ import { LateImage } from "@/components/ui/late-image";
 import { cn } from "@/lib/utils";
 import { logoLetter } from "./logo-letter";
 
-// Development only: a few real logos saved locally (public/_dev-logos, never committed) so the preview looks like
-// the real board for companies the local sample has no logo of.
 const DEV_LOGOS: Record<string, string> = {
   substack: "substack",
   "oak's lab": "oakslab",
@@ -32,14 +30,12 @@ const DEV_LOGOS: Record<string, string> = {
   "sarvam ai": "sarvam",
 };
 
-// A list or a box of small ones sets their size once, on itself: [&_.b-logo]:size-7 (and [&_.b-logo_img]: for the picture).
 export function Logo({
   company,
   src,
   className,
 }: {
   company: string;
-  // Its logo's address (BoardJob.logo); the first letter stands in without one, or when it doesn't load.
   src?: string | null;
   className?: string;
 }) {

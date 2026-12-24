@@ -32,8 +32,6 @@ export async function fetchAllApplications(): Promise<Application[]> {
   return items;
 }
 
-// Asked again on every visit: a letter or a move made elsewhere belongs in it. Leaving doesn't stop it (no signal): the
-// answer is kept for the way back, and POST /api/start's is read only once.
 export const applicationThreadQuery = (userId: string, id: string) =>
   queryOptions({
     queryKey: queryKeys.applicationThread(userId, id),
@@ -59,8 +57,6 @@ export const savedJobsQuery = (userId: string) =>
     staleTime: 5 * MINUTE,
   });
 
-// Only Otto for Chrome saves posts, in another tab: with it a return to this one asks again soon, without it the list
-// is as old as the others may be. Unknown counts as with it.
 let extension = true;
 export const noteExtension = (connected: boolean): void => {
   extension = connected;

@@ -27,7 +27,6 @@ function snapshot(): TouchLayout {
   return isNarrow.matches ? "phone" : "tablet";
 }
 
-// One ⋯ menu per row on touch screens instead of a row of tools under it.
 export function useTouchLayout(): TouchLayout {
   return useSyncExternalStore(subscribe, snapshot, () => "fine");
 }

@@ -5,8 +5,6 @@ import { sessionHint, sessionHintOf } from "@/features/account/components/sign-i
 import { readJsonItem, removeItem, writeItem } from "@/lib/browser-storage";
 import { APPLICATIONS, ASKS_KEY, SAVED_JOBS, SAVED_POSTS, WORK_PROFILE, WRITINGS } from "./keys";
 
-// The app's small lists as this browser last showed them, so a page load draws them at once while POST /api/start
-// brings what changed. Written when the page is left, so edits made here are in it.
 const KEY = "otto.app.1";
 const KEPT_MS = 24 * 60 * 60_000;
 const MAX_CHARS = 600_000;
@@ -18,7 +16,7 @@ type Entry = { key: readonly unknown[]; data: unknown; at: number };
 type Kept = { userId: string; entries: Entry[] };
 
 export function keepLists(client: QueryClient, userId: string): void {
-  // Signed out or deleted since: the page being left still holds the account, and nothing of it may stay.
+  // Signed out or deleted since: nothing of the account may stay.
   if (sessionHint() !== sessionHintOf(userId)) return forgetKept();
   const entries = client
     .getQueryCache()
@@ -34,7 +32,6 @@ export function keepLists(client: QueryClient, userId: string): void {
   if (text.length > MAX_CHARS || !writeItem(KEY, text)) forgetKept();
 }
 
-// Only while the hint cookie still names the same person.
 export function recallLists(client: QueryClient, now = Date.now()): void {
   const kept = readJsonItem(KEY) as Kept | null;
   if (!kept || !Array.isArray(kept.entries)) return;

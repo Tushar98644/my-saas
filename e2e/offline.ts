@@ -1,4 +1,4 @@
-// Preloaded into every Node process of the e2e server: a server-side fetch that leaves this machine fails and is logged.
+// Preloaded into every Node process of the e2e server, so no server-side fetch leaves this machine.
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1", "0.0.0.0"]);
 const realFetch = globalThis.fetch;
 

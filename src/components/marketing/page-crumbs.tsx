@@ -6,7 +6,6 @@ import { appUrl } from "@/lib/env";
 import { breadcrumbJsonLd } from "@/content/json-ld";
 import { BOARD_PATHS } from "@/content/paths";
 
-// Home, then this page, for search engines.
 export async function PageCrumbs({ name, path }: { name: string; path: string }) {
   const [locale, href] = await Promise.all([getLocale(), getLocalize()]);
   const crumbs = [

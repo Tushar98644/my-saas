@@ -22,7 +22,6 @@ const DESCRIPTION_CHARS = 2_000;
 
 const resumesOf = (id: AccountId, which?: SQL) => and(eq(resumes.userId, id), which);
 
-// One of the account's resumes, for the statement that reads the account; no row without an id.
 export const resumePart = (id: AccountId, resumeId: string | null | undefined) =>
   part({ data: resumes.data }, (row) =>
     selecting
@@ -37,7 +36,6 @@ export function resumeOf([row]: readonly { data: unknown }[]): Resume | null {
   return read?.success ? read.data : null;
 }
 
-// What readFillProfile chooses from, for the statement that reads the account.
 export const fillReads = (picked: string | null, url: string | null) => (id: AccountId) => {
   const wanted = url !== null && canonicalJobUrl(url) !== null;
   const newest = [desc(resumes.updatedAt), desc(resumes.id)];
@@ -71,8 +69,6 @@ type FillRows = RowsOf<ReturnType<ReturnType<typeof fillReads>>>;
 
 type ResumeChoice = { resume: Resume; tailored: boolean };
 
-// The newest copy tailored for this job link, so the form gets what was written for it; else the resume picked in the
-// badge, else the newest.
 async function resumeToSend(
   userId: string,
   url: string | null,
@@ -149,7 +145,6 @@ function contactOf(resume: Resume, accountEmail: string, country: string): FillC
     linkedin: links.linkedin[0] ?? "",
     github: links.github[0] ?? "",
     twitter: links.twitter[0] ?? "",
-    // A portfolio is the person's own site; any second site is the "other website".
     portfolio: links.website[0] ?? "",
     website: links.website[1] ?? links.website[0] ?? "",
   };
@@ -191,7 +186,6 @@ export async function readFillProfile(
   const work = workProfileOf(rows.settings[0] ?? null);
   const saved = answersOf(rows.saved[0]);
   if (!choice) return null;
-  // Hidden lines and sections stay out of forms, as they stay out of the PDF.
   const resume = visibleResume(choice.resume);
   const profile = work.updatedAt === null ? null : work.profile;
   const jobs = jobsOf(resume).filter((job) => job.company || job.title);

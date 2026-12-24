@@ -11,7 +11,6 @@ const COMPANIES: PublicPage = {
   path: "/companies",
   heading: "Companies hiring now",
 };
-// The company and city come from the sample jobs (fixtures/board-jobs.ts).
 const COMPANY: PublicPage = {
   name: "company",
   path: "/company/harbour-clinic",
@@ -42,7 +41,7 @@ const ACCEPTABLE_USE: PublicPage = {
 const TEMPLATES: PublicPage = {
   name: "resume templates",
   path: "/resume-templates",
-  heading: /^\d+ resume formats, each one column of real text\.$/,
+  heading: /^\d+ ATS-friendly resume templates, each one column of real text\.$/,
 };
 const ATS_INDEX: PublicPage = {
   name: "ATS guides",
@@ -62,7 +61,7 @@ const COMPARE_INDEX: PublicPage = {
 const COMPARISON: PublicPage = {
   name: "Jobscan comparison",
   path: "/compare/jobscan",
-  heading: "Otto Sensei vs Jobscan",
+  heading: "Is Jobscan worth it?",
 };
 const JOB_MATCH: PublicPage = {
   name: "job match check",
@@ -117,7 +116,6 @@ const HIRING_REPORT: PublicPage = {
 };
 const ABOUT: PublicPage = { name: "about", path: "/about", heading: "Who makes Otto Sensei" };
 
-// A part of a page that an in-page link scrolls to, found by its heading.
 type PageSection = { path: string; hash: string; level: number; heading: RegExp };
 
 const CONNECTOR_SECTION: PageSection = {
@@ -127,7 +125,6 @@ const CONNECTOR_SECTION: PageSection = {
   heading: /^Otto Jobs in Claude and ChatGPT$/,
 };
 
-// The same links in the job board's bar and in the one on every other public page.
 const NAV: readonly (readonly [label: string, to: PublicPage])[] = [
   ["Jobs", HOME],
   ["Companies", COMPANIES],
@@ -178,8 +175,8 @@ const FOOTER_LINKS: readonly FooterLink[] = [
   { label: "ATS guides", to: ATS_INDEX },
   { label: "Comparisons", to: COMPARE_INDEX },
   { label: "Blog", to: BLOG },
-  // Files in R2 (docs/job-files.md, "Job list pages"), so only its address is here.
   { label: "Jobs by role and place", href: "/jobs" },
+  { label: "Visa sponsors", href: "/visa-sponsors" },
   { label: "Startup jobs", to: STARTUP_JOBS },
   { label: "Startup hiring report", to: HIRING_REPORT },
   { label: "For students", to: STUDENTS },
@@ -193,14 +190,11 @@ const FOOTER_LINKS: readonly FooterLink[] = [
   { label: "Acceptable use", to: ACCEPTABLE_USE },
 ];
 
-// The menus' link to the pricing page.
 const OFFER = /^(Pro from|First month for) \$\d+/;
 
 const PHONE = { width: 390, height: 844 };
 
-// Console errors, uncaught errors, failed requests and error responses the page runs into.
-// next dev names a script of a dashboard page that it never writes, so the browser asks for it in vain. The built site's
-// own names are checked by scripts/checks/view-code.ts.
+// next dev names a dashboard script that it never writes, so the browser asks for it in vain.
 const DEV_ONLY_SCRIPT = /\/_next\/static\/chunks\/src_features_[^/]+\.js$/;
 
 function watchForProblems(page: Page, { navigates = false } = {}): string[] {
@@ -210,19 +204,16 @@ function watchForProblems(page: Page, { navigates = false } = {}): string[] {
       problems.push(`console error: ${message.text()}`);
   });
   page.on("pageerror", (error) => {
-    // Leaving a page while it is still blending in is fine.
     if (!TRANSITION_CUT_SHORT.test(error.message))
       problems.push(`uncaught error: ${error.message}`);
   });
   page.on("requestfailed", (request) => {
     const reason = request.failure()?.errorText ?? "unknown";
-    // Leaving a page cancels what it was still fetching; nothing went wrong.
     if (navigates && reason === "net::ERR_ABORTED") return;
     problems.push(`failed request: ${request.method()} ${request.url()} (${reason})`);
   });
   page.on("response", (response) => {
-    // next dev runs each effect twice, so a page cancels its first read and asks again. A cancelled read is fine
-    // only once the same address has answered.
+    // next dev runs each effect twice, so a cancelled read is fine once the same address answered.
     const cancelled = problems.indexOf(
       `failed request: ${response.request().method()} ${response.url()} (net::ERR_ABORTED)`,
     );
@@ -257,7 +248,6 @@ function footerNav(page: Page) {
 
 async function expectAt(page: Page, { path, hash, level, heading }: PageSection) {
   await expect(page).toHaveURL((url) => url.pathname === path && url.hash === hash);
-  // Lenis marks the page while it glides, so the heading is checked where the scroll ends.
   await expect(page.locator("html")).not.toHaveClass(/\blenis-smooth\b/);
   await expect(page.getByRole("heading", { level, name: heading })).toBeInViewport();
 }
@@ -267,7 +257,6 @@ async function expectArrived(page: Page, target: PublicPage | PageSection) {
   else await expectOn(page, target);
 }
 
-// The menu button only toggles once the page has hydrated, so a click that came too early is tried again.
 async function openMenu(page: Page) {
   const menu = page.getByRole("button", { name: "Menu", exact: true });
   await expect(async () => {
@@ -276,7 +265,6 @@ async function openMenu(page: Page) {
   }).toPass();
 }
 
-// A screen at a time, so every lazy image on the way starts loading.
 async function scrollToEnd(page: Page) {
   await page.evaluate(async () => {
     const nextFrame = () =>
@@ -290,7 +278,6 @@ async function scrollToEnd(page: Page) {
   });
 }
 
-// How far the page reaches past the screen's right edge, and the outermost elements that stick out.
 async function sidewaysOverflow(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   return page.evaluate(() => {
@@ -349,7 +336,6 @@ test.describe("navigation", () => {
     await expect(pageHeading(page, TERMS)).toBeVisible();
     await expect(mainNav(page).getByRole("link")).toHaveText(NAV_LINKS);
 
-    // The first click leaves a guide page; the rest go from one board page to the next.
     for (const [label, to] of NAV) {
       await mainNav(page).getByRole("link", { name: label, exact: true }).click();
       await expectOn(page, to);
@@ -388,7 +374,6 @@ test.describe("navigation", () => {
   });
 
   test("every footer link opens its page", async ({ page }) => {
-    // Two dozen pages, some compiled on this first visit.
     test.setTimeout(300_000);
     const problems = watchForProblems(page, { navigates: true });
     await page.goto(TERMS.path);
@@ -437,7 +422,7 @@ test.describe("navigation", () => {
       expect(href).toMatch(/^\/compare\/[a-z0-9]+(-[a-z0-9]+)*$/);
       expect((await page.request.get(href)).status(), href).toBe(200);
     }
-    await comparisons.filter({ hasText: /^Otto Sensei vs Jobscan/ }).click();
+    await comparisons.filter({ hasText: /^Is Jobscan worth it/ }).click();
     await expectOn(page, COMPARISON);
     await page
       .getByRole("region", { name: "Try it on your resume" })
@@ -460,7 +445,6 @@ test.describe("navigation", () => {
     await expect(header(page).getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
     await expect(header(page).getByRole("link", { name: "Add my resume" })).toHaveCount(0);
 
-    // The logo opens the job board, which signed-in people keep too.
     await header(page).getByRole("link", { name: "Otto Sensei" }).click();
     await expect(
       header(page).getByRole("button", { name: `Account, ${user.email}` }),
@@ -533,7 +517,6 @@ test.describe("addresses", () => {
 
 test.describe("resume bullet checker", () => {
   test("checks pasted lines without sending them anywhere", async ({ page }) => {
-    // One made-up word that URL encoding leaves alone, so a request carrying the line shows it.
     const marker = "Quillmarsh";
     await page.goto("/resume-bullet-checker");
     const carried: string[] = [];
@@ -561,7 +544,6 @@ test.describe("on a 390px phone", () => {
       await page.goto(target.path);
       await expect(pageHeading(page, target)).toBeVisible();
       await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
-      // Measured once the page has hydrated and its images are in.
       await page.waitForLoadState("networkidle");
       const { extra, culprits } = await sidewaysOverflow(page);
       expect(extra, `${target.path} is wider than the screen: ${culprits.join(", ")}`).toBe(0);

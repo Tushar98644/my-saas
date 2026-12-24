@@ -12,7 +12,6 @@ const PAGE_POINTS: Record<PdfPageSize, { width: number; height: number }> = {
   A4: { width: 595.3, height: 841.9 },
 };
 
-// Word picks faces by name, not weight: a light face is a family of its own.
 const LIGHT_FACES: Partial<Record<PdfFontName, string>> = {
   Roboto: "Roboto Light",
   "Source Sans 3": "Source Sans 3 Light",

@@ -7,7 +7,6 @@ const [onToken, onFailed] = [vi.fn(), vi.fn()];
 const box = (clientWidth = 400) => ({ clientWidth }) as HTMLElement;
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 
-// A fresh copy each time: the script is loaded once for a page's life.
 async function draw(width?: number) {
   const { drawCheck } = await import("./turnstile");
   return () => drawCheck(box(width), { siteKey: "site", action: "check" }, onToken, onFailed);

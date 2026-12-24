@@ -1,21 +1,18 @@
 "use client";
 
-import { Info, TriangleExclamationPoint } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { TextLink } from "@/components/site/text-link";
 import { SiteButton } from "@/components/site/button";
 import { Icon } from "@/components/site/icons";
-import { Field } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/textarea";
 import { PLANS } from "@/config/plans";
+import { MarkedLine, Verdict } from "@/features/tools/components/shared/answer-parts";
+import { Bars, Pill } from "@/features/tools/components/shared/drawn";
 import {
   ANSWER_LIST,
   ANSWER_NOTE,
   Answer,
-  FieldHint,
-  WORK_BOX,
   WORK_LINK,
   WorkColumn,
   WorkActions,
@@ -24,21 +21,18 @@ import {
   WorkForm,
   showAnswer,
 } from "@/features/tools/components/shared/workbench";
+import { PasteBox } from "@/features/tools/components/shared/paste-box";
 import { fmt } from "@/i18n/format";
 import { formatFor } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
 import { contentLangOf } from "@/i18n/languages";
 import { PASTED_LINES_MAX } from "@/features/resume/lib/lint/pasted";
-import { cn } from "@/lib/utils";
 import { lineRows, linesToCheck, type LineRow, type RowWords } from "./line-rows";
 
-// The rules and their word lists load on first use, so the page itself stays light.
 const loadLint = () => import("@/features/resume/lib/lint/bullets");
 const warmLint = () => void loadLint().catch(() => undefined);
-// The studio's store loads only when the visitor takes their lines there.
 const loadOpener = () => import("@/features/match-check/components/open-studio");
 
-// Mounts only once a Free account with a resume already saved hands over another one.
 const UpgradeHost = dynamic(() =>
   import("@/features/account/components/upgrade/upgrade-prompt").then(
     (module) => module.UpgradePromptHost,
@@ -48,7 +42,7 @@ const UpgradeHost = dynamic(() =>
 type ToolMessages = Messages["bulletChecker"]["tool"];
 type LintLines = Awaited<ReturnType<typeof loadLint>>["lintLines"];
 
-// A button is off while it loads, which drops the focus: after a failure it goes back, so Enter tries again.
+// A button is off while it loads, which drops the focus: hand it back after a failure.
 function refocus(button: HTMLElement | null | undefined): void {
   if (document.activeElement === document.body) button?.focus({ preventScroll: true });
 }
@@ -63,9 +57,7 @@ export function BulletCheckerTool({
   t: ToolMessages;
   words: RowWords;
   sample: string;
-  // The sample's own result, shown until there is one.
   example: readonly LineRow[];
-  // Sign-in, then the studio with the checked lines, in the page's language.
   fixHref: string;
 }) {
   const format = formatFor(words.locale);
@@ -79,13 +71,12 @@ export function BulletCheckerTool({
   const [shown, setShown] = useState(0);
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const answerRef = useRef<HTMLElement>(null);
-  const summaryRef = useRef<HTMLParagraphElement>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
   const run = useRef(0);
 
   const lines = linesToCheck(text);
   const read = lines.slice(0, PASTED_LINES_MAX);
-  // Once checked, the answer follows the text as it's edited. Tense reads English only, so the job's end matters there
-  // alone.
+  // Tense reads English only, so the job's end matters there alone.
   const rows =
     lintLines && read.length > 0
       ? lineRows(
@@ -94,11 +85,11 @@ export function BulletCheckerTool({
           words,
         )
       : null;
-  const flagged = rows?.filter((row) => row.flags.length > 0).length ?? 0;
+  const shownRows = rows ?? example;
+  const flagged = shownRows.filter((row) => row.flags.length > 0).length;
   const error = empty && lines.length === 0 ? t.empty : null;
 
   useEffect(() => {
-    // None yet, or the box was emptied while the check loaded.
     if (!summaryRef.current) return;
     showAnswer(answerRef.current);
     summaryRef.current.focus({ preventScroll: true });
@@ -108,7 +99,6 @@ export function BulletCheckerTool({
     if (failed) refocus(boxRef.current?.form?.querySelector<HTMLElement>("[type=submit]"));
   }, [failed]);
 
-  // The form stays in view beside a long answer: once that is cleared the page is short, and the box far above.
   function toBox() {
     boxRef.current?.focus({ preventScroll: true });
     requestAnimationFrame(() => boxRef.current?.scrollIntoView({ block: "nearest" }));
@@ -125,7 +115,6 @@ export function BulletCheckerTool({
     const id = ++run.current;
     setChecking(true);
     const engine = await loadLint().catch(() => null);
-    // Cleared while it loaded: the reader is back in the box.
     if (id !== run.current) return;
     setChecking(false);
     if (!engine) {
@@ -149,35 +138,26 @@ export function BulletCheckerTool({
   return (
     <WorkColumn>
       <WorkForm
+        title={t.label}
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
           void check(text);
         }}
       >
-        <Field
+        <PasteBox
+          ref={boxRef}
           label={t.label}
+          hint={fmt(t.hint, { max: format.number(PASTED_LINES_MAX) })}
           error={error}
-          hint={
-            error ? null : (
-              <FieldHint
-                text={fmt(t.hint, { max: format.number(PASTED_LINES_MAX) })}
-                length={lines.length}
-                max={PASTED_LINES_MAX}
-                format={format}
-              />
-            )
-          }
-        >
-          <Textarea
-            ref={boxRef}
-            // Over site.css's own margin for anything with an id, which leaves the label behind the page's bar.
-            className={cn(WORK_BOX, "scroll-mt-40!")}
-            placeholder={t.placeholder}
-            value={text}
-            onFocus={warmLint}
-            onChange={(event) => setText(event.target.value)}
-          />
-        </Field>
+          value={text}
+          count={lines.length}
+          max={PASTED_LINES_MAX}
+          format={format}
+          placeholder={t.placeholder}
+          onFocus={warmLint}
+          onText={setText}
+          onClear={clear}
+        />
         {lang === "en" ? <WorkCheck label={t.ended} checked={ended} onChange={setEnded} /> : null}
         <WorkActions
           submit={t.submit}
@@ -185,7 +165,7 @@ export function BulletCheckerTool({
           problem={failed ? `${t.failed.title}. ${t.failed.body}` : null}
           example={
             text
-              ? { label: t.sample.clear, onClick: clear }
+              ? undefined
               : {
                   label: t.sample.try,
                   onPointerEnter: warmLint,
@@ -206,39 +186,38 @@ export function BulletCheckerTool({
         example={rows ? null : t.example}
         live={false}
       >
-        {rows ? (
-          <div className="flex flex-col gap-1 text-[15px]/6 text-pretty">
-            <p
-              ref={summaryRef}
-              tabIndex={-1}
-              role="status"
-              className="font-medium text-ink tabular-nums outline-hidden"
-            >
-              {flagged === 0
-                ? t.result.clean
-                : fmt(t.result.summary, {
+        <div role={rows ? "status" : undefined} className="flex flex-col gap-3">
+          <Verdict
+            ref={summaryRef}
+            className="text-[28px]/[1.2] max-sm:text-[24px]"
+            found={
+              flagged > 0
+                ? fmt(t.result.summary, {
                     flagged: format.number(flagged),
-                    total: format.number(rows.length),
-                  })}
+                    total: format.number(shownRows.length),
+                  })
+                : null
+            }
+            clean={t.result.clean}
+          />
+          {flagged > 0 ? <Bars on={flagged} of={shownRows.length} /> : null}
+          {lines.length > read.length ? (
+            <p className={ANSWER_NOTE}>
+              {fmt(t.result.more, { max: format.number(PASTED_LINES_MAX) })}
             </p>
-            {lines.length > read.length ? (
-              <p className="text-muted">
-                {fmt(t.result.more, { max: format.number(PASTED_LINES_MAX) })}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-        <ol role="list" className={cn(ANSWER_LIST, "in-data-tool:*:py-4")}>
-          {(rows ?? example).map((row, index) => (
+          ) : null}
+        </div>
+        <ol role="list" className={ANSWER_LIST}>
+          {shownRows.map((row, index) => (
             <LineResult
               key={index}
               row={row}
-              number={fmt(t.result.line, { number: format.number(index + 1) })}
+              number={rows ? fmt(t.result.line, { number: format.number(index + 1) }) : undefined}
               t={t.result}
             />
           ))}
         </ol>
-        {flagged > 0 ? (
+        {rows && flagged > 0 ? (
           <div className="flex flex-col items-start gap-3 max-sm:items-stretch">
             <p className="text-[15px]/6 text-pretty text-ink">
               {format.plural(t.cta.body, PLANS.free.limits.fix)}
@@ -252,57 +231,49 @@ export function BulletCheckerTool({
 }
 
 function LineResult({
-  row: { line, flags, pair },
+  row: { line, flags, words, pair },
   number,
   t,
 }: {
   row: LineRow;
-  number: string;
+  number?: string;
   t: ToolMessages["result"];
 }) {
+  const kind = flags.length === 0 ? "good" : flags.some((flag) => flag.high) ? "bad" : "half";
   return (
-    <li className="flex flex-col gap-3">
-      <div className="min-w-0">
-        <p className="text-[14px]/6 text-muted tabular-nums">{number}</p>
-        <p className="text-[0.9375rem]/6 break-words text-ink">{line}</p>
-      </div>
+    <MarkedLine kind={kind} label={number} text={line} words={words}>
       {flags.length === 0 ? (
-        <p className="flex items-center gap-2 text-muted">
-          <Icon name="check" className="text-accent" />
-          {t.lineClean}
-        </p>
-      ) : (
+        <p className="text-muted">{t.lineClean}</p>
+      ) : number ? (
         <ul role="list" className="flex flex-col gap-3">
-          {flags.map((flag, index) => {
-            const Mark = flag.high ? TriangleExclamationPoint : Info;
-            return (
-              <li key={`${flag.id}-${index}`} className="grid grid-cols-[auto_1fr] gap-x-2">
-                <Mark
-                  className={cn("mt-1 size-4", flag.high ? "text-fail-ink" : "text-muted")}
-                  aria-hidden
-                />
-                <div className="min-w-0 text-pretty">
-                  <p className="font-semibold">{flag.label}</p>
-                  <p className="break-words">{flag.text}</p>
-                  {flag.why ? <p className={ANSWER_NOTE}>{flag.why}</p> : null}
-                </div>
-              </li>
-            );
-          })}
+          {flags.map((flag, index) => (
+            <li key={`${flag.id}-${index}`} className="flex flex-col items-start gap-1.5">
+              <Pill>{flag.label}</Pill>
+              <p className="text-pretty wrap-anywhere">{flag.text}</p>
+              {flag.why ? <p className={ANSWER_NOTE}>{flag.why}</p> : null}
+            </li>
+          ))}
         </ul>
+      ) : (
+        <p className="flex flex-wrap gap-1.5">
+          {flags.map((flag, index) => (
+            <Pill key={`${flag.id}-${index}`}>{flag.label}</Pill>
+          ))}
+        </p>
       )}
-      {pair ? (
-        <div className="flex min-w-0 flex-col items-start gap-1">
-          <p className={ANSWER_NOTE}>{fmt(t.example.meta, { role: pair.role })}</p>
+      {pair && number ? (
+        <div className="flex flex-col items-start gap-2 rounded-xl bg-(--soft) px-4 py-3.5">
+          <p className="text-[14px]/5 font-medium text-(--deep)">
+            {fmt(t.example.meta, { role: pair.role })}
+          </p>
           {pair.weak === line ? (
-            // An example made of this very line has only its stronger half to add.
             <p className="text-pretty">{pair.strong}</p>
           ) : (
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-pretty">
-              <dt className="text-muted">{t.example.before}</dt>
-              <dd className="text-muted">{pair.weak}</dd>
-              <dt className="text-muted">{t.example.after}</dt>
-              <dd>{pair.strong}</dd>
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-pretty">
+              <dt className="text-(--deep)">{t.example.before}</dt>
+              <dd>{pair.weak}</dd>
+              <dt className="text-(--deep)">{t.example.after}</dt>
+              <dd className="font-medium">{pair.strong}</dd>
             </dl>
           )}
           <TextLink href={pair.href} className={WORK_LINK}>
@@ -310,7 +281,7 @@ function LineResult({
           </TextLink>
         </div>
       ) : null}
-    </li>
+    </MarkedLine>
   );
 }
 
@@ -343,7 +314,6 @@ function FixButton({
     setFailed(false);
     try {
       const { openStudioWithLines } = await loadOpener();
-      // "Replace it" in the prompt trashes the old resume and runs this again.
       if (await openStudioWithLines(lines, () => void open())) {
         router.push(href);
         return;

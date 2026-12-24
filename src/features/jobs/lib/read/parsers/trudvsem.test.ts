@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { nearestRussianCity, parseTrudvsemVacancy, trudvsemFile } from "./trudvsem";
 
-// Shaped like one record of the daily file (trimmed), with made-up people, numbers and ids.
 const FIELDS: Record<string, string> = {
   id: "00000000-1111-11f1-8000-000000000001",
   vacancyName: "Водитель автобуса",

@@ -18,8 +18,6 @@ import type { CopyRef } from "@/features/resume/lib/sync/api-types";
 import { dayOffset } from "@/lib/time";
 import { formatDay, type JobsMessages } from "@/features/dashboard/components/i18n";
 
-// The map's height, shared with its loading place; beside the list it fits the first screen with its foot.
-// Beside the list the map takes what the first screen has left under the page's header.
 export const MAP_PANEL_HEIGHT = "h-112 sm:h-128 xl:h-[clamp(24rem,calc(100dvh-26rem),52rem)]";
 
 export function defaultResumeId(resumes: readonly Resume[]): string | null {
@@ -37,8 +35,6 @@ export function matchingResumeId(resumes: readonly Resume[], picked: string | nu
 const JOB_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FROM_PARAM = "from";
 
-// A link that names one job, /dashboard/jobs?<param>=<job id>; `rest` is the address without it. ?tailor= (the weekly
-// email, the board, Applications) opens the job in the studio; ?job= is the way back from there, to the job itself.
 export type JobParam = "tailor" | "job";
 
 export function linkedJob(
@@ -72,7 +68,6 @@ export function readsLink(job: Pick<FeedJob, "source">): boolean {
   return SOURCE_INFO[job.source].liveText;
 }
 
-// A job's past, as its card says it: "Posted 3 times since Sep 4", or "Open since Jul 2".
 export function historyLabel(
   history: JobHistory | null | undefined,
   now: number,
@@ -117,7 +112,6 @@ export function placeLine(job: Placed, t: JobsMessages): string {
   return placeParts(job, t).join(", ");
 }
 
-// The place alone, for a card that says remote or hybrid in its own cell: "Remote · UK" reads "UK".
 export function placeOnly(job: Pick<Placed, "location" | "otherPlaces" | "morePlaces">): string {
   const places = [job.location, ...(job.otherPlaces ?? [])]
     .map((place) =>
@@ -138,8 +132,7 @@ export function skillList(items: readonly string[], max: number): SkillList {
   return { shown: items.slice(0, max), more: Math.max(0, items.length - max) };
 }
 
-// With no skills found, the reason opens with a sentence about the kind of work; the chips show the rest.
-// The server's "Not found: …" sentence starts with the card's own label in every language (matchReasons.notFound).
+// The server's "Not found: …" sentence starts with the card's own label in every language.
 export function matchLead(
   match: Pick<JobMatch, "found" | "missing" | "reason">,
   notFound = "Not found",
@@ -149,25 +142,21 @@ export function matchLead(
   return match.reason.replace(new RegExp(`\\s*${label}[^.]*?:.*$`, "s"), "").trim() || null;
 }
 
-// Otto's line: the first sentence leads, the rest follows quieter.
 export function splitLead(message: string): { lead: string; rest: string } {
   const at = message.search(/[.!?]\s/);
   if (at === -1) return { lead: message, rest: "" };
   return { lead: message.slice(0, at + 1), rest: message.slice(at + 2).trim() };
 }
 
-// "Austin, TX" in the US, "Berlin, Germany" elsewhere, the country in the reader's language.
 export function cityLabel(city: CityLabel, regionName?: RegionName): string {
   if (city.country === "US" && /^[A-Z]{2}$/.test(city.admin)) return `${city.name}, ${city.admin}`;
   return `${city.name}, ${(regionName ?? countryName)(city.country)}`;
 }
 
-// "California, United States", "Karnataka, India".
 export function areaLabel(area: Pick<AreaOption, "name" | "country">, regionName?: RegionName) {
   return `${area.name}, ${(regionName ?? countryName)(area.country)}`;
 }
 
-// "27,000+": a round figure that stays true as the count moves, like features/jobs/lib/companies/counts.
 function countClaim(n: number, format: Format): string {
   if (!Number.isFinite(n) || n < 100) return format.number(n);
   const step = n >= 1_000 ? 1_000 : 100;

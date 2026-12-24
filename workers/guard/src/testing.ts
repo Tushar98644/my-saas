@@ -3,24 +3,17 @@ import { run } from "./index";
 import type { Rule } from "./rules";
 import type { State } from "./state";
 
-// A small copy of the world for the tests: visitors, Vercel's firewall and its counts, and the other services. The guard
-// itself runs as it does at Cloudflare, every five minutes.
-
 export type Source = {
   userAgent: string;
   ja4: string;
   addresses: string[];
   paths: string[];
   bot?: string;
-  // It only says that name, and solves the check it gets for it.
   pretends?: boolean;
-  // The number of its network; without one, a home's.
   network?: string;
-  // Whether it gets through the "are you human" check.
   human: boolean;
   perMinute: (time: number) => number;
 };
-// Visits that went the same way: whose, and what Vercel says of them.
 type Visit = { from: Source; names: Dimensions };
 type Condition = { type: string; op: string; neg?: boolean; value?: string | string[] };
 type Dimensions = Record<string, string>;
@@ -64,7 +57,6 @@ const OWNERS: Rule[] = [
 
 const STOPPED = new Set(["deny", "challenge"]);
 
-// The free plan's three rules: the owner's refusal of scrapers stands in for the guard's own rules.
 const REFUSES: Rule = {
   id: "rule_deny",
   name: "Scrapers",
@@ -76,7 +68,6 @@ const REFUSES: Rule = {
   action: { mitigate: { action: "deny" } },
 };
 
-// The same rule when it checks instead.
 const CHECKS_THEM: Rule = { ...REFUSES, action: { mitigate: { action: "challenge" } } };
 
 export function world({
@@ -87,7 +78,8 @@ export function world({
   const visits = new Map<number, Map<Visit, number>>();
   const kept = new Map<string, string>();
   const mails = new Map<string, Sent>();
-  const subjects = () => [...mails.values()].map(({ subject }) => subject);
+  const told = new Map<string, State["news"][number] & { text: string }>();
+  const subjects = () => [...told.values()].map(({ subject }) => subject);
   const w = {
     now: START,
     sources,
@@ -103,25 +95,18 @@ export function world({
       ...structuredClone(OWNERS),
     ],
     checkUntil: 0,
-    // Every change asked of Vercel, in order.
     changes: [] as { at: number; name: string; active: boolean; action: string }[],
     everybody: [] as number[],
     heartbeats: [] as string[],
-    // How long Vercel takes to count a visit.
     late: 0,
-    // Milliseconds that the server works in five minutes.
     cpu: 2_000,
-    // What Supabase sent in the last 24 hours, in bytes.
     sentToday: 5e7,
-    // Whether Cloudflare takes what the guard wants to remember.
     writable: true,
-    // Answers instead of the real one, by a part of the address; undefined is the real one after all.
     broken: new Map<string, (asked: string) => Response | undefined>(),
-    // What Vercel would really have said.
     answer: (asked: string): unknown => metrics(JSON.parse(asked) as Asked),
     mails: () => [...mails.values()],
+    told: () => [...told.values()],
     subjects: () => subjects().filter((subject) => !subject.startsWith(ALARM)),
-    // The emails that a month's limit fills up too fast, which a flood brings as well.
     alarms: () => subjects().filter((subject) => subject.startsWith(ALARM)),
     env: {
       GUARD: {
@@ -129,6 +114,9 @@ export function world({
         put: async (key: string, value: string) => {
           if (!w.writable) throw new Error("KV PUT failed");
           kept.set(key, value);
+          if (!value.includes('"news":[{')) return;
+          for (const news of (JSON.parse(value) as State).news ?? [])
+            told.set(`${news.at} ${news.subject}`, { ...news, text: news.lines.join("\n") });
         },
       },
       GUARD_MODE: mode,
@@ -148,18 +136,15 @@ export function world({
     state: (): State => JSON.parse(kept.get("state") ?? "{}") as State,
     setState: (change: Partial<State>) =>
       void kept.set("state", JSON.stringify({ ...w.state(), ...change })),
-    // Days of a normal pace already seen, and this morning's email already sent.
     settled(quarter = 347) {
       const hours = Array.from({ length: 160 }, (_, i): [number, number] => [
         w.now - (161 - i) * HOUR,
         quarter * 4,
       ]);
-      w.setState({ hours, morning: new Date(w.now).toISOString().slice(0, 10), tried: true });
+      w.setState({ hours, daily: new Date(w.now).toISOString().slice(0, 10), tried: true });
     },
-    // Lets time pass; the guard runs at minute 3, 8, 13…
     async pass(ms: number) {
       const end = w.now + ms;
-      // Somebody was there before the guard was.
       if (visits.size === 0) for (w.now -= HOUR; w.now < end - ms; w.now += MINUTE) minute();
       while (w.now < end) {
         if ((w.now / MINUTE) % 5 === 3)
@@ -207,7 +192,6 @@ export function world({
     });
   }
 
-  // What the firewall does with a visit: its rules in order, and before them the check for everybody.
   function decide(from: Source, address: string, path: string): { action: string; rule: string } {
     if (w.now < w.checkUntil && !from.bot && !from.human) return { action: "challenge", rule: "" };
     for (const rule of w.rules) {
@@ -218,12 +202,10 @@ export function world({
         return { action: from.human ? "challenge-solved" : "challenge", rule: rule.id };
       if (action === "bypass") return { action, rule: rule.id };
     }
-    // Who passes the check for everybody is let in like that for the hour.
     if (w.now < w.checkUntil && !from.bot) return { action: "challenge-solved", rule: "" };
     return { action: "", rule: "" };
   }
 
-  // What the firewall does with a visit stays the same until its rules change, or a day is too much to go through.
   const routes = new Map<Source, Visit[]>();
   let rules = "";
   const routesOf = (from: Source): Visit[] =>
@@ -269,7 +251,6 @@ export function world({
     const { timeRange, groupBy = [], filter = "", bucketSeconds, rowLimit = 1_000 } = asked;
     const [start, end] = [Date.parse(timeRange.start), Date.parse(timeRange.end)];
     if (start < w.now - DAY) return null;
-    // What no free plan answers.
     if (Object.values(asked.metrics).some(({ aggregation }) => aggregation === "unique"))
       return null;
     if (Object.values(asked.metrics).some(({ metric }) => metric.includes("cpu_time")))
@@ -292,7 +273,6 @@ export function world({
           dimensions: {},
           values: zeros(),
         });
-    // Each five minutes apart only when the question asks for it.
     const merged = new Map<number, Map<Visit, number>>();
     for (const [time, slot] of visits) {
       if (time < start || time >= end || (w.late > 0 && time + FIVE > w.now - w.late)) continue;
@@ -301,7 +281,6 @@ export function world({
       merged.set(at, same);
       for (const [visit, count] of slot) same.set(visit, (same.get(visit) ?? 0) + count);
     }
-    // The visits of one source are shared evenly by its addresses, and only a question about addresses tells them apart.
     const oneAddress = /clientIp:"([^"]+)"/.exec(filter)?.[1];
     const split = groupBy.includes("clientIp");
     const wholes = new Map<string, { from: Source; row: Row }>();
@@ -386,7 +365,6 @@ export function world({
 
 export type World = ReturnType<typeof world>;
 
-// The part of Vercel's filter language that the guard uses. Anything else is a mistake of the guard's.
 const matchers = new Map<string, (names: Dimensions) => boolean>();
 function matcher(filter: string): (names: Dimensions) => boolean {
   const known = matchers.get(filter);

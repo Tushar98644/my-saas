@@ -7,14 +7,12 @@ import { Sheet, useNarrow } from "../ui/sheet";
 import { useBoardWords } from "../ui/words";
 import type { JobPanel } from "./job-panel";
 
-// An open job; its code comes once the page is used, so it is there by the click.
 const jobPanel = lazyComponent(() => import("./job-panel").then((m) => m.JobPanel));
 
 export const LazyJobPanel = (props: ComponentProps<typeof JobPanel>) => (
   <Lazy loader={jobPanel} wanted props={props} />
 );
 
-// An open job on a phone: the whole screen, with one clear way back to the list.
 export function JobSheet({
   job,
   onClose,

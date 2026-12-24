@@ -401,6 +401,7 @@ jobs:
       #                  while the jobs live in Supabase, each export reads the whole job store out of its egress.
       # and once those are written (from them, with no database) and the job database is free again:
       #   job_lists      the job list pages ("Job list pages"), on with COMPANY_HTML.
+      #   visa_sponsors  "Does <company> sponsor visas?" ("Visa sponsor pages"), after the lists: they link to each other.
       #   job_db_save    JOB_DB_IN_CI: the job database back to R2 (vacuum, archive, then the pointer; the last 2
       #                  archives kept), after the export so the files and the archive hold the same jobs, whatever
       #                  became of the other parts. A folder that won't open is not saved.
@@ -459,7 +460,10 @@ jobs:
             fi
           fi
           if [ "$SAVE_DB" = "1" ] && [ -n "$JOB_DB_DIR" ]; then part job_db_save 15 'bun scripts/db/job-db.ts save --dir "$JOB_DB_DIR"' & fi
-          if [ -n "$written" ] && [ "$LISTS" = "1" ]; then part job_lists 15 'bun scripts/jobs/job-lists.ts'; fi
+          if [ -n "$written" ] && [ "$LISTS" = "1" ]; then
+            part job_lists 15 'bun scripts/jobs/job-lists.ts' &&
+              part visa_sponsors 5 'bun scripts/jobs/visa-sponsors.ts'
+          fi
           wait
           exit "$broken"
 
@@ -596,6 +600,7 @@ jobs:
             Job files|${{ steps.files.outputs.job_files }}
             Ready answers|${{ steps.answers.outputs.ready_answers }}
             Job list pages|${{ steps.files.outputs.job_lists }}
+            Visa sponsor pages|${{ steps.files.outputs.visa_sponsors }}
             Job database|${{ steps.job_db.outcome }}
             Save job database|${{ steps.files.outputs.job_db_save == 'success' && 'success' || steps.job_db_save.outcome }}
             Page cache|${{ steps.page_cache.outcome }}

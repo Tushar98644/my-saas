@@ -1,4 +1,3 @@
-// The link a click leaves this page by, if the browser is to follow it.
 export function leavingLink(event: MouseEvent): HTMLAnchorElement | null {
   if (event.defaultPrevented || event.button !== 0) return null;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;

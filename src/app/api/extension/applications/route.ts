@@ -29,9 +29,7 @@ export const dynamic = "force-dynamic";
 const LIMIT = { name: "applied", limit: 60, windowMs: HOUR_MS };
 const UNREADABLE = "Otto couldn't add this application. Add it on your board instead.";
 
-// Applied after a form Otto filled is sent: one application on the board, with the link and the resume that went.
 export async function POST(req: Request): Promise<Response> {
-  // Read first, so the resume it names comes with the account.
   const body = await readJson(req, ExtensionApplicationSchema);
   const reads = (id: AccountId) => ({
     resume: resumePart(id, body.ok ? body.data.resumeId : null),

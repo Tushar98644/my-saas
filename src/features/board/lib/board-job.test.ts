@@ -79,7 +79,6 @@ describe("the board from a run's own files", () => {
       db,
       { source: "greenhouse", board: "acme" },
       [
-        // Enough of them to say what is usual, and that Acme is in the US.
         ...Array.from({ length: 24 }, (_, i) =>
           raw(`p${i}`, { pay: { ...PAY, max: PAY.max + i * 1_000 } }),
         ),
@@ -125,13 +124,11 @@ describe("the board from a run's own files", () => {
     const db = await getDb();
     const jobs = new Map((await storedJobs(db)).map((job) => [job.ext, publicJobId(job.id)]));
     expect(jobs.size).toBe(30);
-    // A pay to compare, or a place only its employer's other jobs explain.
     const needsList = (ext: string) => /^p\d/.test(ext) || ext === "campus";
     for (const [ext, id] of jobs) {
       fresh();
       const alone = await boardJobAlone(db, id, NOW);
       expect([ext, lists()]).toEqual([ext, needsList(ext) ? 1 : 0]);
-      // The list's rows hold the post's first lines, a card doesn't.
       const listed = await boardJobById(db, id, NOW);
       expect(alone).toEqual(
         listed && { ...listed, first: needsList(ext) ? listed.first : undefined },
@@ -151,7 +148,6 @@ describe("the board from a run's own files", () => {
     expect(lists()).toBe(0);
   });
 
-  // As the browser gets it.
   const answer = async (asked: string): Promise<BoardResponse> => {
     const parsed = parseBoardQuery(new URLSearchParams(asked));
     if (!parsed.ok) throw new Error(parsed.message);
@@ -184,7 +180,6 @@ describe("the board from a run's own files", () => {
         if (!bytes || !key.endsWith(BOARD_FILES.rows)) return bytes;
         const { opening, ...block } = decodeJson<RowBlock>(bytes);
         expect(opening).toHaveLength(block.title.length);
-        // As long as it was: the board's parts say where each block ends.
         return Buffer.concat([encodeJson(block), bytes], bytes.length);
       },
     });
@@ -210,7 +205,6 @@ describe("the board from a run's own files", () => {
     const slow = await all();
     expect(read.some((key) => key.endsWith("/scan.br"))).toBe(true);
     await rename(`${own}-away`, own);
-    // The scan's cards have no first lines: a page asks for them.
     for (const { jobs } of quick)
       for (const job of jobs) {
         expect(job.first?.[0]).toMatch(LINES);
@@ -228,7 +222,6 @@ describe("the board from a run's own files", () => {
     const known = { now: NOW, rows: { ...rows, saved: [], passes: [], kept: [] } };
     const fitOf = (plan: "free" | "pro", of: string[]) =>
       boardFit(db, { id: crypto.randomUUID(), plan }, of, known);
-    // Each from a server that has read nothing yet.
     const all = async () => {
       const answers = [];
       for (const ask of [
@@ -249,12 +242,10 @@ describe("the board from a run's own files", () => {
     const plain = (answer: unknown) =>
       JSON.parse(JSON.stringify(answer, (key, value) => (key === "first" ? undefined : value)));
     expect(plain(quick)).toEqual(plain(slow));
-    // Every job but the one the board doesn't list.
     expect(quick.flatMap((answer) => (answer && "fits" in answer ? answer.fits : []))).toHaveLength(
       ids.length - 1,
     );
 
-    // No score to give and no job to tell of: the columns stay where they are.
     const columns = () => read.filter((key) => key.endsWith(`/${BOARD_FILES.parts}`));
     fresh();
     const nurses = (await storedJobs(db)).filter((job) => /Nurse/.test(job.title));
@@ -284,12 +275,10 @@ describe("the board from a run's own files", () => {
       expect(page).toEqual(await answer(asked));
       expect(page!.jobs[0]!.first![0]).toMatch(LINES);
     }
-    // A company's own jobs, with their first lines, from the private bucket.
     const beta = await memberPage("company=beta", NOW);
     expect(beta).toEqual(await answer("company=beta"));
     expect(beta!.jobs.length).toBeGreaterThan(0);
     expect(await memberPage("company=nobody", NOW)).toBeNull();
-    // Anyone can download these: not a word of a post, and no company's list.
     const open = path.join(dir, "public");
     const found = (await readdir(open, { recursive: true })).filter((file) => /\.json$/.test(file));
     expect(found.length).toBeGreaterThan(10);
@@ -299,7 +288,6 @@ describe("the board from a run's own files", () => {
       expect([file, plain.includes("Care for")]).toEqual([file, false]);
       expect([file, plain.includes("board?company=")]).toEqual([file, false]);
     }
-    // The first is public, the third isn't there, and two choices are worked out when asked.
     for (const asked of ["", "page=3", "country=US&page=2&pay=1", "page=11"])
       expect(await memberPage(asked, NOW)).toBeNull();
   });

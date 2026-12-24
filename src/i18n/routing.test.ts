@@ -128,7 +128,6 @@ describe("routeLocale", () => {
     ]) {
       expect(routeLocale(pathname, undefined), pathname).toEqual({ action: "pass" });
     }
-    // A bare section name has no route: it goes to the 404 like any unknown path.
     for (const pathname of ["/api", "/auth"]) {
       expect(routeLocale(pathname, undefined).action, pathname).toBe("serve");
     }
@@ -141,7 +140,6 @@ describe("routeLocale", () => {
           ? files(path.join(dir, entry.name))
           : [`/${path.join(dir, entry.name)}`],
       );
-    // public/_dev-…: local sample files, never committed.
     const all = files("").filter((url) => !url.startsWith("/_dev-"));
     expect(all.length).toBeGreaterThan(50);
     const rewritten = all.filter(
@@ -167,7 +165,6 @@ describe("routeLocale", () => {
       "md",
       "sitemaps",
     ]);
-    // The blog's pages are under [lang]; only its feed lives outside.
     expect(readdirSync(path.join(ROOT, "src/app/blog"))).toEqual(["rss.xml"]);
     for (const name of outside) {
       const url = name.includes(".") ? `/${name}` : name === "blog" ? BLOG_FEED : `/${name}/x`;

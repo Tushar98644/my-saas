@@ -5,6 +5,7 @@ import { lazyComponent, Lazy } from "@/components/ui/lazy";
 import { PLANS, PRO_FROM_USD } from "@/config/plans";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
+import { track } from "@/lib/analytics/client";
 import { cn } from "@/lib/utils";
 import { titleText } from "../ui/format";
 import { FullPost } from "./full-post";
@@ -24,7 +25,6 @@ import { useSettledValue } from "../search/use-settled";
 import { useViewer } from "../search/use-viewer";
 import { useBoardWords, USUAL_NEAR, type BoardWords } from "../ui/words";
 
-// Only for someone who asks how applying works.
 const applyWindow = lazyComponent(() => import("../tour/apply-window").then((m) => m.ApplyWindow));
 
 const SMALL = "text-[13px] leading-[1.5] text-neutral-600";
@@ -36,7 +36,6 @@ const MAIN_BUTTON = btn(
   "max-sm:in-[.b-job-sheet]:h-11.5 max-sm:in-[.b-job-sheet]:flex-1",
 );
 
-// The red pen: the old line is struck through, then the new words write themselves in.
 function PenLine({ before, after, delay }: { before: string; after: string; delay: number }) {
   const [typed, setTyped] = useState<string | null>(null);
   useEffect(() => {
@@ -67,7 +66,6 @@ function PenLine({ before, after, delay }: { before: string; after: string; dela
   );
 }
 
-// "About 12% above the usual pay for senior nurse jobs, from 40 open jobs posting pay in USD."
 function usualLine(words: BoardWords, job: BoardJob, usual: NonNullable<BoardJob["usual"]>) {
   const [before = "", after = ""] = words.t.panel.usualFrom.split("{usual}");
   const tone = cn(
@@ -86,8 +84,7 @@ function usualLine(words: BoardWords, job: BoardJob, usual: NonNullable<BoardJob
   );
 }
 
-// Reading a post counts against an hourly limit, so running down the list with the arrow keys reads only the job the
-// person stops at, and its company. A job opened any other way is read at once.
+// Reading a post counts against an hourly limit, so arrow keys read only the job they stop at.
 const ARROW_WAIT_MS = 250;
 function useMayRead(id: string): boolean {
   const [byArrow, setByArrow] = useState(false);
@@ -107,14 +104,12 @@ function useMayRead(id: string): boolean {
 }
 
 type Fit = {
-  // The tour's sample resume is on, in place of the person's own.
   sample: boolean;
   own: BoardFit | null;
   score: number | null;
   have: readonly string[];
 };
 
-// The job tab: its facts, how well it fits, the employer's post, the company and similar jobs.
 function JobTab({
   job,
   fit: { sample, own, score, have },
@@ -237,7 +232,7 @@ function JobTab({
         <button
           type="button"
           className="flex min-h-11.5 w-full cursor-pointer items-center gap-2.25 rounded-xl bg-[#f7f8fc] px-3.5 text-left text-[14px] font-medium text-neutral-950 shadow-[inset_0_0_0_1px_var(--color-neutral-200)] hover:shadow-[inset_0_0_0_1px_#a3a3a3] [&_span]:ml-auto [&_span]:text-[13px] [&_span]:text-pen-600 [&_svg]:flex-none"
-          onClick={() => openProSheet(t.fitLocked)}
+          onClick={() => openProSheet("fit", t.fitLocked)}
         >
           <LockIcon />
           {t.fitLockedButton}
@@ -266,7 +261,6 @@ function JobTab({
   );
 }
 
-// The way to a resume written for this job.
 function TailorTab({ job, own }: { job: BoardJob; own: BoardFit | null }) {
   const { t: words, rich } = useBoardWords();
   const t = words.panel;
@@ -291,7 +285,6 @@ function TailorTab({ job, own }: { job: BoardJob; own: BoardFit | null }) {
   );
 }
 
-// The tour's: the red pen going over the sample resume for this job.
 function SampleTailorTab({ job, have }: { job: BoardJob; have: number }) {
   const t = useBoardWords().t.sample;
   const count = job.skills.length;
@@ -325,7 +318,6 @@ function SampleTailorTab({ job, have }: { job: BoardJob; have: number }) {
   );
 }
 
-// How applying works, step by step, and the window that shows it.
 function ApplyTab({ job, onApply }: { job: BoardJob; onApply: () => void }) {
   const { t: words, rich } = useBoardWords();
   const t = words.panel;
@@ -360,12 +352,9 @@ export function JobPanel({
 }: {
   job: BoardJob;
   sample?: boolean;
-  // The signed-in person's own fit for this job (GET /api/board/fit), when they have a resume.
   fit?: BoardFit | null;
-  // Free, and this job is not one of the day's best matches: its fit is on Pro.
   fitLocked?: boolean;
   onClose: () => void;
-  // Opens a similar job in place; without it the links go to the job board.
   onOpenJob?: (job: BoardJob) => void;
 }) {
   const words = useBoardWords();
@@ -374,7 +363,9 @@ export function JobPanel({
   const signIn = useSignInLink();
   const openApplyLink = useApplyLink(job.id);
   const mayRead = useMayRead(job.id);
-  // Another job starts on its first tab, with the apply window closed.
+  useEffect(() => {
+    if (mayRead && !sample) track("job_opened");
+  }, [job.id, mayRead, sample]);
   const [at, setAt] = useState<{ job: string; tab: Tab; applying: boolean } | null>(null);
   const { tab, applying } = at?.job === job.id ? at : { tab: "job", applying: false };
   const show = (tab: Tab, applying = false) => setAt({ job: job.id, tab, applying });
@@ -430,7 +421,10 @@ export function JobPanel({
               id="panel-pro"
               type="button"
               className={MAIN_BUTTON}
-              onClick={() => openProSheet(fmt(t.applyPro, { company: job.company }))}
+              onClick={() => {
+                track("apply_link_wanted", { place: "job" });
+                openProSheet("apply_link", fmt(t.applyPro, { company: job.company }));
+              }}
             >
               <LockIcon />
               {t.getLink}
@@ -467,7 +461,6 @@ export function JobPanel({
           ))}
         </div>
 
-        {/* Another job starts at its top. */}
         <div
           key={job.id}
           className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5.5 pt-4.5 pb-5.5 max-sm:in-[.b-job-sheet]:p-4"

@@ -51,7 +51,6 @@ type Params = CheckCopy["params"];
 
 export function runRecruiterChecks(extraction: Extraction, now = Date.now()): RecruiterReport {
   const context = analyze(extraction);
-  // The words are file-checks.json's; a page in another language rebuilds them from the copy (text.ts).
   const checks = (Object.keys(CHECKS) as CheckId[])
     .map((id) => {
       const { status, copy } = CHECKS[id](context);

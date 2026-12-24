@@ -30,7 +30,6 @@ export type SetupChecklist = {
   remember: (target: WeakLineTarget) => void;
 };
 
-// Null until every fact behind the ticks has loaded, so no row flips from to-do to done.
 export function useSetupChecklist(): SetupChecklist | null {
   const work = useWorkProfile();
   const extension = useExtensionStatus();

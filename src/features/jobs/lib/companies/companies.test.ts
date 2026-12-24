@@ -121,7 +121,6 @@ describe("job cities and companies", () => {
       ["Acme", 3, 1, 1],
       ["Globex", 1, 0, 0],
     ]);
-    // Berlin and Munich have a job each: the tie goes to the city of the lower id.
     const [firstCity] = rows
       .filter((row) => row.city > 0 && !row.ext.endsWith("g1"))
       .sort((a, b) => a.id - b.id);
@@ -137,21 +136,18 @@ describe("job cities and companies", () => {
         job.city = 0;
       },
     );
-    // A change the ingest didn't write (here, by hand) reaches the jobs on the full build (weekly, or asked).
     await rebuildMatchIndex(db, NOW, { full: true });
     const [filled] = await db
       .select({ n: sql<number>`count(*)::int` })
       .from(packedJobs)
       .where(sql`${packedJobs.city} <> 0`);
     expect(filled?.n).toBe(3);
-    // Every write of a part draws it a new sig.
     const parts = () =>
       db
         .select({ board: jobPacks.board, part: jobPacks.part, sig: jobPacks.sig })
         .from(jobPacks)
         .orderBy(jobPacks.board, jobPacks.part);
     const before = await parts();
-    // The daily build after it reads nothing new and rewrites no job.
     await rebuildMatchIndex(db, NOW);
     expect(await parts()).toEqual(before);
   });
@@ -160,12 +156,9 @@ describe("job cities and companies", () => {
     const db = await setUp();
     const runs: RebuildStats[] = [];
     const onDone = (stats: RebuildStats) => runs.push(stats);
-    // Nothing written since: no job is read, only the companies' tallies (2 rows).
     await rebuildMatchIndex(db, NOW, { onDone });
     expect(runs.at(-1)).toMatchObject({ full: false, read: 2, written: 0, matchable: 4 });
 
-    // A new job: its board's write settled it (it leads its opening), so the build reads and writes no job; the
-    // counts cover all five.
     await saveJobs(
       db,
       ACME,
@@ -191,7 +184,6 @@ describe("job cities and companies", () => {
     const [acme] = await db.select().from(companies).orderBy(companies.board).limit(1);
     expect(acme?.roles).toBe(4);
 
-    // On the 1st of the month (UTC), or when asked, every job is read.
     const first = Date.UTC(2026, 11, 1, 6);
     await rebuildMatchIndex(db, first, { onDone });
     expect(runs.at(-1)).toMatchObject({ full: true, read: 5 + 2, written: 0 });
@@ -207,7 +199,6 @@ describe("job cities and companies", () => {
     expect(await titlesWith({ near: { city: null, lat: 48.14, lng: 11.58, km: 10 } })).toEqual([
       "Backend Engineer 2",
     ]);
-    // A city with no distance keeps its own jobs; a state keeps every city in it.
     expect(await titlesWith({ near: { city: berlin, lat: null, lng: null, km: null } })).toEqual([
       "Backend Engineer 1",
     ]);

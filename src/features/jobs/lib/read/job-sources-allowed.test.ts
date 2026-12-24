@@ -6,8 +6,7 @@ import { JOB_SOURCES } from "../types";
 
 beforeEach(resetDb);
 
-// A source added to the code but not to the table's CHECK stopped a whole daily run (2026-12-20): every collector
-// seeds all boards in one insert, so one refused row means no job is read that day.
+// All boards are seeded in one insert: a source missing from the table's CHECK stops a whole run.
 describe("job sources", () => {
   it("lets the database keep a board of every source the code reads", async () => {
     const db = await getDb();

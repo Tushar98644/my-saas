@@ -22,16 +22,13 @@ import { lockJobs } from "./paywall";
 import { profileHash, rankJobs } from "./rank";
 import { personTitles } from "./semantic";
 
-// A person's ranked matches, as POST /api/jobs/matches answers them and POST /api/start brings them with the page's lists.
-// What a plan may see is decided here, for both.
+// What a plan may see is decided here, for both routes that answer it.
 
 export type MatchesAsk = z.output<typeof JobMatchesRequestSchema>;
 
-// How often one account may ask, whichever route it asks.
 export const matchesLimit = (userId: string): Response | null =>
   limitPerMinute(`jobs:user:${userId}`, 30);
 
-// With fewer matches than this, the answer says how many the same search finds anywhere.
 const WIDER_BELOW = 200;
 
 export const askedTitles = (data: MatchesAsk): string[] =>
@@ -41,7 +38,6 @@ type Account = {
   user: SessionUser;
   rows: KnownAccount & {
     settings: RowsOf<{ settings: ReturnType<typeof settingsPart> }>["settings"];
-    // The asked titles' vectors (titleReads); left out, they weren't asked for and the ranking reads them itself.
     titles?: { id: number; code: string | null }[];
   };
 };
@@ -50,13 +46,12 @@ type Options = Account & {
   data: MatchesAsk;
   locale: Locale;
   now: number;
-  // Whether the person sees them now, so they are logged as seen.
   shown: boolean;
   defer: (write: Write) => void;
   beside?: Beside;
 };
 
-// `sent`: to call once the answer really goes out.
+// `sent`: to call only once the answer really goes out.
 export async function answerMatches(
   db: Db,
   { user, rows, data, locale, now, shown, defer, beside }: Options,
@@ -104,7 +99,6 @@ export async function answerMatches(
           ...ranking,
           lookingFor: { ...few, place: "anywhere" },
           countOnly: true,
-          // Keeping it would cost a statement.
           cache: false,
         })
       : null;
@@ -112,7 +106,7 @@ export async function answerMatches(
   return {
     answer: {
       ...ranked,
-      // Free sees each job without its apply link (src/features/jobs/lib/match/paywall.ts).
+      // Free sees each job without its apply link (paywall.ts).
       jobs: free ? lockJobs(jobs) : jobs,
       ...(free
         ? { locked: true, pins: pinsForJobs(jobs), passedToday: day?.passedToday ?? 0 }
@@ -121,7 +115,6 @@ export async function answerMatches(
       requestId: ids?.requestId ?? null,
       resumeHash: ids?.resumeHash ?? null,
     },
-    // The funnel's last step: matches the person was shown, the first page only.
     sent: () => {
       if (seen && (free || data.page === 1))
         trackJobsViewed(user.id, { jobs: jobs.length, locked: free });

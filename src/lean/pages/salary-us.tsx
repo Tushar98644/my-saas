@@ -1,6 +1,4 @@
 /** @jsxImportSource @/lean */
-// Parts of the English (US) salary amount pages: take-home pay after federal tax (src/features/salaries/lib/us-tax.ts), and the
-// links to the page asked the other way round, the neighbours and the common round amounts.
 import W from "@/data/salaries/us-tax.json";
 import {
   amountLabel,
@@ -24,7 +22,7 @@ import {
 } from "@/features/salaries/lib/us-tax";
 import { fmt } from "@/i18n/fmt";
 import { Fragment } from "../jsx-runtime";
-import { LinkList, Note, Pairs, Section } from "./salary-parts";
+import { LinkList, Note, Pairs, Section, Split, type Pair } from "./salary-parts";
 import { PaySourceLine } from "./salary-source";
 
 const usd = (value: number) => money(value, "en", false);
@@ -41,18 +39,22 @@ export function UsTakeHome({ item, gross }: { item: PayAmount; gross: number }) 
   const pay = usTakeHome(gross);
   const capped = gross > SOCIAL_SECURITY.wageBase;
   const extra = gross > MEDICARE.extraOver;
-  const rows: [string, number][] = [
+  const rows: [label: string, amount: number, part?: number][] = [
     [W.gross, pay.gross],
-    [W.incomeTax, pay.incomeTax],
-    [capped ? W.socialSecurityCapped : W.socialSecurity, pay.socialSecurity],
-    [extra ? W.medicareExtra : W.medicare, pay.medicare],
-    [W.takeHome, pay.takeHome],
+    [W.incomeTax, pay.incomeTax, 2],
+    [capped ? W.socialSecurityCapped : W.socialSecurity, pay.socialSecurity, 3],
+    [extra ? W.medicareExtra : W.medicare, pay.medicare, 4],
+    [W.takeHome, pay.takeHome, 1],
     [W.month, pay.month],
     [W.biweek, pay.biweek],
   ];
+  const parts = [pay.takeHome, pay.incomeTax, pay.socialSecurity, pay.medicare];
   return (
     <Section title={W.title}>
-      <Pairs rows={rows.map(([label, value]) => [fmt(label, RULES), usd(value)])} />
+      <Split parts={parts.map((size) => ({ size }))} />
+      <Pairs
+        rows={rows.map(([label, value, part]): Pair => [fmt(label, RULES), usd(value), part])}
+      />
       <Note>{fmt(W.intro, RULES)}</Note>
       <Note>{fmt(W.states, RULES)}</Note>
       <PaySourceLine locale="en" item={item} />
@@ -60,13 +62,11 @@ export function UsTakeHome({ item, gross }: { item: PayAmount; gross: number }) 
   );
 }
 
-// The FAQ's tax answer with the page's own take-home after it.
 export function usTaxAnswer(answer: string, gross: number): string {
   const { takeHome, month } = usTakeHome(gross);
   return `${answer} ${fmt(W.faq, { ...RULES, net: usd(takeHome), month: usd(month) })}`;
 }
 
-// The page asked the other way round, five neighbours either side, and the common round amounts.
 export function UsLinks({ item, amount }: { item: PayAmount; amount: AmountWords }) {
   const near = nearbyAmounts(item, 5, "en");
   const common = commonAmounts(item, near);

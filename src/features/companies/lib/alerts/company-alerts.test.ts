@@ -242,7 +242,6 @@ describe("the daily company alert run", () => {
     await signUp("bob@example.com", "stripe");
     await confirmAlert(db, token, NOW - 2 * DAY);
     const sender = fakeSender();
-    // job 1 was read before Ada confirmed; 2 and 3 after.
     const seen = {
       [STRIPE[0]!.id]: NOW - 3 * DAY,
       [STRIPE[1]!.id]: NOW - DAY,
@@ -261,7 +260,6 @@ describe("the daily company alert run", () => {
       .where(eq(companyAlerts.email, "ada@example.com"));
     expect(ada?.sentAt).toBe(NOW);
 
-    // The same day: nothing more. The next day: only jobs seen since the last email.
     await run(NOW + 2 * HOUR, deps(sender, { ...seen, [STRIPE[0]!.id]: NOW + HOUR }));
     expect(sender.calls).toHaveLength(1);
     await run(NOW + DAY, deps(sender, { ...seen, [STRIPE[0]!.id]: NOW + HOUR }));
@@ -320,7 +318,6 @@ describe("the daily company alert run", () => {
     await signUp("bob@example.com", "stripe", NOW - 8 * DAY);
     const outcome = await run(NOW, { sender: null, postalAddress: POSTAL });
     expect(outcome).toMatchObject({ complete: true, stats: { pruned: 1, emailed: 0 } });
-    // No postal address for the footer (production today): a confirmed address gets nothing either.
     const db = await getDb();
     await confirmAlert(db, await signUp("ada@example.com", "stripe"), NOW - 2 * DAY);
     const sender = fakeSender();

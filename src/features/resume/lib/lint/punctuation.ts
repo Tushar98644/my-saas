@@ -9,7 +9,6 @@ type Ending = "stop" | "none";
 
 const CONTENT = /[\p{L}\p{N}]/u;
 const CLOSING_QUOTES = /["'”’»]+$/u;
-// French puts a space before "?", "!" and ";", so "Prêt ?" still ends in a mark.
 const OTHER_MARK = /[?!…]$|\.\.$/u;
 const BRACKET_AFTER_STOP = /\.\s*[)\]]+$/u;
 const DOTTED_INITIALS = /(?:^|[^\p{L}])(?:\p{L}{1,2}\.){2,}$/u;
@@ -45,7 +44,6 @@ const MESSAGES: Record<Ending, { most: LintMessage; first: LintMessage }> = {
 export function lineEnding(text: string, lang: ContentLang = "en"): Ending | null {
   if (!CONTENT.test(text)) return null;
   const unquoted = text.trimEnd().replace(CLOSING_QUOTES, "");
-  // « Prix. » keeps a space before its closing quote.
   const end = lang === "en" ? unquoted : unquoted.trimEnd();
   if (OTHER_MARK.test(end) || BRACKET_AFTER_STOP.test(end)) return null;
   if (!end.endsWith(".")) return "none";

@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import data from "@/data/places/cities.json";
 import type { City } from "./cities";
 
-// A fresh copy of the module each time, so no earlier test has built its tables yet.
 async function freshCities() {
   vi.resetModules();
   return import("./cities");
@@ -37,7 +36,6 @@ describe("cities", () => {
     expect(cityIdsIn(shanghai!.country, shanghai!.admin)).toContain(shanghai!.id);
     expect(normalize).not.toHaveBeenCalled();
 
-    // The first lookup by name reads them all, and hands back the very same city.
     expect(citiesNamed("shanghai")[0]).toBe(shanghai);
     expect(normalize).toHaveBeenCalled();
   });

@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
-// Whether something has been loading long enough to say so: a quick answer never flashes a placeholder.
 const SLOW_MS = 160;
 
 export function useSlow(loading: boolean): boolean {
@@ -21,7 +20,6 @@ export function useSlow(loading: boolean): boolean {
 
 const BAR = "block h-3 animate-wait rounded-md bg-[#eceff5]";
 
-// Rows in the shape of the list that is coming; "plain" for a list without logos.
 export function ListWaiting({
   label,
   rows = 8,

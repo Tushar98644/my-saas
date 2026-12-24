@@ -8,7 +8,6 @@ import type { Resume } from "@/features/resume/lib/schema";
 
 let emails = 0;
 
-// An API route compiles on its first call under next dev, which can outlast the 15 s action timeout.
 const API = { timeout: 60_000 };
 
 export function uniqueEmail(label = "user"): string {
@@ -21,7 +20,6 @@ async function okJson<T>(response: APIResponse, what: string): Promise<T> {
   return (await response.json()) as T;
 }
 
-// Dev auth hands the code back in the response, so no email is sent; the cookie lands in the page's context.
 export async function signIn(page: Page, email = uniqueEmail()): Promise<SessionUser> {
   const sent = await okJson<RequestCodeResponse>(
     await page.request.post("/api/auth/request-code", { ...API, data: { email } }),
@@ -35,7 +33,6 @@ export async function signIn(page: Page, email = uniqueEmail()): Promise<Session
   return user;
 }
 
-// The real form, for specs about signing in itself: /login, the dev code shown on screen, then /dashboard.
 export async function signInWithForm(page: Page, email = uniqueEmail()): Promise<string> {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(email);
@@ -54,7 +51,6 @@ export function sampleResume(): Resume {
   return createSampleResume();
 }
 
-// Saves a resume to the signed-in account, as the studio's sync would; it shows up on the next page load.
 export async function seedResume(page: Page, resume: Resume = sampleResume()): Promise<Resume> {
   await okJson(
     await page.request.put(`/api/resumes/${resume.id}`, { ...API, data: resume }),
@@ -63,7 +59,6 @@ export async function seedResume(page: Page, resume: Resume = sampleResume()): P
   return resume;
 }
 
-// A one-page text PDF the upload step reads without AI, for setInputFiles.
 export async function resumePdf(): Promise<{ name: string; mimeType: string; buffer: Buffer }> {
   return {
     name: "resume.pdf",
@@ -72,7 +67,6 @@ export async function resumePdf(): Promise<{ name: string; mimeType: string; buf
   };
 }
 
-// Mock billing switches the plan at once.
 export async function subscribe(
   page: Page,
   plan: PaidPlanId = "pro",

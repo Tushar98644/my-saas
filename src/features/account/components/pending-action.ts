@@ -1,12 +1,10 @@
 import { readJsonItem, removeItem, writeJsonItem } from "@/lib/browser-storage";
 
-// `kind` names the action and what it's on (e.g. "fix:<resume id>"); `ids` is what it needs to run again.
 export type PendingAction = { kind: string; ids?: Record<string, string> };
 
 type Saved = { kind: string; ids: Record<string, string>; path: string; at: number };
 
 const KEY = "otto-pending-action-v1";
-// Room for Google's account picker and a second factor, never long enough to fire an old click later.
 const PENDING_ACTION_MAX_AGE_MS = 10 * 60 * 1000;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -50,7 +48,6 @@ export function takePendingAction(
     clearPendingAction();
     return null;
   }
-  // Another hook on the page may own it, so it stays put.
   if (saved.kind !== kind || saved.path !== currentPath()) return null;
   clearPendingAction();
   return saved.ids;

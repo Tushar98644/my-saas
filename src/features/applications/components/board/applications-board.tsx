@@ -54,14 +54,11 @@ import {
 } from "./use-board-extras";
 import { useBoardDrag, type DragMode, type DropPoint } from "./use-board-drag";
 
-// The four stages stand side by side; closed ones wait under them.
 const STAGES = BOARD_COLUMNS.filter((name) => name !== "closed");
 
 const COUNT =
   "min-w-5.5 rounded-full px-1.75 text-center text-[13px]/5 font-semibold text-(--tag-ink) tabular-nums";
-// Where the card would land: a dashed line in the stage's paint.
 const OVER = "outline-2 outline-(--tag) outline-dashed";
-// A long lane scrolls inside itself and ends with the screen. The edges leave room for a card's focus ring.
 const LANE =
   "lg:-m-0.75 lg:max-h-[max(380px,calc(100dvh-420px))] lg:overflow-y-auto lg:overscroll-contain lg:p-0.75";
 
@@ -74,12 +71,10 @@ function sentAt(): number {
 export type ApplicationsBoardProps = {
   applications: readonly Application[];
   resumes: readonly Resume[];
-  // The resumes and the older copies this browser knows by name.
   copies: readonly CopyRef[];
   toApply: readonly ToApplyItem[];
   writings: readonly Writing[];
   now: number;
-  // The stage the address asked for: shown first on a phone, scrolled to when the columns don't all fit.
   focus?: BoardColumn;
   onNeedsDetails: (resumeId: string | null) => void;
 };
@@ -108,11 +103,9 @@ export function ApplicationsBoard({
   );
   const [closedOpen, setClosedOpen] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
-  // A link from Otto for Chrome (#saved-<id>) lands on that job's card.
   const [focusKey, setFocusKey] = useState<string | null>(linkedPost ? `post:${linkedPost}` : null);
   const [ask, setAsk] = useState<MoveAsk | null>(null);
   const [shown, setShown] = useState<Partial<Record<BoardColumn, number>>>({});
-  // A stage tab brings its column into view inside the board's own scroller, not the page.
   useEffect(() => {
     const scroller = scrollerRef.current;
     const column = focus
@@ -263,7 +256,6 @@ export function ApplicationsBoard({
     else void create({ kind: "to_apply", key: move.item.key, item: move.item }, reply, mode);
   }
 
-  // A phone shows one stage at a time, and closed ones sit folded under the board.
   function showStage(name: BoardColumn) {
     if (name === "closed") setClosedOpen(true);
     else setTab(name);
@@ -530,7 +522,6 @@ export function ApplicationsBoard({
   );
 }
 
-// More cards come by themselves when the end of the lane is reached; the button is there for the keyboard.
 function LoadMore({ label, onMore }: { label: string; onMore: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const more = useEffectEvent(onMore);

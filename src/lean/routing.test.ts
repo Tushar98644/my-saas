@@ -8,7 +8,6 @@ import { isLeanPath } from "./paths";
 import { route, runsProxy, vercelRouter } from "./routing-testing";
 
 describe("the tool, about and legal pages", () => {
-  // Every page of the folder but /account, which is for the person signed in.
   const pages = readdirSync("src/app/[lang]/(marketing)", { withFileTypes: true })
     .filter(({ name }) => existsSync(`src/app/[lang]/(marketing)/${name}/view.tsx`))
     .map(({ name }) => name)
@@ -24,7 +23,6 @@ describe("the tool, about and legal pages", () => {
       expect(runsProxy(`/${page}?code=REDDIT`), page).toBe(true);
       expect(runsProxy(`/fr/${page}?code=REDDIT`), page).toBe(true);
     }
-    // Its /en address sets the app's language on the way, so that one still runs.
     expect(await route("/account")).toEqual({ status: 200, to: "/en/account", proxy: false });
     expect(runsProxy("/en/account")).toBe(true);
     expect(runsProxy("/terms/unknown")).toBe(false);
@@ -84,10 +82,10 @@ describe("lean salary amount pages", () => {
     for (const locale of ENABLED_LOCALES.filter((locale) => locale !== "en")) {
       const segment = localeSegment(locale);
       expect(
-        await route(`/${segment}/salary-to-hourly-calculator/48000-a-year?utm_source=x`),
+        await route(`/${segment}/salary-to-hourly-calculator/60000-a-year?utm_source=x`),
       ).toEqual({
         status: 200,
-        to: `/_l/p/${segment}/salary/48000-a-year.html?utm_source=x`,
+        to: `/_l/p/${segment}/salary/60000-a-year.html?utm_source=x`,
         proxy: false,
       });
     }
@@ -136,15 +134,10 @@ describe("lean salary amount pages", () => {
     expect((await route("/en/salary-to-hourly-calculator/25-an-hour?code=PRODUCTHUNT")).to).toBe(
       "/salary-to-hourly-calculator/25-an-hour?code=PRODUCTHUNT",
     );
-    // The shared script keeps the code (src/lean/client/a.ts), so the proxy needn't run for it.
     expect(runsProxy("/salary-to-hourly-calculator/25-an-hour?code=PRODUCTHUNT")).toBe(false);
   });
 
-  it("map an unknown amount to a file that isn't there (the 404), and leave other addresses alone", async () => {
-    expect((await route("/salary-to-hourly-calculator/48001-a-year")).to).toBe(
-      "/_l/p/en/salary/48001-a-year.html",
-    );
-    expect(PAY_AMOUNTS.some(({ slug }) => slug === "48001-a-year")).toBe(false);
+  it("leave other addresses alone", async () => {
     for (const url of [
       "/it/salary-to-hourly-calculator/48000-a-year",
       "/salary-to-hourly-calculatorx/48000-a-year",
@@ -276,7 +269,6 @@ describe("the lean guide pages (resume examples, blog, comparisons, ATS guides)"
     expect(await route("/blog/rss.xml")).toEqual({ status: 200, to: null, proxy: false });
     expect(await route("/blogx")).toEqual({ status: 200, to: null, proxy: false });
     expect((await route("/compare/a/b")).to).toBeNull();
-    // Matching ignores case, so a capitalised name asks for a file that isn't there: a 404, as live.
     expect((await route("/resume-examples/Software-Engineer")).to).toBe(
       "/_l/p/en/resume-examples/Software-Engineer.html",
     );

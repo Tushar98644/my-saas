@@ -1,4 +1,3 @@
-// Which listed job the map points at: the row under the pointer, else the one last picked.
 // Each pick counts a turn, so picking the same row again still brings the map back to it.
 export type JobFocusState = { hover: string | null; picked: string | null; turn: number };
 

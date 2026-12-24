@@ -8,7 +8,6 @@ export type { Extraction, FileKind } from "./types";
 
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d];
 const ZIP_MAGIC = [0x50, 0x4b, 0x03, 0x04];
-// OLE compound file: legacy .doc, and also what Word writes for a password-protected .docx.
 const OLE_MAGIC = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 
 const startsWith = (data: Uint8Array, magic: number[]) =>

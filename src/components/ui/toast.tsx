@@ -100,14 +100,12 @@ export function dismissToast(id: string): void {
 
 function runAction(id: string) {
   const handler = handlers.get(id);
-  // Settled first, so closing the toast below reports "action" and never "closed".
   handlers.delete(id);
   dismissToast(id);
   handler?.action?.onAction();
   handler?.onClose?.("action");
 }
 
-// The root layout's words, in the page's language: no messages provider reaches this high.
 export type ToasterWords = { region: string; dismiss: string };
 
 const ENGLISH_WORDS: ToasterWords = { region: "Notifications", dismiss: "Dismiss" };
@@ -116,7 +114,6 @@ export function Toaster({ words = ENGLISH_WORDS }: { words?: ToasterWords }) {
   const items = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const modalHost = useSyncExternalStore(subscribeModalHosts, getTopModalHost, () => null);
 
-  // The live region is always in the page, so screen readers notice toasts added to it.
   const region = (
     <section
       aria-label={words.region}

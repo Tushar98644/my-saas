@@ -11,7 +11,6 @@ export const dynamic = "force-dynamic";
 
 const LIMIT = { name: "fill", limit: 240, windowMs: HOUR_MS };
 
-// What Fill with Otto puts into a form: contacts and history from the resume it will send, and the saved answers.
 export async function GET(req: Request): Promise<Response> {
   const params = new URL(req.url).searchParams;
   const picked = ResumeIdSchema.safeParse(params.get("resume"));

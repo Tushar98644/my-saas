@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils";
 
-// The line icons the shared chrome and blocks draw.
 const SHAPES = {
   check: <path d="M20 6 9 17l-5-5" />,
   x: <path d="M18 6 6 18M6 6l12 12" />,

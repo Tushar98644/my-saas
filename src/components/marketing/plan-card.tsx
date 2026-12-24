@@ -3,7 +3,6 @@ import { Icon } from "@/components/site/icons";
 import { k } from "@/components/site/kit";
 import { IntentLink } from "@/components/site/intent-link";
 import { PLANS, type PlanId } from "@/config/plans";
-import { cn } from "@/lib/utils";
 import type { PlanCopy } from "./plan-features";
 
 type PlanCardProps = {
@@ -14,10 +13,9 @@ type PlanCardProps = {
   note: string;
 };
 
-// The plans side by side: one white sheet in two halves, their prices, lists and buttons on the same lines.
 export function PlanCards({ plans }: { plans: readonly PlanCardProps[] }) {
   return (
-    <div className={cn(k.panel, "grid lg:grid-cols-2")}>
+    <div className="grid lg:grid-cols-2">
       {plans.map((plan) => (
         <PlanCard key={plan.planId} {...plan} />
       ))}
@@ -26,10 +24,9 @@ export function PlanCards({ plans }: { plans: readonly PlanCardProps[] }) {
 }
 
 function PlanCard({ planId, copy, price, cta, note }: PlanCardProps) {
-  // What a plan has on top of another ("Everything in Free, plus:") is a row like the others, so both lists line up.
   const rows = copy.lead ? [copy.lead, ...copy.features] : copy.features;
   return (
-    <div className="grid content-start gap-5 border-border p-6 not-first:border-t max-sm:p-4 lg:row-span-3 lg:grid-rows-subgrid lg:not-first:border-t-0 lg:not-first:border-l">
+    <div className="grid content-start gap-5 border-border px-7 py-6 not-first:border-t max-sm:px-4.5 max-sm:py-5 lg:row-span-3 lg:grid-rows-subgrid lg:not-first:border-t-0 lg:not-first:border-l">
       <div className="flex items-start justify-between gap-6">
         <div>
           <h3 className="text-[16px]/6 font-semibold text-ink">{PLANS[planId].name}</h3>

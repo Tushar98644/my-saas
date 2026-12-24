@@ -129,7 +129,6 @@ You must have at least 4 hours of overlap with PST.`;
   it("checks 'within N hours' against the profile, or the device when the profile has none", () => {
     const post =
       "Remote-friendly: you can work from anywhere in Canada, within 3 hours of Eastern Time.";
-    // Regina keeps UTC-6 all year; zones changing their clocks differ across tz data versions.
     const regina = profile({ country: "CA", timeZone: "America/Regina" });
     expect(run("Toronto, ON", post, regina).time_zone).toMatchObject({
       verdict: "ok",
@@ -189,15 +188,12 @@ You must have the right to work in the UK or be eligible for a Skilled Worker vi
   });
 
   it("keeps a post its place line calls remote as remote past a bare 'hybrid' in the text", () => {
-    // From a live Personio post: the place line said "Berlin (Remote)", a perk line said this.
     const perk =
       "Du hast die Möglichkeit in unserem brandneuen Büro in Berlin zu arbeiten und hybrid.";
     const labelled = run("Remote · Berlin, DE", perk, MANILA).location;
     expect(labelled?.note).not.toMatch(/isn't remote/);
     expect(labelled?.note).toMatch(/says remote/);
-    // No label: the word alone still reads as office work.
     expect(run("Berlin, DE", perk, MANILA).location?.note).toMatch(/isn't remote/);
-    // A rule about the office outweighs the label.
     const rule = "This role is hybrid, 3 days a week in our Berlin office.";
     expect(run("Remote · Berlin, DE", rule, MANILA).location?.note).toMatch(/isn't remote/);
   });

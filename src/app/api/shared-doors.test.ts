@@ -13,8 +13,6 @@ import { GET as company } from "./board/companies/[slug]/route";
 import { GET as founders } from "./board/companies/[slug]/founders/route";
 import { POST as feedback } from "./feedback/route";
 
-// What everybody shares is never one network's to use up, nor one that refuses a member.
-
 vi.mock(
   "next/headers",
   async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,

@@ -8,7 +8,7 @@ import { MIGRATION_HISTORY_DDL, readMigrations } from "./migration-files";
 import { PGLITE_EXTENSIONS } from "./pglite-extensions";
 import * as schema from "./schema";
 
-// Read when the database opens, so a script can point it at another folder first (src/db/job-db.ts: JOB_DB_DIR).
+// Read when the database opens, so a script can point it at another folder first.
 const dataDir = () => process.env.OTTO_PGLITE_DIR?.trim() || path.join(process.cwd(), ".pglite");
 
 const AUTH_USER_SHIM_TRIGGER = `

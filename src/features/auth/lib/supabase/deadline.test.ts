@@ -12,7 +12,6 @@ const SUPABASE_URL = "https://abcdefgh.supabase.co";
 const SESSION_COOKIE = "sb-abcdefgh-auth-token";
 const USER_ID = "6f1c1b7e-8a3c-4c39-9a51-8f4c6b0f2d11";
 
-// Like a server that took the call and went quiet: it only ends when the signal aborts.
 function stalledFetch() {
   return vi.spyOn(globalThis, "fetch").mockImplementation(
     (_input, init) =>

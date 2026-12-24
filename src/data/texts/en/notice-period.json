@@ -10,6 +10,7 @@
   "intro": "Enter the day you give notice and your notice period to see your last day.",
   "privacy": "Worked out in your browser. Nothing you enter is sent.",
   "tool": {
+    "title": "When you resign",
     "given": "Day you resign",
     "amount": "Notice period",
     "unit": "Unit",

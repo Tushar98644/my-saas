@@ -7,10 +7,6 @@ import { paidKey } from "../log";
 import type { Payer } from "./call";
 import { COUNTED, cycleKey, monthKey, resolvePeriod } from "./usage";
 
-// What an account's meters read, for the statement that signs it in. Its plan, so its period, comes back in the same
-// answer: the rows are those of every period it could be in, and the right ones are picked here.
-
-// No billing period, 3 months or a year, is longer.
 const LONGEST_PERIOD_MS = 400 * DAY_MS;
 
 export const countReads = (id: AccountId, now: number) => ({
@@ -24,7 +20,6 @@ export const countReads = (id: AccountId, now: number) => ({
           and(
             eq(usage.subject, id),
             inArray(usage.feature, COUNTED),
-            // Months are "2026-12"; billing months sort after "cycle:".
             or(
               eq(usage.period, monthKey(now)),
               gte(usage.period, cycleKey(now - LONGEST_PERIOD_MS)),
@@ -36,7 +31,6 @@ export const countReads = (id: AccountId, now: number) => ({
 
 export type CountReads = ReturnType<typeof countReads>;
 
-// An account as its sign-in read it, or as a caller that knows it read the same rows.
 type Read<P extends Parts> = Pick<SignedIn<P>, "user" | "creditCents" | "now" | "rows">;
 
 export function payerOf({ user, creditCents, now, rows }: Read<CountReads>): Payer {
@@ -45,7 +39,6 @@ export function payerOf({ user, creditCents, now, rows }: Read<CountReads>): Pay
   return { user, creditCents, now, counts };
 }
 
-// Credit bought lately, for creditOf's monthCents.
 export const topupReads = (id: AccountId, now: number) => ({
   topups: part({ cents: billingLog.cents, at: billingLog.at }, (row) =>
     selecting
@@ -61,7 +54,6 @@ export const topupReads = (id: AccountId, now: number) => ({
   ),
 });
 
-// The email's fingerprint (paid-before.ts emailFingerprint), worked out where only the statement knows the email.
 const SIGNED_IN_FINGERPRINT = sql<string>`(select encode(sha256(convert_to("email", 'UTF8')), 'hex') from "user")`;
 
 export const meterReads = (
@@ -74,7 +66,6 @@ export const meterReads = (
   ...paidReads(fingerprint),
 });
 
-// Whether this email paid before, under any account.
 export const paidReads = (fingerprint: string | SQL<string> = SIGNED_IN_FINGERPRINT) => ({
   paid: part({ at: billingLog.at }, (row) =>
     selecting.select(row).from(billingLog).where(paidKey(fingerprint)).limit(1),

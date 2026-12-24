@@ -89,7 +89,6 @@ function cleanTerms(terms: readonly string[]): string[] {
   return out;
 }
 
-// The question asked when the AI's own isn't one, in the app's language.
 export type AskWords = Translation<typeof studioTailorEn.reasons.asks> & { keepCase?: boolean };
 
 function cleanAsk(ask: string, text: string, terms: readonly string[], words: AskWords): string {
@@ -103,7 +102,6 @@ function cleanAsk(ask: string, text: string, terms: readonly string[], words: As
   return fmt(words.experience, { phrase: phrase.replace(/[.?!]+$/u, "") });
 }
 
-// A name longer than a chip isn't one; the chip then shortens the requirement itself.
 function cleanLabel(label: string | undefined): string {
   const name = oneLine(label ?? "").replace(/[.,;:]+$/u, "");
   return name.length <= LABEL_CHARS && name.split(" ").length <= MAX_LABEL_WORDS ? name : "";

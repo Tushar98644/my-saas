@@ -3,7 +3,7 @@ import { saveSettings } from "@/features/account/lib/settings";
 import type { EmailList } from "./types";
 import { stopEmailUpdates } from "./updates";
 
-// The lists of emails no longer sent keep their choice, so links in emails already sent still work and an opt-out is never lost.
+// Emails no longer sent keep their choice, so old unsubscribe links work and no opt-out is lost.
 const OLD_LISTS = {
   reminders: { emailReminders: false },
   career: { careerEmails: false },
@@ -17,7 +17,6 @@ async function stopOldList(userId: string, list: keyof typeof OLD_LISTS): Promis
   return (await saveSettings(userId, set, { userId: userSettings.userId })) !== null;
 }
 
-// The one-click unsubscribe for each list; false when the account is gone.
 export async function stopEmails(userId: string, list: EmailList): Promise<boolean> {
   if (list === "updates") return stopEmailUpdates(userId);
   return stopOldList(userId, list);

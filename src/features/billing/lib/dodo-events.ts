@@ -19,7 +19,6 @@ export type SignatureCheck = "valid" | "missing" | "malformed" | "mismatch" | "s
 export type WebhookVerification =
   { check: "valid"; eventId: string } | { check: Exclude<SignatureCheck, "valid">; eventId: null };
 
-// Standard Webhooks keys are the secret after "whsec_", base64-decoded; null when it can't be one.
 export function webhookKey(secret: string): Buffer | null {
   const trimmed = secret.trim();
   const encoded = (
@@ -50,7 +49,7 @@ export function verifyWebhook(
   ) {
     return refuse("malformed");
   }
-  // A rotation can bring one entry per secret: any matching v1 entry counts, other versions are skipped.
+  // A rotation can bring one entry per secret: any matching v1 entry counts.
   const candidates = signature.split(" ").flatMap((entry) => {
     const value = entry.startsWith("v1,") ? entry.slice(3) : "";
     return SIGNATURE.test(value) ? [Buffer.from(value, "base64")] : [];
@@ -101,7 +100,6 @@ const KIND_BY_TYPE: ReadonlyMap<string, EventKind> = new Map<string, EventKind>(
   ...DISPUTE_EVENTS.map((type): [string, EventKind] => [type, "dispute"]),
 ]);
 
-// The endpoint's filter_types: an empty filter would deliver every event type.
 export const HANDLED_EVENT_TYPES: readonly string[] = [...KIND_BY_TYPE.keys()];
 
 export function classify(type: string): EventKind {
@@ -155,7 +153,6 @@ export const DodoPaymentSchema = z.object({
   customer: z.object({ customer_id: IdSchema }),
 });
 
-// Only the top-up path reads a one-time payment's products and amounts, so only it refuses odd ones.
 export const TopupPaymentSchema = DodoPaymentSchema.extend({
   product_cart: z
     .array(z.object({ product_id: IdSchema, quantity: z.number().int().min(1) }))
@@ -176,7 +173,6 @@ const CartProducts = z
   })
   .catch({ product_cart: null });
 
-// The products a payment names, read leniently: any payment may carry an odd cart.
 export function cartProducts(data: unknown): string[] {
   const cart = CartProducts.parse(data).product_cart ?? [];
   return cart.map((item) => item.product_id).filter(Boolean);
@@ -229,7 +225,6 @@ export function toState(
     subscriptionId: sub.subscription_id,
     pricePlan: ours?.plan ?? null,
     priceInterval: ours?.interval ?? null,
-    // Pending, failed and unknown statuses get a word no plan maps to, so they change nothing.
     status: mapped ?? `dodo:${sub.status}`,
     renewsAt: mapped === "scheduled_cancel" || mapped === "canceled" ? null : end,
     periodStartsAt: start,
@@ -238,7 +233,7 @@ export function toState(
   };
 }
 
-// Anyone can put metadata on a Dodo payment link, so an id counts only with the signature our server added.
+// Anyone can put metadata on a payment link, so an id counts only with our server's signature.
 export function signedUserId(
   metadata: Record<string, unknown> | null | undefined,
   signingSecret: string,

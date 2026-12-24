@@ -17,7 +17,6 @@ export type TailorDraft = {
   link?: string;
   posting?: ReadJob | null;
   paste?: boolean;
-  // Our own job: ties the tailored copy to it, also on Free, whose jobs come without their link.
   jobId?: string;
 };
 
@@ -237,14 +236,12 @@ export type QueuedJob = {
   readLink: boolean;
   jobId?: string;
   posting?: ReadJob;
-  // false: show the post read from the link and wait for the Compare press.
   compare?: boolean;
 };
 
 let queuedVersion = 0;
 const queue = createListeners();
 
-// Lets an open Tailor step pick up a job queued while it shows, such as from a /studio?job= link.
 export const subscribeQueuedJob = queue.subscribe;
 
 export function queuedJobVersion(): number {
@@ -307,7 +304,6 @@ function savedOf(draft: TailorDraft, last: SavedResult | null): Saved {
   };
 }
 
-// A result runs to tens of KB and rarely changes while the post is typed, so its JSON is kept.
 function write({ draft, last }: Saved): void {
   try {
     let json = "null";
@@ -331,7 +327,6 @@ export function saveTailorSession(draft: TailorDraft, last: SavedResult | null):
   write(savedOf(draft, last));
 }
 
-// Typing in the post writes at most every DRAFT_SAVE_MS; loadDraft and loadResult see it at once.
 export function queueTailorSession(draft: TailorDraft, last: SavedResult | null): void {
   queued = savedOf(draft, last);
   queuedTimer ??= setTimeout(flushTailorSession, DRAFT_SAVE_MS);

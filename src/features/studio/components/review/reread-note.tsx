@@ -44,7 +44,6 @@ export function RereadNote({ resumeId }: { resumeId: string }) {
       const { resumes, putVersionBack } = useStudioStore.getState();
       const current = resumes[resumeId];
       if (usedAI && current && current.updatedAt !== before) {
-        // Edited while Otto read: the edits stay, and the read waits in Versions.
         const read = newVersion(withReadContent(current, resume), t.done, Date.now(), true);
         putVersionBack(resumeId, read);
         noteReadByAI(resumeId);

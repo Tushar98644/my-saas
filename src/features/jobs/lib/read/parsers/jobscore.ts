@@ -13,9 +13,7 @@ import {
   type RawJob,
 } from "./shared";
 
-// A JobScore careers site's job feed, `careers.jobscore.com/jobs/{company}/feed.json`: JobScore's "Job Feed API",
-// which it tells customers to build their careers pages on (docs/job-sources.md). robots.txt disallows only
-// `/apply_flow/`. Every published job with its whole post, place and opened date.
+// robots.txt disallows only /apply_flow/.
 
 export const jobscoreFeedUrl = (company: string) =>
   `https://careers.jobscore.com/jobs/${encodeURIComponent(company)}/feed.json`;
@@ -33,7 +31,6 @@ const JobscoreJob = z.object({
   created_on: nullishString,
   description: nullishString,
   job_type: nullishString,
-  // "No | Must be able to work onsite all of the time", "Yes | …", "Hybrid | …".
   remote: nullishString,
 });
 
@@ -52,7 +49,6 @@ export function parseJobscore(json: unknown, company: string): RawJob[] {
     if (!link) return [];
     const url = new URL(link);
     if (url.hostname !== "careers.jobscore.com") return [];
-    // The feed's own tracking (?ref=rss&sid=68) stays off the link.
     url.search = "";
     const workplace = (job.remote ?? "").split("|")[0]!.trim().toLowerCase();
     const where =

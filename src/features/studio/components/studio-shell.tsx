@@ -60,7 +60,6 @@ export function StudioShell() {
   const { requireUser } = gate;
   const t = useMessages("studio");
   const pathname = usePathname();
-  // Before the first effects ask who is here and what they keep (dashboard/components/ask-start.ts).
   useLayoutEffect(() => {
     if ("ottoStart" in window) startApp(pathname, false);
   }, [pathname]);
@@ -90,7 +89,6 @@ export function StudioShell() {
 }
 
 function StudioSteps() {
-  // A boolean, not the resume, so typing in the editor doesn't re-render the stepper.
   const hasResume = useStudioStore((s) =>
     s.activeId ? Object.hasOwn(s.resumes, s.activeId) : false,
   );

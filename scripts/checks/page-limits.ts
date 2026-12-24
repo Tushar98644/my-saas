@@ -1,5 +1,3 @@
-// Fails the build when a finished page is heavier than its limit, or loads a file from our own site and not from the
-// static files' address (src/lib/assets/page-limits.ts, docs/light-pages.md "Limits"). The live site then stays as it is.
 import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { LEAN_PAGE_DIR } from "@/lean/paths";
@@ -8,7 +6,6 @@ import { staticFilesUrl } from "@/lib/assets/static-files-url";
 import { absoluteUrl } from "@/lib/seo/urls";
 
 if (!staticFilesUrl(process.env)) {
-  // Pages then rightly print their styles and name their own files.
   console.log("[page-limits] off: the site serves its own files.");
   process.exit(0);
 }
@@ -17,18 +14,17 @@ const DIST = process.env.OTTO_NEXT_DIST_DIR?.trim() || ".next";
 const SITE = new URL(absoluteUrl("/")).host;
 const pages = new Map<string, WeighedPage>();
 
-// A page's address from its file: "en.body" is /, "fr/map.body" is /fr/map.
 function weigh(file: string, name: string) {
   const address = `/${name.replace(/\.(body|html)$/, "")}`.replace(/^\/en(?=\/|$)/, "") || "/";
   const page = weighPage(address, readFileSync(file, "utf8"), SITE);
-  // A page without data is a file and a saved page both: neither copy may hide what is wrong with the other.
+  // A page without data is a file and a saved page both: neither may hide the other's faults.
   if (!pages.has(address) || isBroken(page)) pages.set(address, page);
 }
 
 const printed = path.join("public", LEAN_PAGE_DIR);
 for (const name of globSync("**/*.html", { cwd: printed })) weigh(path.join(printed, name), name);
 
-// The pages Next.js saved. On Vercel it keeps them in route-cache, under a hash of their source file.
+// On Vercel, Next.js keeps saved pages in route-cache, under a hash of their source file.
 const server = path.join(DIST, "server");
 for (const kept of ["app", "route-cache/APP_ROUTE/*/$"])
   for (const name of globSync(`${kept}/**/*.body`, { cwd: server })) {

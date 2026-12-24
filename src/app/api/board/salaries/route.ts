@@ -13,10 +13,7 @@ import { fail, NO_STORE, ok } from "@/lib/api/respond";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// What the board's open jobs pay (src/features/board/lib/salaries.ts): counts and medians in one currency, the same answer
-// for everyone, kept by the CDN like /api/board; a query not in canonical form is sent to the one that is. `full=1`
-// has every role and country and needs a free account; each counts as one of its pages for the day. Never a job, an
-// apply link, a post or a source.
+// Never a job, an apply link, a post or a source.
 const SAYS = {
   name: "board.salaries",
   failed: "Couldn't load salaries right now. Please try again.",
@@ -29,7 +26,6 @@ const answer = boardSearch({
   door: (query) => (query.full ? "account" : null),
 });
 
-// &me=1: the page also asks who is looking (GET /api/me), so both come in one answer, from one statement.
 const answerAndMe = accountRoute(
   {
     ...SAYS,

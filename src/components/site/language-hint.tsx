@@ -12,7 +12,6 @@ const HINT_DISMISSED_KEY = "otto_language_hint";
 
 const noSubscription = () => () => {};
 
-// Read once: the same array each render, as useSyncExternalStore needs.
 let languagesRead: readonly string[] | null = null;
 
 function browserLanguages(): readonly string[] {
@@ -36,7 +35,6 @@ function remember(): void {
   }
 }
 
-// The browser's first language that this page is published in, other than English.
 function hintTarget(
   languages: readonly string[],
   available: readonly { locale: Locale; href: string }[],
@@ -50,7 +48,6 @@ function hintTarget(
   return null;
 }
 
-// English pages only: offers this page in the browser's language, never redirects. Fixed, so nothing moves.
 export type HintProps = {
   hints: Partial<Record<Locale, HintCopy>>;
   links: LanguageLinks;
@@ -58,7 +55,6 @@ export type HintProps = {
 
 export function LanguageHint({ hints, links }: HintProps) {
   const pathname = usePathname() ?? "";
-  // The server and hydration see no browser and render nothing; the browser's values follow.
   const languages = useSyncExternalStore(noSubscription, browserLanguages, () => null);
   const wasDismissed = useSyncExternalStore(noSubscription, dismissed, () => true);
   const [closed, setClosed] = useState(false);

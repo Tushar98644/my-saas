@@ -2,13 +2,11 @@
 /* The lean pages build their own sheet (src/lean/build.ts), and tests draw nothing. */
 @source not "../lean";
 @source not "../**/*.test.{ts,tsx}";
-/* Files only the light pages draw, which carry their own styles (src/lean/app/build.ts).
-   src/tests/app-styles.test.ts fails when the app imports one of them. */
 @source not "../{content,data}";
 @source not "../app/*/{(marketing),(site)}/**/*.tsx";
 @source not "../features/tools";
 @source not "../components/marketing/*.tsx";
-@source "../components/marketing/{section,smooth-scroll}.tsx";
+@source "../components/marketing/{section,faq-list,smooth-scroll}.tsx";
 @source not "../features/board/components/{companies,home,map,tour}";
 @source not "../features/board/components/{,job/,search/}*.tsx";
 
@@ -42,10 +40,10 @@
   size-adjust: 105.48%;
 }
 
-/* While a .site-v2 frame is open (the public pages, the app), so portaled dialogs and toasts match too. */
 @custom-variant v2 (:root:has(.site-v2) &);
-/* Only inside the signed-in app's site-v2 shell, not the studio or the public pages. */
 @custom-variant app (:root:has(.site-v2[data-app-shell]) &);
+/* Someone is moving with the Tab key (lib/watch-keys.ts): a text box shows its ring to them, never to a click. */
+@custom-variant keys (:root[data-keys] &);
 
 /* Inline: next/font sets the face on the page's own frame, below :root. */
 @theme inline {
@@ -53,15 +51,15 @@
 }
 
 @theme {
-  /* The job board's own names (docs/design.md): a pearl page, one ink blue, and the pen drawings' soft paints. Its
-     greys are Tailwind's neutrals. */
   --breakpoint-wide: 1101px;
-  /* The one easing of everything that moves on its own: quick off, soft landing. */
   --ease-move: cubic-bezier(0.2, 0, 0, 1);
   --color-page: #f7f7fb;
   --color-mist: #f7f7f7;
   --color-rule: #efefef;
   --color-soft: #707070;
+  --color-field: #ffffff;
+  --color-field-line: #d8d9e3;
+  --color-field-line-hover: #a9abbf;
   --color-alert: #c8321f;
   --color-alert-soft: #fdf1ef;
   --color-wash: #e9eefc;
@@ -86,7 +84,9 @@
   --color-paint-pink-ink: #a34560;
   --background-image-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.2l2.6 2.6L12 5.4' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --background-image-paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .55 0 0 0 0 .52 0 0 0 .18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --background-image-caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%23525252' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  --background-image-dot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='3.2' fill='white'/%3E%3C/svg%3E");
+  --background-image-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6.2l4 4 4-4' fill='none' stroke='%23525252' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --background-image-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23525252' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.2' width='14' height='13' rx='3'/%3E%3Cpath d='M3 8.4h14M6.8 2.6v3M13.2 2.6v3'/%3E%3C/svg%3E");
   --background-image-clear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6 6 18' fill='none' stroke='%2352525b' stroke-width='1.75' stroke-linecap='round'/%3E%3C/svg%3E");
   --animate-wait: board-fade 1.2s ease-in-out infinite alternate;
   --shadow-line: 0 0 0 1px var(--color-neutral-200);
@@ -250,7 +250,6 @@
     }
   }
 
-  /* Slides 4px out from the trigger: up from a panel above it, down (--menu-rise: -4px) below it. */
   @keyframes menu-in {
     from {
       opacity: 0;
@@ -405,7 +404,6 @@
 }
 
 @layer base {
-  /* The job board's pages. */
   .board {
     --navH: 76px;
     --edge: 16px;
@@ -433,7 +431,6 @@
   :where(.board) :focus-visible {
     border-radius: 6px;
   }
-  /* A clicked text box looks the same as before the click: its blinking cursor says where you are. */
   .board :is(input:not([type="checkbox"], [type="radio"]), textarea):focus-visible {
     outline: none;
   }
@@ -452,14 +449,12 @@
     overflow: hidden;
   }
 
-  /* In the app on a desktop, the ends of a scroll stay put instead of rubber-banding the sidebar with the page. */
   @media (pointer: fine) {
     html:has([data-app-shell]) {
       overscroll-behavior-y: none;
     }
   }
 
-  /* The home page sets this on touch screens instead of starting Lenis; Next keeps page changes instant. */
   @media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
     html[data-scroll-behavior="smooth"] {
       scroll-behavior: smooth;
@@ -517,7 +512,6 @@
     background-color: rgb(18 36 29 / 0.4);
   }
 
-  /* SVG parts turn and squash around their own center unless an origin-* utility says otherwise. */
   :where([class*="animate-otto-"]) {
     transform-box: fill-box;
     transform-origin: center;
@@ -541,22 +535,17 @@
       animation-iteration-count: infinite !important;
     }
 
-    /* A late reveal is a wait, not motion: it keeps the delay from --animate-reveal-late. */
     .animate-reveal-late {
       animation-delay: 12s !important;
     }
   }
 }
 
-/* The board's titles, with the fallback face sized to match. */
 @utility font-title {
   font-family: var(--font-board-title), Georgia, serif;
   font-size-adjust: var(--title-adjust, none);
 }
 
-/* Opening a job (lib/smoothly.ts): one short movement, the top bar standing still. What is the same before and after
-   stays put; the rest blends. Clicks go through to the page below. From page to page nothing moves
-   (src/lean/app/switch.ts): a fade would hold back a page that is already there. */
 ::view-transition {
   pointer-events: none;
 }
@@ -566,7 +555,6 @@
   animation-duration: 180ms;
   animation-timing-function: var(--ease-move);
 }
-/* The list before is gone before the one after is halfway in, so their words are never read through each other. */
 ::view-transition-old(root) {
   animation-duration: 80ms;
 }
@@ -580,7 +568,6 @@
   &::view-transition-group(job-list) {
     animation-duration: 240ms;
   }
-  /* The list gets narrower or wider around its words, which keep their size and place. */
   &::view-transition-old(job-list),
   &::view-transition-new(job-list) {
     width: 100%;
@@ -607,7 +594,6 @@
     opacity: 0;
   }
 }
-/* On a phone an open job slides in over the list, and back out. */
 [data-move="push"],
 [data-move="pop"] {
   & header {
@@ -715,7 +701,6 @@
   padding-inline: 0.125rem;
 }
 
-/* The app's art stage: a soft tint under a dotted grid; a tint-* utility picks the colour. */
 @utility art-panel {
   isolation: isolate;
   background-image: linear-gradient(
@@ -738,7 +723,6 @@
   }
 }
 
-/* Each tint means one thing across the app: mint for resumes, sand for tailoring and writing, sky for jobs and looks. */
 @utility tint-mint {
   --t1: var(--mint);
   --t2: var(--mint-2);
@@ -755,7 +739,6 @@
   --tint-dot: rgb(47 90 128 / 0.11);
 }
 
-/* The app's popovers (menus, the bell, the account panel): a white sheet on a hairline with a soft layered shadow. */
 @utility pop-surface {
   border-radius: 14px;
   box-shadow:
@@ -765,7 +748,6 @@
     0 28px 56px -24px rgb(11 18 15 / 0.2);
 }
 
-/* The app's keys and fields, drawn as the public pages' (site-v2 kit .btnPri, .btnGhost, .input). */
 @utility key-brand {
   border-color: transparent;
   box-shadow:
@@ -796,17 +778,13 @@
 }
 @utility field-ring {
   border-color: transparent;
-  box-shadow:
-    inset 0 0 0 1px var(--line-2),
-    var(--sh-1);
+  box-shadow: inset 0 0 0 1px var(--color-field-line);
 
   &:hover:not(:disabled) {
-    box-shadow:
-      inset 0 0 0 1px #c4cbc7,
-      var(--sh-1);
+    box-shadow: inset 0 0 0 1px var(--color-field-line-hover);
   }
 
-  &:focus-visible {
+  :root[data-keys] &:focus-visible {
     border-color: transparent;
     box-shadow:
       inset 0 0 0 1px var(--accent),
@@ -817,6 +795,155 @@
     box-shadow:
       inset 0 0 0 1px var(--fail),
       0 0 0 3px var(--fail-soft);
+  }
+}
+
+/* A dropdown opens our own menu where the browser can draw one (Chrome, Edge); elsewhere the browser's list. */
+@utility field-select {
+  cursor: pointer;
+  appearance: none;
+  background-image: var(--background-image-chevron);
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px;
+  text-overflow: ellipsis;
+
+  @supports (appearance: base-select) {
+    &,
+    &::picker(select) {
+      appearance: base-select;
+    }
+    align-items: center;
+    &::picker-icon {
+      display: none;
+    }
+    &::picker(select) {
+      max-height: 20rem;
+      margin-block: 6px;
+      position-try-order: normal;
+      border: 0;
+      border-radius: 16px;
+      background: #fff;
+      padding: 6px;
+      color: var(--color-ink);
+      box-shadow: var(--shadow-pop);
+      opacity: 0;
+      scrollbar-width: thin;
+      transition:
+        opacity 120ms var(--ease-move),
+        overlay 120ms allow-discrete,
+        display 120ms allow-discrete;
+    }
+    &:open::picker(select) {
+      opacity: 1;
+      @starting-style {
+        opacity: 0;
+      }
+    }
+    & option {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 40px;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 15px;
+      line-height: 1.35;
+      font-weight: 400;
+      white-space: normal;
+      color: var(--color-ink);
+    }
+    & option:is(:hover, :focus-visible) {
+      outline: none;
+      background: #f1f1f6;
+    }
+    & option:checked {
+      background: var(--soft, var(--color-wash));
+      font-weight: 500;
+      color: var(--deep, var(--color-pen-700));
+    }
+    & option::checkmark {
+      order: 1;
+      width: 16px;
+      height: 16px;
+      margin-left: auto;
+      content: "";
+      background: currentColor;
+      mask: var(--background-image-tick) center / 18px no-repeat;
+    }
+    @media (pointer: coarse) {
+      & option {
+        min-height: 44px;
+      }
+    }
+  }
+}
+
+/* A date's own calendar button, drawn as our icon. */
+@utility field-date {
+  appearance: none;
+
+  &::-webkit-date-and-time-value {
+    min-height: 1.5em;
+    text-align: start;
+  }
+  &::-webkit-calendar-picker-indicator {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    cursor: pointer;
+    background: var(--background-image-calendar) center / contain no-repeat;
+  }
+}
+
+/* A number without the browser's tiny arrows: the box has its own minus and plus. */
+@utility field-number {
+  appearance: textfield;
+  font-variant-numeric: tabular-nums;
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
+
+/* A check box or a radio button; its size comes from the class beside it. */
+@utility field-tick {
+  flex: none;
+  appearance: none;
+  border: 1.5px solid var(--color-field-line-hover);
+  border-radius: 32%;
+  background-color: #fff;
+  background-position: center;
+  background-size: 100%;
+  background-repeat: no-repeat;
+  cursor: pointer;
+  transition:
+    background-color 120ms var(--ease-move),
+    border-color 120ms var(--ease-move);
+
+  &:hover:not(:disabled) {
+    border-color: var(--deep, var(--color-pen-600));
+  }
+  &[type="radio"] {
+    border-radius: 999px;
+  }
+  &:checked {
+    border-color: var(--deep, var(--color-pen-600));
+    background-color: var(--deep, var(--color-pen-600));
+    background-image: var(--background-image-tick);
+  }
+  &[type="radio"]:checked {
+    background-image: var(--background-image-dot);
+  }
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  @media (forced-colors: active) {
+    appearance: auto;
   }
 }
 
@@ -952,7 +1079,6 @@
     font-size: 0.875em;
   }
 
-  /* Hairlines between rows and at both ends, like a row list: a box would break design rule 1. */
   & :where(table) {
     width: 100%;
     border-top: 1px solid var(--color-border);
@@ -1057,7 +1183,6 @@ html.lenis body {
   display: none !important;
 }
 
-/* Marked by PauseOffscreenLoops while a drawing is out of view; on screen nothing changes. */
 [data-offscreen]
   :is(
     [class*="animate-otto-blink"],
@@ -1080,14 +1205,10 @@ html.lenis body {
   animation-play-state: paused;
 }
 
-/* The signed-in app in the board's look: white, black buttons, one ink blue; no green. Overrides the site-v2 tokens
-   on the dashboard frame only (and on the document while it is open, for toasts and dialogs drawn outside it). */
 .app-v3,
 :root:has(.app-v3) {
-  /* The same names and values as .board in globals.css. */
+  /* Keep the same values as --color-page and --color-paint-* in @theme. */
   --page: #f7f7fb;
-  /* The pen drawings' own paints, for places that need colour: stages, tags, empty pages. A soft fill, the paint itself
-     for a mark or a bar, and an ink dark enough for words on the soft fill. Never a whole panel of the strong ones. */
   --paint-blue: #2f4ec4;
   --paint-blue-soft: #e9eefc;
   --paint-blue-ink: #243ea0;
@@ -1131,11 +1252,9 @@ html.lenis body {
   --color-primary-hover: #000;
   --color-primary-hover-top: #000;
   --sans: var(--font-site-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  /* Small labels in the text face, not a code face. */
   --mono: var(--sans);
 }
 
-/* Page titles in the board's serif, at its weight; small labels in sentence case. */
 .app-v3 main :is(h1, [data-app-title]) {
   font-family: var(--font-board-title), Georgia, serif;
   font-size-adjust: var(--title-adjust, none);
@@ -1151,13 +1270,11 @@ html.lenis body {
   font-weight: 400;
 }
 
-/* One site with the board: its page colour (--color-page in globals.css), the same under the nav, with white cards on it. */
 .site-v2.app-v3[data-app-shell],
 :root:has(.site-v2.app-v3[data-app-shell]) body {
   background: var(--page, #f7f7fb);
 }
 
-/* The board's shapes in the app: pill buttons, flat black primary, 16px cards with a hairline, no lift. */
 .app-v3 main :is(button, a).inline-flex.whitespace-nowrap:is(.rounded-lg, .rounded-xl) {
   border-radius: 999px;
 }
@@ -1167,7 +1284,6 @@ html.lenis body {
 .app-v3 main .hover\:-translate-y-0\.5:hover {
   transform: none;
 }
-/* Section titles in the board's serif, like the board's own section heads. */
 .app-v3 main h2.text-2xl\/8 {
   font-family: var(--font-board-title), Georgia, serif;
   font-size-adjust: var(--title-adjust, none);
@@ -1182,7 +1298,6 @@ html.lenis body {
 .app-v3 main .shadow-key.bg-primary:hover {
   background-color: #2b2b30;
 }
-/* Small labels read as plain words, and buttons stay flat black, as on the board. */
 .app-v3 main .uppercase {
   font-family: inherit;
   font-size: 0.8125rem;
@@ -1190,7 +1305,6 @@ html.lenis body {
   text-transform: none;
 }
 
-/* Icons stand on their own, as on the board: no tinted square behind them. */
 .app-v3 [data-card-mark] {
   width: 1.25rem;
   height: 1.25rem;
@@ -1201,7 +1315,6 @@ html.lenis body {
 .app-v3 .tint-sand {
   --tint-dot: transparent;
 }
-/* Every button in the app is round, as on the board. */
 .app-v3
   main
   :is(button, a, span).inline-flex:is(.bg-primary, .btn-primary):is(
@@ -1212,15 +1325,12 @@ html.lenis body {
   border-radius: 999px;
 }
 
-/* The resume studio (app/[lang]/studio/layout.tsx): the same frame with the public pages' copies of the two faces, on
-   the page colour throughout, so its bars and insets read as the page between white cards. */
 .app-studio,
 :root:has(.app-studio) {
   --font-board-title: var(--font-site-title);
   --bg-2: var(--page);
   --line: #e3e4ec;
 }
-/* The titles of its cards and steps, in the board's serif; smaller headings stay in the text face. */
 .app-studio main :is(h2:is(.text-lg\/7, .text-base\/6, .text-base), h3 > button .text-lg\/7) {
   font-family: var(--font-board-title), Georgia, serif;
   font-size: 1.375rem;
@@ -1229,21 +1339,18 @@ html.lenis body {
   line-height: 1.75rem;
   letter-spacing: -0.01em;
 }
-/* Round buttons outside main too (the top bar, dialogs), flat black with no lit edge or glow. */
 .app-studio :is(button, a).inline-flex.whitespace-nowrap:is(.rounded-lg, .rounded-xl) {
   border-radius: 999px;
 }
 .app-studio .app\:key-brand {
   box-shadow: none;
 }
-/* Neutral, lighter shadows: none under a key, a soft one under the bar that floats. */
 .app-studio .shadow-control {
   --tw-shadow-color: transparent;
 }
 .app-studio .shadow-float {
   --tw-shadow-color: rgb(17 17 17 / 0.12);
 }
-/* White panels that aren't a Card get its hairline; the resume's own page keeps its shadow. */
 .app-studio
   main
   .bg-surface.rounded-2xl:not(
@@ -1258,19 +1365,12 @@ html.lenis body {
 .app-studio .border-2.border-dashed.border-border-strong:not(:hover, [data-dragging]) {
   border-color: var(--line-2);
 }
-/* A resume line is written on its row's rule, with no box of its own. */
 .app-studio textarea.border-b-0 {
   box-shadow: none;
 }
-/* A clicked text box looks the same as before the click: its blinking cursor says where you are. */
 .app-studio
-  :is(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea):not(
-    [aria-invalid="true"],
-    .bg-transparent,
-    .border-b-0
-  ):focus-visible {
+  :is(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea):focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 1px var(--line-2);
 }
 /* 16px in a phone's text boxes, or iOS zooms in on the first tap. */
 @media (width < 640px) {
@@ -1278,7 +1378,6 @@ html.lenis body {
     --text-base: 16px;
   }
 }
-/* Softer than the site's berry: the editor shows many of these at once. */
 .app-studio {
   --warn: #a34560;
   --warn-soft: #fff0f4;
@@ -1291,7 +1390,6 @@ html.lenis body {
   background-image: none;
   box-shadow: none;
 }
-/* The account menu's letter, in the board's blue. */
 .app-studio .from-\[\#d6ecdf\] {
   background: var(--paint-blue-soft);
   color: var(--paint-blue-ink);

@@ -4,14 +4,13 @@ export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
 
-// The two parts of Cloudflare's runtime the guard uses, written out so that it needs no package.
 type Store = {
   get(key: string): Promise<string | null>;
   put(key: string, value: string): Promise<void>;
 };
 export type Scheduled = { scheduledTime: number };
 
-// Presets, public like all of this: a variable of the same name set in Cloudflare's dashboard wins (docs/guard.md).
+// Presets: a variable of the same name set in Cloudflare's dashboard wins.
 const NUMBERS = {
   FLOOR_15MIN: 2_000,
   TIMES_NORMAL: 5,
@@ -60,7 +59,6 @@ export type Env = { GUARD: Store; GUARD_MODE?: string; SITE_URL?: string } & {
 
 const NAMES = Object.keys(NUMBERS) as (keyof Numbers)[];
 
-// "5,000" and "5 000" are 5000, as people write it.
 const typed = (env: Env, name: keyof Numbers) => Number(env[name]?.replace(/[,_\s]/g, ""));
 
 export const numbers = (env: Env): Numbers =>
@@ -68,7 +66,6 @@ export const numbers = (env: Env): Numbers =>
     NAMES.map((name) => [name, typed(env, name) > 0 ? typed(env, name) : NUMBERS[name]]),
   ) as Numbers;
 
-// Variables that are set, but to something that is no number: the preset holds instead.
 export const notNumbers = (env: Env) =>
   NAMES.filter((name) => env[name] !== undefined && !(typed(env, name) > 0));
 

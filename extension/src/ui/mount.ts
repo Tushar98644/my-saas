@@ -13,7 +13,6 @@ const MAX_RETURNS = 20;
 const STILL = [".card", ".mini", ".toast"];
 const SCROLLERS = [".body", ".details"];
 
-// Every field in the block a button belongs to; ticked boxes that share a name join with new lines.
 function fieldsOf(scope: Element): Record<string, string> {
   const fields: Record<string, string> = {};
   for (const element of Array.from(scope.querySelectorAll<HTMLElement>("[data-field]"))) {
@@ -29,7 +28,7 @@ function fieldsOf(scope: Element): Record<string, string> {
   return fields;
 }
 
-// A shadow root (closed in the store build): the page's scripts and styles can't reach in, and ours can't leak out.
+// Closed in the store build: the page's scripts and styles can't reach in, ours can't leak out.
 export function mountUi(
   onAction: (action: UiAction) => void,
   options: { framed: boolean; bottom: number },
@@ -60,7 +59,6 @@ export function mountUi(
     const target = event.target as HTMLSelectElement | null;
     if (target?.dataset.action) onAction({ action: target.dataset.action, value: target.value });
   });
-  // What the person typed into Otto's fields survives a redraw that happens meanwhile.
   const edited = new Map<string, string | boolean>();
   const editKey = (element: HTMLElement) =>
     element instanceof HTMLInputElement && element.type === "checkbox"
@@ -90,7 +88,7 @@ export function mountUi(
 
   let last = "";
   const parent = () => (options.framed ? document.body : document.documentElement);
-  // Pages that hydrate the whole document (Greenhouse's new boards) drop strangers from it; put Otto back.
+  // Pages that hydrate the whole document (Greenhouse) drop strangers from it; put Otto back.
   let returns = 0;
   new MutationObserver(() => {
     if (host.isConnected || last === "" || returns >= MAX_RETURNS) return;
@@ -106,10 +104,12 @@ export function mountUi(
       const active = shadow.activeElement as HTMLElement | null;
       const focused = active?.dataset.action;
       const field = active?.dataset.field;
-      // A redraw is not an arrival: what was already on screen stays put, without popping in again or losing its scroll.
       const shown = new Set(STILL.filter((selector) => root.querySelector(selector)));
       const scrolled = SCROLLERS.map((selector) => root.querySelector(selector)?.scrollTop ?? 0);
-      const widths = Array.from(root.querySelectorAll<HTMLElement>("[data-width]"), (bar) => bar.style.width);
+      const widths = Array.from(
+        root.querySelectorAll<HTMLElement>("[data-width]"),
+        (bar) => bar.style.width,
+      );
       last = html;
       root.innerHTML = html;
       for (const selector of shown) {
@@ -124,7 +124,6 @@ export function mountUi(
         const before = widths[index];
         if (before) bar.style.width = before;
       });
-      // Bars start from their old width, so a new score slides instead of jumping.
       if (bars.length) void root.offsetWidth;
       for (const bar of bars) bar.style.width = `${bar.dataset.width}%`;
       const present = new Set<string>();
@@ -136,7 +135,6 @@ export function mountUi(
         if (typeof value === "boolean") (element as HTMLInputElement).checked = value;
         else (element as HTMLInputElement).value = value;
       }
-      // Edits to a block that's gone (saved, closed) don't come back in the next one.
       for (const key of [...edited.keys()]) if (!present.has(key)) edited.delete(key);
       if (field) root.querySelector<HTMLElement>(`[data-field="${CSS.escape(field)}"]`)?.focus();
       else if (focused) root.querySelector<HTMLElement>(`[data-action="${focused}"]`)?.focus();

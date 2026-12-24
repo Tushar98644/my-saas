@@ -1,4 +1,3 @@
-// The app's tokens (src/app/globals.css), inside the shadow root so the page's CSS can't reach them.
 export const STYLES = `
 :host { all: initial; }
 *, *::before, *::after { box-sizing: border-box; }

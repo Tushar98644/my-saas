@@ -8,7 +8,6 @@ import { ProfileCard } from "./profile-card";
 import { YourDataCard } from "./your-data-card";
 
 export function ProfileTab({ me, user }: { me: Me; user: SessionUser }) {
-  // A held subscription can still charge once the card is fixed, so deleting cancels it too.
   const billed = user.plan !== "free" || me.billing.paymentIssue === true;
   return (
     <div className="flex flex-col gap-4">

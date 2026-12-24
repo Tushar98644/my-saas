@@ -38,13 +38,11 @@ function reveal(resumeId: string) {
   card.querySelector<HTMLElement>("[data-card-open]")?.focus({ preventScroll: true });
 }
 
-// With one or two resumes there's room to show the newest in the other looks; a longer list speaks for itself.
 const LOOKS_UP_TO = 2;
 
 export function ResumesPage({ examples }: { examples?: ExampleLinks }) {
   const { library } = useMessages("dashboard");
   const format = useFormat();
-  // The account's resumes too, so someone on a new device is never told to add their first one.
   const loaded = !useFirstLoadPending();
   const resumes = useResumeList();
   const actions = useStudioActions();
@@ -65,7 +63,6 @@ export function ResumesPage({ examples }: { examples?: ExampleLinks }) {
   const narrowed = query.trim() !== "" || filter !== "all";
   const parts = useLazy(resumeSections, true);
   const ready = loaded && parts !== null;
-  // A sample alone is still an empty library: the page is about adding a resume until there's one of their own.
   const first = loaded && own.length === 0;
   const listed = !first || counts.all > counts.sample;
 

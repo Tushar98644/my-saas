@@ -36,7 +36,6 @@ export type ToApplyItem = {
   jobId: string | null;
   addedAt: number;
   closed: boolean;
-  // Saved from Otto for Chrome, with its own copy of the post.
   postId?: string;
 };
 
@@ -53,7 +52,6 @@ export function toApplyItems(
   posts: readonly SavedPost[] = [],
 ): ToApplyItem[] {
   const items: ToApplyItem[] = [];
-  // Free gets a job on Otto without its link; one also saved from the extension has it from that post, and matches by it.
   const links = new Map(posts.map((post) => [post.jobId, post.url]));
   const linkOf = (jobId: string | null) => (jobId && links.get(jobId)) || "";
   const savedJobs = jobs.map((job) => (job.url ? job : { ...job, url: linkOf(job.id) }));
@@ -61,7 +59,6 @@ export function toApplyItems(
     item.jobUrl ? item : { ...item, jobUrl: linkOf(item.jobId) },
   );
   const taken = new Set<string>();
-  // A post saved from the extension waits here until a saved job or an application has its link.
   const known = new Set(
     [...applications.map((item) => item.jobUrl), ...savedJobs.map((job) => job.url)].flatMap(
       (url) => urlKey(url) ?? [],

@@ -83,7 +83,6 @@ function creditFaq(t: PricingMessages, format: Format): FaqItem {
   };
 }
 
-// The pricing page's billing questions; the credit one is added only while credit is on sale.
 export function billingFaq(
   t: PricingMessages,
   format: Format,

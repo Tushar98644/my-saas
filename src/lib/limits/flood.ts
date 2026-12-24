@@ -6,25 +6,17 @@ import { burstLimit } from "./burst-limit";
 import { countCalls, pastCeiling, pastShutDoor } from "./ceiling";
 import { isSearchEngine, saysSearchEngine } from "./search-engine";
 
-// Every API route stands behind this, before it reads a cookie, a body or the database (withApiLocale, extensionRoute).
-// A route's own limits come on top. Left out: cron, which proves who it is, the payment webhook and the AI apps' door,
-// which have their own, and fixed answers, which cost no more than a refusal (guards.test.ts lists them).
+// Runs before a route reads a cookie, a body or the database; its own limits come on top.
 
-// The fastest person makes about 60 calls a minute.
 export const CALLS_PER_MINUTE = 90;
-// One network's calls without a session, whose fastest person makes about 30 a minute, 160 an hour and 400 a day. A
-// fifteenth of what everybody has together (ceiling.ts), so no address uses that up. The hour and the day hold for a
-// network with a session too: a cookie's name can be made up, so past them the session itself is checked (pastShutDoor).
+// A fifteenth of everybody's total, so no address uses that up. A cookie's name can be made up.
 export const SIGNED_OUT = { minute: 40, hour: 200, day: 500 } as const;
 
-// Never shut to everybody: signing in is the way past a shut door, and the links in our emails must always work. One
-// network still gets no more of them than SIGNED_OUT.
+// Never shut to everybody: signing in is the way past a shut door, and email links must work.
 const OPEN =
   /^\/(?:(?:api\/)?auth|api\/(?:notifications\/unsubscribe|company-alerts\/(?:confirm|unsubscribe)))(?:\/|$)/;
-// The extension signs in without a cookie and has limits per account and for made-up tokens (extension/lib/route.ts).
 const EXTENSION = "/api/extension/";
-// Each held by its own route: the note a page sends of a visit, which on a good day would use up everybody's calls, and
-// the health check, which must not read a busy day as an outage and answers from memory.
+// Held by their own routes: a health check must not read a busy day as an outage.
 const OWN_LIMITS: readonly string[] = ["/api/activity", "/api/health"];
 
 export async function refuseFlood(req: Request): Promise<Response | null> {
@@ -54,7 +46,6 @@ export async function refuseFlood(req: Request): Promise<Response | null> {
   return wait === null ? null : tooBusy(wait);
 }
 
-// How long a network that used up its hour or its day waits, or null.
 function pastOwn(key: string, network: string, most: { hour: number; day: number }): number | null {
   const waits = [
     burstLimit(`${key}:hour:${network}`, most.hour, HOUR_MS),
@@ -63,9 +54,7 @@ function pastOwn(key: string, network: string, most: { hour: number; day: number
   return Math.max(...waits) || null;
 }
 
-// The pages made on request, whose copies the CDN keeps: only a page nobody asked for lately comes here, or one with a
-// made-up query string, so a person needs few of them, and ten addresses can't use up everybody's hour (ceiling.ts). A
-// real search engine is held by the minute only: it reads more in a day than a person.
+// The CDN keeps these, so a person needs few; a real search engine is held by the minute only.
 const PAGES = { minute: 30, hour: 60, day: 200 } as const;
 
 export async function refusePageFlood(req: Request): Promise<Response | null> {
@@ -80,7 +69,6 @@ export async function refusePageFlood(req: Request): Promise<Response | null> {
   return wait === null ? null : busyPage(wait);
 }
 
-// A page of plain words: the site's own shell would cost the work this saves.
 const busyPage = (retryAfterMs: number) =>
   new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Otto is busy</title><body style="font:18px/1.6 Georgia,serif;max-width:34rem;margin:18vh auto;padding:0 1.5rem"><h1 style="font-size:1.6rem">Otto is very busy right now</h1><p>Please open this page again in ${waitLong(retryAfterMs)}. <a href="/" style="color:inherit">See the newest jobs</a></p>`,
@@ -102,7 +90,6 @@ export const tooFast = (retryAfterMs: number) =>
 
 export const TOO_BUSY = "Otto is very busy right now. Sign in to keep going, or try again later.";
 
-// The answer when a door is shut to everybody without an account (ceiling.ts).
 export function tooBusy(retryAfterMs: number): Response {
   return fail(
     "rate_limited",

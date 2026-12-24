@@ -56,7 +56,6 @@ describe("the day's pages", () => {
     expect(held.size).toBe(20);
     expect(held.get(`${FOLDER}fr/map.html`)?.html).toBe("<html>fr</html>");
     expect(held.has(`${FOLDER}de/home.html`)).toBe(false);
-    // Out of time: nothing is written, and every page is named.
     held.clear();
     expect(await publishDayPages(put, FOLDER, Date.now() - 1, report)).toHaveLength(25);
     expect(held.size).toBe(0);

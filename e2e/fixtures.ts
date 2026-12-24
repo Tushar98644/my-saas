@@ -4,7 +4,6 @@ import { signIn } from "./helpers";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-// Dev-server messages that patch, refresh or reload an open page after a file under the repo changes.
 const PAGE_UPDATES = new Set([
   "building",
   "built",
@@ -30,7 +29,6 @@ function messageType(message: string | Buffer): string | undefined {
   }
 }
 
-// Pages keep the code they loaded; the socket stays connected because React's dev debug data comes over it.
 export async function holdDevUpdates(context: BrowserContext): Promise<void> {
   await context.routeWebSocket(/\/_next\/hmr\b/, (socket) => {
     const server = socket.connectToServer();
@@ -40,7 +38,6 @@ export async function holdDevUpdates(context: BrowserContext): Promise<void> {
   });
 }
 
-// Aborts every browser request that leaves this machine and returns the list, for a check when the test ends.
 export async function blockOutsideHosts(context: BrowserContext): Promise<string[]> {
   const leaks: string[] = [];
   await context.route(
@@ -53,7 +50,6 @@ export async function blockOutsideHosts(context: BrowserContext): Promise<string
   return leaks;
 }
 
-// The map's style and the city photos live on other hosts, so an empty map and a blank photo stand in for them.
 export async function stubMap(page: Page): Promise<void> {
   await page.route("https://tiles.openfreemap.org/**", (route) =>
     route.fulfill({
@@ -74,14 +70,12 @@ export function clientIpHeader(): Record<string, string> {
 }
 
 type Fixtures = {
-  // A fresh account, already signed in on `page` (and `page.request`); only made when a test asks for it.
   user: SessionUser;
   localOnly: void;
   steadyPages: void;
 };
 
 export const test = base.extend<Fixtures>({
-  // Each test gets its own client IP, so the per-IP sign-in and upload limits never carry over.
   extraHTTPHeaders: async ({ extraHTTPHeaders }, use) => {
     await use({ ...clientIpHeader(), ...extraHTTPHeaders });
   },

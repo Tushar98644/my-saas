@@ -12,7 +12,6 @@ import { useStudioStore } from "@/features/resume/lib/store/resume-store";
 import { ResumeThumbnail } from "../resume-thumbnail";
 import { Looks } from "./looks";
 
-// The person's own words in every format, so a look is chosen by seeing it. Opens the download step, where the plan applies.
 export function OtherLooks({ resume }: { resume: Resume }) {
   const { library } = useMessages("dashboard");
   const router = useRouter();

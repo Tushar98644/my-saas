@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NEWEST_ANSWERS, READY_SIZES, READY_URL } from "@/features/board/lib/ready";
 
-// What each address answers; a 404 for the rest of the bucket, and the API always knows.
 let bucket: Record<string, unknown>;
 let asked: string[];
 const files = () => asked.filter((url) => url.startsWith(`${READY_URL}/v/`));

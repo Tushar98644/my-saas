@@ -33,8 +33,6 @@ function StepLink({ view, className }: { view: StepView; className: string }) {
   );
 }
 
-// The one thing to do next, with its button; anything else waits as a line under it.
-// matchesShown: today's matches are on the page already, so "See your matches" isn't a step.
 export function NextStep({
   state,
   actions,

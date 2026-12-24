@@ -22,13 +22,11 @@ export type MenuAction = {
   icon?: LucideIcon;
   description?: string;
   onSelect: () => void;
-  // muted: quieter ink, as for Sign out.
   tone?: "default" | "danger" | "muted";
   checked?: boolean;
   disabled?: boolean;
   pro?: boolean;
   shortcut?: string;
-  // A few quiet green words at the row's end, as "Try Pro" on the plan row.
   hint?: string;
 };
 
@@ -42,9 +40,7 @@ export type MenuProps = {
   triggerId?: string;
   items: readonly MenuEntry[];
   align?: Align;
-  // Shown above the items as plain text (the account menu's who-and-plan block).
   header?: ReactNode;
-  // 32px rows with 15px icons, as in the account menus.
   compact?: boolean;
   className?: string;
 };
@@ -239,7 +235,6 @@ function MenuItemButton({
           aria-hidden
           className={cn(
             "shrink-0",
-            // 2 of 24 at 15px draws a 1.25px line, like the icons on the public pages.
             compact
               ? "size-[15px] stroke-2 group-hover:text-ink group-focus-visible:text-ink"
               : "size-4",

@@ -100,13 +100,11 @@ const matchDeck = lazyModule(() => import("./match-deck"));
 
 preload(jobCards);
 
-// The map and its library load only when someone opens the map.
 const JobsMap = dynamic(() => import("./jobs-map"), {
   ssr: false,
   loading: () => <MapSkeleton />,
 });
 
-// Otto's line over the matches: how many fit, then how many look strong or are new.
 function foundLine(
   { otto }: JobsMessages,
   format: Format,
@@ -163,7 +161,6 @@ export function JobsPage() {
   const [point, setPoint] = useState<Point | null>(null);
   const [company, setCompany] = useState<string | null>(null);
   const [focus] = useState(createJobFocus);
-  // Only a picked row redraws the list; hovering one only moves the map's tip.
   const pickedId = useSyncExternalStore(
     focus.subscribe,
     () => focus.get().picked,
@@ -181,10 +178,9 @@ export function JobsPage() {
   );
   const stored = work.status === "ready" ? work.lookingFor : NO_CHOICE;
   const [savingChoice, setSavingChoice] = useState(false);
-  // A choice being saved is asked for at once, with the filter that came with it, so the list never flashes empty between the two.
+  // Asked for at once with its filter, so the list never flashes empty while the choice saves.
   const [pending, setPending] = useState<LookingForChoice | null>(null);
   const choice = pending ?? stored;
-  // "See jobs anywhere" widens the place for this visit only; the saved place stays.
   const [wide, setWide] = useState(false);
   const asked = useMemo(
     () => (wide ? { ...choice, place: "anywhere" as const } : choice),
@@ -207,7 +203,6 @@ export function JobsPage() {
     guess,
     timeZoneCountry: firstVisit ? countryOfTimeZone(deviceTimeZone()) : null,
   });
-  // A place move counts while the Looking for place is still the one it moved to.
   const moved = memory.moved && savedPlace === memory.moved.to ? memory.moved : null;
   const pickedCountry =
     memory.country && savedPlace === `c:${memory.country}` ? memory.country : null;
@@ -267,7 +262,6 @@ export function JobsPage() {
   } = useJobActions({ data, resume, copies, applications, userId, patch, actions, free });
   // On a new device the resumes arrive from the cloud after hydration, and the link needs one.
   useLinkedJob("tailor", hydrated && !loadingResumes, (id, from) => void tailorById(id, from));
-  // Back from tailoring: the job comes to the top of the cards, or opens on the job board when this page has moved on.
   const [returned, setReturned] = useState<string | null>(null);
   useLinkedJob("job", state.status === "ready", (id) => {
     if (!pageJobIds?.includes(id)) {
@@ -283,7 +277,6 @@ export function JobsPage() {
     setPageNumber(1);
   }
 
-  // A picked country, or a city or state outside the Looking for place, moves that place; removing the pick moves it back.
   function changePlace({ point: nextPoint, ...pick }: PlacePick) {
     const target = pick.country ?? pick.nearCity?.country ?? pick.area?.country ?? null;
     const from = moved ? moved.from : choice.place;
@@ -333,7 +326,6 @@ export function JobsPage() {
     }
   }
 
-  // The first visit's place line: saved as the Looking for place, and it never shows again.
   function saveFirstPlace(next: FirstPlace) {
     if (!userId) return;
     track("jobs_place_set", {
@@ -356,7 +348,6 @@ export function JobsPage() {
     keepLayout(next);
   }
 
-  // A numbered pin on the map brings its row into view and to the keyboard.
   function pickRow(jobId: string) {
     focus.set({ picked: jobId });
     const title = listRef.current?.querySelector<HTMLElement>(
@@ -368,7 +359,8 @@ export function JobsPage() {
     title.focus({ preventScroll: true });
   }
 
-  if (hydrated && resumes.length === 0) return <NoResumeYet actions={actions} />;
+  if (hydrated && resumes.length === 0)
+    return <NoResumeYet actions={actions} reading={busy !== null} />;
 
   const filtered = !locked && (searchedOrNarrowed(filters) || pickedCountry !== null);
   let message: string | null = null;
@@ -382,7 +374,6 @@ export function JobsPage() {
   if (data && locked && data.openJobs > 0) {
     message = foundLine(t, format, data.matching, data.jobs.length, 0, 0);
   }
-  // A new choice, filter or page keeps the last list up while it loads, so Otto says what it's reading.
   const refreshing = state.status === "loading" && data !== null;
   const checking = state.status === "ready" && state.checking;
   const occupation =
@@ -395,7 +386,6 @@ export function JobsPage() {
 
   const waiting = !data && state.status !== "error";
   const homeName = placeLabel(savedPlace, shared, regionName);
-  // When the place narrows the list a lot, one plain line says so and offers the rest, for this visit.
   const placeHint = locked ? null : wide ? (
     <p role="status" className="text-sm/6 text-muted">
       {t.page.anywhereNow}{" "}
@@ -414,7 +404,6 @@ export function JobsPage() {
       </button>
     </p>
   ) : null;
-  // A picked city or state that moved the Looking for place says so, with a way back.
   const movedTo =
     moved &&
     !wide &&
@@ -423,10 +412,8 @@ export function JobsPage() {
     moved.to.startsWith("c:")
       ? moved.to.slice(2)
       : null;
-  // Free users get the map too, pinned for just their 5 matches (owner, 2026-12-16).
   const freePins = free ? (data?.pins ?? null) : null;
   const showMap = layout === "map" && (free ? freePins !== null : !locked);
-  // Cards: the matches one at a time, to keep or pass each (match-deck.tsx).
   const showDeck = layout === "cards";
   const firstRank = data ? (data.page - 1) * data.pageSize + 1 : 1;
   const lookingForLine =
@@ -442,7 +429,6 @@ export function JobsPage() {
         country={work.status === "ready" ? work.profile.country : ""}
         saving={savingChoice}
         onChange={(next) => {
-          // While widened for this visit, picking a place ends it; any other change keeps the saved place.
           if (wide && next.place === "anywhere") {
             void changeLookingFor({ ...next, place: choice.place });
             return;
@@ -458,7 +444,6 @@ export function JobsPage() {
   const deckShown = Boolean(
     showDeck && deckCode && userId && data && data.jobs.length > 0 && state.status !== "error",
   );
-  // From the first paint on wider screens, so the filters and list keep their place; a phone's wraps too unevenly to hold.
   const toolbar = (
     <div className={cn("flex flex-col gap-3.5", waiting && "max-sm:hidden")}>
       <div className="flex items-start justify-between gap-x-6 gap-y-3 sm:items-center">
@@ -601,7 +586,6 @@ export function JobsPage() {
         />
       ) : null}
 
-      {/* The home page's Jobs map pane: the ranked list in one panel, the map held beside it on wide screens. */}
       <div
         className={cn(
           "flex flex-col gap-4",
@@ -714,7 +698,6 @@ function isBare(resume: { skills: { items: string[] }[] }): boolean {
   return resume.skills.every((group) => group.items.length === 0);
 }
 
-// The map reads the list's own request, without its view and page.
 function useMemoBody(body: ReturnType<typeof useJobMatches>["body"]) {
   return useMemo(
     () =>

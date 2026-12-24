@@ -34,7 +34,6 @@ export const PostCheckRequestSchema = z.object({
   level: z.enum(LEVELS).optional(),
 });
 
-// What ingest reads from every post (normalize.ts), read the same way from the founder's own.
 export type ReadPost = {
   family: RoleFamily | null;
   level: Level;
@@ -60,7 +59,6 @@ export function readPost(title: string, post: string): ReadPost {
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 
-// Open postings of one role family and level: how many, the years each asks (index 0 is none named), its most common skills.
 export type SimilarPool = { total: number; years: number[]; skills: [string, number][] };
 
 // "mid" takes the jobs with no stated level too, as levelOf reads a title that says none.
@@ -69,8 +67,7 @@ const levelCodes = (level: Level) => [
   ...(level === "mid" ? [LEVEL_UNSTATED] : []),
 ];
 
-// Read once a day per role family and level (the route's cachedForDay), so a slow first read is worth waiting for:
-// at 3 s, a pool over 600K jobs could time out, and a failed read is never cached, so every check read it again.
+// A slow first read is worth waiting for: a failed one is never cached, so each check reads again.
 const POOL_TIMEOUT = "10s";
 const POOL_SKILLS = 40;
 
@@ -81,7 +78,7 @@ export async function similarPool(
   now: number,
 ): Promise<SimilarPool> {
   if (jobFilesOn()) return fileSimilarPool(family, level, now);
-  // Each job once, open and fresh, never a source whose terms bar passing its jobs on (public-search.ts).
+  // Never a source whose terms bar passing its jobs on (public-search.ts).
   const where = and(
     shownConditions(now, POST_CHECK_LIMITS.days * DAY_MS),
     sql`(${packedJobs.flags} & ${sql.raw(String(FLAG.copy))}) = 0`,
@@ -128,7 +125,6 @@ export async function similarPool(
   });
 }
 
-// similarPool over the job files' scan (src/features/jobs/lib/files): the same counts.
 async function fileSimilarPool(
   family: RoleFamily,
   level: Level,
@@ -161,7 +157,7 @@ async function fileSimilarPool(
   return { total: sum(years), years, skills };
 }
 
-// The lower middle of the asks from 1 year up, as Postgres's percentile_disc(0.5) picks it.
+// The lower middle, as Postgres's percentile_disc(0.5) picks it.
 function medianYears(years: readonly number[], naming: number): number {
   let seen = 0;
   for (let at = 1; at < years.length; at++) {

@@ -124,7 +124,6 @@ describe("/api/writings", () => {
     });
     expect((await patch(rows[0]!.id, { text: "Dear team, again" })).status).toBe(200);
 
-    // All of them can be read, a part at a time, and the oldest removed, which makes room for a new one.
     const read: Writing[] = [];
     for (let left = rows.length; left > 0;) {
       const last = read.at(-1);

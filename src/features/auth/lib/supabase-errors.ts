@@ -12,7 +12,6 @@ export function isSignedOutError(error: AuthError): boolean {
   return isAuthApiError(error) && error.status >= 400 && error.status < 500 && error.status !== 429;
 }
 
-// Supabase couldn't say; a made-up token is an answer, so it isn't one of these.
 export const isOutage = (error: AuthError): boolean =>
   isAuthRetryableFetchError(error) ||
   (isAuthApiError(error) && (error.status >= 500 || error.status === 429));

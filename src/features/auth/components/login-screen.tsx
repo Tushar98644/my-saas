@@ -21,7 +21,6 @@ export async function loginMetadata(): Promise<Metadata> {
   });
 }
 
-// loginHeading() in this language.
 export function loginTitle(
   t: LoginMessages["heading"],
   variant: Exclude<LoginVariant, "alert"> | null,
@@ -29,7 +28,6 @@ export function loginTitle(
   return variant ? t[variant] : t.signIn;
 }
 
-// The page in the board's look. Static: whether emails go out is read once, at build time.
 export async function LoginScreen({ variant }: { variant: LoginVariant | null }) {
   const [t, words, signIn, href] = await Promise.all([
     getMessages("login"),

@@ -9,7 +9,6 @@ import { ResumeThumbnail } from "../resume-thumbnail";
 import type { StudioActions } from "../use-studio-actions";
 import { HOME_CARD, HOME_LINK, HomeSection } from "./section";
 
-// The resume the matches come from: its page, and the one thing to fix in it.
 export function ResumeState({ resume, studio }: { resume: Resume; studio: StudioActions }) {
   const { home, card } = useMessages("dashboard");
   const fix = useNextFix(resume, studio);

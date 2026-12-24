@@ -16,7 +16,6 @@ const ICON: Record<SuggestKind, IconName> = {
   remote: "remote",
 };
 
-// One search box with its list: arrow keys move, Enter picks, Escape closes; a tap works the same.
 export function SuggestBox({
   field,
   id,
@@ -39,7 +38,6 @@ export function SuggestBox({
   className?: string;
   onType: (value: string) => void;
   onPick: (value: string) => void;
-  // Only these kinds of suggestion; a role's typical pay in place of its jobs; no list until the person types.
   kinds?: readonly SuggestKind[];
   withPay?: boolean;
   quiet?: boolean;
@@ -70,7 +68,6 @@ export function SuggestBox({
       event.preventDefault();
       if (!shown) return start();
       const step = event.key === "ArrowDown" ? 1 : -1;
-      // -1 is the box itself, between the last choice and the first.
       setAt((i) => ((i + 1 + step + items.length + 1) % (items.length + 1)) - 1);
     } else if (event.key === "Enter" && active) {
       event.preventDefault();
@@ -137,7 +134,6 @@ export function SuggestBox({
                 role="option"
                 aria-selected={i === at}
                 className="flex min-h-11 cursor-pointer items-center gap-2.75 rounded-[10px] px-3 py-1.5 text-[14.5px] text-neutral-950 aria-selected:bg-pen-50 [&_svg]:flex-none [&_svg]:text-[#52525b]"
-                // Keeps the box focused, so the list stays until the click lands.
                 onMouseDown={(event) => event.preventDefault()}
                 onMouseMove={() => i !== at && setAt(i)}
                 onClick={() => pick(item)}

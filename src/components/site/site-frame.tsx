@@ -11,7 +11,6 @@ import { SITE_V2_FONT_CLASSES, SiteV2Fonts } from "./fonts";
 import { SiteFooter } from "./site-footer";
 import { SiteNav } from "./site-nav";
 
-// A public page's frame: the home page's nav, side rails and footer around its <main> (the skip link targets #main).
 export async function SiteFrame({ children }: { children: ReactNode }) {
   const locale = await getLocale();
   const links = await languageLinks();

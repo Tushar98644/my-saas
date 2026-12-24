@@ -33,7 +33,6 @@ export type ReasonContext = {
   resume: Resume;
   lint: ResumeLint;
   now: number;
-  // The reader's words; English when left out.
   words?: ReasonWords;
   lintWords?: LintMessages;
   locale?: Locale;
@@ -82,7 +81,6 @@ function yearsNote(row: RequirementRow, context: ReasonContext): string | null {
   return fmt(selectPlural(locale, t.years, whole), { asked: asked[1] ?? "", count: whole });
 }
 
-// The place a proof line names, as a kind, when it isn't a line about what you did.
 function placeKind(place: string, t: ReasonWords) {
   const kinds = ["jobTitle", "certifications", "education", "summary"] as const;
   return kinds.find((kind) => t.places[kind] === place) ?? null;
@@ -169,7 +167,6 @@ function reasonWith(
   };
 }
 
-// The group label a skills line names, found by building each group's place again.
 function skillsGroup(place: string, resume: Resume, t: ReasonWords): string | null {
   for (const group of resume.skills) {
     const label = group.label.trim().replace(/:$/, "");
@@ -284,7 +281,6 @@ export function tailorFixFirst(input: {
     fmt(selectPlural(locale, forms, value), { count: value, names });
   const must = rows.filter((row) => row.importance === "must");
   const items: FixFirst[] = [];
-  // German capitalizes nouns, so a requirement keeps its first letter there.
   const lower = (text: string) =>
     locale === "de" ? text : text.replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase());
   const names = (list: readonly RequirementRow[]) =>

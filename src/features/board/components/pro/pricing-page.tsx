@@ -27,7 +27,7 @@ import { btn, H2 } from "../ui/ui";
 const QUESTIONS = ["cancel", "refund", "tax", "payments", "change", "resumes"] as const;
 const WITH_FIRST = ["first", ...QUESTIONS] as const;
 
-// The offer of a ?code= link, or of the cookie one left: checkout takes it off, so the page says so first.
+// Checkout takes this offer off the price, so the page says so first.
 function usePromo(): PromoOffer | null {
   const [offer, setOffer] = useState<PromoOffer | null>(null);
   useEffect(() => {
@@ -48,7 +48,6 @@ function usePromo(): PromoOffer | null {
   return offer;
 }
 
-// counts: today's jobs and companies, from the board's own data; without them the page names no number.
 export function PricingPage({ counts }: { counts: BoardCounts | null }) {
   const linkTo = useBoardHref();
   const format = useFormat();
@@ -60,7 +59,7 @@ export function PricingPage({ counts }: { counts: BoardCounts | null }) {
   const { buy, chosen, first } = getPro;
   // Before any effect runs: the nav's own reads ?pro= when someone comes back from signing in.
   useLayoutEffect(
-    () => buyInstead((period, shown) => void buy(period ?? chosen, shown)),
+    () => buyInstead((period, shown, pressed) => void buy(period ?? chosen, shown, pressed)),
     [buy, chosen],
   );
   return (
@@ -127,7 +126,6 @@ export function PricingPage({ counts }: { counts: BoardCounts | null }) {
                   {rich(
                     t.faq[key].a,
                     {
-                      // The refund answer's two links: the seller's buyer terms, then our own policy.
                       link: (chunk, index) =>
                         index === 0 ? (
                           <a

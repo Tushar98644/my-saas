@@ -5,24 +5,22 @@ import { ROUTES } from "@/components/site/routes";
 import { TextLink } from "@/components/site/text-link";
 import { siteButton } from "@/components/site/button";
 import { Icon } from "@/components/site/icons";
-import { k } from "@/components/site/kit";
 import { toolFrame } from "@/components/site/tool-frame";
 import { fmt } from "@/i18n/format";
 import { getLocalize, isPublished, localizedMetadata, requirePublished } from "@/i18n/publish";
 import { rich } from "@/i18n/rich";
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
-import { cardSource, FIRST_TRY } from "@/features/resume/components/formats/format-image-sources";
-import { TEMPLATE_INFO } from "@/features/resume/lib/pdf/templates";
-import { DEFAULT_TEMPLATE } from "@/features/resume/lib/schema";
 import { examplesIn } from "@/content/locales/examples";
 import { breadcrumbJsonLd } from "@/content/json-ld";
 import { RESUME_BUILDER_PAGE, RESUME_EXAMPLES_PAGE } from "@/content/pages";
-import { SEO_PATHS } from "@/content/paths";
+import { examplePath, SEO_PATHS } from "@/content/paths";
+import { contentLangOf } from "@/i18n/languages";
 import { appUrl } from "@/lib/env";
 import { cn } from "@/lib/utils";
-import { FaqColumns } from "@/components/marketing/faq-list";
-import { Notes } from "@/components/marketing/feature-page";
-import { NoteColumns } from "@/components/marketing/note-rows";
+import { FaqList } from "@/components/marketing/faq-list";
+import { TOOL_COLUMNS } from "@/components/marketing/feature-page";
+import { lineCheckNote } from "@/components/marketing/line-check";
+import { BandCard, NoteCard } from "@/components/marketing/note-rows";
 import { PlanCards } from "@/components/marketing/plan-card";
 import { planCopy } from "@/components/marketing/plan-features";
 import { priceCopy } from "@/components/marketing/price-copy";
@@ -32,10 +30,17 @@ import {
   publishedRelated,
   relatedLinks,
 } from "@/components/marketing/product-copy";
-import { MoreTools, ToolClosing, ToolHero, ToolSection } from "@/components/marketing/section";
+import {
+  MoreTools,
+  TOOL_BODY,
+  ToolClosing,
+  ToolHero,
+  ToolQuestions,
+} from "@/components/marketing/section";
+import { PAINT_CLASS } from "@/components/site/tool-art";
 import { HERO_BUTTONS_CLASSES, RelatedLinks } from "@/components/marketing/guide-parts";
-import { ExampleCards } from "@/components/marketing/example-cards";
 import { builderContent } from "./content";
+import { SampleStudio } from "./sample-studio";
 
 const PATH = RESUME_BUILDER_PAGE.path;
 
@@ -44,35 +49,9 @@ const SHOWN_EXAMPLES = 6;
 // The page is built once, so it makes no job count claim a live count could outdate.
 const NO_COUNT = { open: 0, matchable: 0 };
 
-// A line under a section's title, before what the section holds.
-const UNDER_TITLE = cn(k.body, "-mt-2 mb-4");
-
 export async function generateMetadata(): Promise<Metadata> {
   const meta = productMeta(await getMessages("product"), await getFormat(), "builder");
   return localizedMetadata({ ...meta, path: PATH });
-}
-
-// What comes out: page 1 of a sample resume, cut off where the steps beside it end. On a phone its top is above them.
-function SampleSheet({ alt }: { alt: string }) {
-  return (
-    <div className="relative max-lg:order-first max-lg:mb-10 max-lg:h-80 max-sm:h-52">
-      <div
-        className={cn(
-          k.panel,
-          "absolute top-0 left-0 aspect-[1200/1553] max-h-full w-full overflow-hidden",
-        )}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element -- already the right sizes and format */}
-        <img
-          {...cardSource(DEFAULT_TEMPLATE, FIRST_TRY)}
-          sizes="(min-width: 1024px) 50vw, 100vw"
-          alt={alt}
-          loading="lazy"
-          className="h-auto w-full"
-        />
-      </div>
-    </div>
-  );
 }
 
 export default async function ResumeBuilderPage() {
@@ -81,17 +60,16 @@ export default async function ResumeBuilderPage() {
   const format = await getFormat();
   const href = await getLocalize();
   const pricing = await getMessages("pricing");
-  const { imageAlt } = await getMessages("resumeTemplates");
   const prices = priceCopy(pricing, format);
   const page = t.builder;
   const content = builderContent(page, format, href, prices);
   const locale = await getLocale();
   const frame = await toolFrame(locale, "resumeBuilder");
-  // Shown only where the examples are published, in that language.
-  const examples = (await isPublished(locale, SEO_PATHS.resumeExamples))
-    ? await examplesIn(locale)
-    : null;
-  // Not the job match check: it is in the steps and among the tools.
+  const allExamples = await examplesIn(locale);
+  const examples = (await isPublished(locale, SEO_PATHS.resumeExamples)) ? allExamples : null;
+  const sample = allExamples[0]!;
+  const lines = (await getMessages("bulletChecker")).tool;
+  const { results: checks } = await getMessages("fileChecks");
   const related = await publishedRelated(["examples", "templates", "ats", "compare"]);
   const month = pricing.plans.period.month;
   const crumbs = [
@@ -99,7 +77,7 @@ export default async function ResumeBuilderPage() {
     { name: page.crumb, path: href(PATH) },
   ];
   return (
-    <>
+    <div className={PAINT_CLASS[frame.paint]}>
       <JsonLd data={breadcrumbJsonLd(crumbs, appUrl(), locale)} />
       <ToolHero
         frame={frame}
@@ -120,7 +98,7 @@ export default async function ResumeBuilderPage() {
               <IntentLink
                 href={href(RESUME_EXAMPLES_PAGE.path)}
                 className={siteButton({
-                  variant: "ghost",
+                  variant: "quiet",
                   size: "lg",
                   className: "w-full sm:w-auto",
                 })}
@@ -133,19 +111,37 @@ export default async function ResumeBuilderPage() {
       >
         {page.intro}
       </ToolHero>
-      <div className="container-page flex flex-col gap-14 pt-8 pb-16 max-sm:gap-10 max-sm:pt-5 max-sm:pb-12">
-        <div className="grid gap-x-12 lg:grid-cols-2">
-          <ToolSection id="steps-title" title={page.stepsTitle}>
-            <p className={UNDER_TITLE}>{page.stepsIntro}</p>
-            <Notes notes={content.steps} numbered />
-          </ToolSection>
-          <SampleSheet alt={fmt(imageAlt, { name: TEMPLATE_INFO[DEFAULT_TEMPLATE].name })} />
-        </div>
+      <div className={cn("container-page", TOOL_BODY)}>
+        <SampleStudio
+          example={sample}
+          lang={contentLangOf(locale) ?? "en"}
+          t={{
+            example: lines.example,
+            before: lines.result.example.before,
+            after: lines.result.example.after,
+            note: lineCheckNote(sample.lines[0]!.weak, locale, await getMessages("lint")),
+            checks: [
+              checks.textReadable.title,
+              checks.emailFound.title,
+              checks.sectionsFound.title,
+              checks.singleColumn.title,
+            ],
+          }}
+        />
 
-        {examples ? (
-          <ToolSection id="examples-title" title={page.examplesTitle}>
-            <p className={UNDER_TITLE}>
-              {rich(
+        <div className={cn(examples && TOOL_COLUMNS)}>
+          <NoteCard
+            id="steps-title"
+            title={page.stepsTitle}
+            intro={page.stepsIntro}
+            notes={content.steps}
+            numbered
+          />
+          {examples ? (
+            <BandCard
+              id="examples-title"
+              title={page.examplesTitle}
+              intro={rich(
                 page.examplesIntro,
                 {
                   link: (chunk) => (
@@ -154,23 +150,41 @@ export default async function ResumeBuilderPage() {
                 },
                 { count: format.number(examples.length) },
               )}
-            </p>
-            <ExampleCards
-              examples={examples.slice(0, SHOWN_EXAMPLES)}
-              href={href}
-              className="max-sm:[&>li:nth-child(n+5)]:hidden"
-            />
-          </ToolSection>
-        ) : null}
+            >
+              <ul role="list" className="grid flex-1 auto-rows-fr divide-y divide-border">
+                {examples.slice(0, SHOWN_EXAMPLES).map((example) => (
+                  <li key={example.slug}>
+                    <IntentLink
+                      href={href(examplePath(example.slug))}
+                      className="group flex h-full items-center justify-between gap-4 px-7 py-3.5 transition-colors duration-150 hover:bg-(--surface-2) focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-accent max-sm:px-4.5"
+                    >
+                      <span className="grid gap-0.5">
+                        <b className="text-[16px]/6 font-semibold text-ink decoration-1 underline-offset-3 group-hover:underline">
+                          {example.role}
+                        </b>
+                        <span className="text-[14.5px]/[1.45] text-pretty text-muted">
+                          {example.card}
+                        </span>
+                      </span>
+                      <Icon
+                        name="arrow"
+                        className="flex-none text-subtle transition-[translate,color] group-hover:translate-x-0.5 group-hover:text-ink"
+                      />
+                    </IntentLink>
+                  </li>
+                ))}
+              </ul>
+            </BandCard>
+          ) : null}
+        </div>
 
-        <ToolSection id="who-title" title={page.audiencesTitle}>
-          <NoteColumns notes={content.audiences} />
-        </ToolSection>
+        <NoteCard id="who-title" title={page.audiencesTitle} notes={content.audiences} columns />
 
-        <ToolSection id="plans-title" title={fmt(page.plans.title, { pro: PLAN_NAMES.pro })}>
-          <p className={UNDER_TITLE}>
-            {fmt(page.plans.intro, { pro: PLAN_NAMES.pro, price: prices.fromPrice() })}
-          </p>
+        <BandCard
+          id="plans-title"
+          title={fmt(page.plans.title, { pro: PLAN_NAMES.pro })}
+          intro={fmt(page.plans.intro, { pro: PLAN_NAMES.pro, price: prices.fromPrice() })}
+        >
           <PlanCards
             plans={[
               {
@@ -197,34 +211,32 @@ export default async function ResumeBuilderPage() {
               },
             ]}
           />
-        </ToolSection>
+        </BandCard>
 
-        <ToolSection id="india-title" title={page.indiaTitle}>
-          <p className={UNDER_TITLE}>{page.indiaIntro}</p>
-          <FaqColumns
+        <BandCard id="india-title" title={page.indiaTitle} intro={page.indiaIntro}>
+          <FaqList
             items={content.india.map(({ title, text }) => ({ question: title, answer: text }))}
+            className="border-t-0 px-7 *:last:border-b-0 max-sm:px-4.5"
           />
-        </ToolSection>
+        </BandCard>
 
-        <ToolSection id="builder-faq-title" title={t.common.questions}>
-          <FaqColumns items={content.faq} />
-        </ToolSection>
-
-        <ToolClosing
-          titleId="builder-end-title"
-          title={page.closing.title}
-          art={page.closing.otto}
-          note={page.closing.note}
-          href={href(ROUTES.studio)}
-          action={page.closing.cta}
-          variant="primary"
-        />
+        <ToolQuestions id="builder-faq-title" title={t.common.questions} items={content.faq}>
+          <ToolClosing
+            titleId="builder-end-title"
+            title={page.closing.title}
+            art={page.closing.otto}
+            note={page.closing.note}
+            href={href(ROUTES.studio)}
+            action={page.closing.cta}
+            variant="primary"
+          />
+        </ToolQuestions>
         <MoreTools frame={frame} />
         <RelatedLinks
           title={t.common.keepReading}
           links={relatedLinks(t.related, format, href, related)}
         />
       </div>
-    </>
+    </div>
   );
 }

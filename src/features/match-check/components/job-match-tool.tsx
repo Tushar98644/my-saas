@@ -1,24 +1,18 @@
 "use client";
 
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type FormEvent } from "react";
-import { OttoNote } from "@/components/mascot/otto-note";
-import { TEXT_LIMITS } from "@/config/plans";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
 import { formatFor } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
 import { MessagesContext } from "@/i18n/provider";
 import type { RecruiterReport } from "@/features/resume/lib/checks/types";
 import type { MatchCheck } from "@/features/match-check/lib/check";
+import { cn } from "@/lib/utils";
 import { focusUpload } from "@/features/tools/components/shared/upload-box";
-import {
-  FieldHint,
-  StaleWords,
-  TwoInputs,
-  WorkActions,
-} from "@/features/tools/components/shared/workbench";
+import { StaleWords, TwoInputs, WorkActions } from "@/features/tools/components/shared/workbench";
 import type { FileFixWords } from "@/features/match-check/lib/facts";
 import type { MatchScore } from "@/features/match-check/lib/score";
-import { matchHeadline, matchOtto, type MatchCheckMessages } from "@/features/match-check/lib/copy";
+import { matchHeadline, type MatchCheckMessages } from "@/features/match-check/lib/copy";
 import { scoreLabel } from "@/features/match-check/lib/score-copy";
 import { JOB_MATCH_PARAM } from "@/content/paths";
 import {
@@ -40,7 +34,6 @@ import { useJobLink } from "./use-job-link";
 type Result = {
   check: MatchCheck;
   score: MatchScore | null;
-  // What was checked, and the ways in it came by.
   resume: string;
   job: string;
   mode: ResumeMode;
@@ -51,16 +44,12 @@ type Typed = { mode: ResumeMode; resume: string; jobMode: JobMode; job: string }
 
 const loadChecker = () => import("@/features/match-check/lib/from-text");
 const loadSample = () => import("./sample");
-// Ahead of the press. A file that didn't load is asked for again then, and says so.
 const warm = (load: () => Promise<unknown>) => () => void load().catch(() => undefined);
 const warmChecker = warm(loadChecker);
 const warmSample = warm(loadSample);
 
-// The words of the file box's own checks.
 export type FileWords = Pick<Messages["ui"], "dropOne" | "fileCheck">;
 
-// The page passes its language's words and locale from the server; the browser gets no other messages.
-// `fileFixes`: the file checks' fixes in the reader's language, for the score's list of changes.
 export function JobMatchTool({
   t,
   locale = DEFAULT_LOCALE,
@@ -72,7 +61,6 @@ export function JobMatchTool({
   locale?: Locale;
   fileFixes?: FileFixWords;
   fileWords: FileWords;
-  // The sample's own result, shown until there is one.
   example: Example;
 }) {
   const format = formatFor(locale);
@@ -99,7 +87,6 @@ export function JobMatchTool({
   const uploadRef = useRef<HTMLDivElement>(null);
   const uploadId = useRef(0);
   const fileRead = useRef<Promise<ResumeFile> | null>(null);
-  // The box to go to once its tab is open.
   const goTo = useRef<JobMode | null>(null);
 
   function openPost(next: JobMode) {
@@ -119,7 +106,6 @@ export function JobMatchTool({
     t,
   });
 
-  // Errors come with a press of the button, and only for the ways in open at the time.
   const changeMode = (next: ResumeMode) => {
     setMode(next);
     setSubmitted(false);
@@ -129,7 +115,6 @@ export function JobMatchTool({
     setSubmitted(false);
   };
 
-  // With a link the post is the one it leads to, whatever is in the other tab.
   const linked = reader.read?.ok ? reader.read.text : null;
   const link = reader.link.trim();
   const jobProblem =
@@ -144,7 +129,6 @@ export function JobMatchTool({
   const jobError = submitted ? jobProblem : null;
   const resumeUsed = mode === "upload" ? (upload.status === "read" ? upload.text : "") : resumeText;
   const jobUsed = jobMode === "link" ? (linked ?? link) : jobText;
-  // An empty box in a tab that was only looked at changes nothing.
   const changed = (now: string, was: string, sameTab: boolean) =>
     now !== was && (sameTab || now !== "");
   const stale =
@@ -207,7 +191,6 @@ export function JobMatchTool({
     setResult({ check, score, resume, job, mode, jobMode, sample });
   }
 
-  // One press at a time; whatever stops it is said above the button.
   async function working(work: () => Promise<void>) {
     setChecking(true);
     setFailed(false);
@@ -226,7 +209,6 @@ export function JobMatchTool({
     setSubmitted(true);
     const unread = jobMode === "link" && linked === null && link !== "";
     if (resumeProblem(mode, resumeText, upload, t)) {
-      // The link is read meanwhile, so the post is ready by the time the resume is.
       if (unread) void reader.readLink();
       if (mode === "paste") resumeRef.current?.focus();
       else focusUpload(uploadRef.current);
@@ -288,7 +270,6 @@ export function JobMatchTool({
     });
   }
 
-  // The same resume with the next post.
   function nextJob() {
     setJobText("");
     reader.edit("");
@@ -321,9 +302,10 @@ export function JobMatchTool({
 
   return (
     <MessagesContext value={provided}>
-      <div data-tool="" className="mx-auto flex max-w-270 flex-col gap-6 max-sm:gap-4">
+      <div data-tool="" className="grid gap-5 max-sm:gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
         <TwoInputs
           id={formId}
+          className={cn(result && "xl:col-span-2")}
           onSubmit={(event) => void check(event)}
           actions={
             <WorkActions
@@ -340,14 +322,6 @@ export function JobMatchTool({
             text={resumeText}
             onTextChange={setResumeText}
             error={resumeError}
-            hint={
-              <FieldHint
-                text={t.resume.hint}
-                length={resumeText.trim().length}
-                max={TEXT_LIMITS.resumeChars}
-                format={format}
-              />
-            }
             textRef={resumeRef}
             uploadRef={uploadRef}
             upload={upload}
@@ -363,14 +337,6 @@ export function JobMatchTool({
             text={jobText}
             onTextChange={setJobText}
             error={jobError}
-            hint={
-              <FieldHint
-                text={t.post.hint}
-                length={jobText.trim().length}
-                max={TEXT_LIMITS.jobPostChars}
-                format={format}
-              />
-            }
             textRef={jobRef}
             linkRef={linkRef}
             reader={reader}
@@ -381,6 +347,7 @@ export function JobMatchTool({
               readPastedLink(pasted);
             }}
             t={t}
+            format={format}
           />
         </TwoInputs>
 
@@ -394,24 +361,16 @@ export function JobMatchTool({
                 : matchHeadline(result.check, t, format)
             }
             tabIndex={-1}
-            className="flex scroll-mt-23 flex-col gap-4 outline-hidden max-sm:scroll-mt-18"
+            className="scroll-mt-24 outline-hidden xl:col-span-2"
           >
-            {result.score ? (
-              // Out of date, Otto says that in the same place, so the result under it stays where it is.
-              <OttoNote
-                live={stale}
-                message={
-                  stale ? (
-                    <StaleWords text={t.stale.text} again={t.stale.again} form={formId} />
-                  ) : (
-                    matchOtto(result.check, t, format)
-                  )
-                }
-              />
-            ) : null}
             <MatchResult
               check={result.check}
               score={result.score}
+              stale={
+                stale ? (
+                  <StaleWords text={t.stale.text} again={t.stale.again} form={formId} />
+                ) : null
+              }
               onPastePost={showPost}
               t={t}
               format={format}

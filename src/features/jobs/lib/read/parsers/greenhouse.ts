@@ -27,13 +27,10 @@ const GreenhouseJob = z.object({
     .catch(null),
 });
 
-// "Employment Type: Full-time", "Schedule (FT, PT): Part-Time".
 const TYPE_FIELD =
   /(?:employment|time|job|position|contract|employee) type|(?:full|part)[- ]?time|schedule|commitment/i;
-// A company's own field: "Workplace Type: Hybrid", "Work Arrangement: [On-site]".
 const WORKPLACE_FIELD =
   /remote|workplace|work (?:arrangement|mode|type|location type)|job location type/i;
-// "Remote: true", "Remote position: Yes"; not "Open to remote: true", nor "false", which may still be hybrid.
 const YES_REMOTE = /^(?:is )?remote(?: (?:position|job|role|work))?\??: (?:true|yes)$/i;
 const workplaceField = ({ name, value }: { name?: string | null; value?: unknown }) =>
   YES_REMOTE.test(`${name}: ${value}`) ? "Remote" : String(value);

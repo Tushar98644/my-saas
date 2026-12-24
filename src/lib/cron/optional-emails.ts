@@ -32,19 +32,17 @@ import { rankNewMatches, type NewMatches } from "@/features/notifications/lib/we
 import { DAY_MS } from "@/lib/time";
 import type { CronContext, CronOutcome } from "./run";
 
-// The opt-in optional emails, one run for both: the January push (one day only) and the weekly matches email on Mondays. Only accounts that said yes (user_settings.marketing_opt_in_at), at most one optional email per account every 3 days, within the shared daily allowance, and none at all until the sender's postal address is set. The daily workflow calls it, sometimes late or twice: every email is claimed under the account's lock first, so a repeat or overlapping run never sends twice.
+// Claimed under the account's lock first, so a repeat or overlapping run never sends twice.
 
 export const OPTIONAL_EMAILS = {
   gapMs: 3 * DAY_MS,
-  // Mondays from 06:00 UTC, after the daily jobs read; Tuesday catches a late or failed Monday.
   weekly: { weekday: 1, fromHourUtc: 6, catchUpDays: 1 },
   postedWithinMs: 7 * DAY_MS,
-  // Jobs listed in one email: Free's closest few are 5.
   listed: 8,
   january: {
     key: "2027-01-january",
     startsAt: Date.UTC(2027, 0, 4, 6),
-    // Tuesday the 5th too, so a late or failed Monday run still sends it; each account gets it once.
+    // Tuesday the 5th too, so a late or failed Monday run still sends it.
     endsAt: Date.UTC(2027, 0, 6),
   },
   usersPerBatch: 25,
@@ -68,7 +66,6 @@ type Ranker = (
 
 export type OptionalEmailDeps = {
   sender: EmailSender | null;
-  // Tests swap the Jobs ranking for a fixed list.
   rank?: Ranker;
 };
 
@@ -84,7 +81,6 @@ type Row = {
 
 type Claim = { userId: string; kind: OptionalKind; period: string; message: EmailMessage };
 
-// ISO 8601 week of a UTC time, "2026-W51".
 export function isoWeek(now: number): string {
   const date = new Date(now);
   const day = date.getUTCDay() || 7;
@@ -107,7 +103,7 @@ export function weeklyOpen(now: number): boolean {
   return since <= catchUpDays;
 }
 
-// What each kind needs, as SQL: the claim checks it again under the lock.
+// The claim checks this again under the lock.
 function dueSql(kind: OptionalKind, now: number): SQL {
   if (kind === "january") {
     return sql`${userSettings.campaignEmailed} is distinct from ${OPTIONAL_EMAILS.january.key}`;
@@ -122,7 +118,6 @@ function openKinds(now: number): OptionalKind[] {
   ];
 }
 
-// Opted in, and past the 3-day gap.
 function eligible(now: number): SQL {
   return and(
     isNotNull(userSettings.marketingOptInAt),
@@ -133,7 +128,6 @@ function eligible(now: number): SQL {
   ) as SQL;
 }
 
-// Never emailed counts as 0, so those accounts come first, then whoever has waited longest.
 const LAST_EMAILED = sql<number>`coalesce(${userSettings.marketingEmailedAt}, 0)`.mapWith(Number);
 
 function afterRow({ lastEmailed, userId }: Row): SQL {
@@ -163,7 +157,6 @@ type Previous = {
   campaign: string | null;
 };
 
-// Stamped under the account's lock, and only while still opted in, past the gap and due.
 async function claim(
   db: Db,
   userId: string,
@@ -191,7 +184,6 @@ async function claim(
   });
 }
 
-// Nothing new this week: handled, with no email and no gap used.
 async function markWeeklyHandled(db: Db, userId: string, now: number): Promise<void> {
   await db
     .update(userSettings)
@@ -199,7 +191,6 @@ async function markWeeklyHandled(db: Db, userId: string, now: number): Promise<v
     .where(eq(userSettings.userId, userId));
 }
 
-// Resend took none of the batch: put each account back as it was, so a later run may send it.
 async function release(db: Db, claims: readonly (Claim & { previous: Previous })[], now: number) {
   for (const { userId, previous } of claims) {
     await db

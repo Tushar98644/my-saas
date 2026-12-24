@@ -63,7 +63,6 @@ export function recruiteeJob(offer: unknown, company: string, account: string): 
     externalId: String(job.id),
     company,
     title: job.title.trim(),
-    // One job may tick several: from home on some days, or a choice, is hybrid.
     ...placed(job.hybrid ? "Hybrid" : job.remote ? "Remote" : job.on_site ? "Onsite" : null, [
       place,
     ]),

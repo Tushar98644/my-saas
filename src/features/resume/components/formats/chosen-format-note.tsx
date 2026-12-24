@@ -19,7 +19,6 @@ export type ChosenFormat = {
   addResume: (resume: Resume, report?: RecruiterReport) => void;
 };
 
-// Read once on arrival, so a later visit to Upload starts without it.
 export function useChosenFormat(): ChosenFormat {
   const [format] = useState(chosenFormat);
   const add = useStudioStore((s) => s.addResume);

@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { frNet, tauxNeutre } from "./fr-net";
 
-// The Urssaf simulator's "net à payer avant impôt" and "net imposable", 2026 rates, read from
-// mon-entreprise.urssaf.fr/api/v1/evaluate on 2026-12-14 (statut cadre non / oui, its default mutuelle).
+// From the Urssaf simulator's API, 2026 rates (mon-entreprise.urssaf.fr/api/v1/evaluate).
 const URSSAF = [
   { gross: 1_500, nonCadre: [1165.45625, 1228.775], cadre: 1162.91375 },
   { gross: 1_800, nonCadre: [1402.9355, 1474.802], cadre: 1399.8845 },
@@ -28,7 +27,6 @@ describe("France: brut to net, 2026", () => {
   });
 
   it("leaves the employer's prévoyance out of a cadre's taxable pay, its health share in", () => {
-    // 1 715,85 € net + 2,9 % of (2 161,50 + 20 + 33) + 20 € of the employer's mutuelle.
     expect(frNet(2_200, "cadre").taxable).toBeCloseTo(1800.0655, 3);
   });
 

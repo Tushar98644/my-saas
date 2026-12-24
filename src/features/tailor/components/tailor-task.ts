@@ -18,7 +18,6 @@ export type TailorTask = {
 // Outlives the workspace: a run is paid up front, so leaving the step can't lose it or pay twice.
 const tasks = new Map<string, TailorTask>();
 
-// After a reload mid-run, picks the run up again instead of showing nothing.
 export function tailorTaskFor(source: Resume): TailorTask | null {
   const running = tasks.get(source.id);
   if (running) return running;
@@ -29,7 +28,6 @@ export function tailorTaskFor(source: Resume): TailorTask | null {
 export function startTailorTask(source: Resume, job: TailorDraft, run?: MeteredRun): TailorTask {
   const running = tasks.get(source.id);
   if (running && sameJob(running.job, job)) return running;
-  // One job at a time: a run for another job would land on this one.
   if (running) cancelTailorTask(source.id, running);
   const task: TailorTask = {
     job,
@@ -45,7 +43,6 @@ export function startTailorTask(source: Resume, job: TailorDraft, run?: MeteredR
         run ?? sendRun(source, job),
       )
       .then((response) => {
-        // A dropped run leaves the note of the one that took its place alone.
         if (!task.cancelled) finishRun(source.id);
         patchMe({ usage: response.usage });
         const saved: SavedResult = {

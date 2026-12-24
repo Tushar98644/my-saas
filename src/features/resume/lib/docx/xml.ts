@@ -12,7 +12,6 @@ export function escapeXml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
-// Word measures in twentieths of a point (twips), font sizes in half points and rules in eighths.
 const twips = (points: number) => Math.round(points * 20);
 const halfPoints = (points: number) => Math.max(2, Math.round(points * 2));
 const eighths = (points: number) => Math.min(96, Math.max(2, Math.round(points * 8)));

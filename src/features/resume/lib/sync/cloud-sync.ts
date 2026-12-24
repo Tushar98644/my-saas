@@ -53,30 +53,23 @@ export type CloudSyncOptions = {
   onSessionExpired?: () => void;
   onDeletedElsewhere?: (detail: DeletedElsewhere) => void;
   onConflict?: (ids: string[]) => void;
-  // The account's first resume of its own was just saved (PutResumeResponse.first).
   onFirstResume?: (resume: Resume) => void;
-  // The tailored copies the account keeps and this browser doesn't hold, as of the newest read.
   onOlder?: (copies: OlderCopy[]) => void;
-  // Something backupOf() reads may have changed.
   onBackupChange?: () => void;
   warn?: (message: string, error?: unknown) => void;
 };
 
-// "local": kept only in this browser, never sent (another account's, refused, or no room on the plan).
 export type Backup = "saving" | "saved" | "failed" | "local";
 
 export type CloudSync = {
   flush: () => Promise<void>;
   refresh: (maxAgeMs: number) => Promise<void>;
-  // The page is hiding or closing: sends every unsaved edit at once, outliving the page.
   leave: () => void;
   retryRefused: () => void;
   backupOf: (id: string) => Backup;
-  // Brings an older copy here whole; false when it was deleted meanwhile.
   bring: (id: string) => Promise<boolean>;
   stop: () => void;
   isStopped: () => boolean;
-  // Settles once the account has been read (or that failed): what's shown no longer changes.
   firstLoad: Promise<void>;
 };
 
@@ -84,22 +77,18 @@ let releasing = false;
 
 const DEFAULT_DEBOUNCE_MS = 5_000;
 const DEFAULT_MAX_WAIT_MS = 30_000;
-// Reads of one list that comes in parts; MAX_RESUMES_PER_USER of the largest take 5.
 const MAX_LIST_READS = 10;
 const RETRY_BASE_MS = 5_000;
 const RETRY_MAX_MS = 60_000;
 // keepalive requests share 64 KiB in flight per page, beacons included.
 const KEEPALIVE_BUDGET_BYTES = 60_000;
-// The longest resume id the routes accept.
 const MAX_ID_LENGTH = 64;
 
-// No room on the plan or under the cap: asked again only once room may have opened.
 const NO_ROOM: ReadonlySet<ApiClientError["code"]> = new Set<ApiClientError["code"]>([
   "limit_reached",
   "upgrade_required",
 ]);
 
-// This version can't be saved; a later edit may fix that.
 const REFUSED: ReadonlySet<ApiClientError["code"]> = new Set<ApiClientError["code"]>([
   "bad_request",
   "too_large",
@@ -114,14 +103,12 @@ function byteLength(resume: Resume): number {
   return new TextEncoder().encode(JSON.stringify(resume)).byteLength;
 }
 
-// The route turns away the whole list over one odd entry, so a copy it couldn't take is left out.
 function isKnowable({ id, updatedAt }: Resume): boolean {
   return (
     id.length > 0 && id.length <= MAX_ID_LENGTH && Number.isSafeInteger(updatedAt) && updatedAt >= 0
   );
 }
 
-// What the browser holds of the account's resumes, as POST /api/resumes takes it; too many sends none.
 export function knownVersions(
   resumes: readonly Resume[],
   keep: (id: string) => boolean,
@@ -136,7 +123,6 @@ export function knownVersions(
   return known;
 }
 
-// The account's version of each listed resume; `unchanged` ones hold the version that was sent.
 export function cloudVersions(listed: ResumeList, known: KnownResumes): Map<string, number> {
   const versions = new Map(listed.resumes.map((resume) => [resume.id, resume.updatedAt]));
   for (const id of listed.unchanged ?? []) {
@@ -146,7 +132,7 @@ export function cloudVersions(listed: ResumeList, known: KnownResumes): Map<stri
   return versions;
 }
 
-// The whole list, however many answers it takes: half of one would let an edit overwrite a version it never saw.
+// Half a list would let an edit overwrite a version it never saw, so every part is read.
 async function listWhole(api: SyncApi, known: KnownResumes): Promise<ResumeList> {
   let list = await api.listResumes(known);
   for (let read = 1; list.more && read < MAX_LIST_READS; read++) {
@@ -156,7 +142,6 @@ async function listWhole(api: SyncApi, known: KnownResumes): Promise<ResumeList>
     list = {
       ...next,
       resumes: [...list.resumes.filter((resume) => !again.has(resume.id)), ...next.resumes],
-      // What came a moment ago is unchanged since, but isn't what the browser held.
       unchanged: next.unchanged?.filter((id) => came[id] === undefined),
     };
   }
@@ -196,7 +181,6 @@ export function releaseBackedUp({ userId, store, ledger, cloud }: ReleaseOptions
   for (const resume of Object.values(store.getState().resumes)) {
     if (ledger.ownerOf(resume.id) !== userId) continue;
     const cloudVersion = cloud.get(resume.id);
-    // A newer copy in the account only counts when this one has no edits of its own.
     const backedUp =
       cloudVersion === resume.updatedAt ||
       (cloudVersion !== undefined &&
@@ -226,12 +210,9 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
   const refused = new Map<string, number>();
   const noRoom = new Set<string>();
   const sending = new Map<string, { at: number; keepalive: boolean }>();
-  // Copies sent whose answer never came: the account holding one is this browser's doing.
   const unanswered = new Map<string, Set<number>>();
   const gone = new Set<string>();
-  // Opened here after all, so kept until the page closes.
   const brought = new Set<string>();
-  // While the store changes on the cloud's behalf, so those removals aren't sent back as deletions.
   let applyingCloud = false;
   let lettingGo = false;
   let older: OlderCopy[] = [];
@@ -257,7 +238,6 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
     const elsewhere = isApplyingAnotherTab();
     if (userId) {
       const added = Object.keys(state.resumes).filter((id) => !(id in prev.resumes));
-      // Claimed right away, so signing out before the first upload can't hand it to someone else.
       if (added.length > 0) ledger.claim(added, userId);
     }
     const removed = Object.keys(prev.resumes).filter((id) => !(id in state.resumes));
@@ -267,12 +247,10 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
     } else if (removed.length > 0) {
       // Deleted in the cloud, clearAll(), or another tab's doing: never a deletion to send.
       for (const id of removed) remote.delete(id);
-      // The ledger is every tab's. A copy let go of may still be open in one, which needs its owner and synced version;
-      // one deleted in another tab was struck off there.
+      // A copy let go of may still be open in another tab, which needs its owner and synced version.
       if (!lettingGo && !elsewhere) ledger.forget(removed);
     }
     if (removed.length > 0) relistOlder(removed, elsewhere ? prev.resumes : {});
-    // Another tab uploads its own edits.
     if (!elsewhere) scheduleEdit();
     changed();
   });
@@ -282,7 +260,7 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
     options.onOlder?.(copies);
   }
 
-  // What went from here is no older copy, unless another tab only let go of it: the account is still its owner then.
+  // Unless another tab only let go of it: the account still owns it then.
   function relistOlder(removed: readonly string[], were: Readonly<Record<string, Resume>>) {
     ledger.refresh();
     const back = removed.flatMap((id) => {
@@ -324,7 +302,6 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
     }, delayMs);
   }
 
-  // A quiet pause after typing, but never longer than maxWaitMs behind the first unsent edit.
   function scheduleEdit() {
     if (!userId || stopped) return;
     const now = Date.now();
@@ -367,7 +344,6 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
     if (!(await pushChanges(user))) return false;
     failures = 0;
     changed();
-    // A save came back stale: read the account again before trying that resume once more.
     if (!loaded) schedule(RETRY_BASE_MS);
     return true;
   }
@@ -396,7 +372,6 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
     const buried = new Set(ledger.buried(user));
     const versions = cloudVersions(listed, known);
     for (const id of buried) if (!versions.has(id)) ledger.unbury(id, user);
-    // Deleted here while signed out: its cloud copy must not come back before the delete lands.
     const isLive = (id: string) => !buried.has(id) && !deleted.has(id);
     const live = listed.resumes.filter((resume) => isLive(resume.id));
     const liveIds = [...versions.keys()].filter(isLive);
@@ -409,7 +384,6 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
         .filter((resume) => {
           const here = before.resumes[resume.id];
           const base = ledger.syncedAt(resume.id) ?? seen.get(resume.id);
-          // Both changed since they last matched, or nothing says they ever did.
           return (
             here !== undefined &&
             here.updatedAt !== resume.updatedAt &&
@@ -431,7 +405,6 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
     if (conflicted.size > 0) options.onConflict?.([...conflicted]);
     ledger.assign(liveIds, user);
     const after = store.getState().resumes;
-    // A settled conflict counts as matched, so the next read doesn't keep another copy again.
     ledger.markSynced(
       liveIds
         .filter(
@@ -449,8 +422,6 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
     return true;
   }
 
-  // Past the newest RESUMES_HELD, a tailored copy leaves this browser when the list just read shows the account holds
-  // this very version. The store keeps the ones in use.
   function letGoOfOld(versions: ReadonlyMap<string, number>, user: string): OlderCopy[] {
     const old = Object.values(store.getState().resumes)
       .filter((resume) => versions.get(resume.id) === resume.updatedAt)
@@ -481,7 +452,6 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
     if (stopped) return false;
     relistOlder([id], {});
     if (gone.has(id) || ledger.buried(userId).includes(id)) return false;
-    // Another tab may have brought it, and changed it, meanwhile.
     if (store.getState().resumes[id]) return true;
     brought.add(id);
     remote.set(id, resume.updatedAt);
@@ -503,7 +473,6 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
       }
       ledger.unbury(id, user);
       remote.delete(id);
-      // A slot may have opened for a resume the plan or the cap turned away.
       noRoom.clear();
     }
     return true;
@@ -511,7 +480,7 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
 
   // Settled before the request counts as done, so nothing sends the same copy in between.
   function send(resume: Resume, keepalive: boolean): Promise<void> {
-    // One that came from another tab is known only to the ledger; without a base it would replace a version nobody saw.
+    // Without a base, one that came from another tab would replace a version nobody saw.
     const base: PutResumeOptions = { base: remote.get(resume.id) ?? ledger.syncedAt(resume.id) };
     const flight = { at: resume.updatedAt, keepalive };
     sending.set(resume.id, flight);
@@ -521,7 +490,6 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
     const sent = keepalive
       ? api
           .putResume(resume, { ...base, keepalive: true })
-          // Over the page's keepalive allowance: an ordinary request may still make it.
           .catch((error: unknown) =>
             isApiError(error, "network_error")
               ? api.putResume(resume, base)
@@ -578,7 +546,6 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
 
   function leave() {
     if (!userId || stopped) return;
-    // Before the account's first read nothing tells which copies are new, so the pass sends them.
     if (loadedAt > 0) {
       ledger.refresh();
       let budget = KEEPALIVE_BUDGET_BYTES;
@@ -597,7 +564,6 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
     gone.add(id);
     remote.delete(id);
     const state = store.getState();
-    // Already removed here while the request was out; that deletion is handled as our own.
     if (!state.resumes[id]) return;
     fromCloud(() => state.removeResume(id));
     options.onDeletedElsewhere?.({ ids: [id], wasActive: state.activeId === id });
@@ -612,7 +578,6 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
     if (remote.get(id) === updatedAt || refused.get(id) === updatedAt) return false;
     const flight = sending.get(id);
     if (flight?.at === updatedAt && (flight.keepalive || !leaving)) return false;
-    // Another tab already backed up this exact copy.
     if (ledger.syncedAt(id) === updatedAt) {
       remote.set(id, updatedAt);
       return false;

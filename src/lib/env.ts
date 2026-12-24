@@ -31,7 +31,7 @@ const EnvSchema = z.object({
   AUTH_SECRET: optionalString,
   DODO_API_KEY: optionalString,
   DODO_WEBHOOK_SECRET: optionalString,
-  // Only an explicit "live" (or "live_mode", "production") takes real money; anything else is test mode.
+  // Only an explicit "live" (or "live_mode", "production") takes real money; all else is test mode.
   DODO_ENVIRONMENT: z.preprocess(
     emptyToUndefined,
     z
@@ -44,7 +44,7 @@ const EnvSchema = z.object({
   DODO_PRO_WEEK_PRODUCT_ID: optionalString,
   DODO_PRO_MONTH_PRODUCT_ID: optionalString,
   DODO_PRO_3MONTH_PRODUCT_ID: optionalString,
-  // Products sold until 2026-12-18, read only so their subscriptions still map to Pro.
+  // No longer sold: read only so their subscriptions still map to Pro.
   DODO_PRO_2WEEK_PRODUCT_ID: optionalString,
   DODO_PRO_MONTHLY_PRODUCT_ID: optionalString,
   DODO_PRO_YEARLY_PRODUCT_ID: optionalString,
@@ -52,21 +52,16 @@ const EnvSchema = z.object({
   DODO_MAX_YEARLY_PRODUCT_ID: optionalString,
   DODO_TOPUP_PRODUCT_ID: optionalString,
   BILLING_SIGNING_SECRET: optionalString,
-  // USAJOBS Search API (docs/setup.md 10f): the key and the email it was registered with, both or neither.
   USAJOBS_API_KEY: optionalString,
   USAJOBS_EMAIL: optionalString,
-  // Himalayas's free key: every live job of theirs, not only the last 30 days (docs/job-sources.md).
   HIMALAYAS_API_KEY: optionalString,
   CRON_SECRET: optionalString,
   RESEND_API_KEY: optionalString,
   EMAIL_FROM: optionalString,
-  // Comma-separated Chrome extension ids allowed to call /api/extension/* (the Web Store id once published).
   OTTO_EXTENSION_IDS: optionalString,
   INBOUND_EMAIL_SECRET: optionalString,
-  // Cloudflare Turnstile, both or neither (docs/setup.md 10d).
   TURNSTILE_SITE_KEY: optionalString,
   TURNSTILE_SECRET_KEY: optionalString,
-  // "subaddress" (default): otto+handle@track.ottosensei.com. "domain": handle@INBOUND_DOMAIN.
   INBOUND_ADDRESS_STYLE: z.preprocess(
     emptyToUndefined,
     z

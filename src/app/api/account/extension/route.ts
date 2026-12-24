@@ -34,7 +34,6 @@ export const GET = userRoute(
   },
 );
 
-// The connect page asks for a token with the session cookie; it reaches only this site's own scripts.
 export const POST = accountRoute<NoParts, [Request]>(
   {
     signIn: SIGN_IN,
@@ -57,7 +56,6 @@ export const POST = accountRoute<NoParts, [Request]>(
   },
 );
 
-// Disconnect from the Account page: every browser's token goes at once.
 export const DELETE = userRoute<[Request]>(
   {
     signIn: SIGN_IN,

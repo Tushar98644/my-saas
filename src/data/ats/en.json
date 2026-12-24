@@ -1,55 +1,55 @@
 {
   "intros": {
     "greenhouse": {
-      "what": "Greenhouse is hiring software (an applicant tracking system, or ATS) that employers use to post jobs, collect applications and review applicants.",
+      "what": "Greenhouse is hiring software (an applicant tracking system, or ATS) that employers use to post jobs, collect applications and review applicants. It reads the text in your resume, so columns, tables and files over 2.5 MB can trip it up. Employers can set some form answers to reject you automatically, and recruiters can filter applicants by exact words.",
       "spot": "The form is often on boards.greenhouse.io or job-boards.greenhouse.io, or the link carries gh_jid= and a number."
     },
     "lever": {
-      "what": "Lever is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and review applicants.",
+      "what": "Lever is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and review applicants. It copies your name, employer and contact details from your resume, and it can show recruiters how closely your skills match the job. Some form answers can archive you automatically, but Lever says people make the final call.",
       "spot": "The job is often on jobs.lever.co."
     },
     "ashby": {
-      "what": "Ashby is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and review applicants.",
+      "what": "Ashby is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and review applicants. Employers can have its AI check your resume against each requirement, and recruiters can sort applicants by how many they meet. Some form answers can reject you automatically.",
       "spot": "The job is often on jobs.ashbyhq.com, or the link carries ashby_jid=."
     },
     "workday": {
-      "what": "Workday is HR software. Employers that use its recruiting tools take job applications through Workday.",
+      "what": "The Workday ATS is the recruiting part of Workday's HR software, and many employers take job applications through it. It can fill the form from your resume, moves your application through steps such as Review, Interview and Offer, and lets employers set rules that turn applicants down on some answers. What it reads depends on your file's layout, so check every field before you submit.",
       "spot": "The form is often on an address ending in myworkdayjobs.com or myworkdaysite.com."
     },
     "icims": {
-      "what": "iCIMS is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and screen applicants.",
+      "what": "iCIMS is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and screen applicants. Knock-out questions can screen you out as you apply, and its AI ranking can show recruiters the closest matches first.",
       "spot": "The form is often on an address ending in icims.com."
     },
     "taleo": {
-      "what": "Taleo is Oracle's hiring software (an applicant tracking system, or ATS) for posting jobs and screening applicants.",
+      "what": "Taleo is Oracle's hiring software (an applicant tracking system, or ATS) for posting jobs and screening applicants. Its keyword search looks for exact words in the file you attach, unless the recruiter widens it. Some answers on the form can disqualify you automatically.",
       "spot": "The form is often on an address ending in taleo.net."
     },
     "successfactors": {
-      "what": "SAP SuccessFactors is SAP's HR software. Its recruiting part takes job applications and screens applicants.",
+      "what": "SAP SuccessFactors is SAP's HR software. Its recruiting part takes job applications and screens applicants. A wrong answer to a disqualifier question, or a score under the employer's minimum, rejects you automatically. It can't read scanned PDFs properly.",
       "spot": "The form is often on an address like career4.successfactors.com, or one ending in jobs2web.com."
     },
     "smartrecruiters": {
-      "what": "SmartRecruiters is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and screen applicants. Its AI is called Winston.",
+      "what": "SmartRecruiters is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and screen applicants. Its AI is called Winston. Winston can rate your match with the job from 1 to 4 stars to help recruiters choose who to read first. A knock-out answer rejects you automatically.",
       "spot": "The job is often on jobs.smartrecruiters.com or careers.smartrecruiters.com."
     },
     "workable": {
-      "what": "Workable is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and screen applicants.",
+      "what": "Workable is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and screen applicants. It takes resumes up to 5 MB, and a knock-out answer disqualifies you without telling you. Where the employer uses its AI agent, it scores you against the job's requirements.",
       "spot": "The form is often on apply.workable.com."
     },
     "bamboohr": {
-      "what": "BambooHR is HR software for companies, with a hiring tool for posting jobs and reviewing applicants.",
+      "what": "BambooHR is HR software for companies, with a hiring tool for posting jobs and reviewing applicants. People on the team read your resume and answers and rate you themselves. A yes/no question can still disqualify you automatically.",
       "spot": "The form is often on an address ending in bamboohr.com."
     },
     "jobvite": {
-      "what": "Jobvite is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and review applicants.",
+      "what": "Jobvite is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and review applicants. It can't take scanned or locked PDFs. Its AI pulls the skills from your resume and gives recruiters a grade for how well they match the job.",
       "spot": "The job is often on jobs.jobvite.com."
     },
     "recruitee": {
-      "what": "Recruitee is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and screen applicants.",
+      "what": "Recruitee is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and screen applicants. It copies your name, email and phone from your CV, and columns or graphics often trip it up. A wrong answer to a knockout question disqualifies you automatically.",
       "spot": "The form is often on an address ending in recruitee.com."
     },
     "teamtailor": {
-      "what": "Teamtailor is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and review applicants. Its AI helper is called Co-pilot.",
+      "what": "Teamtailor is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and review applicants. Its AI helper is called Co-pilot. Co-pilot can check your resume, cover letter and answers against what the team asks for, and the employer can move people to another stage on the result.",
       "spot": "The form is often on an address ending in teamtailor.com."
     }
   },

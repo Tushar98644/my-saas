@@ -1,12 +1,8 @@
 import type { WorkKind } from "@/features/board/lib/kinds";
 
-// The kind of work a public register states for each job: an occupation code, or a field of its own list. It sorts the
-// jobs whose title names no kind (normalize.ts), such as "Ведущий специалист".
-
 type Codes = Partial<Record<WorkKind, string>>;
 
-// ISCO-08, the International Labour Organization's list, by the start of a code: the longest that fits wins. Czechia's
-// CZ-ISCO only adds a digit (33391: advertising). Left out: "other" groups that name no work (9629).
+// ISCO-08 by the start of a code: the longest that fits wins. Czechia only adds a digit.
 const ISCO: Codes = {
   engineering: "133 25 351",
   finance: "1211 1346 241 331 3352 4211 4213 4214 431",
@@ -34,7 +30,7 @@ const ISCO: Codes = {
   office: "334 3353 3359 41 4223 4226 4227 4322 44",
   personal: "1431 342 4212 514 516",
 };
-// Where Sweden's SSYK 2012 differs from ISCO. Its managers (from 1) are numbered another way: left to their titles.
+// Where SSYK 2012 differs from ISCO; its managers (from 1) are numbered another way.
 const SSYK: Codes = {
   design: "217",
   science: "218",
@@ -72,7 +68,6 @@ export const iscoKind = (code: string | null | undefined) =>
 export const ssykKind = (code: string | null | undefined) =>
   code && !code.startsWith("1") ? (longest(bySsyk, code) ?? longest(byIsco, code)) : undefined;
 
-// Работа в России's fields (codeProfessionalSphere). "NotQualification" names no work.
 export const RUSSIAN_FIELDS: Readonly<Record<string, WorkKind>> = {
   AccountingTaxesManagement: "finance",
   Agricultural: "farming",
@@ -110,7 +105,7 @@ export const RUSSIAN_FIELDS: Readonly<Record<string, WorkKind>> = {
   WorkingSpecialties: "trades",
 };
 
-// TaiwanJobs' fields (CJOB1_COUNT). 03 (people, legal and patents) and 22 (other) name no one kind.
+// 03 (people, legal and patents) and 22 (other) name no one kind.
 export const TAIWAN_FIELDS: Readonly<Record<string, WorkKind>> = {
   "01": "office",
   "02": "sales",

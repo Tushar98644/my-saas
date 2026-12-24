@@ -12,7 +12,7 @@ import type { DodoDispute, DodoPayment, DodoRefund } from "./dodo-events";
 import type { DodoSubscription } from "./dodo-status";
 import { planForStatus, type ApplyResult, type SubscriptionState } from "./entitlements";
 
-// PostHog gets plans, amounts and statuses under our user id: never Dodo ids, emails, names or card details.
+// PostHog gets plans, amounts and statuses only: never Dodo ids, emails, names or card details.
 
 const Minor = z.number().int().nonnegative().nullish().catch(null);
 const Text = z.string().max(64).nullish().catch(null);
@@ -27,7 +27,6 @@ const NO_FIELDS = {
   customer: null,
 };
 
-// Read leniently: an odd amount falls back to the price and never fails the webhook.
 const ChargeFields = z
   .object({
     total_amount: Minor,
@@ -44,7 +43,6 @@ const ChargeFields = z
   .catch(NO_FIELDS);
 
 const CHARGE_TYPES: readonly ChargeType[] = ["new", "renewal", "plan_change", "on_demand"];
-// A code, never Dodo's free-text message.
 const REASON = /^[A-Za-z0-9_.:-]{1,64}$/;
 
 const END_STATUS: Readonly<Record<string, SubscriptionEndStatus>> = {
@@ -65,7 +63,6 @@ export function customerIdOf(data: unknown): string | null {
   return ChargeFields.parse(data).customer?.customer_id ?? null;
 }
 
-// A payment's cents before tax, when it was charged in dollars.
 function preTaxCents(data: unknown): number | null {
   const fields = ChargeFields.parse(data);
   if (fields.total_amount == null) return null;
@@ -80,7 +77,6 @@ export function trackCheckout(
 ): void {
   const { plan, interval, promo } = choice;
   const cents = preTaxCents(data);
-  // With a code the list price isn't what was paid, so a missing amount stays missing.
   const listed = promo ? undefined : PRICES_USD[plan][interval];
   const paid = cents === null ? listed : cents / 100;
   const props = { plan, ...(paid === undefined ? {} : { usd: paid }) };
@@ -104,7 +100,6 @@ function renewalOf(
   return { plan, interval, usd: charged ?? PRICES_USD[plan][interval] };
 }
 
-// Changes are read from the plan and status before and after, so out-of-order events still count once.
 export function trackSubscription(
   type: string,
   subscription: DodoSubscription,
@@ -164,7 +159,6 @@ export function trackPaymentFailure(
   });
 }
 
-// Without a known account the event still counts, under the anonymous id with no person profile.
 export function trackRefund(userId: string | null, kind: BillingKind, refund: DodoRefund): void {
   captureServerEvent(userId ?? ANONYMOUS_ID, "refund_issued", {
     kind,

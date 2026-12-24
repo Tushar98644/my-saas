@@ -19,7 +19,6 @@ function dateOf(value: string): number | null {
   return Number.isFinite(at) ? at : null;
 }
 
-// "United States, United States" names the country twice when the job has no town.
 function placeOf(value: string): string {
   const parts = value.split(/\s*,\s*/).filter(Boolean);
   return parts.filter((part, i) => part !== parts[i - 1]).join(", ");

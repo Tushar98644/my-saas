@@ -14,7 +14,6 @@ it("gives every role each opening its gate lets in, once, with all its copies", 
   const codes = occupationCodes();
   const leads = new Map<string, number>();
   for (let i = 0; i < scan.n; i++) {
-    // The first of a board's group leads it, as a build marks them.
     const key = `${scan.board[i]}:${scan.grp[i]}`;
     const family = i % 4 === 0 ? 0 : 1 + (i % ROLE_FAMILIES.length);
     const flag = leads.has(key) ? FLAG.copy : FLAG.lead | FLAG.hasCopies;
@@ -48,7 +47,6 @@ it("gives every role each opening its gate lets in, once, with all its copies", 
   }
   expect(most).toBeLessThan(scan.n / 2);
 
-  // One role in full: its rows are the scan's own, and no copy of theirs is missing.
   const nurse = roleGate({ occupation: "29-1141.00", family: null })!;
   const read = mergeScans(workCellsFor(nurse, [...cells.keys()]).map((cell) => cells.get(cell)!));
   const byId = new Map(Array.from({ length: scan.n }, (_, i) => [scan.id[i]!, i]));

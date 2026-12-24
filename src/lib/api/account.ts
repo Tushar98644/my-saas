@@ -9,7 +9,7 @@ import type {
   MeResponse,
 } from "./types";
 
-// The fetch core and the account reads every page makes; client.ts adds the rest, so a marketing page loads only this.
+// Apart from client.ts so a marketing page loads only this.
 export class ApiClientError extends Error {
   readonly code: ApiErrorCode | "network_error";
   readonly status: number;
@@ -36,7 +36,6 @@ export function isApiError(error: unknown, code?: ApiClientError["code"]): error
   return error instanceof ApiClientError && (code === undefined || error.code === code);
 }
 
-// Too many calls from everybody together: the message says to sign in, which waiting a minute wouldn't.
 export function isBusy(error: unknown): error is ApiClientError {
   return isApiError(error, "rate_limited") && error.reason === "busy";
 }
@@ -45,12 +44,11 @@ export function isBudgetReached(error: unknown): boolean {
   return isApiError(error, "limit_reached") && error.reason === "ai_budget";
 }
 
-// No place for another tailored copy: no plan has more, and nothing of the month was spent.
 export function isCopiesFull(error: unknown): boolean {
   return isApiError(error, "limit_reached") && error.reason === "copies";
 }
 
-// POSTs that change none of the layout's answers (lib/api/seeds), so those stay standing.
+// POSTs that change none of the layout's answers, so the seeds stay standing.
 const READ_ONLY_POSTS: ReadonlySet<string> = new Set([
   "/api/resumes",
   "/api/jobs/matches",
@@ -90,7 +88,6 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-// Any metered answer credit paid for says so, wherever it was asked from.
 function noteCreditSpent(credit: CreditNote): void {
   void import("@/features/account/components/upgrade/credit-spent")
     .then(({ showCreditSpent }) => showCreditSpent(credit))
@@ -104,7 +101,6 @@ export const postJson = (body: unknown, method = "POST"): RequestInit => ({
 });
 
 export const accountApi = {
-  // In the app, POST /api/start has it already.
   me: async () =>
     ((await takeSeed("me")) as MeResponse | null) ??
     request<MeResponse>("/api/me", { cache: "no-store" }),

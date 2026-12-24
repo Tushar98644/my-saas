@@ -27,7 +27,7 @@ export const ALL_COMPANIES: CompaniesQuery = { q: "", sort: "jobs", ...NO_FILTER
 const LISTS = ["role", "workplace", "country", "level", "type", "size"] as const;
 const FLAGS = ["startup", "pay", "visa"] as const;
 
-// The address the API and the page share, in the API's one canonical order.
+// Must match the API's canonical order, or each ask costs a redirect.
 export function companiesParams(query: CompaniesQuery, page = 1): string {
   const out: [string, string][] = [];
   const q = query.q.trim().toLowerCase();
@@ -45,7 +45,7 @@ export function companiesParams(query: CompaniesQuery, page = 1): string {
   return new URLSearchParams(out.sort(([a], [b]) => (a < b ? -1 : 1))).toString();
 }
 
-// The page's address read back. The API refuses a value it doesn't know, so only known shapes pass.
+// The API refuses a value it doesn't know, so only known shapes pass.
 export function companiesFrom(search: string): CompaniesQuery {
   const params = new URLSearchParams(search);
   const list = <T extends string>(key: string) =>
@@ -67,18 +67,13 @@ export function companiesFrom(search: string): CompaniesQuery {
   };
 }
 
-// The page of the list an address asks for.
 export function companiesPageFrom(search: string): number {
   const page = Number(new URLSearchParams(search).get("page"));
   return Number.isInteger(page) && page > 0 && page <= 2_000 ? page : 1;
 }
 
-// Typing asks once it rests this long.
 const WAIT_MS = 150;
 
-// The companies list. The number beside each filter is its own, of the name searched for and whatever else is on
-// (search/use-own-counts.ts): the counts of page 1 without filters. `query` null: the page's address is still being
-// read. `initial` is the plain page's list.
 export function useCompanies(
   query: CompaniesQuery | null,
   page = 1,
@@ -112,7 +107,6 @@ export function useCompanies(
     data: list ? { ...list, facets: own.data?.facets ?? list.facets } : null,
     failed: answer.isError && !list,
     refused: refusedWith(answer.error),
-    // The server wants an account, or Pro, for this page.
     closed: page > 1 && isApiError(answer.error) && [401, 403].includes(answer.error.status),
     loading:
       params !== null &&
@@ -120,14 +114,12 @@ export function useCompanies(
   };
 }
 
-// One company's summary; null while loading, "missing" when there is no such company, "failed" when it didn't load.
 export function useCompany(slug: string): CompanyDetail | "missing" | "failed" | null {
   const { data, isError } = useQuery(companyQuery(slug), useAppQueryClient());
   if (data === null) return "missing";
   return data ?? (isError ? "failed" : null);
 }
 
-// A company's founders for a Pro account, read only when there are some; null for everyone else and while loading.
 export function useFounders(slug: string, some: boolean) {
   const { user, pro } = useViewer();
   const { data } = useQuery(

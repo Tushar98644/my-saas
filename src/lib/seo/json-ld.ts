@@ -60,12 +60,10 @@ export function organizationJsonLd(base: string): JsonLdData {
   };
 }
 
-// Pages that are Otto Sensei's own: its company profiles and its Chrome Web Store listing.
 export function organizationProfiles(): string[] {
   return [...BRAND_PROFILES, ...(CHROME_STORE_URL ? [CHROME_STORE_URL] : [])];
 }
 
-// The publisher as articles name it: enough to stand alone, tied to the full node by its @id.
 export function publisherJsonLd(base: string): JsonLdData {
   return {
     "@type": "Organization",
@@ -76,7 +74,6 @@ export function publisherJsonLd(base: string): JsonLdData {
   };
 }
 
-// The page's language, the site's description in it and the page's own addresses; English by default.
 export type JsonLdLocale = { language: string; description: string; home: string; pricing: string };
 
 export const ENGLISH_JSON_LD: JsonLdLocale = {
@@ -86,7 +83,6 @@ export const ENGLISH_JSON_LD: JsonLdLocale = {
   pricing: "/pricing",
 };
 
-// English pages keep the JSON-LD they had; a translated one says its language.
 export function inLanguage(node: JsonLdData, language: string = "en"): JsonLdData {
   return language === "en" ? node : { ...node, inLanguage: language };
 }
@@ -190,7 +186,6 @@ export type BrowserExtensionInfo = {
   path: string;
 };
 
-// Otto for Chrome on the page that offers it: free to install, its description naming the Pro parts.
 export function browserExtensionJsonLd(
   extension: BrowserExtensionInfo,
   base: string,

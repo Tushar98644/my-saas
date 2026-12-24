@@ -22,25 +22,20 @@ import {
 } from "./filter-memory";
 import { LocationFilter, useRegionName, type PlacePick } from "./near-filter";
 import { areaLabel, cityLabel } from "./view";
-import { QUIET_FIELD } from "@/features/dashboard/components/paint";
 
 export type JobLayout = "cards" | "map";
 
 const TYPE_DELAY_MS = 350;
 
-// Cards or Map: the pressed one carries the paint.
 const TRACK = "flex w-max shrink-0 gap-0.5 rounded-full border border-border bg-surface p-1";
 const SEGMENT =
   "flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium text-muted -outline-offset-2 transition-colors hover:text-ink aria-pressed:bg-(--paint-blue-soft) aria-pressed:text-(--paint-blue-ink) pointer-coarse:h-11 [&>svg]:size-4";
 const CHECKBOX = "flex min-h-11 items-center gap-2 text-sm text-ink";
-// A short way back inside a line of text ("Undo", "Back to India").
 export const TEXT_BUTTON =
   "rounded-md px-1 font-medium text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:bg-ink/5";
-// The Looking for line's chips (looking-for-card.tsx), each with its own way out.
 const CHIP =
   "inline-flex min-h-8 max-w-full items-center gap-0.5 rounded-full bg-(--paint-blue-soft) py-0.5 pr-0.5 pl-3 text-sm font-medium text-(--paint-blue-ink) pointer-coarse:min-h-10";
 
-// Cards or Map (the list view went 2026-12-16, owner), in the page header like the home page's Jobs map pane.
 export function LayoutToggle({
   layout,
   onLayout,
@@ -112,7 +107,6 @@ function SearchInput({ value, onCommit }: { value: string; onCommit: (value: str
         autoComplete="off"
         spellCheck={false}
         className={cn(
-          QUIET_FIELD,
           "h-9 rounded-lg pl-9.5 text-sm text-ellipsis pointer-coarse:h-11 [&::-webkit-search-cancel-button]:appearance-none",
           text && "pr-10",
         )}
@@ -145,12 +139,9 @@ export type JobFiltersBarProps = {
   profileReady: boolean;
   memory: FilterMemory;
   point: Point | null;
-  // A country picked in the Location box, while it's the Looking for line's place.
   country: string | null;
   onPlace: (pick: PlacePick) => void;
-  // A country can be picked only once the Looking for line can change.
   countries: boolean;
-  // The country a picked city or state moved the Looking for line to, said out loud with a way back.
   movedTo: string | null;
   onUndoMove: () => void;
   onClear: () => void;
@@ -189,7 +180,6 @@ function useChipLabel(memory: FilterMemory, filters: JobFilters, country: string
   };
 }
 
-// Every filter that narrows the list, each removable, and one way back to none.
 function ActiveFilters({
   chips,
   label,
@@ -274,7 +264,7 @@ export function JobFiltersBar({
         type="checkbox"
         checked={filters[key]}
         onChange={(event) => onFilters({ [key]: event.target.checked })}
-        className="size-4 accent-ink"
+        className="size-4 field-tick"
       />
       {label}
     </label>

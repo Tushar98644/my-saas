@@ -40,7 +40,6 @@ export function weakLinesLeft(
   return linesLeft(resume, byBullet, fromId, skip).length;
 }
 
-// Lines after this one come first, then the loop wraps to the ones above it.
 export function nextWeakLine(
   resume: Resume,
   byBullet: IssuesById,

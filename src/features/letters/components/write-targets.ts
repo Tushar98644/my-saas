@@ -31,7 +31,6 @@ export type WriteTarget = {
   url: string;
   jobId: string | null;
   applicationId: string | null;
-  // The resume made for this job: the version sent, or the tailored copy itself.
   resumeId: string | null;
   resumeNote: "sent" | "tailored" | null;
   post: TargetPost;
@@ -45,7 +44,6 @@ export type TargetWords = {
   tailoredCopy: string;
 };
 
-// The dashboard passes its own words; tests and older callers read these.
 const englishWords: TargetWords = {
   statuses: STATUS_NAMES,
   untitled: "Untitled job",
@@ -139,7 +137,6 @@ function fromCopy(copy: Resume, words: TargetWords): WriteTarget {
   };
 }
 
-// Newest first: open applications, saved jobs not applied to, and tailored copies not sent yet.
 export function writeTargets(
   applications: readonly Application[],
   savedJobs: readonly SavedJob[],
@@ -170,7 +167,6 @@ export function writeTargets(
     .slice(0, MAX_TARGETS);
 }
 
-// Saved jobs arrive after the rest, so one is never the choice already made when the dialog opens.
 export function firstTarget(targets: readonly WriteTarget[]): WriteTarget | null {
   return targets.find((target) => target.from !== "job") ?? null;
 }
@@ -188,7 +184,6 @@ export function postLine(post: TargetPost, lines: PostLines = englishLines): str
   return lines[post.kind];
 }
 
-// Throws when the post can't be read; a post too short to write from comes back empty.
 export async function readTargetPost(post: TargetPost): Promise<string> {
   const text =
     post.kind === "saved"

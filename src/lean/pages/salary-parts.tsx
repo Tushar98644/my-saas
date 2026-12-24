@@ -1,10 +1,8 @@
 /** @jsxImportSource @/lean */
-// What the pay pages share (src/lean/pages/salary-*.tsx): the page in the tools' one layout (docs/design.md, Tool pages),
-// its steps, questions, tables, links and sources, the calculator's sheet, the pay form of the hub and the amount pages,
-// and a country's whole calculator page (renderCalculator).
 import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
 import { toolFrame } from "@/components/site/tool-frame";
+import { breadcrumbJsonLd } from "@/content/json-ld";
 import { keptLinks } from "@/content/kept";
 import {
   HOURLY_ANSWER,
@@ -29,26 +27,26 @@ import { fmt } from "@/i18n/fmt";
 import { loadMessages, type Messages } from "@/i18n/messages";
 import { localizedPath } from "@/i18n/pages";
 import { publishedPages } from "@/i18n/publish";
+import { appUrl } from "@/lib/env";
 import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Child, type Html } from "../jsx-runtime";
+import { sizeOf } from "../client/answer";
 import { Document, shellWords } from "../shell";
+import { currencySign } from "@/features/salaries/lib/currency-sign";
 import { MoreTools, ToolClosing, ToolHead } from "../tool-parts";
-import { FaqColumns } from "./guide-parts";
+import { FaqList } from "./guide-parts";
 
-// Where scripts/site-build/lean-build.ts writes a page, under public/: at its rewritten address.
 export function payPageFile(locale: Locale, slug: string): string {
   return `_l/p/${localeSegment(locale)}/salary/${slug}.html`;
 }
 
-// The App Router route the amount pages replaced; the India pages report it to analytics too.
 export const AMOUNT_ROUTE = "/salary-to-hourly-calculator/[amount]";
 
 export type PayHref = (path: string) => string;
 
-// A whole pay page: its title block, what `main` prints (it gets the links kept in this language), Otto's one line and
-// three more tools. In one language unless `locales` names more; `route` is the App Router route it reports to
-// analytics.
+const BEST_PAID = "pay=1&sort=pay";
+
 export async function renderPayPage({
   locale,
   locales = [locale],
@@ -57,13 +55,13 @@ export async function renderPayPage({
   meta,
   assets,
   scripts,
-  jsonLd,
+  jsonLd = [],
   tool = "salaryCalculator",
   parent,
-  column = false,
   title,
   lead,
   updated,
+  questions,
   main,
 }: {
   locale: Locale;
@@ -74,16 +72,12 @@ export async function renderPayPage({
   assets: LeanAssets;
   jsonLd?: readonly object[];
   tool?: "salaryCalculator" | "inHand";
-  // The calculator an amount's own page goes back to; a calculator goes back to Tools.
   parent?: PageLink;
-  // The free tools' one centred column (.oc in site.css), as toolPage() draws the others.
-  column?: boolean;
   title: Child;
   lead: string;
-  // When its rules were last checked.
   updated?: string;
-  // Its calculator's: a page with one says that the sums stay in the browser.
   scripts?: readonly string[];
+  questions: QuestionList;
   main: (href: PayHref) => readonly (Html | null)[];
 }): Promise<string> {
   const [t, words, published, frame, metadata] = await Promise.all([
@@ -95,45 +89,58 @@ export async function renderPayPage({
   ]);
   const href = keptLinks(locale, published);
   const { closing } = t;
+  const back = parent ? { href: href(parent[0]), label: parent[1] } : frame.back;
+  const crumbs = [
+    { name: frame.back.label, path: frame.back.href },
+    ...(parent ? [{ name: back.label, path: back.href }] : []),
+    { name: typeof title === "string" ? title : meta.title, path: localizedPath(locale, path) },
+  ];
   const page = (
     <Fragment>
       <ToolHead
-        back={parent ? { href: href(parent[0]), label: parent[1] } : frame.back}
+        back={back}
         art={frame.art}
         title={title}
         lead={lead}
-        free={column ? `${t.eyebrow}.` : t.eyebrow}
+        free={`${t.eyebrow}.`}
         facts={[scripts && t.tool.privacy, updated].filter(Boolean).join(" ")}
       />
-      <div class="qc">
+      <div class="qc" data-paint={frame.paint}>
         {main(href)}
-        <ToolClosing
-          otto={assets.otto.read}
-          alt={closing.otto}
-          title={closing.title}
-          note={closing.note}
-        >
-          <a class="b g" href={ROUTES.dashboardJobs}>
-            {closing.cta}
-          </a>
-        </ToolClosing>
+        <div class="qz">
+          <Questions {...questions} />
+          <ToolClosing
+            otto={assets.otto.read}
+            alt={closing.otto}
+            title={closing.title}
+            note={closing.note}
+          >
+            <a class="b g" href={`${href(ROUTES.home)}?${BEST_PAID}`} rel="nofollow">
+              {closing.cta}
+            </a>
+          </ToolClosing>
+        </div>
         <MoreTools frame={frame} />
       </div>
     </Fragment>
   );
   return Document({
     locale,
-    head: headTags({ meta: metadata, assets, scripts, jsonLd }),
+    head: headTags({
+      meta: metadata,
+      assets,
+      scripts,
+      jsonLd: [breadcrumbJsonLd(crumbs, appUrl(), locale), ...jsonLd],
+    }),
     route: locale === "en" ? route : `/[lang]${route}`,
     words,
     languages: locales.map((other) => ({ locale: other, href: localizedPath(other, path) })),
-    children: column ? <div class="oc">{page}</div> : page,
+    children: page,
   });
 }
 
 type Values = Record<string, string | number>;
 
-// A titled part of the page. Two of them in <Beside> stand side by side.
 export function Section({
   title,
   intro,
@@ -144,23 +151,22 @@ export function Section({
   children?: Child;
 }): Html {
   return (
-    <section>
+    <section class="pc">
       <h2>{title}</h2>
-      {intro ? <p>{intro}</p> : null}
-      {children}
+      <div>
+        {intro ? <p>{intro}</p> : null}
+        {children}
+      </div>
     </section>
   );
 }
 
-// Parts in the same two halves as the tool above them.
 export function Beside({ children }: { children?: Child }): Html {
   return <div class="hv">{children}</div>;
 }
 
-// Small print under a table.
 export const Note = ({ children }: { children?: Child }) => <p class="nn">{children}</p>;
 
-// Steps (numbered) or facts, their {placeholders} filled from `values`.
 export function Steps({
   title,
   intro,
@@ -185,30 +191,28 @@ export function Steps({
   );
 }
 
-export function Questions({
-  title,
-  items,
-  values = {},
-}: {
+type QuestionList = {
   title: string;
   items: readonly { question: string; answer: string }[];
   values?: Values;
-}): Html {
+};
+
+function Questions({ title, items, values = {} }: QuestionList): Html {
   return (
-    <Section title={title}>
-      <FaqColumns
+    <section class="qq">
+      <h2>{title}</h2>
+      <FaqList
         items={items.map(({ question, answer }) => ({
           question: fmt(question, values),
           answer: fmt(answer, values),
         }))}
       />
-    </Section>
+    </section>
   );
 }
 
 export type PageLink = readonly [href: string, text: string];
 
-// Links to nearby pages, on one line where they fit. `grid`: many short ones, in columns.
 export function LinkList({
   links,
   grid = false,
@@ -243,7 +247,6 @@ export function SourceList({ sources }: { sources: readonly Source[] }): Html {
   );
 }
 
-// A link on a line of its own.
 export function LinkLine({ link: [href, text] }: { link: PageLink }): Html {
   return (
     <p>
@@ -255,12 +258,13 @@ export function LinkLine({ link: [href, text] }: { link: PageLink }): Html {
 type TableProps = {
   head: Readonly<Record<string, string>> | readonly string[];
   rows: readonly (readonly Child[])[];
-  // Sentences instead of amounts: read from the left, and stacked on a phone, each under its column's name.
   text?: boolean;
+  bars?: { column: number; sizes: readonly number[] };
 };
 
-export function Table({ head, rows, text = false }: TableProps): Html {
+export function Table({ head, rows, text = false, bars }: TableProps): Html {
   const names = Object.values(head);
+  const most = Math.max(...(bars?.sizes ?? []));
   return (
     <table class={text ? "tv" : undefined}>
       <tr>
@@ -268,10 +272,19 @@ export function Table({ head, rows, text = false }: TableProps): Html {
           <th>{cell}</th>
         ))}
       </tr>
-      {rows.map((row) => (
+      {rows.map((row, line) => (
         <tr>
           {row.map((cell, index) => (
-            <td data-h={text && index ? names[index] : undefined}>{cell}</td>
+            <td
+              data-h={text && index ? names[index] : undefined}
+              style={
+                bars?.column === index
+                  ? `--n:${((bars.sizes[line] ?? 0) / most).toFixed(3)}`
+                  : undefined
+              }
+            >
+              {cell}
+            </td>
           ))}
         </tr>
       ))}
@@ -279,7 +292,6 @@ export function Table({ head, rows, text = false }: TableProps): Html {
   );
 }
 
-// A table the width of the page, under its title (and intro).
 export function WideTable({
   title,
   intro,
@@ -294,7 +306,6 @@ export function WideTable({
 
 type Half = { title: string; text: string; table?: TableProps; notes?: readonly string[] };
 
-// Two subjects side by side, each with its table and the notes under it.
 export function Halves({ halves }: { halves: readonly Half[] }): Html {
   return (
     <Beside>
@@ -310,15 +321,14 @@ export function Halves({ halves }: { halves: readonly Half[] }): Html {
   );
 }
 
-export type Pair = readonly [label: string, value: string];
+export type Pair = readonly [label: string, value: string, part?: number];
 
-// A list of labels and their amounts.
 export function Pairs({ rows }: { rows: readonly Pair[] }): Html {
   return (
-    <dl class="pl">
-      {rows.map(([label, value]) => (
+    <dl class="mo">
+      {rows.map(([label, value, part]) => (
         <div>
-          <dt>{label}</dt>
+          <dt data-c={part}>{label}</dt>
           <dd>{value}</dd>
         </div>
       ))}
@@ -326,7 +336,17 @@ export function Pairs({ rows }: { rows: readonly Pair[] }): Html {
   );
 }
 
-// --- The calculators ---
+export type Part = { size: number; key?: string };
+
+export function Split({ parts }: { parts: readonly Part[] }): Html {
+  return (
+    <p class="sb" aria-hidden="true">
+      {parts.map(({ size, key }) => (
+        <i data-b={key} style={`flex-grow:${size}`} hidden={!size}></i>
+      ))}
+    </p>
+  );
+}
 
 export type Field = {
   name: string;
@@ -338,15 +358,38 @@ export type Field = {
   step?: "any";
   options?: readonly (readonly [value: string, text: string])[];
   placeholder?: string;
-  // Help under it; what is wrong with it takes the same place.
   hint?: string;
-  // A short choice, two to a line on a phone too, as whole numbers are.
+  after?: string;
   short?: boolean;
 };
 
-// A field in three rows (its label, itself, its help), which line up with the ones beside it. `full`: on a line of its own.
-function Input({ field, full }: { field: Field; full: boolean }): Html {
-  const { name, label, type = "money", value, min = 0, max = 99, step, options = [], hint } = field;
+const MOST_STEPS = 400;
+
+type FieldWords = Pick<Messages["salaryCalculator"]["tool"], "less" | "more">;
+
+function Input({
+  field,
+  full,
+  currency,
+  words,
+}: {
+  field: Field;
+  full: boolean;
+  currency?: string;
+  words: FieldWords;
+}): Html {
+  const {
+    name,
+    label,
+    type = "money",
+    value,
+    min = 0,
+    max = 99,
+    step,
+    options = [],
+    hint,
+    after,
+  } = field;
   if (type === "check")
     return (
       <label class="a">
@@ -357,7 +400,6 @@ function Input({ field, full }: { field: Field; full: boolean }): Html {
   const line = `h-${name}`;
   const own = { id: `f-${name}`, name, "aria-describedby": line };
   const input = {
-    // As long as the largest pay anyone types, so an answer never runs out of its sheet.
     money: () => (
       <input
         {...own}
@@ -394,7 +436,25 @@ function Input({ field, full }: { field: Field; full: boolean }): Html {
   return (
     <div class={full ? "a" : type === "int" || field.short ? undefined : "o"}>
       <label for={own.id}>{label}</label>
-      {input}
+      {type === "money" && currency ? (
+        <span class="ix">
+          <i aria-hidden="true">{currencySign(currency)}</i>
+          {input}
+        </span>
+      ) : after ? (
+        <span class="ix">
+          {input}
+          <i aria-hidden="true">{after}</i>
+        </span>
+      ) : type === "int" && max <= MOST_STEPS ? (
+        <span class="ix iz">
+          {input}
+          <button type="button" tabindex="-1" data-by="-1" aria-label={words.less}></button>
+          <button type="button" tabindex="-1" data-by="1" aria-label={words.more}></button>
+        </span>
+      ) : (
+        input
+      )}
       <p class="fh" id={line}>
         <span>{hint}</span>
         <b class="er" aria-live="polite"></b>
@@ -403,7 +463,6 @@ function Input({ field, full }: { field: Field; full: boolean }): Html {
   );
 }
 
-// Fields as a country's rules list them, with their words: each one's label, its choices' and its help.
 export type FieldRule = Omit<Field, "label" | "hint" | "options"> & { options?: readonly string[] };
 
 export function worded(
@@ -427,89 +486,113 @@ export type AnswerRow = {
   label: string;
   value: string | undefined;
   hidden?: boolean;
-  // The label's own template, when the script rewrites it.
   template?: string;
 };
 
 export type CalculatorForm = {
   id: string;
-  // The sentences its script says, as data-* attributes: data-e, what is missing, and the page's own. The ones every
-  // calculator has are `tool`'s: its limits, a whole number, a number over 0.
   says: Record<string, string>;
-  title?: string;
-  // The form's name for a reader, when it has no title.
-  name?: string;
-  tool: Pick<Messages["salaryCalculator"]["tool"], "limits" | "whole" | "number">;
+  title: string;
+  tool: Pick<Messages["salaryCalculator"]["tool"], "limits" | "whole" | "number"> & FieldWords;
   fields: readonly Field[];
-  // Three short ones to a line, not two.
-  thirds?: boolean;
+  currency?: string;
+  answerFirst?: boolean;
+  under?: Html;
   answer: {
     title: string;
-    // "Example", on an answer that isn't the visitor's own yet.
     example?: string;
-    // The one thing it comes down to.
     main: AnswerRow;
     rows: readonly AnswerRow[];
+    parts?: readonly string[];
     note: string;
   };
 };
 
-// A pay tool: one white sheet, the form on the left and its answer on the right (the lean pages' own Workbench,
-// features/tools/components/shared/workbench.tsx), with the answer already in it. src/lean/client/answer.ts runs it.
+export function AnswerPanel({
+  title,
+  example,
+  children,
+}: {
+  title: string;
+  example?: string;
+  children?: Child;
+}): Html {
+  return (
+    <section class="an" aria-labelledby="ra">
+      <h2 id="ra">
+        {title}
+        {example ? <span>{example}</span> : null}
+      </h2>
+      <div>{children}</div>
+    </section>
+  );
+}
+
 export function Calculator({
   id,
   says,
-  tool: { limits, whole, number },
+  tool: { limits, whole, number, less, more },
   title,
-  name,
   fields,
-  thirds = false,
-  answer: { example, main, rows, note, ...answer },
+  currency,
+  answerFirst = false,
+  under,
+  answer: { main, rows, note, parts = [], ...answer },
 }: CalculatorForm): Html {
   const words = { ...says, limits, whole, number };
   const data = Object.entries(words).map(([key, text]) => [`data-${key}`, text]);
-  // Two to a line, so with an odd one the first has the whole line; of three to a line, the long choice has it.
   const odd = fields.filter(({ type }) => type !== "check").length % 2 === 1;
-  const isFull = ({ type, short }: Field, index: number) =>
-    thirds ? type === "select" && !short : odd && index === 0;
-  return (
-    <form
-      class={example ? "k xm" : "k"}
-      id={id}
-      aria-label={name}
-      novalidate
-      {...Object.fromEntries(data)}
-    >
-      <div>
-        {title ? <h2>{title}</h2> : null}
-        <div class={thirds ? "fs t" : "fs"}>
-          {fields.map((field, index) => (
-            <Input field={field} full={isFull(field, index)} />
-          ))}
-        </div>
+  const values = new Map([main, ...rows].map(({ key, value }) => [key, value]));
+  const form = (
+    <div class="pc">
+      <h2>{title}</h2>
+      <div class="fs">
+        {fields.map((field, index) => (
+          <Input
+            field={field}
+            full={odd && index === 0}
+            currency={currency}
+            words={{ less, more }}
+          />
+        ))}
       </div>
-      <section aria-labelledby="ra">
-        <h2 id="ra">
-          {answer.title}
-          {example ? <span>{example}</span> : null}
-        </h2>
-        <output data-k={main.key}>{main.value}</output>
-        <dl class="pl">
-          {rows.map((row) => (
-            <div hidden={row.hidden}>
-              <dt data-t={row.template}>{row.label}</dt>
-              <dd data-k={row.key}>{row.value}</dd>
-            </div>
-          ))}
-        </dl>
-        <Note>{note}</Note>
-      </section>
+    </div>
+  );
+  const result = (
+    <AnswerPanel {...answer}>
+      <output data-k={main.key}>{main.value}</output>
+      {parts.length ? (
+        <Split parts={parts.map((key) => ({ key, size: sizeOf(values.get(key)) }))} />
+      ) : null}
+      <dl class="mo">
+        {rows.map((row) => (
+          <div hidden={row.hidden}>
+            <dt data-t={row.template} data-c={parts.indexOf(row.key) + 1 || undefined}>
+              {row.label}
+            </dt>
+            <dd data-k={row.key}>{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <Note>{note}</Note>
+    </AnswerPanel>
+  );
+  return (
+    <form class={answer.example ? "k xm" : "k"} id={id} novalidate {...Object.fromEntries(data)}>
+      {answerFirst ? result : null}
+      {under ? (
+        <div class="pz">
+          {form}
+          {under}
+        </div>
+      ) : (
+        form
+      )}
+      {answerFirst ? null : result}
     </form>
   );
 }
 
-// The pay calculator of the hub and the amount pages, answered for `item`, or on the hub for the example its empty box
-// shows, with the same code its script runs (src/lean/client/calc.ts). Brazil's answers by the CLT, on the week picked in it.
 export function payForm({
   t,
   locale,
@@ -535,7 +618,6 @@ export function payForm({
     year: words.labelYear,
     ...(clt ? CLT_WORDS.calc.main : {}),
   };
-  // A year's pay is answered as the page asks it: by the month outside English, but by the hour on the hub.
   const asks = {
     hour: HOURLY_ANSWER[locale],
     year: item && locale !== "en" ? ("month" as const) : ("hour" as const),
@@ -567,7 +649,9 @@ export function payForm({
       q: `${asks.hour} ${asks.year}`,
     },
     tool,
-    thirds: true,
+    title: words.calcTitle,
+    currency,
+    answerFirst: item !== undefined,
     fields: [
       { name: "a", label: tool.amount, placeholder, value: item && placeholder },
       {
@@ -641,13 +725,11 @@ type CalculatorWords = {
   sources: readonly Source[];
 };
 
-// A country's calculator page: its form with the example already worked out, the example in steps, the country's own
-// tables, then questions, links and sources. The words' {placeholders} are filled from `values`.
 export async function renderCalculator({
   words: w,
   values,
   metaValues = values,
-  form: { labels, main, rows, note, ...form },
+  form: { labels, main, rows, parts, note, ...form },
   sections,
   links,
   script,
@@ -662,18 +744,15 @@ export async function renderCalculator({
   script: string;
   words: CalculatorWords;
   values: Values;
-  // Where the description writes an amount another way than the page.
   metaValues?: Values;
-  form: Omit<CalculatorForm, "title" | "tool" | "answer"> & {
+  form: Omit<CalculatorForm, "tool" | "answer"> & {
     labels: Record<string, string>;
-    // The row the answer comes down to, which names it.
     main: string;
-    // The example's result, by row.
     rows: Record<string, string>;
+    parts?: readonly string[];
     note: string;
   };
   sections: (href: PayHref) => readonly Html[];
-  // The related pages, by path.
   links: readonly PageLink[];
 }): Promise<string> {
   const answers = Object.entries(rows).map(([key, value]) => ({
@@ -684,6 +763,15 @@ export async function renderCalculator({
   const answer = answers.find((row) => row.key === main);
   if (!answer) throw new Error(`calculator ${form.id}: no row ${main}`);
   const { tool } = await loadMessages(page.locale, "salaryCalculator");
+  const example = (
+    <Steps
+      title={fmt(w.exampleTitle, values)}
+      intro={w.exampleIntro ? fmt(w.exampleIntro, values) : undefined}
+      items={w.exampleSteps}
+      values={values}
+    />
+  );
+  const isShort = form.fields.length === 1;
   return renderPayPage({
     ...page,
     meta: { title: w.title, description: fmt(w.description, metaValues), absoluteTitle: true },
@@ -691,25 +779,22 @@ export async function renderCalculator({
     title: w.h1,
     lead: fmt(w.lead, values),
     updated: fmt(w.updated, values),
+    questions: { title: w.faqTitle, items: w.faq, values },
     main: (href) => [
       <Calculator
         {...form}
         tool={tool}
+        under={isShort ? example : undefined}
         answer={{
           title: answer.label,
           main: answer,
           rows: answers.filter((row) => row !== answer),
+          parts,
           note,
         }}
       />,
-      <Steps
-        title={fmt(w.exampleTitle, values)}
-        intro={w.exampleIntro ? fmt(w.exampleIntro, values) : undefined}
-        items={w.exampleSteps}
-        values={values}
-      />,
+      isShort ? null : example,
       ...sections(href),
-      <Questions title={w.faqTitle} items={w.faq} values={values} />,
       <Beside>
         <Section title={w.linksTitle}>
           <LinkList links={links.map(([to, text]) => [href(to), text])} />
@@ -722,9 +807,6 @@ export async function renderCalculator({
   });
 }
 
-// --- Figures ---
-
-// Amounts by name, each written by `format`.
 export function each<K extends string>(
   format: (value: number) => string,
   amounts: Readonly<Record<K, number>>,
@@ -736,12 +818,10 @@ export function each<K extends string>(
 export const percentIn = (tag: string, digits: number) => (rate: number) =>
   `${new Intl.NumberFormat(tag, { maximumFractionDigits: digits }).format(rate * 100)}%`;
 
-// Each band of a tax table in words: the first up to an amount, the last over one, the others between two.
 export function bandNames(
   bands: readonly { upTo: number }[],
   words: { bandFirst: string; band: string; bandTop?: string },
   format: (value: number) => string,
-  // What the next band starts above the last one's end.
   step = 0,
 ): string[] {
   return bands.map(({ upTo }, index) => {
@@ -763,6 +843,5 @@ const pesos = (digits: number) => {
   return (value: number) => format.format(value);
 };
 
-// Pesos as Mexico's calculators print them, with centavos and without.
 export const mxn = pesos(2);
 export const mxnWhole = pesos(0);

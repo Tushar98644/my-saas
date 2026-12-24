@@ -1,7 +1,6 @@
 import type { JobSourceId } from "../types";
 
-// Where each hiring software keeps an employer's career site, read from the site's token. The public pages link to it, so
-// this file loads none of the parsers.
+// Loads none of the parsers, as the public pages link through it.
 
 export class FeedShapeError extends Error {
   constructor(source: string) {
@@ -10,7 +9,6 @@ export class FeedShapeError extends Error {
   }
 }
 
-// A career site is "{tenant}.wd{N}/{site}": https://{tenant}.wd{N}.myworkdayjobs.com/{site}.
 export type WorkdayBoard = { tenant: string; host: string; site: string };
 
 const TENANT = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -34,7 +32,6 @@ export function workdayBoard(token: string): WorkdayBoard {
   return { tenant, host: `${tenant}.${shard}.myworkdayjobs.com`, site };
 }
 
-// A token: the site's host and its region and language path, "careers.roche.com/global/en".
 const PHENOM_TOKEN =
   /^((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63})\/([a-z]{2,10}(?:-[a-z]{2,10})?)\/([a-z]{2}(?:[-_][a-z]{2,4})?)$/i;
 
@@ -47,13 +44,11 @@ export function phenomSite(token: string): PhenomSite {
   return { host, base: `https://${host}/${match[2]}/${match[3]}` };
 }
 
-// An employer's SuccessFactors site is its own host.
 export const SF_HOST =
   /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$/;
 
 const SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 
-// A board's own careers page, where its hiring software lists every opening; none for a feed.
 export function careersUrl(source: JobSourceId, token: string): string | null {
   if (source === "workday") {
     try {

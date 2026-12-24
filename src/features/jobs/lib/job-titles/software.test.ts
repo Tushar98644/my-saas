@@ -12,7 +12,6 @@ const kind = (title: string, skills: readonly string[] = []) => {
 
 describe("the kind of work a title names", () => {
   it.each([
-    // Software and IT, and what only sounds like it.
     ["Senior Java Developer", "engineering"],
     ["Vice President, Cybersecurity", "engineering"],
     ["SAP FICO Consultant", "engineering"],
@@ -32,7 +31,6 @@ describe("the kind of work a title names", () => {
     ["Cyber Security - Recruiter", "people"],
     ["Data Quality Analyst - Operations", "data"],
     ["Sr Software Engg - Full Stack (Finance)", "engineering"],
-    // One word is not the job: a place, a department, another trade.
     ["Lecturer, School of Business", "education"],
     ["Retail Sales Associate - West Java", "retail"],
     ["Customer Service Associate", "support"],
@@ -44,7 +42,6 @@ describe("the kind of work a title names", () => {
     ["Stage - Community Manager (H/F)", "marketing"],
     ["Digital News Production Intern", "design"],
     ["Production Intern", "factory"],
-    // Titles in other languages.
     ["法人営業（東京）", "sales"],
     ["【バックエンドエンジニア】データ基盤を支えるプロダクト開発", "engineering"],
     ["介護業界向けソリューション営業", "sales"],
@@ -63,13 +60,11 @@ describe("the kind of work a title names", () => {
     ["助理教授", "education"],
     ["強化学習エンジニア", "data"],
     ["Schoonmaak medewerker", "cleaning"],
-    // Kinds that hold more than one trade.
     ["Hair Stylist", "personal"],
     ["Personal Trainer", "personal"],
     ["Travel Agent", "food"],
     ["Journalist", "design"],
     ["Facilities Manager", "operations"],
-    // Everyday words, where no job name fits.
     ["Overnight Inbound (Stocking) (T1044)", "driving"],
     ["RN PRN Nights", "healthcare"],
   ])("%s: %s", (title, expected) => expect(kind(title)).toBe(expected));
@@ -87,7 +82,6 @@ describe("the kind of work a title names", () => {
     expect(kind("Engineer II", skills)).toBe("engineering");
     expect(kind("Engineering Manager", skills)).toBe("engineering");
     expect(kind("Mechanical Engineer", skills)).toBe("hardware");
-    // One skill is not enough.
     expect(kind("Engineer II", ["Python"])).toBe("hardware");
   });
 });

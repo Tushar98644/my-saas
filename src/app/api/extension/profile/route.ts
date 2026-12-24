@@ -11,7 +11,6 @@ export const dynamic = "force-dynamic";
 const LIMIT = { name: "profile", limit: 240, windowMs: HOUR_MS };
 const VERSION = /^[A-Za-z0-9_-]{22}$/;
 
-// What the badge matches against: resume lines without contacts, the work profile and where they look.
 export async function GET(req: Request): Promise<Response> {
   type Asking = SignedIn<ReturnType<typeof profileReads>>;
   const answer = async ({ user, rows }: Asking, headers: Record<string, string>) => {

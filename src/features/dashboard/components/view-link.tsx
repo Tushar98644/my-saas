@@ -9,7 +9,6 @@ type Props = Omit<ComponentProps<typeof Link>, "prefetch" | "onNavigate" | "href
   href: string;
 };
 
-// A link to one of the app's own pages: shown from what is in the browser, or fetched like any link from elsewhere.
 export function ViewLink(props: Props) {
   return (
     <IntentLink

@@ -33,19 +33,12 @@ import type { LaterFacts, LaterHistory, LaterMatches, StartLater } from "@/lib/a
 import { log } from "@/lib/log";
 import type { StartRows } from "./account-rows";
 
-// What the opened page asks beside its lists, for the second line of POST /api/start's answer: the matches on Home and
-// Jobs, the jobs' facts on Jobs, My jobs and an application's page, and the payments on the account's Plan tab. The
-// first line never waits for them. They come under the limits of the routes they stand in for (/api/jobs/matches,
-// /api/jobs/facts, /api/billing/history), count against the same numbers, and are answered by the same code, so a plan
-// gets here what it gets there. Whatever is missing, late or refused is null, and the page asks its route.
+// These count against the limits of the routes they stand in for, so a plan gets no extra here.
 
-// The longest the second line is waited for. A server that has just started takes seconds to read the job files, and a
-// page that gave up on it asked again and began anew. The payment service may be slow for everybody: not waited for.
+// A cold server takes seconds to read the job files; giving up sooner makes the page ask twice.
 const LATER_MS = 10_000;
 const HISTORY_MS = 1_500;
 
-// `jobs`: the page's own last question (features/jobs/components/last-ask.ts), true when this browser has none yet, and
-// false when it still has a fresh answer. `facts`: whether it has none.
 export const LaterSchema = z.object({
   jobs: z.unknown().optional(),
   facts: z.boolean().catch(false),
@@ -86,7 +79,6 @@ export function laterPlan(
   }
   const opening = (page === "home" || page === "jobs") && !new URLSearchParams(search).has("page");
   const matches = !opening || !jobs ? null : jobs === true ? "first" : questionOf(jobs);
-  // Jobs shows the facts of its matches; Home shows none.
   const wanted = facts && (page === "jobs" ? matches !== null : page !== "home");
   return matches || wanted ? { page, matches, facts: wanted, history: false } : null;
 }
@@ -94,22 +86,19 @@ export function laterPlan(
 const askedOf = (plan: LaterPlan | null): Question | null =>
   plan?.matches && plan.matches !== "first" ? plan.matches : null;
 
-// For the statement that opens the app: what the ranking has to know, so it reads nothing more than one kept page.
 const rankingParts = (id: AccountId, plan: LaterPlan | null) => {
   const question = askedOf(plan);
   return {
     ...rankingReads(id),
     ...titleReads(question ? askedTitles(question.data) : []).parts,
-    // The browser may hold this one already, so the lists beside it name it without its words.
     ...(plan?.matches === "first" && { resume: defaultResumePart(id) }),
   };
 };
 type RankingRows = RowsOf<ReturnType<typeof rankingParts>>;
-// Before startReads in the statement: that one names a part "resumes", which hides the table from those after it.
+// Must come before startReads: that one names a part "resumes", which hides the table after it.
 export const laterReads = (id: AccountId, plan: LaterPlan | null) =>
   plan?.matches ? rankingParts(id, plan) : {};
 
-// Every matches or facts answer needs the newest run's own facts, so they are read beside the account.
 export function readRunFor(plan: LaterPlan | null): void {
   if ((plan?.matches || plan?.facts) && jobFilesOn()) void jobRun().catch(() => undefined);
 }
@@ -117,7 +106,6 @@ export function readRunFor(plan: LaterPlan | null): void {
 type Opened = {
   user: SessionUser;
   billing: AccountBilling;
-  // Whether a limit counted in the statement refused the call.
   refused: boolean;
   rows: StartRows & Partial<RankingRows>;
   timeZone: string;
@@ -125,8 +113,6 @@ type Opened = {
   now: number;
 };
 
-// The question a browser that has none of its own yet is about to ask. Where its resume is newer than the account's,
-// the words differ and it asks itself.
 function firstQuestion({ rows, timeZone, now }: Opened): Question | null {
   const resume = defaultResumeOf(rows.resume ?? []);
   const work = workProfileOf(rows.settings[0] ?? null);
@@ -149,7 +135,6 @@ async function matchesOf(
   const shown = plan.page === "jobs";
   const { answer, sent } = await answerMatches(await getDb(), {
     user,
-    // The titles of a first question weren't known to the statement: the ranking reads their vectors.
     rows: { saved, passes, kept, settings: rows.settings, ...(askedOf(plan) && { titles }) },
     data: question.data,
     locale,
@@ -159,7 +144,7 @@ async function matchesOf(
     beside: links?.beside,
   });
   if (late()) return null;
-  // Pro's come with their links, so they are counted before they go out; Free gets none (paywall.ts).
+  // Pro's answer has the apply links, so it is counted before it goes out.
   if (links) {
     for (const write of writes) await write();
     if (!links.allowed()) return null;

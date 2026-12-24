@@ -14,13 +14,12 @@ import {
 import { keptIn } from "@/content/kept";
 import { absoluteUrl } from "./urls";
 
-// The job and company pages' own sitemaps, beside /sitemap.xml: they change every day, the site's pages don't.
 export const JOB_SITEMAPS = {
   index: "/sitemaps/index.xml",
   startupJobs: "/sitemaps/startup-jobs.xml",
   companies: "/sitemaps/companies.xml",
-  // A finished file in R2 (src/features/jobs/lib/files/job-lists.ts), like the pages it lists.
   jobLists: "/sitemaps/jobs.xml",
+  visaSponsors: "/sitemaps/visa-sponsors.xml",
 } as const;
 
 export type SitemapEntry = {
@@ -31,8 +30,7 @@ export type SitemapEntry = {
 
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-// A company page changes a little most days. A lastmod that moves once a week (the Monday, UTC, that starts the week
-// of the newest job) brings crawlers, and IndexNow, which submits pages whose lastmod moved, back weekly, not daily.
+// A lastmod that moves once a week brings crawlers and IndexNow back weekly, not daily.
 export function weekOf(ms: number): string {
   const date = new Date(ms);
   date.setUTCHours(0, 0, 0, 0);
@@ -48,7 +46,6 @@ function languagesOf(path: string, locales: readonly Locale[]): Record<string, s
   return languages;
 }
 
-// Each path in English first, then every other language it is published in.
 async function inEveryLanguage(
   pages: readonly { path: string; lastModified: string }[],
   withLanguages: boolean,
@@ -70,14 +67,16 @@ async function inEveryLanguage(
   return [...english, ...translated];
 }
 
-// The hub and every facet with an open job, then the hiring report, in English only.
 export async function startupJobsSitemap(hub: (StartupSlice & { builtAt: number }) | null) {
-  const lastModified = day(hub?.jobs[0]?.postedAt ?? hub?.builtAt ?? Date.now());
+  const newest = hub?.jobs[0]?.postedAt ?? hub?.builtAt ?? Date.now();
   const facets = hub ? startupFacets(hub).filter((facet) => indexable(facet.n)) : [];
   const pages = await inEveryLanguage(
     [
-      { path: SEO_PATHS.startupJobs, lastModified },
-      ...facets.map((facet) => ({ path: startupFacetPath(facet.slug), lastModified })),
+      { path: SEO_PATHS.startupJobs, lastModified: day(newest) },
+      ...facets.map((facet) => ({
+        path: startupFacetPath(facet.slug),
+        lastModified: weekOf(newest),
+      })),
     ],
     true,
   );
@@ -88,8 +87,6 @@ export async function startupJobsSitemap(hub: (StartupSlice & { builtAt: number 
   return hub && hub.total > 0 ? [...pages, report] : pages;
 }
 
-// The index, then every company with an open job, each in every language. A company's own page names its
-// other languages, so its lines here carry no language links: they would make the file five times as long.
 export async function companiesSitemap(
   companies: readonly CompanyEntry[] | null,
   builtAt: number = Date.now(),
@@ -97,7 +94,6 @@ export async function companiesSitemap(
   const listed = (companies ?? []).filter((company) => indexable(company.jobs));
   const newest = listed.reduce((at, company) => Math.max(at, company.newest), 0);
   const lastModified = weekOf(newest || builtAt);
-  // The A to Z directory's letters and the hiring-system lists that have a company, beside the hub.
   const systems = new Set(
     listed.flatMap((company) => company.sources.slice(0, 1).filter(isListedSystem)),
   );

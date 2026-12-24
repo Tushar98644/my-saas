@@ -9,8 +9,7 @@ import { fail, NO_STORE, ok } from "@/lib/api/respond";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// A company's founders: names, roles and public profiles for a signed-in Pro account, only their number for anyone
-// else. It depends on who asks, so no cache keeps it (the company's own answer, cached for all, has the number).
+// Names only for Pro, a number for anyone else, so no cache may keep it.
 export const GET = withApiLocale(async function GET(
   req: Request,
   context: { params: Promise<{ slug: string }> },

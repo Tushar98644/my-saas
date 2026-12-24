@@ -32,7 +32,6 @@ export function StartHead({ id, title, lead }: { id: string; title: string; lead
   );
 }
 
-// The six formats side by side, each a button. On a phone two fit across, so a page shows its top half.
 export function Looks({
   now,
   label,

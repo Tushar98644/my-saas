@@ -6,7 +6,7 @@ import path from "node:path";
 import { brotliDecompressSync } from "node:zlib";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { jobCountsRow } from "@/db/schema";
+import { companyVisa, jobCountsRow } from "@/db/schema";
 import { resetDb } from "@/features/auth/lib/test-helpers";
 import { R2Client } from "@/lib/r2/client";
 import { signRequest } from "@/lib/r2/sigv4";
@@ -83,7 +83,6 @@ describe("formats", () => {
   });
 });
 
-// A fake S3: keeps objects in memory and refuses any request whose signature it can't reproduce.
 function fakeS3(secret: string) {
   const objects = new Map<string, Buffer>();
   const puts: string[] = [];
@@ -347,8 +346,6 @@ describe("job files match the database", () => {
     expect(fromFiles).toEqual(fromDb);
     expect(listingIdOf(fromFiles.rows[0]!.id)).toBe(fromFiles.rows[0]!.listing);
 
-    // Region scans (regions.ts): an instance that never loaded the whole scan reads only a place list's regions and
-    // ranks the same openings, copies included, as the database.
     const placeLists = [
       ["DE"],
       ["FR"],
@@ -367,7 +364,6 @@ describe("job files match the database", () => {
       }
       return out;
     };
-    // Work scans (work-scans.ts): for a role only its kinds of work.
     const gates = [
       roleGate({ occupation: "15-1252.00", family: null }),
       roleGate({ occupation: "29-1141.00", family: null }),
@@ -463,12 +459,10 @@ describe("job files match the database", () => {
     const alone = await written(1);
     expect(JSON.parse(alone.get("answers.json")!)).toMatchObject({ sizes: READY_SIZES });
     expect(alone.size).toBeGreaterThan(10);
-    // One file has all a company's page opens with, and one a city's.
     const json = (file: string) => JSON.parse(alone.get(`v/${newest.version}/answers/${file}`)!);
     const newest = JSON.parse(alone.get("answers.json")!) as { version: string };
     const acme = json(companyFile(companyShard("acme")));
     expect(acme.companies.acme).toMatchObject({ name: "Acme" });
-    // Its jobs are for the API alone: no public file has a company's list.
     expect(acme.answers).toEqual({});
     expect(alone.get(`v/${newest.version}/${companyJobsFile("acme")}`)).toBe("private");
     const [berlin] = json(readyFile("places", "")).answers["places?"].cities;
@@ -525,6 +519,28 @@ describe("job files match the database", () => {
     expect(stats.jobs).toBe(1);
   });
 
+  it("says when the visa registers were read, and the petitions of names checked by hand only", async () => {
+    await resetDb();
+    const db = await getDb();
+    await syncBoards(db, [{ ats: "greenhouse", token: "acme", company: "Acme" }]);
+    const board = { source: "greenhouse" as const, board: "acme" };
+    const jobs = [raw("1"), raw("2", { company: "Stripe" })];
+    await saveJobs(db, board, jobs, NOW, { snapshot: true });
+    await rebuildMatchIndex(db, NOW);
+    const facts = { h1bYear: 2023, h1bApprovals: 7, checkedAt: NOW - DAY };
+    await db
+      .insert(companyVisa)
+      .values(["acme", "stripe"].map((companyKey) => ({ companyKey, ...facts })));
+    dir = await mkdtemp(path.join(os.tmpdir(), "job-files-"));
+    await exportJobFiles(db, localSink(dir), { now: NOW, run: "test" });
+    process.env.JOBS_FROM_FILES = "1";
+    process.env.JOB_FILES_DIR = dir;
+    resetJobFiles();
+    const { meta } = await jobFiles();
+    expect(meta.visa).toHaveLength(2);
+    expect(meta.registers).toEqual({ readAt: NOW - DAY, approvals: [["stripe", 7]] });
+  });
+
   it("leaves links, board ids and posts out of the public files", async () => {
     await resetDb();
     const db = await getDb();
@@ -554,7 +570,6 @@ describe("job files match the database", () => {
     const { readJsonFile, unbrotli } = await import("./format");
     const fileAt = (end: string) => written.find(({ key }) => key.endsWith(end))!;
     const { bundles } = readJsonFile<MetaFile>(fileAt("/meta.br").bytes);
-    // The small files inside the bundles, each on its own again.
     const parts: typeof written = [];
     for (let file = 0, shard = 0; file < CARD_SHARDS / SHARDS_IN_FILE; file++) {
       const { bytes } = fileAt(`/cards/b${file}.bin`);
@@ -576,12 +591,11 @@ describe("job files match the database", () => {
     expect(parts.some(({ bytes }) => unbrotli(bytes).includes("Backend Engineer"))).toBe(true);
     // R2's free plan counts every file written.
     expect(written.length).toBeLessThan(120);
-    // Together these files are the whole job list, one download for a scraper: only the pointer is public.
+    // The whole job list would be one download for a scraper: only the pointer is public.
     const open = written.filter(({ bucket }) => bucket === "public");
     expect(open.map(({ key }) => key)).toEqual(["latest.json"]);
     expect(JSON.parse(Buffer.from(open[0]!.bytes).toString())).toMatchObject({ closed: true });
 
-    // A run from before 2026-12-22 is still read: its files are public, and without the read key rows come without links.
     process.env.JOBS_FROM_FILES = "1";
     resetJobFiles({
       pub: async (key, part) => {
@@ -686,13 +700,11 @@ describe("job files match the database", () => {
       pub: async () => null,
       priv: async (key, part) => {
         const bytes = files[key] ? Buffer.from(files[key]) : null;
-        // The second bundle answers a range with the whole file, as a store may.
         return bytes && part && key.endsWith("b0.bin")
           ? bytes.subarray(part.from, part.from + part.length)
           : bytes;
       },
     });
-    // A run says how many shards its bundles hold; one from before it did holds 32.
     const run = (version: string, bundles: object) =>
       ({ version, meta: { bundles } }) as unknown as Parameters<typeof privateShard>[0];
     for (const [per, said] of [

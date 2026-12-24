@@ -31,7 +31,6 @@ export function returnTarget(params: URLSearchParams): string {
   return `${ROUTES.account}?${query}`;
 }
 
-// Credit lands with the webhook too; the page only says it is on its way.
 function topupTarget(params: URLSearchParams): string {
   const paid = PAID_STATUSES.has(statusOf(params));
   const query = new URLSearchParams({ topup: paid ? "success" : "cancelled" });
@@ -45,7 +44,7 @@ function loggableStatus(status: string): string {
   return STATUS_WORD.test(status) ? status : "other";
 }
 
-// Dodo appends the buyer's email and ids to return_url: only the outcome reaches the page and its scripts.
+// Dodo appends the buyer's email and ids to return_url: only the outcome may reach the page.
 export function GET(req: Request): Response {
   // A second "?" counts as "&", in case Dodo appends its own params to ours with one.
   const params = new URLSearchParams(new URL(req.url).search.replaceAll("?", "&"));

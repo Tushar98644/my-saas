@@ -3,11 +3,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { staticFilesUrl } from "./static-files-url";
 
-// The folders of public/ whose files picture() (pictures.ts) hands out, and their address on the CDN.
 export const PICTURE_FOLDERS = ["board", "brand", "formats"] as const;
 export const PICTURES_PREFIX = "_next/pictures/";
 
-// Every picture, as its path under public/.
 export const pictureFiles = (publicDir: string): string[] =>
   PICTURE_FOLDERS.flatMap((folder) =>
     readdirSync(path.join(publicDir, folder), { recursive: true, withFileTypes: true })
@@ -24,11 +22,15 @@ export function picturesVersion(publicDir: string): string {
   return hash.digest("hex").slice(0, 12);
 }
 
-// What picture() puts before a picture's path: "" where the site serves its own files.
 export function picturesUrl(
   env: Readonly<Record<string, string | undefined>>,
   publicDir: string,
 ): string {
   const cdn = staticFilesUrl(env);
   return cdn ? `${cdn}/${PICTURES_PREFIX}${picturesVersion(publicDir)}` : "";
+}
+
+// For the pages printed on GitHub: call it before the pages load, some read the address while loading.
+export function picturesOnCdn(publicDir = path.join(process.cwd(), "public")): void {
+  process.env.PICTURES_URL = picturesUrl({ ...process.env, VERCEL_ENV: "production" }, publicDir);
 }

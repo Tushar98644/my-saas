@@ -55,7 +55,6 @@ export function addMonths(at: number, months: number): number {
   );
 }
 
-// One billing period of each length Pro is sold in.
 export function addPeriod(at: number, interval: BillingInterval): number {
   if (interval === "week") return at + 7 * DAY_MS;
   return addMonths(at, interval === "3month" ? 3 : 1);
@@ -81,8 +80,7 @@ export function billingMonth(
   const end = account.planPeriodEndsAt == null ? null : toMinute(account.planPeriodEndsAt);
   const anchor = start ?? end;
   if (anchor === null) return null;
-  // A 3-month period (or an old yearly one) still gets a fresh allowance each month.
-  // A raw "year" row that skipped normalizing is read the same way.
+  // A 3-month or old yearly period still gets a fresh allowance each month.
   const interval: string | null | undefined = account.planInterval;
   if (interval === "3month" || interval === "year") return monthWindow(anchor, now);
   if (start !== null && end !== null && start <= now && now < end) return { start, end };
@@ -135,7 +133,6 @@ export async function carryUsageOver(
   if (!to.key.startsWith(CYCLE_PREFIX)) return;
   const from = resolvePeriod(before, now, { quiet: true });
   if (from.key === to.key) return;
-  // Counts move only between paid months; Free keeps its own, and passes on unspent invite extras.
   const keepCounts = isPaidPlan(before.plan);
   if (keepCounts && isRenewal(before, from, to)) return;
   const { limits } = PLANS[before.plan];
@@ -197,7 +194,6 @@ export function periodCounts(db: Db, userId: string, key: string) {
     .where(and(eq(usage.subject, userId), inArray(usage.feature, COUNTED), eq(usage.period, key)));
 }
 
-// Invite extras add to what the plan includes, Free's fixes too; a feature it leaves out stays shut.
 export function snapshotOf(limits: Record<Feature, number>, rows: CountRow[]): UsageSnapshot {
   const entry = (feature: Feature): Usage => {
     const row = rows.find((candidate) => candidate.feature === feature);

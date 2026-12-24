@@ -3,9 +3,6 @@ import type { Resume } from "@/features/resume/lib/schema";
 import { fakeAccount, memoryStorage, resume } from "@/features/resume/lib/test-helpers";
 import { RESUMES_HELD, type OlderCopy } from "./api-types";
 
-// Tabs of one browser: each has its own modules and window, all share one localStorage, and a save reaches the others
-// as a storage event. The phone is whatever changes the account directly.
-
 const USER = "user-1";
 const DAY = 24 * 60 * 60_000;
 const START = 100 * DAY;
@@ -78,7 +75,6 @@ async function openTab(api: ReturnType<typeof fakeAccount>["api"], userId = USER
       store().updateResume(id, (current) => ({ ...current, title })),
     signOut: async () => {
       await sync.flush();
-      // As signOutAndRelease does it (use-cloud-sync.ts).
       const own = createLedger(storage);
       const known = knownVersions(
         Object.values(store().resumes),
@@ -111,7 +107,6 @@ function account(count: number) {
   return { ...fake, all, oldest: all[0]!, phone };
 }
 
-// A tab that has every copy whole, the oldest too: the one past RESUMES_HELD was made here after the list was read.
 async function tabWithEveryCopy(fake: ReturnType<typeof account>) {
   const tab = await openTab(fake.api);
   await tab.sync.flush();
@@ -142,7 +137,6 @@ describe("more tailored copies than a browser holds", () => {
     expect(tab.store().resumes[oldest.id]).toEqual(oldest);
     await tab.sync.refresh(0);
     await later(UPLOADED_MS);
-    // Still here after another read of the list, and nothing went back to the account.
     expect(tab.store().resumes[oldest.id]).toEqual(oldest);
     expect(api.putResume).not.toHaveBeenCalled();
     expect(api.deleteResume).not.toHaveBeenCalled();
@@ -157,7 +151,6 @@ describe("more tailored copies than a browser holds", () => {
     const fake = account(RESUMES_HELD + 5);
     const { api, cloud, all } = fake;
     const [active, versioned, edited, plain] = all as [Resume, Resume, Resume, Resume];
-    // Everything is already here, as in a browser from before the copies were let go of.
     const before = await openTab(api);
     await before.sync.flush();
     before.store().mergeFromCloud(all);
@@ -222,7 +215,6 @@ describe("two tabs and a phone", () => {
     const fake = account(RESUMES_HELD);
     const { api, oldest } = fake;
     const studio = await tabWithEveryCopy(fake);
-    // Open since before the copy was, so another resume is theirs, and they haven't read the list yet.
     api.listResumes.mockRejectedValueOnce(new Error("offline"));
     const third = await openTab(api);
     await third.sync.flush();
@@ -294,7 +286,6 @@ describe("two tabs and a phone", () => {
         editing.write(oldest.id, "Renamed");
         editing.flushStudio();
       };
-      // The save is in storage, its event still on the way.
       undelivered = true;
       if (when === "before") rename();
       answer();
@@ -326,7 +317,6 @@ describe("two tabs and a phone", () => {
     expect(first.older()).toEqual([oldest.id]);
     expect(api.listResumes.mock.calls.length - reads).toBeLessThanOrEqual(1);
 
-    // Deleted there, it leaves both lists.
     await second.sync.bring(oldest.id);
     await later(SAVED_MS);
     second.store().removeResume(oldest.id);

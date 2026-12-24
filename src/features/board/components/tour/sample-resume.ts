@@ -1,7 +1,6 @@
 import type { BoardJob } from "../data/types";
 
-// The tour's sample resume: shown as a sample, never as a real person. Fit here is a simple, honest overlap of the
-// sample's words with each job's title and skills, so the cards the tour sorts are real jobs sorted by a real rule.
+// Shown as a sample, never as a real person.
 export const SAMPLE_RESUME = {
   name: "Maya Chen",
   headline: "Senior product designer, 7 years",
@@ -46,7 +45,6 @@ export function sampleFit(job: BoardJob): number {
   return Math.max(31, Math.min(97, Math.round(raw)));
 }
 
-// The job's skills that are on the sample.
 export function matchedSkills(job: BoardJob): string[] {
   const mine = new Set<string>(SAMPLE_RESUME.skills);
   return job.skills.filter((skill) => mine.has(skill.toLowerCase()));

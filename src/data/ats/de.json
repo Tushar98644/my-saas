@@ -1,55 +1,55 @@
 {
   "intros": {
     "greenhouse": {
-      "what": "Greenhouse ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben, Bewerbungen sammeln und Bewerbende prüfen.",
+      "what": "Greenhouse ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben, Bewerbungen sammeln und Bewerbende prüfen. Es liest den Text in deinem Lebenslauf, daher machen Spalten, Tabellen und Dateien über 2,5 MB Probleme. Arbeitgeber können bei manchen Antworten im Formular automatisch ablehnen, und Recruiter können nach genauen Wörtern filtern.",
       "spot": "Das Formular liegt oft auf boards.greenhouse.io oder job-boards.greenhouse.io, oder der Link enthält gh_jid= und eine Zahl."
     },
     "lever": {
-      "what": "Lever ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben und Bewerbende prüfen.",
+      "what": "Lever ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben und Bewerbende prüfen. Es übernimmt Namen, Arbeitgeber und Kontaktdaten aus deinem Lebenslauf und kann Recruitern zeigen, wie gut deine Fähigkeiten zur Stelle passen. Manche Antworten im Formular können dich automatisch aussortieren, doch laut Lever entscheiden am Ende Menschen.",
       "spot": "Der Job steht oft auf jobs.lever.co."
     },
     "ashby": {
-      "what": "Ashby ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben und Bewerbende prüfen.",
+      "what": "Ashby ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben und Bewerbende prüfen. Arbeitgeber können deinen Lebenslauf per KI mit jeder Anforderung abgleichen lassen, und Recruiter können danach sortieren, wie viele du erfüllst. Manche Antworten im Formular führen automatisch zur Absage.",
       "spot": "Der Job steht oft auf jobs.ashbyhq.com, oder der Link enthält ashby_jid=."
     },
     "workday": {
-      "what": "Workday ist HR-Software. Arbeitgeber, die die Recruiting-Tools von Workday nutzen, nehmen Bewerbungen über Workday entgegen.",
+      "what": "Das Workday-ATS ist der Recruiting-Teil der HR-Software Workday, und viele Arbeitgeber nehmen Bewerbungen darüber an. Es kann das Formular aus deinem Lebenslauf ausfüllen, führt deine Bewerbung durch Schritte wie Sichtung, Interview und Angebot, und Arbeitgeber können Regeln festlegen, die bei manchen Antworten automatisch ablehnen. Was es liest, hängt vom Layout deiner Datei ab, also prüf jedes Feld, bevor du absendest.",
       "spot": "Das Formular liegt oft unter einer Adresse, die auf myworkdayjobs.com oder myworkdaysite.com endet."
     },
     "icims": {
-      "what": "iCIMS ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben und Bewerbende sichten.",
+      "what": "iCIMS ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben und Bewerbende sichten. K.-o.-Fragen können dich schon beim Bewerben aussortieren, und das KI-Ranking kann Recruitern die besten Treffer zuerst zeigen.",
       "spot": "Das Formular liegt oft unter einer Adresse, die auf icims.com endet."
     },
     "taleo": {
-      "what": "Taleo ist die Recruiting-Software von Oracle (ein Bewerbermanagementsystem, kurz ATS), mit der Stellen ausgeschrieben und Bewerbende gesichtet werden.",
+      "what": "Taleo ist die Recruiting-Software von Oracle (ein Bewerbermanagementsystem, kurz ATS), mit der Stellen ausgeschrieben und Bewerbende gesichtet werden. Die Keyword-Suche findet in deiner Datei nur genau dieselben Wörter, außer der Recruiter erweitert sie. Manche Antworten im Formular können dich automatisch ausschließen.",
       "spot": "Das Formular liegt oft unter einer Adresse, die auf taleo.net endet."
     },
     "successfactors": {
-      "what": "SAP SuccessFactors ist die HR-Software von SAP. Ihr Recruiting-Teil nimmt Bewerbungen entgegen und sichtet Bewerbende.",
+      "what": "SAP SuccessFactors ist die HR-Software von SAP. Ihr Recruiting-Teil nimmt Bewerbungen entgegen und sichtet Bewerbende. Eine falsche Antwort auf eine Ausschlussfrage oder eine Punktzahl unter dem Minimum des Arbeitgebers führt automatisch zur Absage. Gescannte PDFs liest es nicht richtig.",
       "spot": "Das Formular liegt oft unter einer Adresse wie career4.successfactors.com oder unter einer, die auf jobs2web.com endet."
     },
     "smartrecruiters": {
-      "what": "SmartRecruiters ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben und Bewerbende sichten. Seine KI heißt Winston.",
+      "what": "SmartRecruiters ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben und Bewerbende sichten. Seine KI heißt Winston. Winston kann dein Match mit der Stelle mit 1 bis 4 Sternen bewerten, damit Recruiter wissen, wen sie zuerst lesen. Eine K.-o.-Antwort lehnt dich automatisch ab.",
       "spot": "Der Job steht oft auf jobs.smartrecruiters.com oder careers.smartrecruiters.com."
     },
     "workable": {
-      "what": "Workable ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben und Bewerbende sichten.",
+      "what": "Workable ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben und Bewerbende sichten. Es nimmt Lebensläufe bis 5 MB an, und eine K.-o.-Antwort schließt dich aus, ohne dass du es erfährst. Nutzt der Arbeitgeber den KI-Agenten, bewertet er dich anhand der Anforderungen.",
       "spot": "Das Formular liegt oft auf apply.workable.com."
     },
     "bamboohr": {
-      "what": "BambooHR ist HR-Software für Unternehmen, mit einem Recruiting-Tool, um Stellen auszuschreiben und Bewerbende zu prüfen.",
+      "what": "BambooHR ist HR-Software für Unternehmen, mit einem Recruiting-Tool, um Stellen auszuschreiben und Bewerbende zu prüfen. Menschen aus dem Team lesen deinen Lebenslauf und deine Antworten und bewerten dich selbst. Eine Ja/Nein-Frage kann dich trotzdem automatisch ausschließen.",
       "spot": "Das Formular liegt oft unter einer Adresse, die auf bamboohr.com endet."
     },
     "jobvite": {
-      "what": "Jobvite ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben und Bewerbende prüfen.",
+      "what": "Jobvite ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben und Bewerbende prüfen. Gescannte oder gesperrte PDFs nimmt es nicht an. Seine KI zieht die Fähigkeiten aus deinem Lebenslauf und gibt Recruitern eine Note dafür, wie gut sie zur Stelle passen.",
       "spot": "Der Job steht oft auf jobs.jobvite.com."
     },
     "recruitee": {
-      "what": "Recruitee ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben und Bewerbende sichten.",
+      "what": "Recruitee ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben und Bewerbende sichten. Es übernimmt Namen, E-Mail-Adresse und Telefonnummer aus deinem Lebenslauf, und Spalten oder Grafiken bringen es oft aus dem Tritt. Eine falsche Antwort auf eine K.-o.-Frage schließt dich automatisch aus.",
       "spot": "Das Formular liegt oft unter einer Adresse, die auf recruitee.com endet."
     },
     "teamtailor": {
-      "what": "Teamtailor ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben und Bewerbende prüfen. Sein KI-Assistent heißt Co-pilot.",
+      "what": "Teamtailor ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben und Bewerbende prüfen. Sein KI-Assistent heißt Co-pilot. Co-pilot kann deinen Lebenslauf, dein Anschreiben und deine Antworten mit den Kriterien des Teams abgleichen, und der Arbeitgeber kann Bewerbende anhand des Ergebnisses in eine andere Phase verschieben.",
       "spot": "Das Formular liegt oft unter einer Adresse, die auf teamtailor.com endet."
     }
   },
@@ -105,6 +105,20 @@
         "source": {
           "label": "Lever-Hilfecenter"
         }
+      },
+      {
+        "fact": "Arbeitgeber können K.-o.-Fragen hinzufügen, und deine Antworten können dich automatisch aussortieren oder weiterbringen.",
+        "todo": "Beantworte sie ehrlich und jedes Mal gleich.",
+        "source": {
+          "label": "Lever-Blog"
+        }
+      },
+      {
+        "fact": "Laut Lever beurteilen weiterhin Menschen die Lebensläufe: Recruiter überspringen, befördern oder archivieren jede Bewerbung.",
+        "todo": "Stell das, was am besten zur Stelle passt, weit nach oben.",
+        "source": {
+          "label": "Lever-Blog"
+        }
       }
     ],
     "ashby": [
@@ -139,7 +153,7 @@
     ],
     "workday": [
       {
-        "fact": "Der Lebenslauf-Leser von Workday füllt die Felder für Fähigkeiten (Skills) und Sprachen (Languages) nie aus.",
+        "fact": "Laut Workdays Admin-Handbuch füllt das Auslesen deines Lebenslaufs die Felder für Fähigkeiten (Skills) und Sprachen (Languages) nicht aus.",
         "todo": "Trag deine Fähigkeiten und Sprachen selbst in diese Felder ein.",
         "source": {
           "label": "Workday-Dokumentation"
@@ -164,6 +178,41 @@
         "todo": "Belege jedes Muss-Kriterium mit einer Zeile, die es klar zeigt.",
         "source": {
           "label": "Versionshinweise zu Workday HiredScore"
+        }
+      },
+      {
+        "fact": "Arbeitgeber können den Button „Autofill with Resume“ (mit Lebenslauf ausfüllen) abschalten, dann startet das Formular leer.",
+        "todo": "Halte eine einfache Liste deiner Jobs und Daten zum Einfügen bereit.",
+        "source": {
+          "label": "Workday-Dokumentation"
+        }
+      },
+      {
+        "fact": "Workday schlägt Fähigkeiten aus deinem Lebenslauf und deiner Bewerbung vor, und du wählst, welche bleiben.",
+        "todo": "Entfern, was du nicht belegen kannst, und ergänze, was fehlt.",
+        "source": {
+          "label": "Workday-Schulungshandbuch"
+        }
+      },
+      {
+        "fact": "Bewirbst du dich erneut, fragt Workday, ob es deine letzte Bewerbung nehmen soll oder ob du einen neuen Lebenslauf hochlädst.",
+        "todo": "Lade den Lebenslauf hoch, den du für diese Stelle geschrieben hast.",
+        "source": {
+          "label": "Workday-Schulungshandbuch"
+        }
+      },
+      {
+        "fact": "Bewerbungen durchlaufen Schritte wie Sichtung (Review), Vorauswahl (Screen), Interview, Angebot (Offer) und Bereit für Einstellung (Ready for Hire). Neue beginnen in der Sichtung.",
+        "todo": "Eine stille erste Woche ist noch kein Nein.",
+        "source": {
+          "label": "Workday-Dokumentation"
+        }
+      },
+      {
+        "fact": "Du siehst womöglich ein einfacheres Label als den echten Schritt: Im Workday-Handbuch steht „In Progress“ anstelle von Review, Screen oder Interview.",
+        "todo": "Verlass dich eher auf die E-Mail eines Menschen als auf das Label.",
+        "source": {
+          "label": "Workday-Schulungshandbuch"
         }
       }
     ],
@@ -332,6 +381,27 @@
         "todo": "Nutze deine Worte für Fähigkeiten und Ergebnisse.",
         "source": {
           "label": "Jobvite"
+        }
+      },
+      {
+        "fact": "Jobvite nimmt keine gescannten oder gesperrten PDFs an.",
+        "todo": "Schick eine Word-Datei oder ein nicht gesperrtes PDF.",
+        "source": {
+          "label": "Jobvite-Hilfecenter"
+        }
+      },
+      {
+        "fact": "Die Vorschau nach dem Hochladen zeigt nur Text. Recruiter bekommen deinen Lebenslauf im Originalformat.",
+        "todo": "Keine Sorge, wenn die Vorschau dein Layout verliert.",
+        "source": {
+          "label": "Jobvite-Hilfecenter"
+        }
+      },
+      {
+        "fact": "Die Standardstatus sind New (neu), In Process (in Bearbeitung), Not Selected (nicht ausgewählt), Hired (eingestellt) und Closed (geschlossen), und manche Firmen nutzen eigene.",
+        "todo": "Folge dem Link in deiner Bestätigungs-E-Mail, falls es einen gibt, um deinen zu sehen.",
+        "source": {
+          "label": "Jobvite-Hilfecenter"
         }
       }
     ],

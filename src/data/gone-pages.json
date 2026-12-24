@@ -1,0 +1,44 @@
+{
+  "es": [
+    "/resume-examples/account-executive",
+    "/resume-examples/data-analyst",
+    "/resume-examples/data-engineer",
+    "/resume-examples/financial-analyst",
+    "/resume-examples/qa-engineer"
+  ],
+  "pt-BR": [
+    "/resume-examples/backend-developer",
+    "/resume-examples/business-analyst",
+    "/resume-examples/business-development",
+    "/resume-examples/customer-support",
+    "/resume-examples/data-analyst",
+    "/resume-examples/data-engineer",
+    "/resume-examples/data-scientist",
+    "/resume-examples/digital-marketing",
+    "/resume-examples/frontend-developer",
+    "/resume-examples/operations-manager",
+    "/resume-examples/product-manager",
+    "/resume-examples/project-manager",
+    "/resume-examples/ui-ux-designer"
+  ],
+  "fr": [
+    "/resume-examples/accountant",
+    "/resume-examples/backend-developer",
+    "/resume-examples/data-analyst",
+    "/resume-examples/data-engineer",
+    "/resume-examples/devops-engineer",
+    "/resume-examples/graphic-designer",
+    "/resume-examples/software-engineer",
+    "/resume-examples/ui-ux-designer"
+  ],
+  "de": [
+    "/resume-examples/account-executive",
+    "/resume-examples/backend-developer",
+    "/resume-examples/data-engineer",
+    "/resume-examples/devops-engineer",
+    "/resume-examples/digital-marketing",
+    "/resume-examples/frontend-developer",
+    "/resume-examples/product-manager",
+    "/resume-examples/qa-engineer"
+  ]
+}

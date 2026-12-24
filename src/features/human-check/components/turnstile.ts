@@ -10,7 +10,7 @@ const NARROWEST_WIDE_WIDGET = 300;
 
 let loading: Promise<Turnstile> | null = null;
 
-// Loaded with the first check. One that was stopped, by an ad blocker as a rule, is asked for again the next time.
+// A load stopped by an ad blocker, say, is asked for again the next time.
 function loadTurnstile(): Promise<Turnstile> {
   loading ??= new Promise<Turnstile>((ready, stopped) => {
     const stop = () => {
@@ -30,7 +30,6 @@ function loadTurnstile(): Promise<Turnstile> {
   return loading;
 }
 
-// Draws the widget in the box and hands over its token, or says that it can't. The answer takes it away again.
 export function drawCheck(
   box: HTMLElement,
   { siteKey, action }: Pick<HumanCheck, "siteKey" | "action">,

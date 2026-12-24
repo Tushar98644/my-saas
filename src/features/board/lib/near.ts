@@ -1,7 +1,5 @@
 import type { PlaceCity } from "./places";
 
-// Where else to look from a city's page (/map/<city>): the cities with this search's jobs within a short trip, or else
-// the ones with the most. Most jobs first.
 const NEAR_KM = 300;
 const SHOWN = 6;
 

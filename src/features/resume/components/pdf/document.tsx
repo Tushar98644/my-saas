@@ -136,7 +136,6 @@ const TEXT_PROPS = [
   "textAlign",
 ] as const;
 
-// react-pdf doesn't pass a view's text styles to its text, so the glyph copies the box's.
 function glyphStyle(box: PdfStyle): PdfStyle {
   const style: Record<string, unknown> = {};
   for (const key of TEXT_PROPS) if (box[key] !== undefined) style[key] = box[key];

@@ -1,12 +1,14 @@
 /** @jsxImportSource @/lean */
-// The salary hub (/salary-to-hourly-calculator) as plain HTML: the calculator, its questions and links to all
-// 270 amount pages, as the App Router page printed them, written to public/_l/p by scripts/site-build/lean-build.ts
-// (docs/page-weight/REPORT.md 5, wave 2).
 import { BRAND } from "@/config/brand";
 import { SEO_PATHS } from "@/content/paths";
 import en from "@/data/texts/en/salary-calculator.json";
 import { amountLabel } from "@/features/salaries/lib/amount-copy";
-import { monthlyAmountsFor, payAmountPath, payAmountsFor } from "@/features/salaries/lib/amounts";
+import {
+  monthlyAmountsFor,
+  payAmountPath,
+  payAmountsFor,
+  type PayAmount,
+} from "@/features/salaries/lib/amounts";
 import { LABOR_KINDS } from "@/features/salaries/lib/br-labor-form";
 import { BR_LABOR_SLUG, BR_LABOR_WORDS } from "@/features/salaries/lib/br-labor-words";
 import { BR_NET_SLUG, BR_NET_WORDS } from "@/features/salaries/lib/br-net-words";
@@ -41,20 +43,18 @@ import {
   Calculator,
   LinkList,
   payForm,
-  Questions,
   renderPayPage,
   Section,
   type PageLink,
+  type PayHref,
 } from "./salary-parts";
 import { SALARY_WEEK_SLUG } from "./salary-week";
 
 export const SALARY_HUB_PATH = SEO_PATHS.salaryCalculator;
 
 type Faq = Messages["salaryCalculator"]["faq"];
-// In the English file's order, so a translation can't reorder the questions.
 const FAQ_ORDER = Object.keys(en.faq) as (keyof Faq)[];
 
-// Each language's own calculators and guides, by slug.
 const LOCAL: Partial<Record<Locale, { title: string; text?: string; links: PageLink[] }>> = {
   "pt-BR": {
     ...CLT_WORDS.hub,
@@ -82,6 +82,12 @@ const LOCAL: Partial<Record<Locale, { title: string; text?: string; links: PageL
   },
 };
 
+const ROUND: Record<PayAmount["period"], readonly number[]> = {
+  hour: [15, 20, 25, 30, 50],
+  month: [2_000, 3_000, 5_000, 10_000],
+  year: [40_000, 50_000, 60_000, 75_000, 100_000],
+};
+
 export async function renderSalaryHub(locale: Locale, assets: LeanAssets): Promise<string> {
   const [t, locales] = await Promise.all([
     loadMessages(locale, "salaryCalculator"),
@@ -94,6 +100,14 @@ export async function renderSalaryHub(locale: Locale, assets: LeanAssets): Promi
   };
   const { common } = t;
   const local = LOCAL[locale];
+  const linksOf = (items: readonly PayAmount[], href: PayHref) =>
+    items.map((item): PageLink => [
+      href(payAmountPath(item.slug)),
+      amountLabel(t.amount, item, locale),
+    ]);
+  const round = payAmountsFor(locale).filter(({ period, amount }) =>
+    ROUND[period].includes(amount),
+  );
   const byPeriod = (period: "hour" | "year") =>
     payAmountsFor(locale).filter((item) => item.period === period);
   const amounts = [
@@ -110,49 +124,43 @@ export async function renderSalaryHub(locale: Locale, assets: LeanAssets): Promi
     assets,
     scripts: [assets.calc],
     jsonLd: [freeToolJsonLd(app, appUrl(), locale)],
-    column: true,
     title: (
       <Fragment>
         {t.title} <em class="display-em">{t.titleEm}</em>
       </Fragment>
     ),
     lead: t.intro,
+    questions: { title: t.faqTitle, items: FAQ_ORDER.map((key) => t.faq[key]) },
     main: (href) => [
-      // Brazil's calculator starts on the legal week of the day the page is built.
       <Calculator
         {...payForm({ t, locale, clt: locale === "pt-BR" ? cltWeekOn(new Date()) : null })}
       />,
-      local ? (
-        <Section title={local.title} intro={local.text}>
-          <LinkList links={local.links.map(([slug, text]) => [href(payAmountPath(slug)), text])} />
-        </Section>
-      ) : null,
-      <Questions title={t.faqTitle} items={FAQ_ORDER.map((key) => t.faq[key])} />,
-      <Section title={common.title}>
-        <Beside>
-          {amounts.map(([title, items]) =>
-            items.length ? (
-              <div class="fq">
+      <Beside>
+        <Section title={common.title}>
+          <LinkList grid links={linksOf(round, href)} />
+          <div class="fq">
+            {amounts.map(([title, items]) =>
+              items.length ? (
                 <details>
                   <summary>{title}</summary>
-                  <LinkList
-                    grid
-                    links={items.map((item) => [
-                      href(payAmountPath(item.slug)),
-                      amountLabel(t.amount, item, locale),
-                    ])}
-                  />
+                  <LinkList grid links={linksOf(items, href)} />
                 </details>
-              </div>
-            ) : null,
-          )}
-        </Beside>
-      </Section>,
+              ) : null,
+            )}
+          </div>
+        </Section>
+        {local ? (
+          <Section title={local.title} intro={local.text}>
+            <LinkList
+              links={local.links.map(([slug, text]) => [href(payAmountPath(slug)), text])}
+            />
+          </Section>
+        ) : null}
+      </Beside>,
     ],
   });
 }
 
-// Where scripts/site-build/lean-build.ts writes the hub, under public/: beside the folder of its amount pages.
 export function salaryHubFile(locale: Locale): string {
   return `_l/p/${localeSegment(locale)}/salary.html`;
 }

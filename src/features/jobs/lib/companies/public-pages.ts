@@ -2,33 +2,38 @@ import { and, inArray, sql, type SQL } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import { jobBoards, packedJobs } from "@/db/schema";
 import {
-  boardRange,
   familyCode,
   familyOf,
   FLAG,
   fromMinutes,
   jobUrlOf,
   publicJobId,
+  seniorityOf,
   toMinutes,
 } from "../store/codes";
 import { careersUrl } from "../read/careers";
 import { noteRead } from "../store/egress";
-import { boardOfId, jobsByIds } from "../store/packs";
+import { boardOfId, jobsByIds, type PackJob } from "../store/packs";
 import { HIDDEN_SOURCE, OPENINGS, remoteOnly } from "./public-search";
 import { rowsOf, shownConditions } from "../read/records";
-import { ROLE_FAMILIES, type JobSourceId, type RoleFamily } from "../types";
+import {
+  ROLE_FAMILIES,
+  SENIORITIES,
+  type JobSourceId,
+  type RoleFamily,
+  type Seniority,
+} from "../types";
+import { decodePay, yearlyOf } from "../facts/pay";
 import { companyKey } from "../facts/visa";
+import { PAY_MIN_N, quantile } from "@/features/board/lib/pay";
 
-// The public /startup-jobs and /companies pages: titles, companies, places and links only, never post text.
+// Public pages show a job's title, company, place, level, pay and link, never its post's text.
 export const PUBLIC_PAGE_LIMITS = {
   hubJobs: 30,
   facetJobs: 40,
-  // The page says "showing X of Y", and its JSON-LD lists the same rows. Every row is rendered three times a build
-  // (Flight, HTML, segment prefetch data), so 60 rows cost an estimated 20-30 ms more CPU than 20.
   companyJobs: 20,
   topCompanies: 12,
   topCities: 6,
-  // The cities that get their own page, the most startup jobs first.
   cityFacets: 40,
   timeout: "15s",
 } as const;
@@ -61,11 +66,14 @@ export type ListedJob = {
   companySlug: string;
   location: string;
   remote: boolean;
-  // Epoch ms: when the board says it was posted, or when first read if earlier.
+  // Epoch ms: the board's date, or when it was first read if earlier.
   postedAt: number;
   url: string;
   source: JobSourceId;
   yc: string | null;
+  // Only when the post says so; pay as encodePay() writes it.
+  level?: Seniority;
+  pay?: string;
 };
 
 export type Tally<K> = { key: K; n: number };
@@ -75,13 +83,10 @@ export type StartupSlice = {
   companyCount: number;
   remote: number;
   yc: number;
-  // Posted or first read in the last NEW_DAYS days, and the companies with a YC batch. Absent on a read
-  // cached before 2026-12-18 (the home page's startup jobs section leaves them out then).
   newWeek?: number;
   ycCompanies?: number;
   families: Tally<RoleFamily>[];
   cities: Tally<number>[];
-  // view: it has no page of its own, so it is linked to the board's view (public-pages-load.ts).
   companies: { name: string; slug: string; yc: string | null; n: number; view?: true }[];
   jobs: ListedJob[];
 };
@@ -98,25 +103,36 @@ export type CompanyEntry = {
   yc: string | null;
   sources: JobSourceId[];
   boards: number[];
-  // Every way its boards write its name, to read its jobs back.
   names: string[];
   careers: string | null;
-  // Epoch ms of its newest job.
   newest: number;
-  // Only when asked (companyEntries' fingerprints): one value per board and name that changes when any of its jobs
-  // opens, closes or changes, so the daily company pages build reads again only the companies that changed.
   fps?: string[];
+  family?: number;
+};
+
+export type CompanyPay = {
+  currency: string;
+  per: "year" | "hour";
+  n: number;
+  median: number;
+  p25: number;
+  p75: number;
+  levels: (Tally<Seniority> & { median: number })[];
 };
 
 export type CompanyDetail = {
   jobs: ListedJob[];
   families: Tally<RoleFamily>[];
   cities: Tally<number>[];
+  levels: Tally<Seniority>[];
+  countries: Tally<string>[];
+  remoteIn: Tally<string>[];
+  newWeek: number;
+  pay: CompanyPay | null;
 };
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-// "Acme, Inc." and "ACME" share one page, /companies/acme; names without Latin letters or digits get none.
 export function companySlug(name: string): string {
   return companyKey(plainName(name))
     .replace(/[^a-z0-9]+/g, "-")
@@ -145,7 +161,6 @@ export function plainName(name: string): string {
 
 export const isSlug = (value: string): boolean => value.length <= 80 && SLUG.test(value);
 
-// Every page with an open job is for search; only an empty one stays out of it and the sitemap.
 export const indexable = (n: number) => n > 0;
 
 export function slugify(text: string): string {
@@ -162,7 +177,7 @@ export const POSTED = sql`least(${packedJobs.posted}, ${packedJobs.seen})`;
 export const REMOTE = remoteOnly();
 const HYBRID = sql`(not ${REMOTE} and ${packedJobs.location} ilike '%hybrid%')`;
 
-// What any public page may show: openings (no copies, no general applications), never Himalayas'.
+// Openings only (no copies, no general applications), and never Himalayas', as its terms ask.
 export function publicConditions(now: number): SQL[] {
   return [OPENINGS, shownConditions(now), sql`${jobBoards.source} <> ${HIDDEN_SOURCE}`];
 }
@@ -193,18 +208,19 @@ export async function withTimeout<T>(db: Db | Tx, run: (tx: Tx) => Promise<T>): 
   });
 }
 
-// What a public page shows of a job, by listing id: 14 of the 30 columns listingRows reads (no post, facts, places or
-// skills), so no second query for skill names. Each field is built as candidateOf in records.ts builds it, with the
-// same helpers; yc is the board's batch, startup or not, as newestJobs has always read it.
 export async function listedRows(
   db: Db | Tx,
   ids: readonly number[],
 ): Promise<Map<number, ListedJob>> {
-  if (ids.length === 0) return new Map();
-  const rows = await packedListed(db, ids);
+  return ids.length === 0 ? new Map() : listedOf(db, await jobsByIds(db, ids));
+}
+
+async function listedOf(db: Db | Tx, jobs: readonly PackJob[]): Promise<Map<number, ListedJob>> {
+  const rows = await packedListed(db, jobs);
   return new Map(
     rows.map((row) => {
       const company = row.company || row.boardCompany;
+      const level = seniorityOf(row.level);
       const job: ListedJob = {
         id: publicJobId(row.id),
         title: row.titleText || row.title,
@@ -216,15 +232,15 @@ export async function listedRows(
         url: jobUrlOf(row.template, row.ext, row.url),
         source: row.source as JobSourceId,
         yc: row.yc || null,
+        ...(level && { level }),
+        ...(row.pay && { pay: row.pay }),
       };
       return [row.id, job];
     }),
   );
 }
 
-// listedRows' rows from the packs: the parts' jobs by id with their boards.
-async function packedListed(db: Db | Tx, ids: readonly number[]) {
-  const jobs = await jobsByIds(db, ids);
+async function packedListed(db: Db | Tx, jobs: readonly PackJob[]) {
   if (jobs.length === 0) return [];
   const boards = new Map(
     (
@@ -256,7 +272,6 @@ async function packedListed(db: Db | Tx, ids: readonly number[]) {
   });
 }
 
-// The newest jobs matching a condition, with each board's YC batch.
 async function newestJobs(tx: Tx, where: SQL, limit: number): Promise<ListedJob[]> {
   const found = rowsOf<{ id: number | string }>(
     await tx.execute(sql`
@@ -300,16 +315,13 @@ async function cityTallies(tx: Tx, where: SQL, limit: number): Promise<Tally<num
   return rows.map((row) => ({ key: Number(row.city), n: Number(row.n) }));
 }
 
-// Startup jobs, all of them or one facet: counts, the biggest groups and the newest jobs.
-// The days "new this week" counts back (the hiring report's REPORT_LIMITS.newDays).
 export const NEW_DAYS = 7;
 
 export async function startupSlice(
   db: Db | Tx,
   facet: FacetKey,
   now: number,
-  // Jobs the board lists inside another row (job-files/repeats.ts): counted once here too. A city's own count keeps
-  // them, since the board shows the job in each of its cities.
+  // Repeats count once here too; a city's own count keeps them, as the board shows them there.
   { repeats = [] }: { repeats?: readonly number[] } = {},
 ): Promise<StartupSlice> {
   const limit = facet.kind === "all" ? PUBLIC_PAGE_LIMITS.hubJobs : PUBLIC_PAGE_LIMITS.facetJobs;
@@ -398,9 +410,9 @@ type CompanyGroup = {
   newest: number;
   city: number | null;
   fp?: string;
+  family?: number | null;
 };
 
-// Each board's groups of jobs under one name, merged into one entry per company slug, the most jobs first.
 export function mergeCompanies(groups: readonly CompanyGroup[]): CompanyEntry[] {
   const bySlug = new Map<string, CompanyEntry>();
   const lead = new Map<string, number>();
@@ -438,11 +450,11 @@ export function mergeCompanies(groups: readonly CompanyGroup[]): CompanyEntry[] 
     if (!entry.sources.includes(source)) entry.sources.push(source);
     if (!entry.boards.includes(group.board)) entry.boards.push(group.board);
     if (!entry.names.includes(group.name)) entry.names.push(group.name);
-    // The biggest group names the company and gives its city and careers page.
     if (n > (lead.get(slug) ?? 0)) {
       lead.set(slug, n);
       entry.name = plainName(group.name);
       if (group.city) entry.city = Number(group.city);
+      if (group.family !== undefined) entry.family = Number(group.family ?? 0);
       entry.careers = careersUrl(source, group.token) ?? entry.careers;
       entry.sources.sort((a, b) => (a === source ? -1 : b === source ? 1 : 0));
     }
@@ -450,17 +462,16 @@ export function mergeCompanies(groups: readonly CompanyGroup[]): CompanyEntry[] 
   return [...bySlug.values()].sort((a, b) => b.jobs - a.jobs || a.slug.localeCompare(b.slug));
 }
 
-// Every company with an open job any public page may show.
 export async function companyEntries(
   db: Db,
   now: number,
   { fingerprints = false }: { fingerprints?: boolean } = {},
 ): Promise<CompanyEntry[]> {
   const where = and(...publicConditions(now)) as SQL;
-  // Order-free, so the database needs no sort: each job's id, content hash, role family and city.
   const fp = fingerprints
     ? sql`, bit_xor(hashtextextended(${packedJobs.id}::text || ':' || ${packedJobs.hash}::text || ':'
-        || ${packedJobs.family}::text || ':' || ${packedJobs.city}::text, 0))::text as fp`
+        || ${packedJobs.family}::text || ':' || ${packedJobs.city}::text, 0))::text as fp,
+        (mode() within group (order by ${packedJobs.family}) filter (where ${packedJobs.family} > 0))::int as family`
     : sql``;
   const groups = await withTimeout(db, async (tx) =>
     rowsOf<CompanyGroup>(
@@ -483,45 +494,57 @@ export async function companyEntries(
   return mergeCompanies(groups.map((group) => ({ ...group, board: Number(group.board) })));
 }
 
-// One company's newest jobs and where they are, read by its boards' id ranges and names.
 export async function companyDetail(
   db: Db,
   entry: Pick<CompanyEntry, "boards" | "names">,
   now: number,
 ): Promise<CompanyDetail> {
-  if (entry.boards.length === 0 || entry.names.length === 0)
-    return { jobs: [], families: [], cities: [] };
-  const ranges = sql.join(
-    entry.boards.map((board) => {
-      const [low, high] = boardRange(board);
-      return sql`${packedJobs.id} between ${low} and ${high}`;
-    }),
-    sql` or `,
-  );
-  const names = sql.join(
-    entry.names.map((name) => sql`${name}`),
-    sql`, `,
-  );
-  // The board too, so the packed view reads only those boards' parts.
-  const boards = sql.join(
-    entry.boards.map((board) => sql`${board}::int`),
-    sql`, `,
-  );
-  const where = and(
-    ...publicConditions(now),
-    sql`${packedJobs.board} in (${boards})`,
-    sql`(${ranges})`,
-    sql`${NAME} in (${names})`,
-  ) as SQL;
-  return withTimeout(db, async (tx) => ({
-    jobs: await newestJobs(tx, where, PUBLIC_PAGE_LIMITS.companyJobs),
-    families: await familyTallies(tx, where),
-    cities: await cityTallies(tx, where, PUBLIC_PAGE_LIMITS.topCities),
-  }));
+  return (await companyDetails(db, [entry], now))[0]!;
 }
 
-// companyDetail for many companies, in their order. Each board is unpacked once for all of them: on a public register
-// thousands of employers share one board, which a read a company would unpack thousands of times.
+export function companyPay(jobs: readonly { pay: string; level: number }[]): CompanyPay | null {
+  const groups = new Map<string, { level: number; amount: number }[]>();
+  for (const { pay: text, level } of jobs) {
+    const pay = decodePay(text);
+    if (!pay || pay.ote || pay.from) continue;
+    const middle = (pay.min + pay.max) / 2;
+    const [per, amount] =
+      pay.period === "hour" ? ["hour", middle] : ["year", yearlyOf(middle, pay.period)];
+    const key = `${pay.currency} ${per}`;
+    const group = groups.get(key);
+    if (group) group.push({ level, amount });
+    else groups.set(key, [{ level, amount }]);
+  }
+  const [main] = [...groups].sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1));
+  if (!main || main[1].length < PAY_MIN_N) return null;
+  const [currency, per] = main[0].split(" ") as [string, CompanyPay["per"]];
+  const middleOf = (amounts: Float64Array, q: number) =>
+    per === "hour"
+      ? Math.round(quantile(amounts, q) * 100) / 100
+      : Math.round(quantile(amounts, q));
+  const sorted = (rows: (typeof main)[1]) => Float64Array.from(rows, ({ amount }) => amount).sort();
+  const all = sorted(main[1]);
+  return {
+    currency,
+    per,
+    n: all.length,
+    median: middleOf(all, 0.5),
+    p25: middleOf(all, 0.25),
+    p75: middleOf(all, 0.75),
+    levels: SENIORITIES.flatMap((key, code) => {
+      const own = sorted(main[1].filter(({ level }) => level === code));
+      return own.length < PAY_MIN_N ? [] : [{ key, n: own.length, median: middleOf(own, 0.5) }];
+    }),
+  };
+}
+
+type ReadKind = "job" | "family" | "city" | "level" | "fresh" | "country" | "remoteIn" | "ids";
+type Read = Partial<Record<ReadKind, [key: string, n: number][]>>;
+
+// Sorted by id they lie part after part, so a big board's posts are never in memory together.
+const PAY_IDS = 10_000;
+
+// Each board is unpacked once for all: on a public register thousands of employers share one.
 export async function companyDetails(
   db: Db,
   entries: readonly Pick<CompanyEntry, "boards" | "names">[],
@@ -529,63 +552,103 @@ export async function companyDetails(
 ): Promise<CompanyDetail[]> {
   const boards = [...new Set(entries.flatMap((entry) => entry.boards))];
   const names = [...new Set(entries.flatMap((entry) => entry.names))];
-  if (boards.length === 0 || names.length === 0)
-    return entries.map(() => ({ jobs: [], families: [], cities: [] }));
   const list = (values: readonly SQL[]) => sql.join([...values], sql`, `);
   const where = and(
     ...publicConditions(now),
-    sql`${packedJobs.board} in (${list(boards.map((board) => sql`${board}::int`))})`,
-    sql`${NAME} in (${list(names.map((name) => sql`${name}`))})`,
+    boards.length > 0
+      ? sql`${packedJobs.board} in (${list(boards.map((board) => sql`${board}::int`))})`
+      : sql`false`,
+    names.length > 0 ? sql`${NAME} in (${list(names.map((name) => sql`${name}`))})` : sql`false`,
   ) as SQL;
+  const fresh = toMinutes(now - NEW_DAYS * 24 * 60 * 60 * 1_000);
   return withTimeout(db, async (tx) => {
-    const rows = rowsOf<{ kind: string; name: string; key: number | string; n: number }>(
+    const rows = rowsOf<{ kind: ReadKind; name: string; key: string; n: number }>(
       await tx.execute(sql`
         with open as materialized (
           select ${packedJobs.id} as id, ${NAME} as name, ${POSTED}::int as posted,
-            ${packedJobs.family} as family, ${packedJobs.city} as city
+            ${packedJobs.family} as family, ${packedJobs.city} as city, ${packedJobs.level} as level,
+            ${packedJobs.places} as places, ${REMOTE} as remote
           ${FROM}
           where ${where}
+        ), places as (
+          select name, remote, unnest(string_to_array(places, ' ')) as place from open
         )
-        select 'job' as kind, name, id::bigint as key, posted as n from (
+        select 'job' as kind, name, id::text as key, posted as n from (
           select id, name, posted, row_number() over (partition by name order by posted desc, id) as at from open
         ) newest where at <= ${PUBLIC_PAGE_LIMITS.companyJobs}::int
         union all
-        select 'family', name, family::bigint, count(*)::int from open where family > 0 group by name, family
+        select 'family', name, family::text, count(*)::int from open where family > 0 group by name, family
         union all
-        select 'city', name, city::bigint, count(*)::int from open where city > 0 group by name, city
+        select 'city', name, city::text, count(*)::int from open where city > 0 group by name, city
+        union all
+        select 'level', name, level::text, count(*)::int from open group by name, level
+        union all
+        select 'fresh', name, '', count(*)::int from open where posted >= ${fresh} group by name
+        union all
+        select 'country', name, place, count(*)::int from places where place ~ '^[A-Z]{2}$' group by name, place
+        union all
+        select 'remoteIn', name, place, count(*)::int from places
+          where remote and place ~ '^[A-Z]{2}$' group by name, place
+        union all
+        select 'ids', name, string_agg(id::text, ' '), count(*)::int from open group by name
       `),
     );
-    type Pairs = [key: number, n: number][];
-    const byName = new Map<string, { job: Pairs; family: Pairs; city: Pairs }>();
-    for (const row of rows) {
-      const own = byName.get(row.name) ?? { job: [], family: [], city: [] };
-      byName.set(row.name, own);
-      own[row.kind as "job" | "family" | "city"].push([Number(row.key), Number(row.n)]);
+    const byName = new Map<string, Read>();
+    for (const { kind, name, key, n } of rows) {
+      const own = byName.get(name) ?? {};
+      byName.set(name, own);
+      (own[kind] ??= []).push([key, Number(n)]);
     }
-    // A company's names together: its counts added up, its jobs the newest of them all.
-    const of = (entry: Pick<CompanyEntry, "names">, kind: "job" | "family" | "city") =>
+    const of = (entry: Pick<CompanyEntry, "names">, kind: ReadKind) =>
       entry.names.flatMap((name) => byName.get(name)?.[kind] ?? []);
-    const tallied = (pairs: readonly [number, number][]) => {
-      const sums = new Map<number, number>();
-      for (const [key, n] of pairs) sums.set(key, (sums.get(key) ?? 0) + n);
-      return [...sums].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+    const tallied = (entry: Pick<CompanyEntry, "names">, kind: ReadKind) => {
+      const sums = new Map<string, number>();
+      for (const [key, n] of of(entry, kind)) sums.set(key, (sums.get(key) ?? 0) + n);
+      return [...sums]
+        .map(([key, n]) => ({ key, n }))
+        .sort((a, b) => b.n - a.n || Number(a.key) - Number(b.key) || (a.key < b.key ? -1 : 1));
     };
     const newest = entries.map((entry) =>
       of(entry, "job")
+        .map(([id, posted]) => [Number(id), posted] as const)
         .sort((a, b) => b[1] - a[1] || a[0] - b[0])
         .slice(0, PUBLIC_PAGE_LIMITS.companyJobs)
         .map(([id]) => id),
     );
-    const listed = await listedRows(tx, newest.flat());
+    const every = entries.map((entry) =>
+      of(entry, "ids").flatMap(([ids]) => ids.split(" ").map(Number)),
+    );
+    const shown = new Set(newest.flat());
+    const wanted = [
+      ...new Set([...shown, ...every.flatMap((ids) => (ids.length < PAY_MIN_N ? [] : ids))]),
+    ].sort((a, b) => a - b);
+    const listed: PackJob[] = [];
+    const paid = new Map<number, { pay: string; level: number }>();
+    for (let at = 0; at < wanted.length; at += PAY_IDS)
+      for (const job of await jobsByIds(tx, wanted.slice(at, at + PAY_IDS))) {
+        if (shown.has(job.id)) listed.push(job);
+        if (job.pay) paid.set(job.id, { pay: job.pay, level: job.level });
+      }
+    const byId = await listedOf(tx, listed);
     return entries.map((entry, i) => ({
-      jobs: newest[i]!.flatMap((id) => listed.get(id) ?? []),
-      families: tallied(of(entry, "family")).flatMap(([code, n]) => {
-        const family = familyOf(code);
+      jobs: newest[i]!.flatMap((id) => byId.get(id) ?? []),
+      families: tallied(entry, "family").flatMap(({ key, n }) => {
+        const family = familyOf(Number(key));
         return family ? [{ key: family, n }] : [];
       }),
-      cities: tallied(of(entry, "city"))
+      cities: tallied(entry, "city")
         .slice(0, PUBLIC_PAGE_LIMITS.topCities)
-        .map(([key, n]) => ({ key, n })),
+        .map(({ key, n }) => ({ key: Number(key), n })),
+      levels: tallied(entry, "level")
+        .sort((a, b) => Number(a.key) - Number(b.key))
+        .flatMap(({ key, n }) => {
+          const level = SENIORITIES[Number(key)];
+          return level ? [{ key: level, n }] : [];
+        }),
+      countries: tallied(entry, "country"),
+      remoteIn: tallied(entry, "remoteIn"),
+      newWeek: tallied(entry, "fresh")[0]?.n ?? 0,
+      pay: companyPay(every[i]!.flatMap((id) => paid.get(id) ?? [])),
     }));
   });
 }
@@ -593,6 +656,5 @@ export async function companyDetails(
 export const familyBySlug = (slug: string): RoleFamily | null =>
   ROLE_FAMILIES.find((family) => FAMILY_SLUGS[family] === slug) ?? null;
 
-// A share as a whole percent, 0 for nothing to share.
 export const percent = (part: number, whole: number): number =>
   whole > 0 ? Math.round((part / whole) * 100) : 0;

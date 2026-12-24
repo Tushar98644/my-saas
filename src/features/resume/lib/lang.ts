@@ -4,7 +4,6 @@ import { extrasOf, type Bullet, type Resume } from "./schema";
 
 const lines = (bullets: readonly Bullet[]) => bullets.map((bullet) => bullet.text);
 
-// The words a person wrote themselves; names, companies, links and skill items say little about the language.
 function resumeProse(resume: Resume): string {
   return [
     resume.basics.headline,
@@ -32,7 +31,6 @@ function detectResumeLang(resume: Resume): Detection {
 
 const detected = new WeakMap<Resume, ContentLang>();
 
-// The language set on the resume, else the one its text reads as, else English.
 export function resumeLang(resume: Resume): ContentLang {
   if (resume.lang) return resume.lang;
   const cached = detected.get(resume);
@@ -43,14 +41,12 @@ export function resumeLang(resume: Resume): ContentLang {
   return found;
 }
 
-// On import and creation: records a language other than English, so English resumes keep their shape.
 export function withDetectedLang<T extends Resume>(resume: T): T {
   if (resume.lang) return resume;
   const { lang } = detectResumeLang(resume);
   return lang === "unknown" || lang === DEFAULT_CONTENT_LANG ? resume : { ...resume, lang };
 }
 
-// For the language control: a language the person picked, or null to go back to detecting it.
 export function setResumeLang<T extends Resume>(resume: T, lang: ContentLang | null): T {
   const next: T = { ...resume, lang: lang ?? undefined };
   if (lang === null) delete next.lang;

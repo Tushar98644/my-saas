@@ -31,7 +31,6 @@ const NUMBER_WORDS = new Map<string, string>([
   ["dozen", "12"],
 ]);
 
-// value:words, so "3:tres" reads "tres" as 3.
 const FOREIGN_NUMBER_WORDS: Record<Exclude<ContentLang, "en">, string> = {
   es: `0:cero 1:uno 1:una 2:dos 3:tres 4:cuatro 5:cinco 6:seis 7:siete 8:ocho 9:nueve 10:diez 11:once
     12:doce 13:trece 14:catorce 15:quince 16:dieciséis 17:diecisiete 18:dieciocho 19:diecinueve
@@ -69,7 +68,6 @@ const FOREIGN_WORDS = {
 
 export const NUMBER_PLACEHOLDER = "[number]";
 
-// The languages a check reads in; English alone keeps today's exact behaviour.
 export type NumberLangs = readonly ContentLang[];
 const ENGLISH_ONLY: NumberLangs = ["en"];
 
@@ -79,7 +77,6 @@ function numberKey(digits: string): string {
   return digits.replace(/,/g, "");
 }
 
-// One spelling for a number written either way: "1.250,5", "1,250.5" and "1 250,5" are all 1250.5.
 export function canonicalNumber(digits: string): string {
   const plain = digits.replace(SPACES, "");
   const dot = plain.lastIndexOf(".");

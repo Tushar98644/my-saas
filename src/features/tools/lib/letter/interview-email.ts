@@ -1,7 +1,6 @@
 import { fmt } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
 
-// Builds a thank-you, follow-up or check-in email from fixed, translated sentences, in the browser with no AI.
 export const INTERVIEW_EMAILS = ["thankYou", "followUp", "checkIn"] as const;
 export type InterviewEmailKind = (typeof INTERVIEW_EMAILS)[number];
 
@@ -11,7 +10,6 @@ export type InterviewEmailInput = {
   contact: string;
   company: string;
   role: string;
-  // Already written out in the reader's language; empty when not given.
   day: string;
   detail: string;
 };

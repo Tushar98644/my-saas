@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-// Small drawings in the manner of the pages' own (ink lines, filled colours), 24 by 24.
 const PICTURES = {
   remote: (
     <>
@@ -98,7 +97,6 @@ const PICTURES = {
 } satisfies Record<string, ReactNode>;
 export type Picture = keyof typeof PICTURES;
 
-// One of the drawings, for a title or a line of text. It says nothing the words beside it don't.
 export function Sketch({ name, size }: { name: Picture; size: number }) {
   return (
     <svg
@@ -118,13 +116,11 @@ export function Sketch({ name, size }: { name: Picture; size: number }) {
 export type Pick = {
   picture: Picture;
   label: string;
-  // How many it finds, written out; none while it is being counted.
   count?: string;
   on: boolean;
   onPick: () => void;
 };
 
-// The choices under a page's search: a drawing, a few words and how many there are.
 export function Picks({ label, picks }: { label: string; picks: readonly Pick[] }) {
   return (
     <div

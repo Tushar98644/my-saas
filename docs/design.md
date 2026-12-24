@@ -41,18 +41,46 @@ How every screen looks. The job board, the public pages, the signed-in pages and
 - **A job opens or closes** through `lib/smoothly.ts`, the one view transition on the site: beside the list on a wide screen, sliding over it on a phone; the top bar stands still (`view-transition-name: site-bar`). A row in the list is as tall next to an open job as without one, so the words under the pointer stay put. From one open job to the next, nothing moves.
 - Sheets slide in and out; menus fade in 120 to 160 ms. With reduced motion everything changes at once.
 
-**Tool pages (2026-12-23).** One calm centred column. One layout for every free tool, drawn by `toolPage()` (`components/marketing/tool-page.tsx`) from the parts in `features/tools/components/shared/workbench.tsx`:
+**Company pages (2026-12-24).** The finished pages (`/companies/<slug>`, `lean/pages/company.tsx`) look like the board's own view of a company:
 
-- **Head, centred:** the way back to Tools, the tool's drawing (72px, 56 on a phone), the title (44px, 32 on a phone), one line on what you get (about 75 characters, 100 at most), one quiet line of facts: the price, and where your text goes. That line is the only place for privacy.
-- **The tool** is one white card, 720px wide, with only the input in it (`<WorkColumn><WorkForm/><Answer/></WorkColumn>`): 32px padding, 18 on a phone. The file box is a quiet solid ground with one black button.
-- **The answer** comes in a white card of its own under it. Before there is one, `<Answer example>` shows an example as a quiet section on the page itself, named "What you get: an example". Never a finished result beside an empty form.
-- **Wide (1080px):** a tool that writes while its form is filled in (letters, emails) has its two cards side by side on a computer (`<WorkColumn live>`), so the letter is in view from the start. Job match has its two long inputs side by side, and its answer in two halves (`<Workbench>`).
+- **Head:** logo and name in one row, one line, then 3 or 4 big numbers with small labels, the pen drawing at the right end. A number that says nothing (0 %, no city) is left out.
+- **Two columns of white cards:** the jobs, then side cards. A coloured band names the subject: sky = pay, iris = jobs and companies, pink = applying. What we know of the company is a plain card of facts (`About`). Numbers that compare get a bar in the card's colour (`Bars`).
+- **Little data:** `inColumns()` puts each card under the shorter column, so 5 jobs look as finished as 400.
+- One black button, in the band inside the list. Other lean list pages use the same parts (`lean/pages/list-parts.tsx`, `startup-parts.tsx`).
+
+**List pages (2026-12-24).** Job lists, visa sponsors, startup jobs and the A to Z use the company page's parts, plus `JobTable`, `Columns` and `Group` in `startup-parts.tsx`:
+
+- **A job row** has the title and company at the left, the pay bold at the right with the date under it. All jobs are one link beside the list's title; the way to Pro is a band after the fifth row.
+- **`Columns`** shares the cards out so both columns end closest.
+- **A visa page answers first:** the sentence at 18px beside the register's entry with its number and year large, then one black button to the jobs that could be sponsored.
+- Bands over links to jobs and companies are iris. Two short groups share a row.
+
+**Guide pages (2026-12-24).** Comparisons, hiring systems, the blog, resume examples and the hiring report are drawn from one set of parts (`lean/pages/guide-parts.tsx`):
+
+- **Head** (`Hero`): title, one line and a quiet line of facts at the left, the drawing at the right. A comparison has both sides' prices and free plans there instead, beside its one black button.
+- **Everything else is a white card under a soft band** (`Panel`) with rows of links, notes with ticks or crosses, or a table. A list of more than ten is grouped by subject in two columns of equal height (`TwoColumns`).
+- **Long pages** have a side column of 336px on a computer: the contents, the tool that fits, more guides. Text keeps 68 characters a line; tables and samples take the card's width.
+- What speaks against Otto has a coral band of its own, as easy to see as what speaks for it. A resume example shows the real resume on its paint's ground, with its skills beside it.
+
+**Tool pages (2026-12-24).** As full and clear as /free-tools: the owner found one calm centred column bare. Every free tool is drawn by `toolPage()` (`components/marketing/tool-page.tsx`), the product pages by the same parts (`components/marketing/section.tsx`), and the tool itself by `features/tools/components/shared/{workbench,drawn}.tsx`. /job-match is the model.
+
+- **Width:** the board's 1360px column, cards 20px apart (16 on a phone).
+- **Colour:** each tool has its group's colour from one table, `TOOL_PAINT` in `components/site/tool-art.ts`: blue resume, iris a job, sky pay, pink applying, coral leaving or a warning. It sets `--soft` (grounds), `--paint` (bars, rings) and `--deep` (words on the ground). A tool never names a colour itself.
+- **Title row:** at the left the way back, the title (44px, 32 on a phone), one line on what you get, one quiet line with the price and where your text goes (the only place for privacy). At the right the tool's drawing, 140px, gone on phones.
+- **The first screen (1456x834)** shows what to do and what comes out: the form with its main button at the left, the example at the right. Under each other below 1024px.
+- **The form** is a white card. Its head is a band in `--soft` with what to add, in Newsreader 22px. Job match has two inputs side by side, a band over each.
+- **The example** is drawn, on one white sheet over a `--soft` panel named "What you get: an example": a ring, bars, marks, pills. It is the tool's real output for its own sample, never made-up numbers.
+- **The real answer** takes the example's place in a white card with a band. The form stays in view beside a long one. The verdict or number comes first and large. Job match opens over the full width under the form: score and what raises it, then the skills.
+- **Marks** always have words beside them: filled tick found, warning on `--soft` half there, empty coral ring missing, red warning a problem.
 - **Nothing moves** while someone types: an error takes the hint's place under its field, a count has its place from the start.
-- **Sizes:** text 15 to 16px, field labels 15px, small print 14px. Fields fill the card; a lone date is as wide as what goes in it.
-- **Buttons:** the main one, black, then the example as a quiet text button, at the foot of the form; full width on a phone. Why a press gave no answer stands right above them. Copy sits in the answer's title row. No icons in them, nothing sticky. A button at work stays black.
-- **Out of date:** an answer whose input changed says so in one plain line above it, with "Check again" (`StaleNote`). No coloured panels.
-- **Below**, 720px on every page: the page's own section if it has one, questions in one list, one line with one button, three more tools. 56px between them (40 on a phone), no dividers.
+- **Sizes:** text 15 to 16px, field labels 15px, small print 14px. A lone date is as wide as what goes in it.
+- **Buttons:** the main one, black, then the example as a quiet text button, at the foot of the form; full width on a phone. Why a press gave no answer stands right above them. Copy sits in the answer's band. A button at work stays black.
+- **Out of date:** an answer whose input changed says so in one plain line with "Check again" (`StaleNote`).
+- **Letters and emails are paper** (`shared/letter-paper.tsx`): a white sheet on the `--soft` panel from the start, Copy in its head, and each [blank] marked until the form fills it. The sheet holds exactly what Copy copies. A choice of two to six is pills (`shared/choices.tsx`), not a menu.
+- **Pages without a tool** (builder, templates, tracker, students) open on the product drawn from its real parts: a resume being fixed, the real template pages, a board in the stages' paints. Under it cards with a band: `BandCard`, and `NoteCard` for titles with a text (`components/marketing/note-rows.tsx`).
+- **Below:** the page's own section as a `ToolCard`, the questions in a white card beside Otto's closing line on `--soft`, then three more tools in one card.
 - **The bar** is the board's on every page: on a phone the name, Add my resume and Menu.
+- **Salary pages and hiring signals** (no React: `lean/tool-parts.tsx`, `lean/pages/salary-parts.tsx`) look the same: sky for pay, iris for signals. The answer comes first and large on a sheet over `--soft`, a split bar under it when the pay has parts, the form beside it. A table draws the column people compare as bars (`Table bars`), and near amounts are chips.
 
 ## 1. Color: the older shared tokens
 
@@ -174,9 +202,15 @@ White never sits straight on paper (1.07:1 is invisible): put it on a panel, or 
 
 ### Fields
 
-- Field (`controlClasses`): `h-11 rounded-xl border border-border-strong bg-surface px-3.5 placeholder:text-subtle focus-visible:border-ink focus-visible:ring-3 focus-visible:ring-ink/15 aria-invalid:border-fail aria-invalid:focus-visible:ring-fail/15`.
+- **One family (2026-12-24).** The owner found the browser's own inputs raw. Every text box, dropdown, date, number and check box has our look, from one place: `ui/input.tsx` (`controlClasses`) and the `field-*` utilities in `app/globals.css`. The lean pages use the same tokens and utilities (`lean/site.css`, "Every text box and dropdown").
+- **Text box:** 14px corners, a 1px `field-line`, the ground `--color-field`: white, or the page's `#f7f7fb` inside a white tool card, so the box stands apart from it. 44px high in the app, 50px on public pages, 16px text there. Hover darkens the line. An error is a red line on a pale red ground, its words in the hint's place. Off: grey, no line.
+- **A click changes nothing** (owner, 2026-12-19): no line, no ring. Someone moving with the Tab key gets a calm ring in the page's colour (`keys:` variant, set by `lib/watch-keys.ts`). Never use `focus-visible:` for a text box's look: a click matches it too.
+- **Paste box** (`tools/components/shared/paste-box.tsx`): one box with one line round it. Its switch at the head, the text without a line of its own, a foot with the hint and "Paste" while it is empty, the count and "Clear" once it isn't, or the error. The three share one place, so nothing moves. "Paste" is there only where the browser can read the clipboard. The file box (`upload-box.tsx`) is the same frame; a file held over it turns it the page's soft colour, and one held over a resume's paste box opens it.
+- **Dropdown** (`field-select`): a native `<select>` with our chevron. Chrome and Edge open our own menu (`appearance: base-select`), Safari and Firefox their own list. Keyboard and screen readers work as in any select.
+- **Numbers:** a currency's sign or `%` stands inside the box. A short count has minus and plus in it (`ui/number-input.tsx`, `.ix` and `.iz` on lean pages); Tab goes past the two, the arrow keys do the same. Dates have our calendar icon (`field-date`).
+- **Check boxes and radio buttons** (`field-tick`, size by class): filled in the page's deep colour.
 - Line field (new optional `Textarea variant="line"`, resume lines only): `rounded-none border-0 border-b border-border-strong bg-transparent px-0 py-2.5 focus-visible:border-ink focus-visible:shadow-[inset_0_-1px_0_var(--color-ink)]`. The inset shadow thickens the rule to 2px on focus without moving the text (no utility does this).
-- Checkboxes and radios `accent-ink`. Segmented toggle (tabs, page size, font, spacing, library filters, phone tabs): track `rounded-xl bg-surface-muted p-1` (`bg-surface-strong` on the mist canvas), items `rounded-lg h-9`, selected `bg-surface text-ink shadow-control ring-1 ring-ink/5`.
+- Segmented toggle (tabs, page size, font, spacing, library filters, phone tabs): track `rounded-xl bg-surface-muted p-1` (`bg-surface-strong` on the mist canvas), items `rounded-lg h-9`, selected `bg-surface text-ink shadow-control ring-1 ring-ink/5`.
 - Search field: an `Input` with a `Search` icon at `left-3.5`, `pl-10`, our own labelled clear button (the browser's is hidden), Escape clears.
 - Voice typing (2026-11-12, two engines): every box the user writes for Otto is a `VoiceTextarea` / `VoiceInput` (`ui/voice-field.tsx`): a ghost `Mic` in the box's top-right corner (`size-8`, 44px hit area, the box gets `pr-12`); resume lines have none. Record, then text: a press records (`bg-ink text-white`, `aria-pressed`, a `ring-ink/15` ring that pulses (motion-safe), an ink time pill to its left, label "Stop recording"); a second press, Escape or 2 minutes stops it. While `/api/transcribe` turns the clip into text, the mic becomes a spinner with a quiet "Turning speech into text…" pill (`aria-disabled`, never `disabled`), then the text is added to the end of the box (a full box keeps what fits). Two engines, one button (`lib/voice/dictation.ts` picks): the browser's own speech recognition where it works (Chrome, Edge, Safari; free, no account, words land live, label "Stop listening", no time pill), else the recorder above (Brave, Opera, Firefox, or any browser whose speech service failed with `network`, `service-not-allowed` or `language-not-supported`; remembered in `otto-voice-engine-v1` and the press carries on recording). No button without either. Signed out, only the recorder path shows the sign-in toast. A disabled field, closing the box or cancel throws the clip away; errors are toasts.
 - Dropzone: `rounded-2xl border-2 border-dashed border-border-strong bg-surface`, an ink `FileUp` icon with no tile; while dragging `border-ink bg-surface-muted`.

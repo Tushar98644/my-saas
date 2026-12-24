@@ -5,8 +5,7 @@ import { ok } from "@/lib/api/respond";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// One job as the public board shows it, for anyone: never its apply link, board id or whole post. A Pro member's
-// browser asks /api/jobs/links (links) and /api/jobs/[id] (the post) for those.
+// For anyone: never the apply link, board id or whole post.
 export const GET = boardJob(
   "board.job",
   "Couldn't open that job. Please try again.",

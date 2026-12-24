@@ -3,7 +3,7 @@ import type { Locale } from "@/i18n/config";
 import { escapeHtml, FONT, FOREST, INK, MUTED } from "./email-style";
 import { emailMessages } from "./locale";
 
-// A plain page for the unsubscribe link in the footer of emails sent before these moved to the bell: mail scanners open links, so leaving takes a press.
+// Mail scanners open links, so leaving takes a press.
 
 export function unsubscribeCopy(locale: Locale) {
   return emailMessages(locale).unsubscribePage;
@@ -12,10 +12,8 @@ export function unsubscribeCopy(locale: Locale) {
 type PageInput = {
   title: string;
   message: string;
-  // A form that posts back here; without one, a link to the settings.
   action: string | null;
   press: string;
-  // Null on a page for someone with no account (company job alerts): no settings link.
   settingsUrl: string | null;
   ottoHeadUrl: string;
   locale: Locale;

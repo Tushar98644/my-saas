@@ -30,10 +30,8 @@ export function hiringSystemLink(
   return id ? { name: HIRING_SYSTEMS[id].name, href: atsPath(id) } : null;
 }
 
-// These come from the reader itself and already say what to do next.
 const OWN_MESSAGES = new Set(["bad_request", "parse_failed", "rate_limited"]);
 
-// The reader works signed out and is rate-limited per device.
 export async function readJobLink(link: string, t: MatchCheckMessages): Promise<LinkRead> {
   try {
     const { text, ...posting } = (await tools.readJob({ url: link })).posting;

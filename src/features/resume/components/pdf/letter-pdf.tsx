@@ -31,7 +31,6 @@ export function LetterPdf({ resume, letter, pageSize = "LETTER", template, now }
     base,
     [modelText(model), themeText(base), ...blocks.flat()].join("\n"),
   );
-  // The letter's own language: it can differ from the resume's when the job post's does.
   const lang = languageOf(letter, model.lang);
   const word = documentTitles(lang).letter;
   const title = model.name ? `${model.name} - ${word}` : word;

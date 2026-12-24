@@ -5,7 +5,6 @@ import { exampleResume } from "@/content/examples";
 import { examplesIn } from "@/content/locales/examples";
 import { flushStudio, useStudioStore } from "@/features/resume/lib/store/resume-store";
 
-// The copy is the person's own resume from the start, so it takes Free's resume slot like any other; a translated page opens its language's copy.
 export async function openExampleInStudio(
   slug: string,
   retry?: () => void,

@@ -6,7 +6,6 @@ import { PLAN_ORDER, type PlanId } from "@/config/plans";
 
 const RECHECK_DELAYS_MS = [2_000, 3_000, 5_000, 8_000, 13_000, 21_000];
 
-// A return that names no plan counts any paid plan as the one bought.
 export function planArrived(plan: PlanId, target: PlanId | null): boolean {
   return target ? PLAN_ORDER.indexOf(plan) >= PLAN_ORDER.indexOf(target) : plan !== "free";
 }

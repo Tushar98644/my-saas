@@ -5,7 +5,6 @@ export type FileRules = {
   maxBytes?: number;
 };
 
-// A page's own words for the problems: {kinds} names the accepted types, joined by "{first} or {last}".
 export type FileCheckCopy = {
   unsupported: string;
   unsupportedKinds: string;

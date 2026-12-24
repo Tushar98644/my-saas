@@ -1,12 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-// 3100; E2E_PORT moves it when another session already holds that port.
 export const E2E_PORT = Number(process.env.E2E_PORT) || 3100;
 export const E2E_BASE_URL = `http://localhost:${E2E_PORT}`;
 export const E2E_DIST_DIR = ".next-e2e";
 
-// Variables the app or its SDKs read that .env.example does not list.
 const EXTRA_VARS = [
   "SUPABASE_URL",
   "SUPABASE_PUBLISHABLE_KEY",
@@ -53,7 +51,7 @@ export function serverEnv(root: string, pgliteDir: string): Record<string, strin
     ...process.env,
     ...blanks,
     OTTO_PGLITE_DIR: pgliteDir,
-    // The board reads exported job files, as in production (e2e/seed.ts writes them); the database load has no pay.
+    // The board reads exported job files, as in production; the database load has no pay.
     JOBS_FROM_FILES: "1",
     JOB_FILES_DIR: path.join(path.dirname(pgliteDir), "job-files"),
     OTTO_NEXT_DIST_DIR: E2E_DIST_DIR,

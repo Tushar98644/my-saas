@@ -13,7 +13,8 @@
   },
   "ABB": {
     "uk": ["ABB Limited"],
-    "us": ["ABB INC"]
+    "us": ["ABB INC"],
+    "sites": ["abb", "careers.abb"]
   },
   "Abnormal Security": {
     "us": ["ABNORMAL SECURITY CORPORATION"]
@@ -280,7 +281,8 @@
     "us": ["BITGO INC"]
   },
   "Block": {
-    "us": ["BLOCK INC"]
+    "us": ["BLOCK INC"],
+    "sites": ["block"]
   },
   "Boeing": {
     "us": ["BOEING COMPANY"]
@@ -446,7 +448,8 @@
     "us": ["COMMURE INC"]
   },
   "Compass": {
-    "us": ["COMPASS INC"]
+    "us": ["COMPASS INC"],
+    "sites": ["urbancompass"]
   },
   "Consensys": {
     "us": ["CONSENSYS SOFTWARE INC"]
@@ -501,7 +504,8 @@
     "us": ["CROCS INC"]
   },
   "Crowe": {
-    "us": ["CROWE LLP"]
+    "us": ["CROWE LLP"],
+    "sites": ["crowe"]
   },
   "Culture Amp": {
     "uk": ["Culture Amp Limited"]
@@ -615,7 +619,8 @@
     "us": ["EARNEST LLC"]
   },
   "eBay": {
-    "us": ["EBAY INC"]
+    "us": ["EBAY INC"],
+    "sites": ["ebay", "jobs.ebayinc.com"]
   },
   "Egnyte": {
     "us": ["EGNYTE INC"]
@@ -845,7 +850,8 @@
     "us": ["GREIF INC"]
   },
   "GSK": {
-    "uk": ["GSK Plc"]
+    "uk": ["GSK Plc"],
+    "sites": ["gsk", "jobs.gsk.com"]
   },
   "Gusto": {
     "us": ["GUSTO INC"]
@@ -1432,7 +1438,8 @@
     "uk": ["Orca Security UK Ltd"]
   },
   "Organon": {
-    "us": ["ORGANON LLC"]
+    "us": ["ORGANON LLC"],
+    "sites": ["organon", "jobs.organon.com"]
   },
   "Otis": {
     "uk": ["Otis Limited"]
@@ -1519,7 +1526,8 @@
     "us": ["PLAID INC"]
   },
   "Planet": {
-    "us": ["PLANET LABS INC", "PLANET LABS PBC"]
+    "us": ["PLANET LABS INC", "PLANET LABS PBC"],
+    "sites": ["planetlabs"]
   },
   "Planful": {
     "uk": ["Planful UK Limited"]
@@ -1557,7 +1565,8 @@
     "us": ["PSIQUANTUM CORP"]
   },
   "PTC": {
-    "us": ["PTC INC"]
+    "us": ["PTC INC"],
+    "sites": ["ptc"]
   },
   "Puzzel": {
     "uk": ["Puzzel"]
@@ -1681,7 +1690,8 @@
   },
   "Scopely": {
     "uk": ["Scopely UK Limited"],
-    "us": ["SCOPELY INC"]
+    "us": ["SCOPELY INC"],
+    "sites": ["scopely", "careers.scopely.com"]
   },
   "SeatGeek": {
     "us": ["SEATGEEK INC"]
@@ -1920,7 +1930,8 @@
     "us": ["THUMBTACK INC"]
   },
   "Tide": {
-    "uk": ["Tide Platform Ltd"]
+    "uk": ["Tide Platform Ltd"],
+    "sites": ["tide"]
   },
   "TJX": {
     "uk": ["TJX UK"]
@@ -1929,7 +1940,8 @@
     "us": ["TOAST INC"]
   },
   "tonies": {
-    "uk": ["TONIES UK LIMITED"]
+    "uk": ["TONIES UK LIMITED"],
+    "sites": ["tonies", "tonies-uk"]
   },
   "Topgolf": {
     "uk": ["Topgolf Limited"]

@@ -1,6 +1,4 @@
 /** @jsxImportSource @/lean */
-// France's monthly pay pages: the month's gross pay in net, for a non-cadre and a cadre, before and after income
-// tax at the taux neutre (src/features/salaries/lib/fr-net.ts).
 import { money } from "@/features/salaries/lib/amount-copy";
 import type { PayAmount } from "@/features/salaries/lib/amounts";
 import { frNet } from "@/features/salaries/lib/fr-net";

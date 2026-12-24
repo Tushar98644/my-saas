@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 const PER_MINUTE = 10;
 
-// The body holds skills, titles and years read in the browser, and at most a point rounded to about 1 km; none is stored.
+// The point is rounded to about 1 km, and nothing sent here is stored.
 export const POST = userRoute(
   {
     signIn: "Sign in to see jobs that match your resume.",

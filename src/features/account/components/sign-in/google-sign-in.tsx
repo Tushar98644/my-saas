@@ -14,7 +14,6 @@ export type GoogleSignInProps = {
   next?: string;
   disabled?: boolean;
   onError: (message: string) => void;
-  // Called just before the browser leaves for Google, so the page can keep what it was about to do.
   onRedirect?: () => void;
 };
 
@@ -22,7 +21,6 @@ export function googleUnavailable(mode: AuthMode | undefined): boolean {
   return mode === "dev" || mode === "off";
 }
 
-// Why Google is off is a note for whoever runs the code. On the live site the button is left out instead.
 export function googleHidden(mode: AuthMode | undefined): boolean {
   return process.env.NODE_ENV === "production" && googleUnavailable(mode);
 }
@@ -74,7 +72,7 @@ export function GoogleSignIn({
       onClick={() => void start()}
       className="w-full"
     >
-      {/* Google's mark goes on white; Button's spinner hides only bare icons, so the disc is dropped here. */}
+      {/* Google's mark must stand on white; Button's spinner hides only bare icons. */}
       {pending ? null : (
         <span className="grid size-5 place-items-center rounded-full bg-surface" aria-hidden="true">
           <GoogleMark />

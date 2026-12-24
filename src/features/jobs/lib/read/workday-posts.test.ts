@@ -94,7 +94,6 @@ describe("Workday posts from a file", () => {
     expect(analyst!.location).toMatch(/^Hybrid/);
     expect(asked.some((path) => path.includes("/job/"))).toBe(false);
 
-    // Stored by the version before: kept as it is, though requests are left.
     const plain = (await read(new Map(), false)).raws;
     if (plain.length > 0) {
       const stored = new Map(plain.map((job) => [job.externalId, olderHash(job)]));

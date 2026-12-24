@@ -12,14 +12,12 @@ export const INTERVAL_NAMES: Record<BillingInterval, string> = {
   "3month": "3 months",
 };
 
-// After a price: "$6 a week", "$20 a month".
 export const PER_INTERVAL: Record<BillingInterval, string> = {
   week: "a week",
   month: "a month",
   "3month": "every 3 months",
 };
 
-// After "/" or "each": "$6/week", "renews each month".
 const INTERVAL_UNITS: Record<BillingInterval, string> = {
   week: "week",
   month: "month",
@@ -40,18 +38,15 @@ export function planPriceLabel(plan: PaidPlanId, interval: BillingInterval): str
   return `${planPrice(plan, interval)}/${INTERVAL_UNITS[interval]}`;
 }
 
-// What 3 months cost paid month by month, less the 3-month price, in whole cents.
 export function threeMonthSavingsUsd(plan: PaidPlanId): number {
   const saved = Math.round((PRICES_USD[plan].month * 3 - PRICES_USD[plan]["3month"]) * 100);
   return Math.max(0, saved) / 100;
 }
 
-// The 3-month price spread over its months, to the cent: $40 is $13.33 a month.
 export function perMonthUsd(plan: PaidPlanId): number {
   return Math.round((PRICES_USD[plan]["3month"] / 3) * 100) / 100;
 }
 
-// The same price by the day, so the three lengths compare: $20 a month is $0.66 a day.
 const DAYS: Record<BillingInterval, number> = { week: 7, month: 365 / 12, "3month": 365 / 4 };
 export function perDayUsd(plan: PaidPlanId, interval: BillingInterval): number {
   return Math.round((PRICES_USD[plan][interval] / DAYS[interval]) * 100) / 100;
@@ -76,7 +71,6 @@ export function priceSentence(plan: PaidPlanId, interval: BillingInterval): stri
   return `${price} ${PER_INTERVAL[interval]}. Cancel anytime.`;
 }
 
-// What an upgrade message ends with.
 export function upgradeHeadline(): string {
   return `Get ${PLANS.pro.name} from ${proFromPrice()}`;
 }

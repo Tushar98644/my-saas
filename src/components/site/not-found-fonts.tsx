@@ -1,8 +1,7 @@
 const SANS = '"Not Found Sans","Not Found Sans Fallback"';
 const DISPLAY = '"Not Found Display","Not Found Display Fallback"';
 
-// The faces are declared in globals.css, so a not-found page adds no font stylesheet or preload to any page. The first
-// two variables are the app's (font-sans, font-display); site-v2.css reads the others for the frame.
+// Declared in globals.css, so a not-found page adds no font stylesheet or preload to any page.
 export function NotFoundFonts() {
   return (
     <style href="not-found-fonts" precedence="default">

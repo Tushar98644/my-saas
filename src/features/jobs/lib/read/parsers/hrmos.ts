@@ -3,10 +3,7 @@ import type { EmploymentType } from "@/features/jobs/lib/types";
 import { namesSay } from "@/features/jobs/lib/facts/workplace";
 import { FeedShapeError, httpsLink, placed, type RawJob } from "./shared";
 
-// A company's careers page on HRMOS, a Japanese applicant-tracking system: `hrmos.co/pages/{company}/jobs`, 100 jobs a
-// page with title, the start of the post, employment type and address. hrmos.co has no robots.txt (404) and no job
-// feed; its terms bind the companies that buy it, not visitors (docs/job-sources.md, 2026-12-21). The post itself, with
-// a JobPosting block, its date and its pay, is one more request, so the list carries no date.
+// No robots.txt or job feed; the terms bind the companies that buy it, not visitors.
 
 export const hrmosListUrl = (company: string, page = 1) =>
   `https://hrmos.co/pages/${company}/jobs${page > 1 ? `?page=${page}` : ""}`;
@@ -60,7 +57,6 @@ const PREFECTURES: Record<string, string> = {
   鹿児島県: "Kagoshima",
   沖縄県: "Okinawa",
 };
-// The big cities, with their prefecture where its name isn't the city's.
 const CITIES: Record<string, string> = {
   札幌市: "Sapporo, Hokkaido",
   仙台市: "Sendai, Miyagi",
@@ -83,7 +79,6 @@ const CITIES: Record<string, string> = {
   福岡市: "Fukuoka",
   熊本市: "Kumamoto",
 };
-// "東京都" or, in an address written short, a Tokyo ward or a bare name ("渋谷区", "東京", "大阪").
 const PREFECTURE = new RegExp(Object.keys(PREFECTURES).join("|"), "g");
 const CITY = new RegExp(Object.keys(CITIES).join("|"));
 const WARD =
@@ -93,10 +88,7 @@ const SHORT_NAMES = Object.fromEntries(
 );
 const SHORT = new RegExp(Object.keys(SHORT_NAMES).join("|"));
 
-// An address as the board shows places: "神奈川県川崎市幸区堀川町72" is "Kawasaki, Kanagawa, Japan". An address outside
-// Japan, or one we can't read, stays as it is written; none at all is Japan.
 export function japanPlace(written: string): string {
-  // "他(2)": and two more places.
   const address = written.replace(/\s*他\s*[(（]\d+[)）]\s*$/, "");
   if (!address) return "Japan";
   const names = [...new Set(address.match(PREFECTURE) ?? [])];
@@ -122,7 +114,6 @@ const TYPES: readonly [RegExp, EmploymentType][] = [
 ];
 const typeOf = (tag: string) => TYPES.find(([word]) => word.test(tag))?.[1] ?? null;
 
-// Entries that are no opening: the page's own notices, talent pools, "casual chats" and company briefings.
 const NOT_A_JOB =
   /よくある質問|FAQ|キャリア登録|タレントプール|カジュアル面談(?!可|OK|歓迎|あり|有)|(?:会社|採用|オンライン)説明会|応募フォーム/i;
 
@@ -134,7 +125,6 @@ const textOf = (html: string) =>
 export type HrmosPage = { jobs: RawJob[]; listed: number; total: number };
 
 export function parseHrmos(html: string, company: string): HrmosPage {
-  // "全 1034 件中 100 件 を表示しています"
   const count = /全\s*([\d,]+)\s*件中/.exec(html)?.[1];
   const blocks = html.split('<li class="pg-list-cassette').slice(1);
   if (count === undefined && blocks.length === 0 && !html.includes("jsi-joblist"))

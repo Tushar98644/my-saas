@@ -4,7 +4,6 @@ import type { Resume } from "@/features/resume/lib/schema";
 
 export type CopyJobLink = {
   url: string;
-  // Only jobs from the job feed carry one; the Jobs page's applied prompt needs it to log the job.
   jobId: string | null;
   company: string;
   title: string;

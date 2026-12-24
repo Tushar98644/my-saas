@@ -281,7 +281,6 @@ function readOutput<T>(response: ChatResponse, schema: z.ZodType<T>, fields: AIC
   return checked.data;
 }
 
-// Counts only, never text: each host's speed and token use, to judge the routing by.
 function logUsage(
   response: ChatResponse,
   fields: AICallFields,
@@ -302,7 +301,6 @@ function logUsage(
   });
 }
 
-// Import only sorts the person's own resume; public pages are checked when they're published.
 async function screenOutput(task: AITask, output: unknown): Promise<void> {
   if (task === "structure") return;
   const verdict = await checkContent(textsOf(output), { source: `ai.${task}` });

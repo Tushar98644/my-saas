@@ -15,7 +15,7 @@ import {
 
 const placeToken = (place: Place) => (place.kind === "country" ? place.code : `g:${place.group}`);
 
-// Two-letter prefixes that are also US states ("IN - Indianapolis"), so only a known city settles them.
+// Prefixes that are also US states ("IN - Indianapolis"), so only a known city settles them.
 const STATE_LIKE = new Set(
   "AL AR AZ CA CO DE GA ID IL IN KY LA MA MD ME MN MO MS MT NC NE PA SC SD TN VA".split(" "),
 );
@@ -23,7 +23,6 @@ const CODE_PREFIX = /^([A-Z]{2})\s+[-–]\s+\S/;
 
 const CITY_AFTER = /^\s+city\b/i;
 
-// "Warsaw, IN", "Vienna, Virginia" and "London, ON, CA": a town of the US or Canada named as one abroad is.
 const TOWN =
   /^([^,]+),\s*([A-Z]{2}|[A-Z][a-z]+(?: [A-Z][a-z]+){0,2})(?:,\s*(US|USA|United States|CA|CAN|Canada))?$/;
 const STATES = new Set(US_STATES.split(" "));
@@ -44,8 +43,7 @@ const PROVINCE_NAMES = new Set(
     .split(" ")
     .map((name) => name.replace("_", " ")),
 );
-// Regions of the town's own country with a state's letters ("Palermo, PA", "Chennai, TN", "Eindhoven, NB"), and countries
-// with one ("Cordoba, AR"); * is every code.
+// Regions of the town's own country with a US state's letters ("Palermo, PA"); * is every code.
 const OWN_REGIONS: Readonly<Record<string, string>> = {
   AU: "WA NT",
   BR: "*",
@@ -107,8 +105,7 @@ export function jobPlaceTokens(location: string): string[] {
     spots.flatMap((spot) => (spot.place.kind === "country" ? [spot.place.code] : [])),
   );
   for (const spot of spots) {
-    // "Panama City, Florida" is in the US: a country's name that starts a city's ("Panama City", "Mexico City") only
-    // counts when nothing else names a country.
+    // A country's name inside a city's ("Panama City") counts only when nothing else names a country.
     if (
       spot.place.kind === "country" &&
       countries.size > 1 &&
@@ -139,7 +136,7 @@ const zone = (tokens: readonly string[], offset: number | null = null): Zone => 
   offset,
 });
 
-// [pattern, written as a capitalized abbreviation that needs no "time zone" after it, zone]
+// [pattern, true when the abbreviation needs no "time zone" after it, zone]
 const ZONE_NAMES: Array<[string, boolean, Zone]> = [
   ["central european(?: standard| summer)? time", false, zone(EUROPE, 1)],
   ["eastern european(?: standard| summer)? time", false, zone(EUROPE, 2)],
@@ -185,7 +182,7 @@ const HOURS_OF =
   /(?:(?:approximately|about|roughly|around)\s*)?(?:±|\+\/-|\+-|plus or minus)?\s*(\d{1,2}(?:\.5)?)\s*(?:hours?|hrs?|h)\s+(?:of|from)\s+(?:the\s+)?/iy;
 const ARTICLE = /(?:the|an?|one of the|either)\s+/iy;
 
-// Rough standard-time spans in hours east of UTC, for rules written as offsets.
+// Rough standard-time spans in hours east of UTC.
 const SPANS: Array<[string, number, number]> = [
   [g("north_america"), -10, -3.5],
   [g("latam"), -6, -3],
@@ -310,7 +307,6 @@ export function textPlaceTokens(rulesText: string): string[] {
   return [...tokens].sort();
 }
 
-// A location that names no place, or only "Remote" or "Anywhere", takes the places the post restricts to.
 export function jobPlaces(location: string, rulesText: string): string[] {
   const field = jobPlaceTokens(location);
   if (!rulesText || field.some((token) => token !== "*")) return field;

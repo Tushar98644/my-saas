@@ -1,5 +1,3 @@
-// The few Chrome extension APIs Otto uses, typed here instead of pulling in @types/chrome.
-
 type Tab = { id?: number; url?: string };
 export type MessageSender = {
   tab?: Tab;
@@ -64,7 +62,6 @@ export interface ChromeApi {
   };
   storage: {
     local: StorageArea;
-    // Kept in memory for the browser session only: forms filled, waiting for their thank-you page.
     session: StorageArea;
     onChanged: Event<(changes: Record<string, StorageChange>, area: string) => void>;
   };

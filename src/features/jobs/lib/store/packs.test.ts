@@ -120,7 +120,6 @@ describe("packed job store", () => {
     const acme = { source: "greenhouse" as const, board: "acme" };
     await saveJobs(db, acme, JOBS, NOW + 60_000, { snapshot: true });
     expect(await sigs()).toEqual(before);
-    // Missed once it stays; missed twice it closes.
     await saveJobs(db, acme, JOBS.slice(1), NOW + DAY, { snapshot: true });
     expect((await storedJobs(db)).find((job) => job.ext === "1")?.missed).toBe(1);
     await saveJobs(db, acme, JOBS.slice(1), NOW + DAY + 60_000, { snapshot: true });
@@ -216,7 +215,6 @@ describe("packed job store", () => {
   it("reads back every part a call asks for, more than its cache holds, and throws for one that is gone", async () => {
     const db = await getDb();
     const [job] = await storedJobs(db);
-    // The cache holds 400 parts; each of these boards is one.
     const boards = Array.from({ length: 450 }, (_, i) => 5_000 + i);
     await db.transaction((tx) =>
       writeBoards(
@@ -225,7 +223,6 @@ describe("packed job store", () => {
       ),
     );
     const ids = boards.map((board) => listingId(board, "1"));
-    // Cold, then with its last 400 parts cached.
     for (let read = 0; read < 2; read++) {
       const held = await boardJobs(db, boards);
       expect(boards.map((board) => held.get(board)!.map((job) => job.id))).toEqual(
@@ -234,7 +231,6 @@ describe("packed job store", () => {
     }
     expect([...(await boardHashes(db, boards[0]!))]).toEqual([[ids[0], job!.hash]]);
 
-    // A sig the cache has not seen, as after a write.
     const keys = boards.slice(0, 2).map((board) => ({ board, part: 0, sig: 1 }));
     expect(await partJobs(db, keys)).toHaveLength(2);
     await db.delete(jobPacks).where(inArray(jobPacks.board, boards.slice(0, 1)));
@@ -255,7 +251,6 @@ describe("packed job store", () => {
     }));
     const board = Math.floor(jobs[0]!.id / 2 ** 38);
     const mine = jobs.filter((job) => Math.floor(job.id / 2 ** 38) === board);
-    // Ids, dedupe keys and hashes come from the hot arrays.
     const hot = {
       ids: mine.map((job) => job.id),
       dedupes: mine.map((job) => job.dedupe),
@@ -293,7 +288,6 @@ describe("packed job store", () => {
       code: mine.map((job) => (job.code ? Buffer.from(job.code).toString("base64") : "")),
     };
     const bytes = Buffer.concat([Buffer.of(0), Buffer.from(JSON.stringify(plain))]);
-    // A part written before its posts' first lines were kept.
     expect(mine.some((job) => job.opening)).toBe(true);
     expect(decodeCold(bytes, hot)).toEqual(mine.map((job) => ({ ...job, opening: "" })));
     expect(readDocs(Uint8Array.from([0, 1, 0x81, 0x01]))).toEqual([0, 2, 132]);

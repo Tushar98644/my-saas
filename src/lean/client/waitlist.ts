@@ -1,7 +1,3 @@
-// The hiring signals waitlist (src/lean/pages/hiring-signals.tsx) with no React: checks the email, posts the
-// tagged idea to /api/feedback, then thanks the visitor in place of the fields or says the send failed. Its words
-// ride on the form (data-e, data-d, data-f). Bundled by scripts/site-build/lean-build.ts into public/_l/a/waitlist.<hash>.js,
-// loaded only by that page.
 import {
   isWaitlistEmail,
   WAITLIST_FEATURES,
@@ -36,13 +32,12 @@ export function wireWaitlist(form: HTMLFormElement): void {
   const status = form.querySelector<HTMLElement>("[role=status]");
   if (!email || !note || !button || !status) return;
   const words = form.dataset;
-  // Gone as soon as the address is right.
   email.addEventListener("input", () => {
     if (isWaitlistEmail(email.value)) showError(email, null);
   });
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    // At work it stays the button in use: a disabled one would send a keyboard back to the top of the page.
+    // A disabled button would send a keyboard back to the top of the page.
     if (button.ariaBusy) return;
     if (!isWaitlistEmail(email.value)) {
       showError(email, words.e ?? "");
@@ -81,7 +76,6 @@ export function wireWaitlist(form: HTMLFormElement): void {
       status.textContent = words.f ?? "";
       return;
     }
-    // The half keeps its height, so nothing under the form moves.
     const half = button.parentElement!;
     half.style.minHeight = `${half.offsetHeight}px`;
     const done = document.createElement("p");

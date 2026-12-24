@@ -3,6 +3,7 @@ import type { Db } from "@/db/client";
 import { companyVisa, jobBoards, packedJobs } from "@/db/schema";
 import type { ScanData } from "@/features/jobs/lib/files/format";
 import { loadLogos } from "@/features/companies/lib/facts/logos";
+import { loadCompanyPages } from "@/features/jobs/lib/files/company-pages";
 import { jobFilesOn } from "@/features/jobs/lib/files/layout";
 import { MAP_DOCS, readIds, type PackJob } from "@/features/jobs/lib/store/packs";
 import { publicConditions } from "@/features/jobs/lib/companies/public-pages";
@@ -13,74 +14,57 @@ import { boardFile, resetBoardFile, type BoardPart } from "./board-file";
 import type { Prepared } from "./search";
 import type { UsualPay } from "./usual-pay";
 
-// What the public board reads, from the job files (JOBS_FROM_FILES=1: the board's own files, board-file.ts, or in a run
-// without them the whole scan, meta, word postings and cards without links) or, without them, from job_packs: the same
-// scan arrays built from packed_jobs, held an hour per instance. Never a link, a board job id or a post.
+// Never a link, a board job id or a post.
 
-// What a job's row says beside its title, as a page of the list shows it.
 export type RowFacts = {
   id: number;
   company: string;
   place: string;
   skills: string[];
   usual: UsualPay | null;
-  // Its post or board says the work is on-site; the "onsite" filter also holds jobs that say nothing of it.
+  // The "onsite" filter also holds jobs that say nothing of it.
   onsite: boolean;
 };
 
-// posts and first: the job's history (history.ts: posts 7+ days apart, first sighting in minutes), when known.
 export type BoardCard = {
   title: string;
   location: string;
   posts?: number;
   first?: number;
-  // Its post's first lines (paywall.ts keptOpening). Absent: the run has none for it.
   opening?: string;
-  // From the board's own files; else read from the scan.
   facts?: RowFacts;
 };
 
 export type BoardData = {
-  // Changes with each run of the job files (or each database load): derived arrays are kept per version.
+  // Changes with each run of the job files: derived arrays are kept per version.
   version: string;
   updatedAt: number;
   scan: ScanData;
   rowOf(id: number): number;
   boardSource(board: number): string | undefined;
   boardCompany(board: number): string;
-  // The board is a startup's (job_boards.startup): one flag a board, nothing per job.
   boardStartup(board: number): boolean;
   skillNames: ReadonlyMap<number, string>;
   visa: ReadonlyMap<string, VisaFacts>;
-  // The search postings (packs.ts searchDocs): the docs of every word starting with this one, a list a word; and each
-  // doc's scan row, -1 for none.
   postings(word: string): Promise<Uint8Array[]>;
   docRows(): Promise<Int32Array>;
-  // Title and place of these rows, from their cards (never their links).
   cards(rows: readonly number[]): Promise<Map<number, BoardCard>>;
-  // Reads these columns, every one when it isn't said, before anything looks at them. Only a board file comes in parts.
   load(parts?: readonly BoardPart[]): Promise<void>;
-  // The rows already worked out (search.ts prepareBoard), from a board file.
   prepared?: Prepared;
 };
 
-// parts: the columns a question needs (board-file.ts partsFor); every one when it isn't said.
 export async function boardData(db: Db, parts?: readonly BoardPart[]): Promise<BoardData> {
   const [data] = await Promise.all([
     jobFilesOn() ? fileBoardData(parts) : dbBoardData(db),
-    // Which companies have a logo, for the rows built from this data (logoOf). It never throws.
     loadLogos(),
+    loadCompanyPages(),
   ]);
   return data;
 }
 
-// ---- Job files.
-
 let scanned: BoardData | null = null;
 const whole = async () => {};
 
-// The rows of a scan alone, which nobody searches by words: the export's own (board-export.ts), or one job's
-// (board.ts boardJobAlone).
 type OfScan = Omit<BoardData, "rowOf" | "postings" | "docRows" | "cards" | "load">;
 export const dataOfScan = (data: OfScan & Partial<BoardData>): BoardData => ({
   rowOf: () => -1,
@@ -129,7 +113,6 @@ async function fileBoardData(parts?: readonly BoardPart[]): Promise<BoardData> {
   return scanned;
 }
 
-// Kept after its first reading; a failed one isn't.
 function once<T>(read: () => Promise<T>): () => Promise<T> {
   let kept: Promise<T> | null = null;
   return () => {
@@ -148,7 +131,7 @@ const byRow = <T>(scan: ScanData, rows: readonly number[], cards: ReadonlyMap<nu
     }),
   );
 
-// Each doc's row, from the id maps ("#m<k>": doc d is map floor(d / MAP_DOCS), place d % MAP_DOCS).
+// Id maps are "#m<k>": doc d is map floor(d / MAP_DOCS), place d % MAP_DOCS.
 export function rowsOfDocs(
   maps: readonly (Uint8Array | null | undefined)[],
   rowOf: (id: number) => number,
@@ -170,10 +153,7 @@ function visaMap(version: string, rows: readonly [string, boolean, number | null
   return visaCache.map;
 }
 
-// ---- The database (job_packs), until the job files serve every instance.
-
 const DB_KEPT_MS = HOUR_MS;
-// A word stays under every word it starts (packs.ts searchDocs).
 const LAST = String.fromCodePoint(0x10ffff);
 let dbLoad: { at: number; data: Promise<BoardData> } | null = null;
 
@@ -320,7 +300,6 @@ async function loadFromDb(db: Db, now: number): Promise<BoardData> {
   };
 }
 
-// Tests: forget the database load.
 export function resetBoardData(): void {
   dbLoad = null;
   visaCache = null;

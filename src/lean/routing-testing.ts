@@ -1,4 +1,3 @@
-// next.config.ts's rules and the proxy's matcher, followed the way Next and Vercel follow them (tests only).
 import type { RouteHas } from "next/dist/lib/load-custom-routes";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import {
@@ -21,7 +20,6 @@ async function beforeFiles() {
   return Array.isArray(rewrites) ? [] : (rewrites?.beforeFiles ?? []);
 }
 
-// Where a rule sends this address, or null when the rule isn't for it.
 function follower(url: string) {
   const { pathname, searchParams } = new URL(url, ORIGIN);
   const query = Object.fromEntries(searchParams);
@@ -36,7 +34,6 @@ function follower(url: string) {
       appendParamsToQuery: false,
     }).parsedDestination;
     const search = new URLSearchParams(to.query as Record<string, string>).toString();
-    // Another site's address keeps its host, so a rule that leaves this site never passes for one that stays.
     return `${to.origin ?? ""}${to.pathname}${search ? `?${search}` : ""}${to.hash ?? ""}`;
   };
 }
@@ -49,7 +46,7 @@ export async function redirectOf(url: string) {
   }
 }
 
-// Next's order (proxy.md): next.config's redirects, then the proxy where its matcher runs it, then beforeFiles rewrites.
+// Next's order: next.config's redirects, the proxy where its matcher runs it, then the rewrites.
 export async function route(
   url: string,
 ): Promise<{ status: number; to: string | null; proxy: boolean }> {
@@ -64,7 +61,6 @@ export async function route(
   return { status: 200, to: null, proxy: false };
 }
 
-// Vercel turns the rules into regexes with routing-utils: some of them, through the same converter as Next's adapter.
 export async function vercelRouter(ours: (rule: { source: string }) => boolean) {
   const { convertRedirects, convertRewrites } = (await import(
     // @ts-expect-error: Next's bundled copy ships no types.

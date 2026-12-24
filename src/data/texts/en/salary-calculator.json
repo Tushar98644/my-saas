@@ -42,6 +42,8 @@
     "privacy": "Worked out in your browser. Nothing you enter is sent.",
     "limits": "Use {min} to {max}.",
     "whole": "Use a whole number.",
+    "less": "Less",
+    "more": "More",
     "number": "Use a number over 0, such as {example}."
   },
   "faqTitle": "How the calculator works",
@@ -121,6 +123,6 @@
     "otto": "Otto the otter, reading a resume",
     "title": "Aiming for a better rate?",
     "cta": "See jobs",
-    "note": "Otto finds jobs that fit your resume every day."
+    "note": "See open jobs that say what they pay, best paid first."
   }
 }

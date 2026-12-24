@@ -10,6 +10,7 @@ import {
   usePlan,
 } from "@/features/account/components/upgrade/pro-tools";
 import { expectFirstMatches } from "@/features/onboarding/components/setup/first-matches";
+import { jobWaiting } from "@/features/tailor/components/job/queued-job";
 import { ROUTES } from "@/components/site/routes";
 import { requestGuidedDraft } from "@/features/studio/components/upload/guided-start";
 import { openSample } from "@/features/studio/components/upload/sample-start";
@@ -55,7 +56,6 @@ export function useStudioActions() {
   const addResume = useStudioStore((s) => s.addResume);
   const plan = usePlan();
 
-  // On the first press inside the page, not for everyone who only looks: it is three requests.
   useEffect(() => {
     const warm = (event: PointerEvent) => {
       if (!(event.target as Element | null)?.closest?.("main button, main a")) return;
@@ -99,10 +99,10 @@ export function useStudioActions() {
           try {
             const resume = await readLocalImport(kind, file);
             addResume(resume);
-            // Signed in already, so its first save may open the matches straight away.
-            expectFirstMatches(resume.id);
+            const waiting = jobWaiting();
+            if (!waiting) expectFirstMatches(resume.id);
             track("resume_imported", { source: kind });
-            go("fix");
+            go(waiting ? "tailor" : "fix");
           } catch (error) {
             toast({
               title: errors.cantImport,
@@ -128,7 +128,6 @@ export function useStudioActions() {
           return;
         }
         if (plan === "free" && noRoomForResume("free")) {
-          // "Replace it" opens the picker in its own click; the old resume goes once a file is chosen.
           askForResumeRoom((replaceOld) =>
             chooseFile(UPLOAD_ACCEPT, (file) => {
               if (replaceOld()) handOff(file);
@@ -142,7 +141,6 @@ export function useStudioActions() {
           });
         });
       },
-      // Free has no drafts, so Pro is offered before the questions, not after them.
       guided: () =>
         void (async () => {
           if (!(await unlockFeature("draft")) || !(await roomForResume())) return;

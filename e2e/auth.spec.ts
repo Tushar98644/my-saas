@@ -3,7 +3,6 @@ import type { MeResponse } from "@/lib/api/types";
 import { expect, test } from "./fixtures";
 import { signInWithForm, uniqueEmail } from "./helpers";
 
-// next dev compiles a page on its first visit, which can outlast the 10 s expect timeout.
 const COMPILE = { timeout: 60_000 };
 
 const PROTECTED_PAGES = [
@@ -50,7 +49,6 @@ async function signedInEmail(page: Page): Promise<string | null> {
   return me.user?.email ?? null;
 }
 
-// Fills the email step and returns the code that dev mode shows on screen.
 async function requestCode(page: Page, email: string): Promise<string> {
   await emailField(page).fill(email);
   await page.getByRole("button", { name: "Email me a code" }).click();
@@ -63,7 +61,6 @@ async function requestCode(page: Page, email: string): Promise<string> {
   return code ?? "";
 }
 
-// The heading says why it asks: "Sign in or start free", or "Sign in to see your job matches".
 async function expectSignInPage(page: Page) {
   await expect(page).toHaveURL((url) => url.pathname === "/login");
   await expect(page.getByRole("heading", { level: 1, name: /^Sign in / })).toBeVisible();
@@ -142,6 +139,7 @@ test.describe("signing in", () => {
   test("the sign-in page says why it asks", async ({ page }) => {
     for (const [next, heading] of [
       ["/dashboard/jobs", "Sign in to see your job matches"],
+      ["/dashboard/jobs?tailor=no-such-job", "Sign in to tailor your resume"],
       ["/account?upgrade=1&plan=pro&interval=3month", "Sign in to upgrade"],
       ["/?q=nurse&alert=1", "Sign in to start your alert"],
     ] as const) {
@@ -173,7 +171,6 @@ test.describe("signing out", () => {
     await page.goto("/dashboard/resumes");
     const trigger = accountMenu(page, user.email);
     const signOut = page.getByRole("menuitem", { name: "Sign out" });
-    // The menu only opens once the page has hydrated, so an early click can do nothing.
     await expect(async () => {
       if (!(await signOut.isVisible())) await trigger.click();
       await expect(signOut).toBeVisible({ timeout: 1_000 });
@@ -253,7 +250,6 @@ test.describe("protected pages", () => {
 test.describe("account page", () => {
   test("signed out, it offers sign-in and shows no account details @mobile", async ({ page }) => {
     await page.goto("/account");
-    // Signed out, the page reads like /login: the form's heading takes the place of the page's own.
     await expect(
       page.getByRole("heading", { level: 1, name: "Sign in", exact: true }),
     ).toBeVisible();
@@ -301,7 +297,6 @@ test.describe("account page", () => {
   }) => {
     await page.goto("/account");
     await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
-    // It opens on the plan.
     await expect(accountTab(page, "Plan & billing")).toHaveAttribute("aria-selected", "true");
     const billing = page.getByRole("tabpanel", { name: "Plan & billing" });
     const plan = billing.getByRole("region", { name: "Your plan: Free" });

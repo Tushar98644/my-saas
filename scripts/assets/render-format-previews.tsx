@@ -212,11 +212,10 @@ async function main() {
         );
         console.log(`${pdf.name}: ${file} (${(drawn.inked * 100).toFixed(1)}% ink)`);
       }
-      // Browsers keep these a week: bump VERSION in src/features/resume/components/formats/format-image-sources.ts.
+      // Browsers keep these a week: bump VERSION in format-image-sources.ts after a change.
       for (const width of WEBP_WIDTHS) {
         await sharp(join(OUT_DIR, `${pdf.id}@2x.png`))
           .resize({ width })
-          // As scripts/assets keeps every picture: AVIF, which each browser this site supports can open.
           .avif({ quality: 40, effort: 7 })
           .toFile(join(OUT_DIR, `${pdf.id}-${width}.avif`));
       }

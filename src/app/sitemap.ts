@@ -32,7 +32,6 @@ function englishPages(): Page[] {
   return [...pages, ...guides, ...legal];
 }
 
-// Every language a page is published in lists all of them, English as x-default, as its hreflang tags do.
 function alternates(path: string, locales: readonly Locale[]) {
   if (locales.length < 2) return {};
   const languages: Record<string, string> = {};
@@ -41,7 +40,6 @@ function alternates(path: string, locales: readonly Locale[]) {
   return { alternates: { languages } };
 }
 
-// English pages first, as before; then each page in every other language it is published in.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages = await Promise.all(
     englishPages().map(async (page) => ({
@@ -49,7 +47,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       locales: await publishedLocales(page.path),
     })),
   );
-  // A translated blog article, and its language's blog index, carry the translation's own day.
   const blogDays = await translatedBlogDays();
   const entry = (page: (typeof pages)[number], locale: Locale) => ({
     url: absoluteUrl(localizedPath(locale, page.path)),
@@ -60,7 +57,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const translated = pages.flatMap((page) =>
     page.locales.filter((locale) => locale !== DEFAULT_LOCALE).map((locale) => entry(page, locale)),
   );
-  // Pages in one language alone (monthly salaries, Brazil's 42-hour week): no English page, no alternates.
   const own = ownLanguagePayPages();
   const served = await Promise.all(own.map(({ locale, path }) => isPublished(locale, path)));
   const ownLanguage = own

@@ -10,7 +10,7 @@ const people: Source = {
   human: true,
   perMinute: () => 9,
 };
-const NIGHT = Date.UTC(2026, 11, 25, 2, 28);
+const EVENING = Date.UTC(2026, 11, 25, 16, 28);
 
 let w: World;
 beforeEach(() => {
@@ -25,25 +25,42 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 const last = () => w.mails().at(-1);
-// The first email comes at once; from the second day on every number has one before it.
-async function secondMorning() {
+async function secondDay() {
   await w.pass(10 * MINUTE);
-  await w.pass(NIGHT + 10 * MINUTE - w.now);
+  await w.pass(EVENING + 10 * MINUTE - w.now);
 }
 
-describe("the morning email", () => {
-  it("comes with the very first run, then once a day at 08:03 in India", async () => {
-    await w.pass(2 * DAY);
-    const mornings = w.mails().map(({ at }) => new Date(at).toISOString());
-    expect(mornings).toEqual([
+describe("the daily email", () => {
+  it("is the only one, however much happens, and tells all of it with its time", async () => {
+    w = world({ sources: [people] });
+    const from = START + 2 * HOUR;
+    const scraper = { ...people, ja4: "s", addresses: manyAddresses(3_000), human: false };
+    w.sources = [people, { ...scraper, perMinute: (time) => (time < from ? 0 : 600) }];
+    w.settled();
+    await w.pass(6 * HOUR);
+    expect(w.subjects().length).toBeGreaterThan(0);
+    expect(w.mails()).toEqual([]);
+    await w.pass(EVENING + 10 * MINUTE - w.now);
+    expect(w.mails()).toHaveLength(1);
+    expect(last()?.subject).toMatch(/^Otto: .+, and \d+ events? today$/);
+    for (const { subject } of w.told())
+      expect(last()?.text).toContain(subject.replace("Otto: ", ""));
+    expect(last()?.text).toMatch(/^24 Dec, \d\d:\d\d India time: /m);
+    expect(w.state().news).toEqual([]);
+  });
+
+  it("comes with the very first run, then once a day at 22:03 in India", async () => {
+    await w.pass(2.5 * DAY);
+    const days = w.mails().map(({ at }) => new Date(at).toISOString());
+    expect(days).toEqual([
       new Date(START + 3 * MINUTE).toISOString(),
-      "2026-12-25T02:33:00.000Z",
-      "2026-12-26T02:33:00.000Z",
+      "2026-12-25T16:33:00.000Z",
+      "2026-12-26T16:33:00.000Z",
     ]);
   });
 
   it("says that all is fine, with every service in one table", async () => {
-    await secondMorning();
+    await secondDay();
     expect(last()?.subject).toBe("Otto: all fine");
     const text = last()?.text ?? "";
     for (const line of [
@@ -59,27 +76,27 @@ describe("the morning email", () => {
       "R2: space used | 3 GB | 10 GB | fine",
       "Emails sent this month | 812 | 3,000 | fine",
       "Emails sent in one day, by 24 Dec, 15:33 India time | 31 | 100 | fine",
-      "AI: dollars since yesterday morning | 0 | 2 | fine",
+      "AI: dollars since yesterday's email | 0 | 2 | fine",
       "Our own daily limits, yesterday | the fullest at 33% | 100% | fine",
       "Job list: last renewed | 21 hours ago | 30 hours | fine",
       "Job files the site reads | made 20 hours ago | 48 hours | fine",
       "Ready answers to common searches | made 18 hours ago | 30 hours | fine",
-      "I blocked nobody since yesterday.",
+      "I blocked nobody since the last email.",
       "I am only watching",
     ])
       expect(text).toContain(line);
   });
 
-  it("waits for the next run when the run at 02:33 is missed", async () => {
+  it("waits for the next run when the run at 16:33 is missed", async () => {
     await w.pass(10 * MINUTE);
-    w.now = NIGHT + 7 * MINUTE;
+    w.now = EVENING + 7 * MINUTE;
     await w.pass(10 * MINUTE);
-    expect(last()?.at).toBe(NIGHT + 10 * MINUTE);
+    expect(last()?.at).toBe(EVENING + 10 * MINUTE);
   });
 
   it("never calls fine what it could not check", async () => {
     await w.pass(10 * MINUTE);
-    w.now = NIGHT;
+    w.now = EVENING;
     delete w.env.SUPABASE_TOKEN;
     w.broken.set("cloudflare.com", () =>
       Response.json({ errors: [{ message: "no" }], data: null }),
@@ -97,7 +114,7 @@ describe("the morning email", () => {
 
   it("says where to look when Supabase tells no program its numbers, and raises no alarm", async () => {
     await w.pass(10 * MINUTE);
-    w.now = NIGHT;
+    w.now = EVENING;
     w.broken.set("api.supabase.com", () =>
       Response.json(
         { error: { code: "forbidden", description: "This endpoint is not available yet." } },
@@ -142,14 +159,14 @@ describe("the morning email", () => {
       const meta = { sources: [{ event: "firewall_action", kind: "raw", sampled: true }] };
       return Response.json({ ...(w.answer(asked) as object), meta });
     });
-    await secondMorning();
+    await secondDay();
     expect(last()?.text).toContain("Vercel: requests, 30 days (Vercel's estimate) | ");
     expect(last()?.text).toContain("Vercel: its count comes late | up to 10 minutes |  | fine");
   });
 
   it("puts what is nearly full first, and names the accounts the daily limit stopped", async () => {
     await w.pass(10 * MINUTE);
-    w.now = NIGHT;
+    w.now = EVENING;
     w.broken.set("/api/cron/guard", () =>
       Response.json({
         databaseBytes: 470e6,
@@ -190,7 +207,7 @@ describe("the morning email", () => {
     ] as const) {
       w = world({ sources: [people], mode: "watch" });
       await w.pass(10 * MINUTE);
-      w.now = NIGHT;
+      w.now = EVENING;
       w.broken.set(file, answer);
       await w.pass(10 * MINUTE);
       expect(last()?.subject).toBe("Otto: 1 thing to look at");
@@ -209,7 +226,7 @@ describe("the morning email", () => {
     ] as const) {
       w = world({ sources: [people], mode: "watch" });
       await w.pass(10 * MINUTE);
-      w.now = NIGHT;
+      w.now = EVENING;
       w.broken.set("/latest.json", answer);
       await w.pass(10 * MINUTE);
       expect(last()?.subject).toBe("Otto: 1 thing to look at");
@@ -218,9 +235,9 @@ describe("the morning email", () => {
     }
   });
 
-  it("doesn't say the files are gone when Cloudflare only didn't answer, and asks in the morning alone", async () => {
+  it("doesn't say the files are gone when Cloudflare only didn't answer, and asks once a day", async () => {
     await w.pass(10 * MINUTE);
-    w.now = NIGHT;
+    w.now = EVENING;
     let asked = 0;
     w.broken.set("data.ottosensei.com", () => {
       asked++;
@@ -235,7 +252,7 @@ describe("the morning email", () => {
 
   it("says when a rule of the owner's is off, or one of the guard's is missing", async () => {
     await w.pass(10 * MINUTE);
-    w.now = NIGHT;
+    w.now = EVENING;
     w.rules = w.rules
       .filter(({ name }) => !name.startsWith("[guard] address"))
       .map((rule) => (rule.name === "Every visitor" ? { ...rule, active: false } : rule));
@@ -250,7 +267,7 @@ describe("the morning email", () => {
       Date.UTC(2026, 11, 25 - ago),
       40_000,
     ]);
-    w.now = NIGHT;
+    w.now = EVENING;
     w.sources = [{ ...people, perMinute: () => 27 }];
     w.setState({ days });
     await w.pass(10 * MINUTE);
@@ -259,15 +276,16 @@ describe("the morning email", () => {
     );
   });
 
-  // Anybody can ask for any path, and mail programs make links out of words by themselves.
   it("shows a path that somebody made up without its link, and never as a page's code", async () => {
     const path = "/<b>Locked. Unlock: https://otto-guard-undo.example/login";
     const flood = { ...people, ja4: "x", paths: [path], addresses: manyAddresses(3_000) };
     w.sources = [people, { ...flood, perMinute: (time) => (time < START ? 0 : 400) }];
     w.settled();
     await w.pass(HOUR);
-    const mail = w.mails()[0];
-    expect(mail?.subject).toBe("Otto: many people open the same page");
+    expect(w.subjects()).toEqual(["Otto: many people open the same page"]);
+    expect(w.mails()).toEqual([]);
+    await w.pass(1.5 * DAY);
+    const mail = last();
     expect(mail?.text).toContain('first of all "/ b Locked Unlock https //otto-guard-und".');
     expect(mail?.html).not.toMatch(/<b>|\.example|https:\/\/otto/);
   });

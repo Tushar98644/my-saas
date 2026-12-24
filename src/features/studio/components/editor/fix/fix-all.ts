@@ -40,7 +40,6 @@ function newItem(line: BulletRef, text: string, status: FixAllStatus): FixAllIte
   };
 }
 
-// A line too long for Otto costs no fix, so it never takes a place under the cap.
 export function planFixAll(
   lines: readonly BulletRef[],
   left: number | null,
@@ -94,7 +93,6 @@ export function needsYou(item: FixAllItem): boolean {
   );
 }
 
-// A line edited since Otto read it keeps the newer words.
 export function applyFixes(
   resume: Resume,
   items: readonly FixAllItem[],
@@ -174,7 +172,6 @@ export function countItems(items: readonly FixAllItem[]): FixAllCounts {
 export type LineState =
   "waiting" | "working" | "ready" | "asking" | "accepted" | "kept" | "good" | "failed";
 
-// Where a line stands, for its mark in the meter and the look of its row.
 export function lineState(item: FixAllItem): LineState {
   switch (item.status) {
     case "waiting":
@@ -192,7 +189,6 @@ export function lineState(item: FixAllItem): LineState {
   }
 }
 
-// The lines of one job together, so its name shows once over them.
 export function groupByPlace(
   items: readonly FixAllItem[],
 ): { place: string; items: FixAllItem[] }[] {

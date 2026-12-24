@@ -3,7 +3,6 @@ import { AREA_CODES, AREA_NAMES } from "./area-names";
 import { cityKey } from "./cities";
 import data from "@/data/places/areas.json";
 
-// GeoNames' first-level regions (states, provinces, nations) that a listed city is in (CC BY 4.0), the most people first.
 export type Area = { country: string; admin: string; name: string };
 
 type Row = { area: Area; ascii: string; keys: string[]; codes: string[] };
@@ -36,7 +35,6 @@ function load(): Table {
 export const areaOf = (country: string, admin: string): Area | null =>
   load().byKey.get(`${country}.${admin}`)?.area ?? null;
 
-// Regions whose short form is what was typed ("tx", "nsw"), then those whose name, in English or locally, starts with it; the most people first.
 export function searchAreas(query: string, limit: number): Area[] {
   const key = cityKey(query);
   if (key.length < 2) return [];
@@ -54,12 +52,10 @@ export function searchAreas(query: string, limit: number): Area[] {
   return [...exact, ...named, ...started].slice(0, limit).map((row) => row.area);
 }
 
-// Regular expressions, the same in Postgres and in JavaScript, for a job's location that names a region but no city.
+// These expressions must read the same in Postgres and in JavaScript.
 export type AreaText = {
   country: string;
-  // Any of its names, as a word, any case.
   names: string;
-  // Its short forms in capitals after a comma, dash, slash or bracket, or last ("Remote, TX"); null when it has none.
   codes: string | null;
 };
 
@@ -82,7 +78,6 @@ export function areaText(country: string, admin: string): AreaText | null {
   };
 }
 
-// The JavaScript side of areaText, for a row already read.
 export function namesArea(text: AreaText): (row: { location: string; places: string }) => boolean {
   const names = new RegExp(text.names, "i");
   const codes = text.codes ? new RegExp(text.codes) : null;

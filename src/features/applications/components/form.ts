@@ -187,7 +187,6 @@ export function validateForm(
   };
 }
 
-// Only what the edit changed, so a save can't overwrite a status changed on another device.
 export function patchFrom(original: Application, body: ValidForm["body"]): UpdateApplicationBody {
   const patch: UpdateApplicationBody = {};
   if (body.resumeId !== original.resumeId) {

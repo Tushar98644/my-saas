@@ -132,7 +132,6 @@ function refresh(force = false): Promise<boolean> {
   return refreshing;
 }
 
-// Answers from storage at once; stale match data is refreshed behind it.
 async function state(): Promise<State> {
   const stored = await readStored();
   const connected = stored.token !== null;
@@ -205,7 +204,6 @@ function open(path: string, sender: MessageSender): void {
   });
 }
 
-// The store's own reviews page, never an address from the page.
 function openReviews(sender: MessageSender): void {
   const url = reviewsUrl(navigator.userAgent);
   if (!url) return;
@@ -253,7 +251,6 @@ async function arm(pending: Pending, sender: MessageSender): Promise<void> {
   const tabId = sender.tab?.id;
   if (tabId === undefined) return;
   const existing = await readPending(tabId);
-  // Filling the next step of the same form keeps its application id.
   const kept = existing && existing.url === pending.url ? existing : null;
   await chrome.storage.session.set({
     [pendingKey(tabId)]: kept ? { ...pending, applicationId: kept.applicationId } : pending,
@@ -306,7 +303,6 @@ async function undoApplied(id: string): Promise<{ ok: true } | Failure> {
 
 const jobKey = (tabId: number) => `job:${tabId}`;
 
-// The job a tab last showed, so its apply steps and sign-in pages (often full reloads) keep it.
 async function rememberJob(post: unknown, sender: MessageSender): Promise<void> {
   const tabId = sender.tab?.id;
   if (tabId === undefined) return;
@@ -379,7 +375,6 @@ function fromPermissionPage(sender: MessageSender): boolean {
   );
 }
 
-// The page the person asked from gets the scout at once, without a reload.
 async function allSitesReady(tab: number | null, sender: MessageSender): Promise<void> {
   if (!fromPermissionPage(sender) || !(await sync()) || tab === null) return;
   try {
@@ -506,7 +501,6 @@ chrome.runtime.onStartup.addListener(() => void sync());
 chrome.permissions.onAdded.addListener(() => void sync());
 chrome.permissions.onRemoved.addListener(() => void sync());
 
-// On a job site the badge is already there; anywhere else the button brings Otto in for this tab only.
 chrome.action.onClicked.addListener((tab) => {
   const tabId = tab.id;
   if (tabId === undefined) return;

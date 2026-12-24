@@ -4,14 +4,12 @@ import { applications } from "@/db/schema";
 import { MINUTE_MS } from "@/lib/time";
 import { jobSiteOf, SITE_NAMES } from "./urls";
 
-// Undo on the "Added to Applications" note reaches only an application this new.
 export const UNDO_MS = 30 * MINUTE_MS;
 
 export function applicationPath(id: string): string {
   return `/dashboard/applications/${encodeURIComponent(id)}`;
 }
 
-// A post that names no company still needs one on the board: the board's own name in the link.
 export function companyFromLink(url: string): string {
   try {
     const link = new URL(url);

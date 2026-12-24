@@ -8,7 +8,6 @@ export const runtime = "nodejs";
 
 const MAX_QUERY_CHARS = 60;
 const RESULTS = 8;
-// Same answer for everyone from fixed data, so Vercel's CDN may keep it near each region too.
 const CACHE = "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400";
 
 export const GET = withApiLocale(async function GET(req: Request): Promise<Response> {

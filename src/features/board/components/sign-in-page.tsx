@@ -6,7 +6,6 @@ import { Check } from "./ui/check";
 import { Drawing } from "./ui/drawing";
 import { SiteNav } from "./ui/site-nav";
 
-// What a free account does today (src/config/plans.ts). The Monday email goes out only where emails are set up.
 const freeGets = ({ get }: Messages["boardSignIn"], emailsOn: boolean): string[] => [
   get.save,
   fmt(get.fit, { count: FREE_JOB_MATCHES }),
@@ -15,8 +14,6 @@ const freeGets = ({ get }: Messages["boardSignIn"], emailsOn: boolean): string[]
   ...(emailsOn ? [get.email] : []),
 ];
 
-// The sign-in page in the board's look: the real sign-in form first, and beside it Otto holding the door open over
-// what a free account gives.
 export function SignInPage({
   words: t,
   title,
@@ -26,7 +23,6 @@ export function SignInPage({
   emailsOn = false,
 }: {
   words: Messages["boardSignIn"];
-  // Why it asks: signing in, upgrading, or starting a job alert.
   title: string;
   note: string;
   form: ReactNode;
@@ -42,7 +38,6 @@ export function SignInPage({
       >
         <section>
           <h1>{title}</h1>
-          {/* "6-digit" stays on one line. */}
           <p className="mt-2.5 text-[16px] leading-[1.55] text-pretty text-neutral-600">
             {note.replace("6-digit", "6\u2011digit")}
           </p>

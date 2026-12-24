@@ -58,8 +58,6 @@ export function bearerToken(req: Request): string | null {
   return token.startsWith(EXTENSION_TOKEN_PREFIX) && token.length <= MAX_TOKEN_CHARS ? token : null;
 }
 
-// Sliding expiry: a browser that keeps using Otto stays connected; one left alone for 90 days doesn't. The account
-// comes with whatever else the route asks for, and its limits are counted, all in the statement that checks the token.
 export async function verifyExtensionToken<P extends Parts = Record<never, never>>(
   token: string,
   now = Date.now(),

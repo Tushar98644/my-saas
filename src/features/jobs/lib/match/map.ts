@@ -43,7 +43,6 @@ type MapRequest = {
 
 const EMPTY: CompanyIndex = { byKey: new Map(), bySlot: new Map() };
 
-// One pin per company and city: where its matching jobs are, else where most of its jobs are.
 export async function mapCompanies(
   db: Db,
   request: MapRequest,
@@ -90,8 +89,7 @@ export async function mapCompanies(
   return { pins: [...pins.values()], openings: pool.openings, placed };
 }
 
-// The Free plan's map (owner, 2026-12-16: "show the map for whatever 5 jobs are open"): a pin per company and city
-// for just the jobs it shows, from each job's first named city, so it costs no second search.
+// From the jobs already shown, so it costs no second search.
 export function pinsForJobs(
   jobs: readonly Pick<MatchedJob, "company" | "location" | "employer">[],
 ): MapPin[] {
@@ -121,7 +119,6 @@ export function pinsForJobs(
 
 const COMPANY_JOBS_SHOWN = 50;
 
-// A company's open jobs, newest first, and what Otto knows of it; null when it has none open.
 export async function companyJobs(
   db: Db,
   name: string,
@@ -154,7 +151,6 @@ export async function companyJobs(
   return { company: snapshotOf(facts, now), jobs };
 }
 
-// companyJobs' ids from the job files' scan: each slot's shown openings, newest first.
 async function fileCompanyJobs(
   slots: readonly { board: number; company: string }[],
   now: number,

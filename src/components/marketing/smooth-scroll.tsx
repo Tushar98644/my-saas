@@ -22,13 +22,12 @@ function startSmoothScroll(load: LoadLenis = () => import("lenis")): () => void 
       lerp: 0.12,
       autoRaf: true,
       anchors: true,
-      // Every public page uses it now, so a pasted job post's box or a scrolling panel scrolls itself.
       allowNestedScroll: true,
       prevent: (node) =>
         node.closest("dialog, [popover], [role=menu], [role=listbox], [data-lenis-prevent]") !==
         null,
     });
-    // A link that also closes the menu shifts the page before Lenis aims at its anchor, so Lenis first takes the page's real scroll.
+    // A link that also closes the menu shifts the page, so Lenis takes the real scroll before it aims.
     const catchUp = (event: MouseEvent) => {
       if (lenis.isScrolling === "smooth" || !(event.target instanceof Element)) return;
       if (event.target.closest('a[href*="#"]')) lenis.scrollTo(window.scrollY, { immediate: true });

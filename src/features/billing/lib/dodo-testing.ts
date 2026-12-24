@@ -11,7 +11,6 @@ export type DodoStatus =
 
 const ENDED: ReadonlySet<DodoStatus> = new Set(["cancelled", "expired", "failed"]);
 
-// Shaped like the ids in Dodo's docs (the prefix and 21 letters or digits) until the spike captures real ones.
 export function dodoId(kind: DodoIdKind, name: string | number): string {
   return `${kind}_${String(name).padStart(21, "0")}`;
 }
@@ -33,12 +32,10 @@ export type FakeDodoPayment = {
   chargeType?: "new" | "renewal" | "plan_change" | "on_demand" | null;
   refunded?: boolean;
   metadata?: Record<string, string | number | boolean>;
-  // A one-time payment's product ids.
   productCart?: string[];
 };
 export type FakeDodoRefund = { id: string; payment: string; reason: string | null };
 export type FakeDodoCheckout = { id: string; body: Record<string, unknown> };
-// Shaped like GET /discounts/code/{code}; expired or used-up codes answer 422 as Dodo's do.
 export type FakeDodoDiscount = {
   code: string;
   type?: "percentage" | "flat";
@@ -211,7 +208,6 @@ export function installFakeDodo(): FakeDodo {
   function answer(route: string, url: URL, body: Record<string, unknown> | undefined): Response {
     if (route === "GET /customers") {
       const email = (url.searchParams.get("email") ?? "").toLowerCase();
-      // Dodo doesn't say whether its email filter is exact, so the fake matches loosely.
       const items = fake.customers
         .filter((customer) => customer.email.toLowerCase().includes(email))
         .map((customer) => ({

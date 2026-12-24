@@ -18,7 +18,6 @@ const ANSWER_COLUMNS = { answers: userSettings.applyAnswers, version: SETTINGS_V
 
 export type AnswersRow = FieldRow<typeof ANSWER_COLUMNS>;
 
-// The saved answers, for the statement that reads the account.
 export const answersPart = (id: AccountId) =>
   part(ANSWER_COLUMNS, (row) =>
     selecting.select(row).from(userSettings).where(eq(userSettings.userId, id)).limit(1),
@@ -27,8 +26,6 @@ export const answersPart = (id: AccountId) =>
 export const answersOf = (row: AnswersRow | null | undefined): ApplyAnswers =>
   row?.answers ? readRow(row.answers) : emptyAnswers();
 
-// Merged into the row this request read (`known`), or, when another tab answered meanwhile, into the newest one under
-// the account's row lock, so both land; null once the account is gone.
 export async function saveApplyAnswers(
   userId: string,
   patch: ApplyAnswersPatch,

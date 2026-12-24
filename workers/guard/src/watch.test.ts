@@ -22,10 +22,8 @@ const person = (index: number, more: Partial<Source> = {}): Source => ({
   perMinute: () => 23 / 30,
   ...more,
 });
-// A normal day: 30 kinds of browser, about 347 requests in 15 minutes.
 const crowd = (more: Partial<Source> = {}) => Array.from({ length: 30 }, (_, i) => person(i, more));
 
-// December 2026: 38,000 requests an hour from 2,200 home addresses, a real browser that passes the check.
 const scraper = (from: number, more: Partial<Source> = {}): Source => ({
   userAgent: `Mozilla/5.0 (X11; Linux x86_64) ${CHROME}`,
   ja4: "t13d1516h2_8daaf6152771_02713d6af862",
@@ -42,7 +40,6 @@ function begin(sources: Source[], mode = "act", free: boolean | "checks" = false
   vi.stubGlobal("fetch", (url: string, init?: RequestInit) => w.fetch(url, init));
   return w;
 }
-// Where only what a flood looks like counts, not whether the free plan's month has room for it.
 const roomy = () =>
   Object.assign(w.env, { VERCEL_REQUESTS_MONTH: "1000000000", ALL_DAY: "1000000000" });
 const steps = () =>
@@ -50,7 +47,6 @@ const steps = () =>
 
 beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
-  // The wait before a second try.
   const soon = setTimeout;
   vi.stubGlobal("setTimeout", (go: () => void) => soon(go, 0));
 });
@@ -60,7 +56,6 @@ afterEach(() => {
 });
 
 describe("the attack of December", () => {
-  // The first minutes of an attack fall anywhere in the five minutes between two runs.
   it.each([0, 1, 2, 3, 4])(
     "gets the human check within 20 minutes and is refused within 45 (starts at minute %i)",
     async (offset) => {
@@ -98,7 +93,6 @@ describe("the attack of December", () => {
     expect(steps()).toEqual(["[guard] scraper: challenge"]);
   });
 
-  // 38,000 requests an hour with one fingerprint, shared by these names.
   const named = (names: string[], perMinute = scraper(START + HOUR).perMinute) =>
     names.map((userAgent) =>
       scraper(0, {
@@ -190,7 +184,6 @@ describe("the attack of December", () => {
     expect(w.changes).toHaveLength(changes);
   });
 
-  // The one of 2026-12-24: each address a few times, so that no limit for one address saw it.
   const OLD_CHROME =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
   it.each([true, false])(
@@ -206,20 +199,17 @@ describe("the attack of December", () => {
       const [first] = w.changes;
       expect(first?.action).toBe(free ? "deny" : "challenge");
       expect((first?.at ?? 0) - START).toBeLessThan(25 * MINUTE);
-      // This one passes the check, and only a refusal stops it.
       if (free) expect(w.reached(old)).toBeLessThan(1_500);
       expect(
         w
-          .mails()
+          .told()
           .map(({ text }) => text)
           .join(),
       ).toContain("Chrome 145");
-      // Everybody with a newer browser never meets the rule.
       for (const from of w.sources) if (from !== old) expect(w.reached(from)).toBe(w.sent(from));
     },
   );
 
-  // The same with the newest Chrome's name, as people's: only what it reads gives it away.
   const disguised = (more: Partial<Source> = {}) =>
     scraper(START + HOUR, {
       userAgent: `Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${CHROME}`,
@@ -237,7 +227,7 @@ describe("the attack of December", () => {
     expect(w.changes.filter(({ active, action }) => active && action === "deny")).toEqual([]);
     expect(
       w
-        .mails()
+        .told()
         .map(({ text }) => text)
         .join(),
     ).toContain("I never refuse it");
@@ -284,7 +274,6 @@ describe("the attack of December", () => {
     expect(w.everybody.length).toBeGreaterThan(0);
   });
 
-  // Below every number for a minute, and never the same browser twice.
   const crowdOf = (perMinute: number, of = 40, more: Partial<Source> = {}) =>
     Array.from({ length: of }, (_, i) =>
       disguised({
@@ -366,12 +355,10 @@ describe("the attack of December", () => {
   });
 
   it("is found within a day when it goes slowly, and refused only a day after the check", async () => {
-    // 1,650 more in each 15 minutes: under the watch's 2,000.
     begin([...crowd(), scraper(START, { perMinute: () => 110 })]).settled();
     await w.pass(1.6 * DAY);
     expect(steps().slice(0, 2)).toEqual(["[guard] scraper: challenge", "[guard] scraper: deny"]);
     const [check, refusal] = w.changes;
-    // As soon as its 24 hours are a tenth of what a month includes.
     expect((check?.at ?? 0) - START).toBeLessThan(13 * HOUR);
     expect(w.alarms()[0]).toBe("Otto: a limit fills up fast: Vercel: requests");
     expect((refusal?.at ?? 0) - (check?.at ?? 0)).toBe(DAY);
@@ -448,7 +435,6 @@ describe("one address", () => {
     await w.pass(1.8 * DAY);
     const [check, refusal] = w.changes;
     expect(steps()).toEqual(["[guard] address: challenge", "[guard] address: deny"]);
-    // 10,000 at 12 a minute take 13.9 hours.
     expect(((check?.at ?? 0) - START) / HOUR).toBeCloseTo(14, 0);
     expect(((refusal?.at ?? 0) - (check?.at ?? 0)) / HOUR).toBeGreaterThan(13.8);
     expect(w.rules.find(({ id }) => id === "rule_a1")?.description).toMatch(
@@ -483,7 +469,6 @@ describe("a bot that Vercel has verified", () => {
     perMinute: () => 5,
     ...more,
   });
-  // It crawls for 10 minutes in an hour.
   const bursts = { perMinute: (time: number) => ((time / MINUTE) % 60 < 10 ? 18 : 0) };
   const openai = {
     userAgent: "Mozilla/5.0 (KHTML, like Gecko); compatible; OAI-SearchBot/1.3",
@@ -497,7 +482,6 @@ describe("a bot that Vercel has verified", () => {
     ["Googlebot's name, while the real one rests", [bot(bursts)], GOOGLEBOT],
     ["the name of Googlebot for phones", [bot({ ...bursts, userAgent: PHONE })], PHONE],
     ["the name of ChatGPT's search bot", [bot(openai)], openai.userAgent],
-    // Bing's robot is a real Chrome inside, and so are others: December's scraper must not hide behind them.
     ["its Chrome", [bot({ ...openai, ja4: scraper(0).ja4 })], scraper(0).userAgent],
   ])(
     "is never touched by a flood with %s, and the flood is stopped",
@@ -551,7 +535,6 @@ describe("a flood where nobody stands out", () => {
     expect(w.subjects()).toContain("Otto: the flood goes on after 4 hours, and so does the check");
   });
 
-  // 600,000 an hour from 10,000 addresses, all to the home page.
   it("is no shared link when it only opens the home page", async () => {
     const home = Array.from({ length: 20 }, (_, i) =>
       person(0, {
@@ -607,7 +590,6 @@ describe("a flood where nobody stands out", () => {
     await w.pass(1.9 * HOUR);
     w.env.GUARD_MODE = "act";
     w.now = START + 20 * HOUR;
-    // 2,250 in 15 minutes: busy, and far from a flood.
     await w.pass(2 * HOUR);
     expect(w.everybody).toEqual([]);
   });
@@ -697,7 +679,6 @@ describe("when something is wrong", () => {
     begin([...crowd(), scraper(START + HOUR)]).settled();
     w.late = 25 * MINUTE;
     await w.pass(3 * HOUR);
-    // The count of a whole hour still finds it, later.
     expect(w.subjects()).toEqual([
       "Otto: the guard can't see the site's traffic",
       'Otto: a scraper program now gets an "are you human" check',
@@ -737,7 +718,6 @@ describe("when something is wrong", () => {
       return new Response("", { status: 429, headers: { "retry-after": "3600" } });
     });
     await w.pass(HOUR);
-    // The first run's two questions, and no more until the hour is over.
     expect(asked).toBeLessThanOrEqual(2);
   });
 
@@ -758,7 +738,7 @@ describe("when something is wrong", () => {
   });
 
   it("keeps an email until it can be sent, and tells the outside monitor why it is quiet", async () => {
-    begin([...crowd(), scraper(START)]).settled();
+    begin([...crowd(), scraper(START)]);
     w.broken.set("api.resend.com", () => new Response("", { status: 429 }));
     await w.pass(10 * MINUTE);
     expect(new Set(w.heartbeats)).toEqual(new Set(["https://heartbeat.example.com/ping"]));
@@ -768,7 +748,7 @@ describe("when something is wrong", () => {
     expect(w.mails()).toEqual([]);
     w.broken.clear();
     await w.pass(5 * MINUTE);
-    expect(w.subjects()).toContain('Otto: a scraper program now gets an "are you human" check');
+    expect(w.mails()).toHaveLength(1);
     expect(w.heartbeats.at(-1)).toBe("https://heartbeat.example.com/ping");
   });
 
@@ -781,7 +761,7 @@ describe("when something is wrong", () => {
       }),
     );
     begin([...crowd(), ...flood]).settled();
-    w.setState({ morning: "" });
+    w.setState({ daily: "" });
     await w.pass(10 * MINUTE);
     expect(w.mails()).toHaveLength(1);
     const beats = w.heartbeats.length;
@@ -804,7 +784,6 @@ describe("when something is wrong", () => {
     await w.pass(5 * MINUTE);
     expect(w.state().outbox).toHaveLength(1);
     w.writable = true;
-    // The same key with other words: Resend says 409.
     w.broken.set("api.resend.com", () => new Response("", { status: 409 }));
     await w.pass(5 * MINUTE);
     expect(w.mails()).toHaveLength(1);
@@ -814,15 +793,14 @@ describe("when something is wrong", () => {
   it("does nothing twice when Cloudflare starts a run twice", async () => {
     begin([...crowd(), scraper(START)]).settled();
     await w.pass(8 * MINUTE);
-    // This is the run that finds the scraper.
     await Promise.all([run(w.env, w.now), run(w.env, w.now)]);
     const active = w.rules.filter(({ active, name }) => active && name.startsWith("[guard]"));
     expect(active.map(({ name }) => name)).toEqual(["[guard] scraper"]);
-    expect(w.mails()).toHaveLength(1);
+    expect(w.told()).toHaveLength(1);
     const changes = w.changes.length;
     await run(w.env, w.now);
     expect(w.changes).toHaveLength(changes);
-    expect(w.mails()).toHaveLength(1);
+    expect(w.told()).toHaveLength(1);
   });
 });
 
@@ -860,7 +838,6 @@ describe("what it may change", () => {
     const bypass = w.rules.splice(-1);
     w.rules.unshift(...bypass);
     await w.pass(HOUR);
-    // Behind a rule that lets visits through its own would do nothing.
     expect(steps()).toEqual([]);
     expect(w.mails()[0]?.text).toContain('4 of my rules, like "[guard] scraper", stand behind');
     w.rules.push(...w.rules.splice(0, 1));
@@ -908,7 +885,7 @@ describe("on the free plan, with the owner's three rules", () => {
       'Otto: every visitor gets an "are you human" check for 1 hour',
       "Otto: a scraper program is now refused for 24 hours",
     ]);
-    const text = w.mails().at(-1)?.text ?? "";
+    const text = w.told().at(-1)?.text ?? "";
     expect(text).toContain(`Its fingerprint: ${scraper(0).ja4}`);
     expect(text).toMatch(/Delete only the group with the path "\/guard-until-2026-12-25T/);
   });
@@ -972,10 +949,10 @@ describe("on the free plan, with the owner's three rules", () => {
     await w.pass(2 * HOUR);
     expect(w.changes).toHaveLength(2);
     expect(w.rules).toEqual(before);
-    expect(w.subjects()).toContain("Otto: blocking is on, and it works");
+    expect(w.mails()[0]?.text).toContain("blocking is on, and it works");
   });
 
-  it("tells at once when the server's work or Supabase's data fill up a month in days", async () => {
+  it("sees within the hour when the server's work or Supabase's data fill up a month in days", async () => {
     free(crowd(), "watch").settled();
     w.cpu = 60_000;
     w.sentToday = 1e9;

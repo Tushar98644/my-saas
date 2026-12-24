@@ -78,7 +78,6 @@ export function FormatPicker({ resume, className }: FormatPickerProps) {
               key={info.id}
               className="relative"
               onPointerEnter={(event) => {
-                // A tap picks the format at once, so only a resting mouse or pen renders ahead.
                 if (event.pointerType !== "touch") prepare(info.id);
               }}
               onPointerLeave={stop}

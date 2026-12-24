@@ -33,7 +33,6 @@ vi.mock(
 
 const DAY = 24 * 60 * 60 * 1_000;
 const NOW = Date.now();
-// Two lines anyone may read, and what comes after them.
 const OPENING = "We make calm software for nurses. ".repeat(6);
 const SECRET = "Secret post text the board must never print";
 
@@ -203,7 +202,6 @@ describe("GET /api/board", () => {
       { name: "Beta", slug: "beta", logo: null, count: 1 },
     ]);
     expect((body as unknown as { payByLevel: unknown }).payByLevel).toEqual({});
-    // The page's own needs only: nothing it never shows is sent.
     expect(body).not.toHaveProperty("cities");
     expect(body).not.toHaveProperty("postedByDay");
     expect(body.jobs.find((job) => job.company === "Beta")?.visa).toBe(true);
@@ -255,12 +253,10 @@ describe("GET /api/board", () => {
     const user = await signInAs("ada@example.com");
     for (const page of [2, 120]) await opens(page);
     await refuses(121, 403, "upgrade_required");
-    // Free has read its pages for today; Pro goes on, to a search's last one.
     await (await getDb()).update(rateLimits).set({ count: FREE_DAILY_JOBS.pages });
     expect((await ask("page=3")).status).toBe(429);
     await setPlan(user, "pro");
     for (const page of [121, 500]) await opens(page);
-    // No account reads its way through the whole list, paid or not.
     await (await getDb()).update(rateLimits).set({ count: DAILY_JOBS.pages });
     expect((await ask("page=3")).status).toBe(429);
     cookieJar.clear();
@@ -324,7 +320,6 @@ describe("GET /api/board", () => {
   it("gives every role and country on the Salaries page to an account only", async () => {
     const get = (params: string) =>
       getSalaries(new Request(`http://localhost/api/board/salaries${params}`));
-    // The test before signed in.
     cookieJar.clear();
     expect((await get("?full=1&me=1")).status).toBe(401);
     const refused = await get("?full=1");
@@ -334,13 +329,11 @@ describe("GET /api/board", () => {
     const full = await get("?full=1");
     expect(full.status).toBe(200);
     expect(full.headers.get("cache-control")).toBe("private, max-age=300");
-    // With who is looking beside it, for a page that knows neither yet.
     const both = await get("?full=1&me=1");
     expect(both.headers.get("cache-control")).toContain("no-store");
     const { pay, me } = (await both.json()) as { pay: object; me: { user: { email: string } } };
     expect(pay).toEqual({ ...((await full.json()) as object), ok: undefined });
     expect(me.user.email).toBe("mae@example.com");
-    // The plain answer is the shared one, whoever asks.
     expect((await get("")).headers.get("cache-control")).toContain("s-maxage");
   });
 
@@ -389,7 +382,6 @@ describe("GET /api/board", () => {
     expect(detail.jobs).toBe(5);
     expect(detail.postedByDay).toHaveLength(30);
     expect(detail.workplaces).toEqual({ remote: 3, hybrid: 1, onsite: 1 });
-    // Most of its jobs name no city: "Where they hire" lists countries, never cities and countries mixed.
     expect(detail.placesAre).toBe("countries");
     expect(detail.places.map((place) => place.name)).toEqual(["Germany", "United Kingdom"]);
     expectNoLinks(detailText);
@@ -475,7 +467,6 @@ describe("GET /api/board", () => {
 
     const res = await getSalaries(new Request("http://localhost/api/board/salaries"));
     expect(res.status).toBe(200);
-    // Made just now, so kept until the next day's run.
     const kept = /s-maxage=(\d+)/.exec(res.headers.get("cache-control") ?? "")?.[1];
     expect(Number(kept)).toBeGreaterThan(86_000);
     const text = await res.text();

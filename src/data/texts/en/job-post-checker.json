@@ -59,6 +59,7 @@
     "lead": "Lead and above"
   },
   "tool": {
+    "form": "Your job post",
     "privacy": "For people hiring. Your post is read on our server, then thrown away.",
     "jobTitle": {
       "label": "Job title",
@@ -83,7 +84,6 @@
     "submit": "Compare with open posts",
     "sample": {
       "try": "Try an example",
-      "clear": "Clear",
       "title": "Senior backend engineer",
       "post": "You will build and run the services behind our booking app, with a team of six.\n\nWhat we're looking for:\n- 5+ years of experience building backend services\n- Strong Python and PostgreSQL\n- Experience with AWS and Docker\n- Clear writing: we plan in documents, not meetings"
     },

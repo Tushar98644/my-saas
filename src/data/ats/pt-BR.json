@@ -1,55 +1,55 @@
 {
   "intros": {
     "greenhouse": {
-      "what": "O Greenhouse é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas, receber candidaturas e avaliar candidatos.",
+      "what": "O Greenhouse é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas, receber candidaturas e avaliar candidatos. Ele lê o texto do seu currículo, então colunas, tabelas e arquivos acima de 2,5 MB atrapalham. O empregador pode reprovar automaticamente algumas respostas, e os recrutadores podem filtrar por palavras exatas.",
       "spot": "O formulário costuma ficar em boards.greenhouse.io ou job-boards.greenhouse.io, ou o link traz gh_jid= e um número."
     },
     "lever": {
-      "what": "O Lever é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas e avaliar candidatos.",
+      "what": "O Lever é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas e avaliar candidatos. Ele copia seu nome, empregador e contatos do currículo e pode mostrar aos recrutadores o quanto suas habilidades combinam com a vaga. Algumas respostas podem arquivar você automaticamente, mas o Lever diz que a decisão final é das pessoas.",
       "spot": "A vaga costuma ficar em jobs.lever.co."
     },
     "ashby": {
-      "what": "O Ashby é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas e avaliar candidatos.",
+      "what": "O Ashby é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas e avaliar candidatos. O empregador pode pedir que a IA compare seu currículo com cada requisito, e os recrutadores podem ordenar os candidatos por quantos eles atendem. Algumas respostas podem reprovar você automaticamente.",
       "spot": "A vaga costuma ficar em jobs.ashbyhq.com, ou o link traz ashby_jid=."
     },
     "workday": {
-      "what": "O Workday é um software de RH. Os empregadores que usam as ferramentas de recrutamento dele recebem candidaturas pelo Workday.",
+      "what": "O ATS do Workday é a parte de recrutamento do software de RH Workday, e muitos empregadores recebem candidaturas por ele. Ele pode preencher o formulário a partir do seu currículo, leva a candidatura por etapas como análise, entrevista e proposta e permite criar regras que reprovam candidatos por algumas respostas. O que ele lê depende do layout do arquivo, então confira cada campo antes de enviar.",
       "spot": "O formulário costuma ficar em um endereço que termina em myworkdayjobs.com ou myworkdaysite.com."
     },
     "icims": {
-      "what": "O iCIMS é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas e fazer a triagem de candidatos.",
+      "what": "O iCIMS é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas e fazer a triagem de candidatos. Perguntas eliminatórias podem tirar você já na candidatura, e a classificação por IA pode mostrar primeiro quem mais combina com a vaga.",
       "spot": "O formulário costuma ficar em um endereço que termina em icims.com."
     },
     "taleo": {
-      "what": "O Taleo é o software de recrutamento da Oracle (um sistema de rastreamento de candidatos, ou ATS) para publicar vagas e fazer a triagem de candidatos.",
+      "what": "O Taleo é o software de recrutamento da Oracle (um sistema de rastreamento de candidatos, ou ATS) para publicar vagas e fazer a triagem de candidatos. A busca por palavras-chave procura palavras exatas no arquivo que você anexa, a não ser que o recrutador amplie a busca. Algumas respostas do formulário podem desclassificar você automaticamente.",
       "spot": "O formulário costuma ficar em um endereço que termina em taleo.net."
     },
     "successfactors": {
-      "what": "O SAP SuccessFactors é o software de RH da SAP. A parte de recrutamento dele recebe candidaturas e faz a triagem de candidatos.",
+      "what": "O SAP SuccessFactors é o software de RH da SAP. A parte de recrutamento dele recebe candidaturas e faz a triagem de candidatos. Uma resposta errada a uma pergunta de desclassificação, ou uma pontuação abaixo do mínimo do empregador, reprova você automaticamente. Ele não lê bem PDFs escaneados.",
       "spot": "O formulário costuma ficar em um endereço como career4.successfactors.com, ou em um que termina em jobs2web.com."
     },
     "smartrecruiters": {
-      "what": "O SmartRecruiters é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas e fazer a triagem de candidatos. A IA dele se chama Winston.",
+      "what": "O SmartRecruiters é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas e fazer a triagem de candidatos. A IA dele se chama Winston. O Winston pode dar de 1 a 4 estrelas para o quanto você combina com a vaga, para ajudar a escolher quem ler primeiro. Uma resposta eliminatória reprova você automaticamente.",
       "spot": "A vaga costuma ficar em jobs.smartrecruiters.com ou careers.smartrecruiters.com."
     },
     "workable": {
-      "what": "O Workable é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas e fazer a triagem de candidatos.",
+      "what": "O Workable é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas e fazer a triagem de candidatos. Ele aceita currículos de até 5 MB, e uma resposta eliminatória desclassifica você sem avisar. Quando o empregador usa o agente de IA, ele pontua você pelos requisitos da vaga.",
       "spot": "O formulário costuma ficar em apply.workable.com."
     },
     "bamboohr": {
-      "what": "O BambooHR é um software de RH para empresas, com uma ferramenta de recrutamento para publicar vagas e avaliar candidatos.",
+      "what": "O BambooHR é um software de RH para empresas, com uma ferramenta de recrutamento para publicar vagas e avaliar candidatos. Pessoas da equipe leem seu currículo e suas respostas e avaliam você elas mesmas. Mesmo assim, uma pergunta de sim ou não pode desclassificar você automaticamente.",
       "spot": "O formulário costuma ficar em um endereço que termina em bamboohr.com."
     },
     "jobvite": {
-      "what": "O Jobvite é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas e avaliar candidatos.",
+      "what": "O Jobvite é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas e avaliar candidatos. Ele não aceita PDF escaneado nem bloqueado. A IA dele extrai as habilidades do seu currículo e dá aos recrutadores uma nota de quanto elas combinam com a vaga.",
       "spot": "A vaga costuma ficar em jobs.jobvite.com."
     },
     "recruitee": {
-      "what": "O Recruitee é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas e fazer a triagem de candidatos.",
+      "what": "O Recruitee é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas e fazer a triagem de candidatos. Ele copia seu nome, e-mail e telefone do CV, e colunas ou gráficos costumam atrapalhar. Uma resposta errada a uma pergunta eliminatória desclassifica você automaticamente.",
       "spot": "O formulário costuma ficar em um endereço que termina em recruitee.com."
     },
     "teamtailor": {
-      "what": "O Teamtailor é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas e avaliar candidatos. O assistente de IA dele se chama Co-pilot.",
+      "what": "O Teamtailor é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas e avaliar candidatos. O assistente de IA dele se chama Co-pilot. O Co-pilot pode comparar seu currículo, sua carta de apresentação e suas respostas com o que a equipe pede, e o empregador pode mover as pessoas para outra etapa com base no resultado.",
       "spot": "O formulário costuma ficar em um endereço que termina em teamtailor.com."
     }
   },
@@ -105,6 +105,20 @@
         "source": {
           "label": "Central de ajuda do Lever"
         }
+      },
+      {
+        "fact": "O empregador pode incluir perguntas eliminatórias, e suas respostas podem arquivar você automaticamente ou fazer você avançar.",
+        "todo": "Responda a essas perguntas com sinceridade e sempre do mesmo jeito.",
+        "source": {
+          "label": "Blog do Lever"
+        }
+      },
+      {
+        "fact": "O Lever diz que os currículos ainda são avaliados por pessoas: os recrutadores pulam, avançam ou arquivam cada candidato.",
+        "todo": "Coloque perto do topo o que mais combina com a vaga.",
+        "source": {
+          "label": "Blog do Lever"
+        }
       }
     ],
     "ashby": [
@@ -139,7 +153,7 @@
     ],
     "workday": [
       {
-        "fact": "O leitor de currículos do Workday nunca preenche os campos de Habilidades ou de Idiomas.",
+        "fact": "O guia de administração do Workday diz que a leitura do seu currículo não preenche os campos de habilidades (Skills) nem de idiomas (Languages).",
         "todo": "Digite você mesmo suas habilidades e idiomas nesses campos.",
         "source": {
           "label": "Documentação do Workday"
@@ -164,6 +178,41 @@
         "todo": "Sustente cada requisito obrigatório com uma linha que o mostre com clareza.",
         "source": {
           "label": "Notas de versão do Workday HiredScore"
+        }
+      },
+      {
+        "fact": "O empregador pode desligar o botão “Autofill with Resume” (preencher com o currículo), então alguns formulários começam vazios.",
+        "todo": "Deixe pronta uma lista simples dos seus empregos e datas para colar.",
+        "source": {
+          "label": "Documentação do Workday"
+        }
+      },
+      {
+        "fact": "O Workday sugere habilidades a partir do seu currículo e da sua candidatura, e você escolhe quais manter.",
+        "todo": "Tire as que você não consegue comprovar e inclua as que faltam.",
+        "source": {
+          "label": "Manual de treinamento do Workday"
+        }
+      },
+      {
+        "fact": "Quando você se candidata de novo, o Workday pergunta se quer usar a última candidatura ou enviar um currículo novo.",
+        "todo": "Envie o currículo que você preparou para esta vaga.",
+        "source": {
+          "label": "Manual de treinamento do Workday"
+        }
+      },
+      {
+        "fact": "As candidaturas passam por etapas como análise (Review), triagem (Screen), entrevista (Interview), proposta (Offer) e pronto para contratação (Ready for Hire). As novas começam na análise.",
+        "todo": "Uma primeira semana em silêncio ainda não é um não.",
+        "source": {
+          "label": "Documentação do Workday"
+        }
+      },
+      {
+        "fact": "Você pode ver um rótulo mais simples do que a etapa real: o manual do Workday mostra “In Progress” no lugar de Review, Screen ou Interview.",
+        "todo": "Confie mais no e-mail de uma pessoa do que no rótulo.",
+        "source": {
+          "label": "Manual de treinamento do Workday"
         }
       }
     ],
@@ -332,6 +381,27 @@
         "todo": "Gaste suas palavras com habilidades e resultados.",
         "source": {
           "label": "Jobvite"
+        }
+      },
+      {
+        "fact": "O Jobvite não aceita PDF escaneado nem bloqueado.",
+        "todo": "Envie um arquivo Word ou um PDF desbloqueado.",
+        "source": {
+          "label": "Central de ajuda do Jobvite"
+        }
+      },
+      {
+        "fact": "A prévia depois do envio mostra só o texto. Os recrutadores recebem seu currículo no formato original.",
+        "todo": "Não se preocupe se a prévia perder o layout.",
+        "source": {
+          "label": "Central de ajuda do Jobvite"
+        }
+      },
+      {
+        "fact": "Os status padrão são New (nova), In Process (em andamento), Not Selected (não selecionado), Hired (contratado) e Closed (encerrada), e algumas empresas usam os próprios.",
+        "todo": "Abra o link do seu e-mail de confirmação, se houver, para ver o seu.",
+        "source": {
+          "label": "Central de ajuda do Jobvite"
         }
       }
     ],

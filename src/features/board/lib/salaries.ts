@@ -19,28 +19,20 @@ import { currencyCounts, mainCurrency, median, PAY_MIN_N, quantile, sortedYearly
 import type { SalariesQuery } from "./query";
 import { preparedFor, whereTest, type Prepared, type RowTest, oldestShown } from "./search";
 
-// GET /api/board/salaries: what the board's open jobs pay, from the ranges their posts state (jobs/lib/facts/pay.ts). One
-// currency per answer (the one most matching jobs use, or the one asked for), never converted; every figure a yearly
-// midpoint. Only counts and medians leave here: no job, link, post or source. Anyone gets OPEN_ROLES roles and no
-// countries, an account (`full=1`, refused without one) all of them.
+// Only counts and medians leave here: no job, link, post or source.
 
 export type SalaryStats = { n: number; median: number; p25: number; p75: number };
 
 export type SalariesResponse = {
   updatedAt: string;
-  // Matching jobs that post pay in this currency.
   n: number;
   currency: string | null;
-  // Null under 5 jobs.
   median: number | null;
   p25: number | null;
   p75: number | null;
-  // The currencies matching jobs post pay in, most jobs first (at most 8), to offer the others.
   currencies: { currency: string; n: number }[];
   byLevel: Partial<Record<Seniority, SalaryStats>>;
-  // The 12 countries with the most jobs that post pay in the country's own currency (5 or more each): median is
-  // that pay converted to this answer's currency at fixed rates (ratesAsOf); localMedian is in `currency`, the
-  // country's own. A UK job paid in dollars counts for neither.
+  // Only jobs paid in the country's own currency; median is converted at fixed rates (ratesAsOf).
   byCountry: {
     country: string;
     n: number;
@@ -49,13 +41,9 @@ export type SalariesResponse = {
     localMedian: number;
   }[];
   ratesAsOf: string;
-  // The 15 most common roles (the occupation each title reads as, in plain words), 5 or more jobs each.
   roles: { title: string; n: number; median: number }[];
-  // Jobs left out of every median: on-target earnings (base plus commission) and far outliers.
   excluded: number;
-  // Ten even buckets of yearly midpoints; the first and last take whatever lies beyond them.
   histogram: { from: number; to: number; count: number }[];
-  // Only in the answer for anyone, when it leaves some out: how many more roles and countries an account sees.
   more?: { roles: number; countries: number };
 };
 
@@ -72,7 +60,6 @@ const statsOf = (sorted: Float64Array): SalaryStats => ({
   p75: Math.round(quantile(sorted, 0.75)),
 });
 
-// The smallest of 1, 2, 2.5 and 5 times a power of ten at least this big.
 function niceStep(raw: number): number {
   if (!(raw > 0)) return 1;
   const power = 10 ** Math.floor(Math.log10(raw));
@@ -192,7 +179,6 @@ export function salaryStats(
   };
 }
 
-// Each country's jobs paid in its own currency: their median there, and converted to the answer's currency.
 function countryPay(
   prep: Prepared,
   paid: readonly number[],
@@ -232,8 +218,6 @@ function countryPay(
     });
 }
 
-// The median and currency salaryStats gives for a worldwide search whose counted paid rows are these (search.ts countBoard);
-// null under PAY_MIN_N jobs.
 export function typicalPay(
   prep: Prepared,
   paid: readonly number[],
@@ -255,7 +239,7 @@ export function openPart<T extends Pick<SalariesResponse, "roles" | "byCountry">
   return more.roles || more.countries ? { ...answer, roles, byCountry: [], more } : answer;
 }
 
-// The open part unless the query says `full`: the printed page, the ready answers and the CDN's copies never do.
+// The open part unless the query says `full`: shared copies never do.
 export async function salariesPage(
   db: Db,
   query: SalariesQuery,

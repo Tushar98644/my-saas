@@ -25,7 +25,6 @@ export const CARD_SIZES = "(min-width: 1280px) 18rem, (min-width: 640px) 45vw, 1
 
 const warmed = new Set<string>();
 
-// Fetches the dialog's sharp page ahead, on intent, so opening or stepping shows it at once.
 export function preloadFormatPreview(id: TemplateId): void {
   const src = previewSrc(id, FIRST_TRY);
   if (!src || typeof window === "undefined" || warmed.has(src)) return;
@@ -43,7 +42,6 @@ function useImageWords(given?: ImageWords): () => ImageWords {
   return () => formats(given, ({ gallery }) => gallery);
 }
 
-// Steps to the next try only for the request that failed, so a late or doubled error can't skip one.
 export function useImageTries(): {
   tried: ImageTry;
   failedAt: (at: ImageTry) => void;
@@ -62,11 +60,8 @@ export type FormatImageProps = {
   info: TemplateInfo;
   sizes: string;
   decoding?: "async" | "sync";
-  // Fetched once it is nearly in view.
   late?: boolean;
-  // The page's words for "Page 1 of a sample resume in the … format"; English where none are given.
   alt?: string;
-  // Pages without a provider pass these.
   words?: ImageWords;
   className?: string;
 };
@@ -117,7 +112,6 @@ export function FormatImage({
     onError: failed,
     className: cn("h-auto w-full bg-surface", className),
   };
-  // The small page first, the one drawn for sharp screens once the page is used.
   if (late)
     return (
       <LateImage

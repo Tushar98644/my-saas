@@ -2,15 +2,12 @@ import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
 import { emailMessages } from "@/features/notifications/lib/locale";
 
-// The sign-in code email Supabase sends (Confirm signup and Magic Link), written to the project by scripts/assets/email-templates.ts.
-
-// The user_metadata key the template reads; its own name, since Google sign-in can write a "locale" of its own.
+// Not "locale": Google sign-in can write a "locale" of its own.
 export const AUTH_LOCALE_KEY = "otto_locale";
 
 const SITE = "https://www.ottosensei.com";
 const TOKEN = "{{ .Token }}";
 
-// Only what HTML text needs: English keeps its apostrophes exactly as the template always had them.
 const text = (value: string) =>
   value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
@@ -29,7 +26,7 @@ export function codeEmailBody(locale: Locale): string {
 </div>`;
 }
 
-// One Go template with a block per language; printf turns a missing key into "<nil>", so eq never sees a nil.
+// printf turns a missing key into "<nil>", so eq never sees a nil.
 export function byLocale(render: (locale: Locale) => string): string {
   const others = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE);
   const blocks = others.map(
@@ -39,7 +36,6 @@ export function byLocale(render: (locale: Locale) => string): string {
   return `${blocks.join("")}{{ else }}${render(DEFAULT_LOCALE)}{{ end }}`;
 }
 
-// Supabase caps a subject at 255 characters, so the subject reads the language once into $l and shares the code's ending.
 export function compactSubject(): string {
   const ending = ": {{ .Token }}";
   const lead = (locale: Locale) => codeEmailSubject(locale).slice(0, -ending.length);

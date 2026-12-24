@@ -1,4 +1,3 @@
-// Writes src/data/resume/font-coverage.json; re-run it after changing a font in public/fonts/pdf.
 // A family covers a character only when every face does: a bold name must still print.
 
 import { writeFile } from "node:fs/promises";

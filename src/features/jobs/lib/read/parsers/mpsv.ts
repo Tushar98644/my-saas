@@ -5,20 +5,13 @@ import { eachItem, FeedShapeError, httpsLink, joinLocation, type RawJob } from "
 import { payFromFields } from "@/features/jobs/lib/facts/pay";
 import type { StatedType } from "@/features/jobs/lib/facts/job-type";
 
-// The Czech Labour Office's vacancy register (MPSV open data, `data.mpsv.cz/od/soubory/volna-mista/volna-mista.json.gz`,
-// `{ polozky: [...] }`, about 39,000 vacancies, rebuilt nightly). The dataset states no copyright and no database
-// right, but each vacancy names contact people: only the title, employer, region, dates, kind of contract, pay and the
-// notes are read, and e-mail addresses and phone numbers are cut out of the notes (GDPR; docs/job-sources.md).
+// Vacancies name contact people: only these fields are read, and contacts are cut out (GDPR).
 
 export const MPSV_DUMP_URL = "https://data.mpsv.cz/od/soubory/volna-mista/volna-mista.json.gz";
 
-// The public page of one vacancy on the Labour Office's portal, by its portalId: the route the portal's own app builds
-// (`#/volna-mista-detail/:id` in up.gov.cz/app/volna-mista). Checked 18 Dec 2026 in a browser: portalIds 67272804,
-// 67300451 and 67312685 each showed that vacancy's title and employer.
 export const mpsvDetailUrl = (portalId: number) =>
   `https://up.gov.cz/volna-mista-v-cr#/volna-mista-detail/${portalId}`;
 
-// RÚIAN region (kraj) codes, as the register gives them ("Kraj/19").
 const REGIONS: Record<string, string> = {
   "19": "Prague",
   "27": "Central Bohemian Region",
@@ -62,7 +55,6 @@ const Vacancy = z.object({
 type Vacancy = z.infer<typeof Vacancy>;
 
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
-// Czech numbers (+420 123 456 789, 735350555) and any run of 9+ digits with spaces.
 const PHONE = /(?:\+|00)?\d[\d\s/-]{7,}\d/g;
 
 export function withoutContacts(text: string): string {
@@ -78,7 +70,6 @@ function typeOf(vacancy: Vacancy): StatedType | null {
   const part = kinds.includes("PracovnepravniVztah/zkraceny");
   if (kinds.includes("PracovnepravniVztah/plny")) return part ? "full_or_part" : "full_time";
   if (part) return "part_time";
-  // Agreements to do work or a job (DPP, DPČ): short contracts.
   if (kinds.some((kind) => /dpp|dpc/.test(kind))) return "contract";
   return null;
 }

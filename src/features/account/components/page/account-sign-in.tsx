@@ -21,7 +21,6 @@ export type AccountSignInProps = {
   onSignedIn: () => void;
 };
 
-// data-sign-in lets the page drop its own heading and panel, so this reads like /login.
 export function AccountSignIn({
   billing,
   plan,

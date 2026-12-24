@@ -22,7 +22,6 @@ export const POST = accountRoute(
     signIn: "Sign in to see jobs that match your resume.",
     name: "jobs.match",
     failed: "Couldn't load jobs right now. Please try again.",
-    // Free gets a few cards a day and no links; a person's own saved jobs are theirs.
     counted: hasProTools,
     limit: async (req: Request) =>
       (await bodyIfFits(req, JobMatchesRequestSchema))?.view === "saved"
@@ -54,7 +53,7 @@ export const POST = accountRoute(
       data,
       locale: uiLocaleOf(req),
       now: Date.now(),
-      // A hover prefetch may never be shown: the Jobs tab logs it when it is (/api/jobs/events).
+      // A hover prefetch may never be shown: the Jobs tab logs it when it is.
       shown: req.headers.get(JOBS_PREFETCH_HEADER) !== "1",
       defer: (write) => writes.push(write),
     });

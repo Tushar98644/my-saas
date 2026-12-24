@@ -23,7 +23,6 @@ const entries = <T extends string>(groups: Partial<Record<T, string>>) =>
     list(joined).map((text) => ({ kind, words: normalizeWords(text) })),
   );
 
-// English comes first in headings.json, so it wins a tie.
 const LANGUAGES = HEADING_LANGUAGES.map((language) => {
   for (const { kind, words } of entries(language.phrases)) {
     addNew(PHRASE_INDEX, words.join(" "), kind);
@@ -189,7 +188,6 @@ function unwrapDecoration(text: string): string {
   return wrapped ? `${wrapped[1]}${text.endsWith(":") ? ":" : ""}` : text;
 }
 
-// Accents fold away, so "FORMACION" and "Formación" read the same.
 function normalizeWords(text: string): string[] {
   return text
     .replace(/\([^)]*\)|\[[^\]]*\]/g, " ")
@@ -218,7 +216,6 @@ export function bulletText(line: string): string | null {
 const MONTH = `(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|${MONTH_NAMES})\\.?`;
 const YEAR = "(?:19|20)\\d{2}";
 const SEASON = "(?:spring|summer|fall|autumn|winter)";
-// Spanish and Portuguese put "de" before the year ("enero de 2020"); Brazilian CVs write "jan/2020".
 const DATE =
   `(?:${MONTH}(?:,?\\s*|\\s*/\\s*|\\s+(?:de|del)\\s+)${YEAR}|(?:${SHORT_MONTH_WORDS})(?:\\.\\s*|\\s*/\\s*)${YEAR}|${MONTH}\\s*['’]\\d{2}|${SEASON},?\\s+${YEAR}` +
   `|(?:0?[1-9]|1[0-2])[/.-]${YEAR}|${YEAR}[/.-](?:0[1-9]|1[0-2])(?!\\d)|${YEAR})`;

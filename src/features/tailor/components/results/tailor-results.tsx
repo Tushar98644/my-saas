@@ -41,7 +41,6 @@ export type TailorResultsProps = {
   screener: Screener;
   onPatch: (patch: ResultPatch) => void;
   beforeApply?: ReactNode;
-  // How many tailored versions Free has left; none on a paid plan.
   left?: string | null;
 };
 
@@ -103,7 +102,7 @@ export function TailorResults({
     const kept = await keep(letter);
     const written = kept ? { ...letter, savedId: kept.id } : letter;
     onPatch({ letter: written });
-    // A copy made while Otto wrote closed this step, so only the stored result knows it and can still take the letter.
+    // A copy made while Otto wrote closed this step, so only the stored result knows it.
     const stored = loadResult(source.id);
     const newest = stored?.id === saved.id ? stored : saved;
     if (newest === stored) saveTailorResult({ ...newest, letter: written });
@@ -128,7 +127,6 @@ export function TailorResults({
       toast({ title: t.results.gone, description: t.results.goneNote, variant: "error" });
       return;
     }
-    // The copy is the open resume now, so this step opens anew on it (opening.ts) and reads its result from storage.
     saveTailorResult({ ...saved, choices, copyId: id });
     onPatch({ copyId: id });
     setStep("download");

@@ -21,39 +21,30 @@
   "meta": {
     "hubTitle": "Startup jobs: open roles at startups, checked daily",
     "hubDescription": {
-      "one": "{count} open job at a startup or funded company, checked every day. Browse by role, city, remote and Y Combinator, then apply on the original post.",
-      "other": "{count} open jobs at startups and funded companies, checked every day. Browse by role, city, remote and Y Combinator, then apply on the original post."
+      "one": "{count} open job at a startup or funded company, checked every day. Browse by role, city, remote and Y Combinator.",
+      "other": "{count} open jobs at startups and funded companies, checked every day. Browse by role, city, remote and Y Combinator."
     },
-    "hubDescriptionNone": "Open jobs at startups and funded companies, checked every day. Browse by role, city, remote and Y Combinator, then apply on the original post.",
+    "hubDescriptionNone": "Open jobs at startups and funded companies, checked every day. Browse by role, city, remote and Y Combinator.",
     "facetDescription": {
-      "one": "{title}: {count} open job right now, from the companies' own job boards and checked every day. See who is hiring and apply on the original post.",
-      "other": "{title}: {count} open jobs right now, from the companies' own job boards and checked every day. See who is hiring and apply on the original post."
+      "one": "{title}: {count} open job right now, from the companies' own job boards and checked every day. See who is hiring now.",
+      "other": "{title}: {count} open jobs right now, from the companies' own job boards and checked every day. See who is hiring now."
     },
     "companyTitle": {
-      "one": "{company} careers: {count} open job ({month})",
-      "other": "{company} careers: {count} open jobs ({month})"
-    },
-    "companyTitleShort": {
       "one": "{company} careers: {count} open job",
       "other": "{company} careers: {count} open jobs"
     },
     "companyTitleNone": "{company} careers and open jobs",
     "companyDescription": {
-      "one": "{count} open job at {company}, checked daily on its own careers page. Where it is, the hiring system it uses and how to apply.",
-      "other": "{count} open jobs at {company}, checked daily on its own careers page. Where they are, the hiring system it uses and how to apply."
+      "one": "{count} open job at {company}.",
+      "other": "{count} open jobs at {company}."
     },
-    "companyDescriptionSystem": {
-      "one": "{count} open job at {company}, checked daily on its own careers page. Apply on {system}: where it is and how to get your resume read.",
-      "other": "{count} open jobs at {company}, checked daily on its own careers page. Apply on {system}: where they are and how to get your resume read."
-    },
-    "companyDescriptionMixed": {
-      "one": "{count} open job at {company}, checked daily on its careers page and public job boards. Where it is, the hiring system it uses and how to apply.",
-      "other": "{count} open jobs at {company}, checked daily on its careers page and public job boards. Where they are, the hiring system it uses and how to apply."
-    },
-    "companyDescriptionBoards": {
-      "one": "{count} open job at {company}, checked daily on public job boards. Where it is and how to apply.",
-      "other": "{count} open jobs at {company}, checked daily on public job boards. Where they are and how to apply."
-    },
+    "companyDescriptionSystem": "See the teams hiring, the places and how to apply on {system}.",
+    "companyTitleSystem": "{title} on {system}",
+    "companyTitlePay": "{title}, usual pay {pay}",
+    "companyDescriptionPay": "Usual pay: {pay}.",
+    "companyDescriptionRemote": "{share} are remote.",
+    "companyDescriptionApply": "See the teams hiring, the places and how to apply.",
+    "companyDescriptionDaily": "Checked every day.",
     "directoryTitle": "Companies hiring, A to Z: {letter}",
     "directoryDescription": {
       "one": "{count} company starting with {letter} has open jobs on its own careers page. See where the jobs are, its hiring system and how to apply.",
@@ -69,7 +60,7 @@
     "family": "{family} jobs at startups",
     "city": "Startup jobs in {city}",
     "remote": "Remote startup jobs",
-    "yc": "Jobs at Y Combinator startups"
+    "yc": "Y Combinator jobs"
   },
   "hub": {
     "eyebrow": "Startup jobs",
@@ -101,6 +92,27 @@
     "seeAll": "See all startup jobs",
     "onBoard": "See more on the job board"
   },
+  "yc": {
+    "intro": {
+      "one": "{count} open YC startup job at {companies}, read every day from each startup's own job board. {percent} of these jobs are remote.",
+      "other": "{count} open YC startup jobs at {companies}, read every day from each startup's own job board. {percent} of these jobs are remote."
+    },
+    "companies": {
+      "one": "{count} company from Y Combinator",
+      "other": "{count} companies from Y Combinator"
+    },
+    "metaTitle": "Y Combinator jobs: {count} roles at YC startups",
+    "metaDescription": "{count} YC startup jobs at {companies}, checked every day. See roles by type and city, how many are remote and who is hiring now.",
+    "hiring": "Who YC startups are hiring",
+    "roles": "The most open roles are in {roles}. The cities with the most jobs are {cities}.",
+    "newest": "The newest jobs are at {names}.",
+    "note": "Otto Sensei isn't part of Y Combinator. YC has its own list of startup jobs at <link>ycombinator.com/jobs</link>.",
+    "guide": "<link>How to get a job at a YC startup</link>",
+    "hub": {
+      "one": "<link>Y Combinator jobs</link>: {count} open role at YC startups today.",
+      "other": "<link>Y Combinator jobs</link>: {count} open roles at YC startups today."
+    }
+  },
   "familyWords": {
     "engineering": "engineering",
     "data": "data and AI",
@@ -117,11 +129,13 @@
   "stats": {
     "label": "At a glance",
     "jobs": "Open jobs",
+    "new": "New in 7 days",
     "companies": "Companies hiring",
     "remote": "Remote",
     "yc": "At YC startups",
     "hybrid": "Hybrid",
     "city": "Main city",
+    "pay": "Usual pay",
     "none": "None",
     "share": "{percent}%"
   },
@@ -131,7 +145,7 @@
     "posted": "Posted {date}",
     "via": "via {source}",
     "newTab": "(opens the original post in a new tab)",
-    "unlock": "Unlock apply links — from {price}",
+    "unlock": "Unlock apply links from {price}",
     "unlockNote": "Reading a job is free. The apply link is on Pro.",
     "count": {
       "one": "{count} open job",
@@ -145,7 +159,7 @@
     "eyebrow": "Company",
     "eyebrowStartup": "Startup or funded company",
     "eyebrowYc": "Y Combinator {batch}",
-    "title": "{company} jobs",
+    "title": "{company} careers and jobs",
     "intro": {
       "one": "{count} open job at {company}, read every day from its own careers page.",
       "other": "{count} open jobs at {company}, read every day from its own careers page."
@@ -161,19 +175,59 @@
     "updated": "Updated {date}",
     "applyTitle": "How to apply to {company} jobs",
     "applySystem": "{company} takes applications through {system}, its hiring system.",
-    "applyFeed": "{company}'s jobs here come from {system}, a remote job board.",
-    "applyRemote": "{remote}% of its open jobs say they are remote and {hybrid}% hybrid.",
-    "applyOnSite": "None of its open jobs say remote or hybrid.",
-    "applyCity": "Most of them are in {city}.",
-    "applySteps": "Open a job above to read the whole post and apply on {company}'s own page. Before you send your resume, <link>compare it with the post</link> so the skills it asks for are easy to find.",
+    "applySteps": "Open a job above to see its pay, level and first lines. A free account shows the whole description, and Pro opens the link to apply on {company}'s own page. Before you send your resume, <link>compare it with the post</link> so the skills it asks for are easy to find.",
     "systemGuide": "How {system} reads your resume",
+    "newWeek": {
+      "one": "{count} new job in the 7 days before",
+      "other": "{count} new jobs in the 7 days before"
+    },
+    "payTitle": "How much does {company} pay?",
+    "payMiddle": "The usual pay is {pay}.",
+    "payRange": "Half of the jobs fall between {low} and {high}.",
+    "payFrom": "Counted from {count} open jobs that post their pay.",
+    "perYear": "{pay} a year",
+    "perHour": "{pay} an hour",
+    "applyTitleSystem": "How to apply to {company} on {system}",
+    "countries": "By country: {places}.",
+    "countriesMore": {
+      "one": "By country: {places} and {count} more.",
+      "other": "By country: {places} and {count} more."
+    },
+    "questions": "Questions about {company} jobs",
+    "remote": "Does {company} hire remote?",
+    "remoteYes": {
+      "one": "Yes. {count} of its {total} open jobs is remote ({share}).",
+      "other": "Yes. {count} of its {total} open jobs are remote ({share})."
+    },
+    "remoteNo": "Not right now. None of its open jobs says it is remote.",
+    "hybrid": {
+      "one": "{count} is hybrid.",
+      "other": "{count} are hybrid."
+    },
+    "remoteIn": "Countries the remote jobs name: {places}.",
+    "remoteInMore": {
+      "one": "Countries the remote jobs name: {places} and {count} more.",
+      "other": "Countries the remote jobs name: {places} and {count} more."
+    },
+    "entry": "Does {company} have internships or entry-level jobs?",
+    "entryYes": "Yes. Open right now: {jobs}.",
+    "entryNo": "Not right now. None of its open jobs says it is an internship or a junior job.",
+    "interns": {
+      "one": "{count} internship",
+      "other": "{count} internships"
+    },
+    "juniors": {
+      "one": "{count} junior job",
+      "other": "{count} junior jobs"
+    },
     "jobs": "Open jobs at {company}",
     "roles": "By role",
     "cities": "Where the jobs are",
     "moreJobs": {
-      "one": "The newest {shown} of {count} open job. See them all on the careers page.",
-      "other": "The newest {shown} of {count} open jobs. See them all on the careers page."
+      "one": "The newest {shown} of {count} open job. <link>See them all</link>",
+      "other": "The newest {shown} of {count} open jobs. <link>See them all</link>"
     },
+    "liveJobs": "<link>See these jobs with their pay and level</link>",
     "none": "No open jobs right now. New ones come in every day.",
     "matchJob": "See your match",
     "tailorJob": "Tailor my resume",
@@ -236,7 +290,7 @@
   },
   "about": {
     "title": "Where these jobs come from",
-    "text": "Otto reads each company's own job board every day and lists the openings it finds there. Jobs first posted more than 90 days ago and general applications are left out, and a job posted in several cities shows once."
+    "text": "Otto reads each company's own job board every day and lists the openings it finds there. General applications are left out, and a job posted in several cities shows once."
   },
   "unavailable": "The job list isn't available right now. Try again in a few minutes."
 }

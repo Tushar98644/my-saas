@@ -18,7 +18,6 @@ import {
   type ProductMessages,
 } from "@/components/marketing/product-copy";
 
-// The words the resume builder page shares with llms-full.txt.
 export type BuilderContent = {
   steps: readonly Note[];
   audiences: readonly Note[];

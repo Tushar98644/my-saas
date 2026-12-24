@@ -12,6 +12,21 @@ The extension has no tailoring of its own (tailoring is on the site; Fill attach
 
 **Homepage:** https://www.ottosensei.com · **Support:** https://www.ottosensei.com (support email in the footer) · **Privacy policy:** https://www.ottosensei.com/privacy
 
+## Proposed wording for "Workday autofill" (2026-12-24, not in the store)
+
+People search the store and Google for "workday autofill" and "autofill job applications", and neither the name nor the summary says autofill. A proposal for the owner to decide on; the texts above stay until then.
+
+| Field                         | Now                                                                                                                                         | Proposed                                                                                                                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name                          | Otto: Resume Match for Job Posts                                                                                                            | Otto: Resume Match & Job Application Autofill                                                                                                                               |
+| Summary (132 at most)         | See how your resume matches a job post and whether you can take the job. Save jobs, and fill applications with Otto Pro.                    | See how your resume matches any job post, free. With Otto Pro, autofill Workday and other job applications from your resume.                                                |
+| First line of the description | Otto checks every job post against your resume, right on the page where you read it, and with Otto Pro it fills in the application for you. | Otto shows how your resume matches a job post while you read it. With Otto Pro it also autofills the application form, Workday included, and you check it and press Submit. |
+
+- True in the code: `extension/src/forms/platforms.ts` has rules for Greenhouse, Lever, Ashby and Workday, and tries any other application form it recognizes. It never presses Submit.
+- The risk: the 2026-11-24 rejection was for a list of hiring systems. The proposal names one, once in the summary and once in the description, and never in the name. If the store refuses it, drop "Workday" and keep "job applications".
+- The name would then mention a Pro feature, which the rule above avoids. The summary says so in the same breath ("With Otto Pro").
+- The full list (Workday, Greenhouse, Lever and Ashby) belongs on /chrome-extension, which has it.
+
 ## Description
 
 No lists of job site or company names: the first version listed hiring systems by name and the store rejected it as keyword spam (2026-11-24).

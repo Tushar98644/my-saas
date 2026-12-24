@@ -1,4 +1,3 @@
-// bun extension/build.ts [dev|prod]: writes extension/dist/<target>/, and the Chrome and Edge store zips for prod.
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
@@ -10,7 +9,6 @@ type BunBuild = (options: Record<string, unknown>) => Promise<{
   logs: unknown[];
   outputs: BuildOutput[];
 }>;
-// Bun's own bundler; typed here since the repo carries no Bun type package.
 const bunBuild = (globalThis as unknown as { Bun: { build: BunBuild } }).Bun.build;
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
@@ -21,7 +19,6 @@ const ENTRIES = ["background", "content", "bridge", "scout", "permission"].map((
   path.join(ROOT, "src", `${name}.ts`),
 );
 
-// OTTO_DEV_ORIGIN=http://localhost:<port> points a dev build at a dev server on another port.
 function originFor(target: BuildTarget): string {
   const asked = process.env.OTTO_DEV_ORIGIN?.trim();
   if (target !== "dev" || !asked) return ORIGINS[target];
@@ -69,7 +66,6 @@ async function build(target: BuildTarget): Promise<string> {
   return out;
 }
 
-// The window behind "Let Otto open on every job site"; permission.ts fills in the words.
 const PERMISSION_HTML = `<!doctype html>
 <html><head><meta charset="utf-8"><title>Otto</title><style>
 body{margin:0;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#12241d;background:#fbfcfa}
@@ -84,7 +80,6 @@ button:hover{background:#165140}button:disabled{opacity:.6;cursor:default}#statu
 
 type Store = "chrome" | "edge";
 
-// The same package for both stores; Edge's copy carries its own manifest.
 async function zip(dir: string, store: Store): Promise<void> {
   const archive = new JSZip();
   const files = readdirSync(dir, { recursive: true, withFileTypes: true })

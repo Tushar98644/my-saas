@@ -35,7 +35,6 @@ describe("board query", () => {
     const id = "00000000-0000-4000-8000-000000000bb8";
     const parsed = parse(`job=${id}&q=nurse`);
     expect(parsed.ok && parsed.query.job).toBe(id);
-    // The answer is the same without it, so the shared copy's address leaves it out.
     expect(parsed.ok && parsed.canonical).toBe("q=nurse");
     expect(parse("job=not-an-id").ok).toBe(false);
   });
@@ -49,7 +48,6 @@ describe("board query", () => {
     expect(parsed.canonical).toBe(
       "level=mid%2Csenior&page=2&q=go+engineer&region=europe&visa=1&workplace=hybrid%2Cremote",
     );
-    // The canonical form reads back as itself.
     const again = parse(parsed.canonical);
     expect(again.ok && again.canonical).toBe(parsed.canonical);
     expect(again.ok && canonicalQuery(again.query)).toBe(parsed.canonical);

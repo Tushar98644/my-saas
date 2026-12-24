@@ -3,8 +3,6 @@ import { brotliCompress, brotliCompressSync, brotliDecompressSync, constants } f
 import type { Cold } from "@/features/jobs/lib/store/packs";
 import type { Bundled } from "./layout";
 
-// The job files' byte formats (docs/job-files.md).
-
 const bytesOf = (bytes: Uint8Array | string) =>
   typeof bytes === "string" ? Buffer.from(bytes, "utf8") : bytes;
 const brotliOptions = (input: Uint8Array, quality: number, text: boolean) => ({
@@ -20,7 +18,6 @@ export function brotli(bytes: Uint8Array | string, quality = 9, text = false): B
   const input = bytesOf(bytes);
   return brotliCompressSync(input, brotliOptions(input, quality, text));
 }
-// The same off the main thread, so a script that writes thousands of files uses every core.
 const compress = promisify(brotliCompress);
 export function brotliAside(
   bytes: Uint8Array | string,
@@ -39,7 +36,7 @@ export const jsonFileAside = (value: unknown, quality = 9) =>
 export const readJsonFile = <T>(bytes: Uint8Array): T =>
   JSON.parse(unbrotli(bytes).toString("utf8")) as T;
 
-// Named byte strings in one file: u32 count, then per entry u16 name length, name (UTF-8), u32 length, bytes.
+// u32 count, then per entry u16 name length, name (UTF-8), u32 length, bytes.
 export function packEntries(entries: readonly (readonly [string, Uint8Array])[]): Buffer {
   const names = entries.map(([name]) => Buffer.from(name, "utf8"));
   const size = entries.reduce(
@@ -73,33 +70,26 @@ export function unpackEntries(bytes: Uint8Array): Map<string, Uint8Array> {
   return out;
 }
 
-// ---- The scan: every stored job's hot fields as typed arrays, in id order (match scan, public pages, counts).
-
 export type ScanArrays = {
   id: Float64Array;
   board: Uint16Array;
-  // least(posted, seen) in minutes, as packs.ts hot posted.
+  // least(posted, seen), in minutes since 1970.
   posted: Int32Array;
-  // packs.ts hotFacts: flags (13 bits) | hybrid | family << 14 | level << 19 | min years << 22 |
-  // said on-site << 27 | visa mark << 28.
   facts: Int32Array;
   occ: Int32Array;
   city: Int32Array;
   grp: Int32Array;
   urlHash: Int32Array;
-  // Indexes into the dictionaries below.
   company: Int32Array;
   places: Int32Array;
   location: Int32Array;
   // Job i's skill ids are skills[skillAt[i] .. skillAt[i + 1]).
   skillAt: Uint32Array;
   skills: Uint16Array;
-  // The pay range as posted (pay.ts): its two ends, and its currency and period as payCodeOf (0: none).
   payMin: Float32Array;
   payMax: Float32Array;
   payCode: Uint16Array;
-  // Repeats (repeats.ts): the same job (board, company and title key) posted in more places share a number above 0;
-  // 0 for a job posted once. Optional: scans built without titles (the database load) and old runs have none.
+  // 0 for a job posted once; absent in old runs and in scans built without titles.
   rep?: Int32Array;
 };
 export type ScanDicts = { company: string[]; places: string[]; location: string[] };
@@ -125,13 +115,12 @@ const COLUMNS = [
   ["rep", Int32Array],
 ] as const;
 
-// A scan without repeats writes an all-zero column (a few bytes once Brotli'd).
 const columnOf = (data: ScanData, name: (typeof COLUMNS)[number][0]) =>
   data[name] ?? new Int32Array(data.n);
 
 const MAGIC = 0x314a534f; // "OSJ1"
 
-// u32 magic, u32 header length, header JSON ({n, dicts, lengths}), then each column 8-byte aligned; all Brotli'd.
+// u32 magic, u32 header length, header JSON, then each column 8-byte aligned; all Brotli'd.
 export const encodeScan = (data: ScanData, quality = 9): Buffer => brotli(scanBytes(data), quality);
 export const encodeScanAside = (data: ScanData, quality = 9): Promise<Buffer> =>
   brotliAside(scanBytes(data), quality);
@@ -163,8 +152,7 @@ function scanBytes(data: ScanData): Buffer {
 
 export const decodeScan = (file: Uint8Array): ScanData => scanFrom(unbrotli(file));
 
-// The scan in an opened (decompressed) file. Its columns look into those bytes, copied only when they don't start at
-// 0: typed arrays need their offsets aligned to their element size.
+// Copied only when it doesn't start at 0: typed arrays need offsets aligned to their elements.
 export function scanFrom(raw: Buffer): ScanData {
   const buffer = (raw.byteOffset === 0 ? raw.buffer : new Uint8Array(raw).buffer) as ArrayBuffer;
   const view = new DataView(buffer);
@@ -180,7 +168,6 @@ export function scanFrom(raw: Buffer): ScanData {
   const out = { n: header.n, dicts: header.dicts } as ScanData;
   COLUMNS.forEach(([name, Type], i) => {
     const length = header.lengths[i];
-    // A column added after this file was written (the pay columns, repeats): every job has none.
     if (length === undefined) {
       (out as Record<string, unknown>)[name] = new Type(header.n);
       return;
@@ -191,9 +178,7 @@ export function scanFrom(raw: Buffer): ScanData {
   return out;
 }
 
-// ---- Cards: the jobs of one shard (layout.ts cardShard) as packs.ts's columnar cold object, without links,
-// board ids (ext) or posts, plus each job's history (history.ts: posts and first sighting, minutes).
-// dedupes and hashes are empty: no reader needs them, and they were a tenth of the cards (until 2026-12-22).
+// No links, board ids or posts; dedupes and hashes are empty, as no reader needs them.
 export type CardShard = {
   ids: number[];
   dedupes: number[];
@@ -203,10 +188,8 @@ export type CardShard = {
   cold: Cold;
 };
 
-// ---- Private links: each job's board id and its whole apply link (jobUrlOf), by id.
 export type LinkShard = { ids: number[]; ext: string[]; url: string[] };
 
-// ---- Meta: what every reader needs once per run.
 export type MetaFile = {
   version: string;
   at: number;
@@ -219,23 +202,18 @@ export type MetaFile = {
   companies: [number, string, string, number, number, number, number, number][];
   // [company key, UK sponsor, H-1B year]
   visa: [string, boolean, number | null][];
-  // Word files (layout.ts wordFile) and the boards that keep feed posts.
+  registers?: { readAt: number; approvals: [string, number][] };
   words: string[];
   postBoards: number[];
-  // The search postings' special rows (packs.ts searchDocs): openings in all, and how many "#m<k>" files.
   docs: number;
   maps: number;
-  // Jobs in each region scan file (regions.ts); absent in runs written before them, read whole then.
   regions?: Record<string, number>;
-  // Each kind of work's part of the work file (work-scans.ts): [first byte, length]. Absent in runs written before it.
+  // [first byte, length] in the work file; absent in older runs.
   work?: Record<string, [number, number]>;
-  // Absent in runs written before them, whose shards and word files are files of their own.
   bundles?: Bundles;
 };
 
-// Where each small file lies in the files that hold many of them: a kind's shard lengths in shard order (`per` to a
-// file, OLD_SHARDS_IN_FILE when it doesn't say), and each word file's [bundle, first byte, length]. Runs before
-// 2026-12-22 bundle only the cards and words.
+// Word files are [bundle, first byte, length]; without `per` a file holds OLD_SHARDS_IN_FILE.
 export type Bundles = {
   per?: number;
   cards: number[];

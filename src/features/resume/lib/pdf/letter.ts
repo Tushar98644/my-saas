@@ -18,7 +18,6 @@ function splitLetter(text: string, clean: (line: string) => string): string[][] 
     .filter((block) => block.length > 0);
 }
 
-// English follows the page size's readers; other languages their own way of writing a date.
 export function letterDate(now: number, pageSize: PdfPageSize, lang: ContentLang = "en"): string {
   const locale = lang !== "en" ? intlTagOf(lang) : pageSize === "LETTER" ? "en-US" : "en-GB";
   return new Date(now).toLocaleDateString(locale, {

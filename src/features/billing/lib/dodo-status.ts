@@ -4,7 +4,6 @@ import { DAY_MS, HOUR_MS } from "@/lib/time";
 const IdSchema = z.string().min(1).max(200);
 const TimestampSchema = z.string().max(64).nullish();
 
-// Only the fields we read; anything else Dodo adds is dropped, not refused.
 export const DodoSubscriptionSchema = z.object({
   subscription_id: IdSchema,
   status: z.string().min(1).max(50),
@@ -51,7 +50,6 @@ const NO_ZONE = /T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
 
 function toMs(value: string | null | undefined): number | null {
   if (!value) return null;
-  // A time without an offset is UTC here, never the server's local time.
   const ms = Date.parse(NO_ZONE.test(value) ? `${value}Z` : value);
   return Number.isFinite(ms) ? ms : null;
 }
@@ -63,7 +61,7 @@ export function periodOf(sub: SubscriptionDates): { start: number | null; end: n
   };
 }
 
-// We sell no trial. Dodo calls one "active", so it is told by a first period no longer than its trial, an hour of slack.
+// We sell no trial. Dodo calls one "active", so it is told by a first period this short.
 function inTrialWindow(sub: SubscriptionDates): boolean {
   const days = sub.trial_period_days ?? 0;
   if (days <= 0) return false;
@@ -71,12 +69,11 @@ function inTrialWindow(sub: SubscriptionDates): boolean {
   if (start === null || end === null || end <= start) return false;
   const limit = days * DAY_MS + HOUR_MS;
   const created = toMs(sub.created_at);
-  // A later period can be as short (keep_cycle change, on_hold recovery), so it must start near creation.
+  // Later periods can be as short (keep_cycle change, on_hold recovery): it must start near creation.
   if (created !== null && start - created > limit) return false;
   return end - start <= limit;
 }
 
-// Null for pending (not started), failed (never activated) and anything unknown: those change nothing.
 // No plan maps to "unpaid_trial" (entitlements.ts): only a full charge gives Pro.
 export function internalStatus(sub: SubscriptionStatus): InternalStatus | null {
   switch (sub.status) {

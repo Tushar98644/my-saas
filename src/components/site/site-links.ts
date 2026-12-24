@@ -9,14 +9,12 @@ import { publishedPages } from "@/i18n/publish";
 import { BOARD_PATHS, hubAnchor, SEO_PATHS } from "@/content/paths";
 import { boardNav } from "./board-links";
 
-// The public nav's and footer's links and words as data, with no React: the App Router frame (site-nav.tsx,
-// site-footer.tsx) and the lean pages' shell (src/lean/shell.tsx) both draw from here, so they cannot drift.
+// Shared by the App Router frame and the lean pages' shell, so they cannot drift.
 
 type SiteLink = { href: string; label: string };
 
 const SHOW_SUPPORT_EMAIL = !BRAND.supportEmail.toLowerCase().endsWith("@example.com");
 
-// A link only to a page published in this language; mail and outside links always stay.
 function keepPublished(
   href: Localize,
   published: ReadonlySet<PageKey>,
@@ -35,10 +33,9 @@ export type SiteNavData = {
   pricing: SiteLink;
   signIn: SiteLink;
   dashboard: SiteLink;
-  cta: { check: string; continueWith: string };
+  cta: { check: string };
 };
 
-// The job board's bar on every other public page: Jobs, Companies, Salaries, Map and Tools, then Pricing and Sign in.
 export async function siteNavData(locale: Locale): Promise<SiteNavData> {
   const [site, words, board] = await Promise.all([
     loadMessages(locale, "site"),
@@ -57,7 +54,6 @@ export async function siteNavData(locale: Locale): Promise<SiteNavData> {
 
 type SiteFooterColumn = { id: string; title: string; links: SiteLink[] };
 
-// The footer's columns: the job board first, then the tools, the guides, the company and the legal pages.
 async function siteFooterColumns(locale: Locale): Promise<SiteFooterColumn[]> {
   const [site, words, published] = await Promise.all([
     loadMessages(locale, "site"),
@@ -100,6 +96,7 @@ async function siteFooterColumns(locale: Locale): Promise<SiteFooterColumn[]> {
         { href: SEO_PATHS.compare, label: links.comparisons },
         { href: SEO_PATHS.blog, label: links.blog },
         { href: SEO_PATHS.jobLists, label: links.jobLists },
+        { href: SEO_PATHS.visaSponsors, label: links.visaSponsors },
         { href: SEO_PATHS.startupJobs, label: links.startupJobs },
         { href: SEO_PATHS.hiringReport, label: links.hiringReport },
         { href: SEO_PATHS.students, label: links.students },
@@ -111,7 +108,6 @@ async function siteFooterColumns(locale: Locale): Promise<SiteFooterColumn[]> {
       links: [
         { href: SEO_PATHS.about, label: own.links.about },
         { href: hubAnchor("mcp"), label: own.links.connector },
-        // A brand name, the same in every language.
         { href: LINKEDIN_URL, label: "LinkedIn" },
         ...(SHOW_SUPPORT_EMAIL
           ? [{ href: `mailto:${BRAND.supportEmail}`, label: own.links.contact }]

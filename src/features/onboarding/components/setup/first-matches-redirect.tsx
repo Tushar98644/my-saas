@@ -19,8 +19,7 @@ export type FirstMatchesNote = { title: string; body: string; action: string };
 const NOTE_MS = 30_000;
 const noted = new Set<string>();
 
-// The first resume of an account's own goes straight on to its matches. In the studio (note given),
-// a sign-in an action asked for isn't cut short: a note offers the matches, and the next dashboard visit opens them.
+// A sign-in that an action asked for isn't cut short: a note offers the matches instead.
 export function FirstMatchesRedirect({
   userId: known = null,
   note,

@@ -22,6 +22,7 @@
     }
   ],
   "common": {
+    "form": "Your numbers",
     "updated": "Rules for India in 2026, checked {checked}.",
     "empty": "Enter the amounts to see the result.",
     "faqTitle": "Questions",

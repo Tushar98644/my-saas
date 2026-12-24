@@ -13,13 +13,11 @@ import {
 } from "./history";
 import type { PersistedStudio, Removals, SavedStudio } from "./persisted";
 
-// Record by record: something missing from another tab's save is gone only if it's listed as removed.
+// Something missing from another tab's save is gone only if it's listed as removed.
 
 export type TabMerge = {
   state: PersistedStudio;
-  // Resumes whose copy here was replaced or removed, so their undo history goes too.
   replaced: ReadonlySet<string>;
-  // This tab holds something the save lacks, so the merge should be saved back.
   extra: boolean;
 };
 
@@ -45,7 +43,6 @@ function mergeResumes(
 ) {
   const out: Record<string, Resume> = {};
   const replaced = new Set<string>();
-  // Changed in both tabs since the last save both saw, so the newer one doesn't hold what the older one says.
   const lost: Resume[] = [];
   let extra = false;
   for (const [id, m] of Object.entries(mine)) {
@@ -68,7 +65,6 @@ function mergeResumes(
     ) {
       replaced.add(id);
     } else {
-      // Edited here after another tab removed it, or that tab never had it.
       out[id] = m;
       extra = true;
     }
@@ -155,7 +151,6 @@ function mergeTrash(
   return { trash: sameList(merged, mine) ? mine : merged, extra };
 }
 
-// Reports only go with their resume, so the newer check of each one is kept.
 function mergeReports(
   mine: Record<string, RecruiterReport>,
   theirs: Record<string, RecruiterReport>,
@@ -180,7 +175,6 @@ function mergeReports(
   return { reports: sameRecord(out, mine) ? mine : out, extra };
 }
 
-// Resumes only the other tab has go where they sit in its list.
 function mergeOrder(mine: string[], theirs: string[], resumes: Record<string, Resume>): string[] {
   const out = mine.filter((id) => has(resumes, id));
   const placed = new Set(out);
@@ -211,7 +205,6 @@ function emptyStudio(): PersistedStudio {
   };
 }
 
-// The open resume and step stay this tab's own.
 export function mergeSaves(
   mine: PersistedStudio,
   base: SavedStudio | null,
@@ -219,11 +212,10 @@ export function mergeSaves(
   removed: Removals,
   now: number,
 ): TabMerge {
-  // Only deleting the account removes the save, so this tab lets go of everything too.
   if (!theirs) {
     return { state: emptyStudio(), replaced: new Set(Object.keys(mine.resumes)), extra: false };
   }
-  // A copy another tab let go of stays while it is open here, or has saved versions, which only this browser holds.
+  // A copy open here, or with saved versions, stays: only this browser holds those.
   const inUse = (id: string) => mine.activeId === id || (mine.versions[id]?.length ?? 0) > 0;
   const merged = mergeResumes(mine.resumes, base?.resumes, theirs.resumes, removed, inUse);
   const { resumes } = merged;

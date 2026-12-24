@@ -26,7 +26,6 @@ type RowCopy = Messages["studioEditor"]["all"]["row"];
 
 const KEYS_CLASSES = "flex flex-wrap items-center justify-end gap-1";
 
-// The pressed row's keys go away, so hand focus to the next line still waiting on a decision.
 function focusNextRow(event: MouseEvent<HTMLElement>) {
   const row = event.currentTarget.closest("[data-fix-row]");
   const rows = Array.from(
@@ -235,7 +234,6 @@ function RowActions({
           {t.edit}
         </Button>
       ) : null}
-      {/* A line with blanks in it can only be answered or edited, so it has no Accept until it's yours. */}
       {canAccept(item) || item.draft !== null ? (
         <button
           type="button"

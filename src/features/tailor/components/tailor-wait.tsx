@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { useMessages } from "@/i18n/client";
 import { nextStageIn, tailorStage } from "./stages";
 
-// With no start yet, Otto is still reading the job that was handed over.
 export type TailorWaitProps = { startedAt: number | null; onCancel: () => void };
 
 export function TailorWait({ startedAt, onCancel }: TailorWaitProps) {

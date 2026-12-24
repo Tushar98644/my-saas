@@ -28,7 +28,6 @@ export const SITE_NAMES: Record<JobSite, string> = {
 const TRACKING =
   /^(?:utm_|gh_src$|gclid$|fbclid$|msclkid$|trk$|trkInfo$|refId$|trackingId$|lipi$|src$|source$|ref$|referrer$|from$|tk$|advn$|vjs$|lever-source|lever-origin|ashby_)/i;
 
-// A web address, or null for anything else.
 export function webUrl(input: string): URL | null {
   try {
     const url = new URL(input);
@@ -104,7 +103,6 @@ export function canonicalJobUrl(input: string): string | null {
     return clean(url);
   }
   if (site === "workday") {
-    // Each step of applying (".../apply/applyManually") is the same job.
     url.search = "";
     url.pathname = url.pathname.replace(/\/apply(?:\/.*)?$/i, "").replace(/\/$/, "") || "/";
     return clean(url);

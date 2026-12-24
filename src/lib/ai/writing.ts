@@ -37,7 +37,6 @@ const QUESTION_CHARS = { min: 8, max: 500 } as const;
 const JOB_FIELD_CHARS = 200;
 const LETTER_FLOOR_WORDS = 110;
 const ANSWER_FLOOR_WORDS = 45;
-// One budget for both calls: the first may use all of it, and a retry starts only if it can finish.
 const TOTAL_DEADLINE_MS = 50_000;
 const MIN_RETRY_MS = 15_000;
 
@@ -65,7 +64,6 @@ type Prepared = {
   sources: string[];
   lines: string[];
   languages: Languages;
-  // The resume's and the post's languages, which the guards read in.
   langs: NumberLangs;
 };
 
@@ -97,7 +95,6 @@ function prepare(resume: Resume, input: WritingInput, ui: Locale = "en"): Prepar
   return { job, shownText, redactor, sources, lines, languages, langs };
 }
 
-// A resume, post or question can't open or close a data tag of its own.
 function dataTag(name: DataTag, body: string): string {
   return tag(name, defuseTags(body));
 }
@@ -125,7 +122,6 @@ function needsRetry(check: ProseCheck): boolean {
   );
 }
 
-// polish() drops stock-phrase sentences, so a draft that stays full length without them is kept.
 function clichesDropCleanly(check: ProseCheck, range: Range, prepared: Prepared): boolean {
   if (check.upgrades.length > 0 || check.unbacked.length > 0 || check.maskedNumbers > 0) {
     return false;
@@ -234,7 +230,6 @@ const LIKE_LABELS: Record<JobLikeKind, string> = {
   skills: "The skills it uses",
 };
 
-// The parts of the job the person picked it for, one line each; empty when they picked none.
 function likesTag(likes: readonly JobLike[]): string {
   const lines = [...new Map(likes.map((like) => [like.kind, like])).values()].map(
     (like) => `- ${LIKE_LABELS[like.kind]}: ${clip(oneLine(like.text), JOB_FIELD_CHARS)}`,

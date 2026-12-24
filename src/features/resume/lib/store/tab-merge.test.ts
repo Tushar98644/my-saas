@@ -10,7 +10,6 @@ const NOW = 1_000_000_000;
 
 const resume = (title: string, updatedAt = NOW - 10_000) => resumeAt(title, updatedAt);
 
-// What another tab's save holds after a round trip through JSON: equal, but new objects.
 function saved(state: PersistedStudio): SavedStudio {
   return structuredClone(state);
 }
@@ -125,7 +124,6 @@ describe("mergeSaves", () => {
     expect(state.versions[was.id]?.map((v) => v.resume.title)).toEqual(["There"]);
     expect(extra).toBe(true);
 
-    // The other tab takes that in as it is; only one of them had changed since.
     const other = mergeSaves(studio([there]), saved(studio([there])), saved(state), {}, NOW);
     expect(other.state.versions[was.id]).toHaveLength(1);
     expect(other.extra).toBe(false);
@@ -148,7 +146,6 @@ describe("mergeSaves", () => {
     expect(ids).toHaveLength(VERSION_LIMIT);
     expect(ids.slice(0, 2)).toEqual(["there", "also"]);
     expect(ids).not.toContain("here-0");
-    // Over the limit, the oldest copy kept for you goes first, as when saving one.
     expect(ids).not.toContain(`here-${VERSION_LIMIT - 1}`);
   });
 

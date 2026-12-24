@@ -1,12 +1,4 @@
-// The daily workflow's own job database (docs/job-files.md, "Job database in the workflow"): a PGlite folder that
-// the job steps use through JOB_DB_DIR (src/db/job-db.ts), kept between runs as one archive in the private R2 bucket
-// (src/features/jobs/lib/db/state.ts). Off unless the repository variable JOB_DB_IN_CI is 1.
-//   bun scripts/db/job-db.ts restore --dir D      the newest whole archive into D (the read-only key will do)
-//   bun scripts/db/job-db.ts bootstrap --dir D    once: today's job tables from DATABASE_URL (Supabase) into a new D
-//   bun scripts/db/job-db.ts save --dir D          D back to R2: vacuum full, archive, pointer, keep the last 2
-// R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (the export's writer key). --store FOLDER uses a folder in
-// place of R2 (a laptop, tests); bootstrap --from-pglite DIR copies from a local PGlite in place of DATABASE_URL.
-// In GitHub Actions restore and bootstrap add JOB_DB_DIR, JOB_DB_RUNS and JOB_DB_BOOTSTRAP to $GITHUB_ENV.
+// The daily workflow's job database, kept between runs as one archive in the private R2 bucket.
 import { appendFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
@@ -37,8 +29,6 @@ const mb = (n: number) => `${(n / 1048576).toFixed(1)} MB`;
 const secs = (since: number) => `${((performance.now() - since) / 1000).toFixed(1)} s`;
 const say = (line: string) => console.log(`job db: ${line}`);
 
-// readOnly: a restore may use the read-only key (R2_READ_ACCESS_KEY_ID, R2_READ_SECRET_ACCESS_KEY), e.g. on a laptop
-// or in the Content stats workflow.
 function storeFromArgs({ readOnly = false } = {}): StateStore {
   const folder = arg("--store");
   if (folder) return folderStateStore(path.resolve(folder));
@@ -48,7 +38,6 @@ function storeFromArgs({ readOnly = false } = {}): StateStore {
   return r2StateStore(new R2Client(config, { usageBucket: write ? bucketName("private") : null }));
 }
 
-// For the steps after this one in the same job.
 function exportEnv(values: Record<string, string>) {
   const file = process.env.GITHUB_ENV;
   if (!file) return;
@@ -65,7 +54,7 @@ const runId = () =>
     ? `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT ?? "1"}`
     : `l${Date.now().toString(36)}`;
 
-// 80% of the job database's size limit (store.ts CI_JOB_DB_LIMITS.maxDatabaseBytes, 1,500 MB).
+// 80% of CI_JOB_DB_LIMITS.maxDatabaseBytes (store.ts).
 const COMPACT_OVER_MB = 1_200;
 
 async function databaseMb(dir: string): Promise<number> {
@@ -86,15 +75,13 @@ async function restore(dir: string) {
   const fetched = secs(started);
   const unpacking = performance.now();
   await unpackTo(bytes, dir);
-  // A database near its size limit is compacted first, so the room check (store.ts jobRoom) reads jobs and not the
-  // space an older run's rewrites left (archives saved before every save vacuumed full).
+  // Compacted first near the limit, so the room check reads jobs and not the space rewrites left.
   const restored = await databaseMb(dir);
   let compacted: number | null = null;
   if (restored > COMPACT_OVER_MB)
     try {
       compacted = (await settleDir(dir)).mb;
     } catch (error) {
-      // The run goes on with the archive as it was saved.
       say(
         `::warning::vacuum full after the restore failed (${String(error).slice(0, 200)}); unpacked again.`,
       );
@@ -165,7 +152,6 @@ async function bootstrap(dir: string) {
     }
     from = supabase;
   }
-  // A new folder with every migration applied, as each later run opens it (src/db/local.ts).
   const { rm } = await import("node:fs/promises");
   await rm(dir, { recursive: true, force: true });
   process.env.OTTO_PGLITE_DIR = dir;

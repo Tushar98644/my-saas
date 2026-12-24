@@ -6,6 +6,8 @@ import { failToast } from "@/features/account/components/fail-toast";
 import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { api } from "@/lib/api/client";
 import type { JobMatchesResponse, MatchedJob } from "@/lib/api/types";
+import { jobWaiting } from "@/features/tailor/components/job/queued-job";
+import { peekQueuedJob } from "@/features/tailor/components/session";
 import { useJobActions } from "./use-job-actions";
 import type { SavedMark } from "./use-job-matches";
 
@@ -32,12 +34,14 @@ let marks: SavedMark[];
 const job = (id: string): MatchedJob => page.jobs.find((item) => item.id === id)!;
 const shown = () => [page.savedCount, ...page.jobs.filter((j) => j.saved).map((j) => j.id)];
 
-function openPage(free = false) {
+const studio = { open: vi.fn() };
+
+function openPage(free = false, resume: { id: string } | null = { id: "r1" }) {
   let actions!: ReturnType<typeof useJobActions>;
   function Page() {
     actions = useJobActions({
       data: page,
-      resume: { id: "r1" } as never,
+      resume: resume as never,
       copies: [],
       applications: [],
       userId: "u1",
@@ -45,7 +49,7 @@ function openPage(free = false) {
         page = change(page);
         marks.push(mark);
       },
-      actions: {} as never,
+      actions: studio as never,
       free,
     });
     return null;
@@ -54,7 +58,6 @@ function openPage(free = false) {
   return actions;
 }
 
-// Settled by hand, so each test picks the order the answers land in.
 function answers() {
   const waiting = new Map<string, PromiseWithResolvers<never>>();
   vi.mocked(api.saveJob).mockImplementation((id) => {
@@ -120,6 +123,56 @@ describe("tailoring to a job the server refuses", () => {
     vi.mocked(api.jobPost).mockRejectedValue(refused);
     await openPage(true).tailor(job("a"));
     expect(failToast).toHaveBeenCalledWith("Couldn't open that job", refused);
+  });
+});
+
+describe("a job's Tailor link opened by its id", () => {
+  const post = {
+    text: "Care for patients.",
+    job: {
+      id: "c",
+      url: "",
+      source: "greenhouse",
+      title: "Nurse",
+      company: "Harbour Clinic",
+      location: "Berlin",
+      postedAt: 1,
+    },
+  };
+  beforeEach(() => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal("window", {
+      sessionStorage: {
+        getItem: (key: string) => kept.get(key) ?? null,
+        setItem: (key: string, value: string) => void kept.set(key, value),
+        removeItem: (key: string) => void kept.delete(key),
+      },
+    });
+    studio.open.mockClear();
+    vi.mocked(api.jobPost).mockResolvedValue(post as never);
+    return () => vi.unstubAllGlobals();
+  });
+
+  it("opens the studio on it with a resume", async () => {
+    await openPage(true).tailorById("c", null);
+    expect(peekQueuedJob()).toMatchObject({ jobId: "c", title: "Nurse" });
+    expect(studio.open).toHaveBeenCalledWith("r1", "tailor");
+  });
+
+  it("keeps the job for the first resume when there is none yet", async () => {
+    await openPage(true, null).tailorById("c", null);
+    expect(jobWaiting()).toBe(true);
+    expect(peekQueuedJob()).toMatchObject({ jobId: "c", company: "Harbour Clinic" });
+    expect(studio.open).not.toHaveBeenCalled();
+  });
+
+  it("keeps nothing of a job that has closed", async () => {
+    vi.mocked(api.jobPost).mockResolvedValue({
+      ...post,
+      job: { ...post.job, closed: true },
+    } as never);
+    await openPage(true, null).tailorById("c", null);
+    expect(jobWaiting()).toBe(false);
   });
 });
 

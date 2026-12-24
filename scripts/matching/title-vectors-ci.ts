@@ -1,11 +1,4 @@
-// The daily workflow's title vector and match index steps, on GitHub's runner straight against the
-// database, so Vercel spends none of its daily CPU on them (src/features/jobs/lib/match/title-vectors-ci.ts):
-//   bun scripts/matching/title-vectors-ci.ts waiting OUT.json [--limit N]   the titles still waiting, as {"keys": [...]}
-//   bun scripts/matching/title-vectors-ci.ts save VECTORS.json               what scripts/matching/title-vectors.py embed wrote
-//   bun scripts/matching/title-vectors-ci.ts rebuild                         the match index and counts
-// Uses DATABASE_URL or POSTGRES_URL (the pooler): GitHub's IPv4-only runners can't reach the direct host; with
-// JOB_DB_DIR, the workflow's own job database (src/db/job-db.ts). --app steps use APP_DATABASE_URL, the app's database,
-// for the titles people chose (docs/job-files.md).
+// Uses the pooler: GitHub's IPv4-only runners can't reach the database's direct host.
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { schema, type Db } from "@/db/client";
@@ -19,7 +12,6 @@ import {
 import "@/features/jobs/lib/job-titles/kind-model-file";
 import { jobRows } from "@/features/jobs/lib/store/store";
 
-// The app's own pool size, so the rebuild runs as it did inside the site.
 const CONNECTIONS = 5;
 
 async function main(): Promise<number> {
@@ -55,13 +47,12 @@ async function main(): Promise<number> {
     const before = step.step === "rebuild" ? await jobRows(db) : 0;
     console.log(await runTitleVectorsStep(db, step, Date.now()));
     if (step.step !== "rebuild") return 0;
-    // The build writes every changed board again, and never adds or closes a job.
     const after = await jobRows(db);
     if (after === before) return 0;
     refuseJobDb(`${before} jobs before the match index build, ${after} after it`);
     return 1;
   } finally {
-    // Closed so the step ends as soon as the work does (and PGlite writes its last pages).
+    // PGlite writes its last pages only on a clean shutdown.
     await closeJobDb();
   }
 }

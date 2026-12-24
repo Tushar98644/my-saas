@@ -1,10 +1,4 @@
 /** @jsxImportSource @/lean */
-// Brazil's five labour calculators as plain HTML, one template for all: rescisão, férias, hora extra, FGTS and 13º
-// salário (/pt-br/salary-to-hourly-calculator/calculadora-rescisao and the rest, src/features/salaries/lib/br-labor-words.ts).
-// Each page has a working form (src/lean/client/br-labor.ts runs it with src/features/salaries/lib/br-labor-form.ts, the same
-// code that prints its example here), a worked example, a short rules table, questions and the laws they rest on,
-// and links to the other four and to the salário líquido calculator. Portuguese only, written to public/_l/p by
-// scripts/site-build/lean-build.ts beside the salary amount pages.
 import { SEO_PATHS } from "@/content/paths";
 import { money } from "@/features/salaries/lib/amount-copy";
 import { payAmountPath } from "@/features/salaries/lib/amounts";
@@ -72,8 +66,6 @@ const DEPENDENTS = int("d", "0", 0, 20);
 const START = "2024-03-01";
 const END = "2026-07-15";
 
-// Each form's fields with the example's values, which the page prints worked out before the script runs, and the
-// figures the page's sentences quote from that example.
 const EXAMPLES: Record<
   LaborKind,
   (on: Date) => { fields: FieldRule[]; values: Record<string, string | number> }
@@ -208,7 +200,6 @@ const EXAMPLES: Record<
   },
 };
 
-// The saque-aniversário annex as the FGTS page's table; the other pages' rules are words.
 function fgtsRules(): string[][] {
   const words = { bandFirst: "até {to}", band: "de {from} até {to}", bandTop: "acima de {from}" };
   const bands = bandNames(SAQUE_ANIVERSARIO, words, brl, 0.01);
@@ -217,13 +208,18 @@ function fgtsRules(): string[][] {
   ]);
 }
 
-// The row each answer comes down to.
 const LABOR_MAIN: Record<LaborKind, string> = {
   rescisao: "net",
   ferias: "net",
   "hora-extra": "total",
   fgts: "balance",
   "decimo-terceiro": "net",
+};
+const LABOR_PARTS: Partial<Record<LaborKind, readonly string[]>> = {
+  rescisao: ["net", "inss", "irrf", "discount"],
+  ferias: ["net", "inss", "irrf"],
+  "hora-extra": ["at50", "at100", "night", "dsr"],
+  "decimo-terceiro": ["net", "inss", "irrf"],
 };
 
 export async function renderSalaryLabor(kind: LaborKind, assets: LeanAssets): Promise<string> {
@@ -241,11 +237,13 @@ export async function renderSalaryLabor(kind: LaborKind, assets: LeanAssets): Pr
     words: { ...c, ...w },
     values: { salary: whole(salary), ...values },
     form: {
+      currency: "BRL",
       id: LABOR_FORM_ID[kind],
       says: { e: c.empty, order: c.order },
-      name: w.form.title,
+      title: w.form.title,
       fields: worded(fields, w.form),
       main: LABOR_MAIN[kind],
+      parts: LABOR_PARTS[kind],
       labels: w.rows,
       rows: Object.fromEntries(LABOR_ROWS[kind].map((row) => [row, brl(example.rows[row] ?? 0)])),
       note: example.note,

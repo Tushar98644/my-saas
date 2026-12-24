@@ -36,7 +36,6 @@ const LANGUAGES: readonly string[] = [
 
 type Extra = { label: string; forms?: readonly string[]; exact?: boolean; language?: boolean };
 
-// Unambiguous skills, tools and licences the job feed's vocabulary doesn't cover, so non-tech posts get read too.
 const EXTRA: readonly Extra[] = [
   { label: "Patient care" },
   { label: "Cerner" },
@@ -213,7 +212,6 @@ export function namesLanguage(text: string): boolean {
   return LANGUAGE_NAME.test(text);
 }
 
-// "German is a plus" names the language; "German market experience" doesn't.
 function aboutLanguage(clause: string): boolean {
   if (LANGUAGE_CONTEXT.test(clause)) return true;
   const rest = clause.replace(LANGUAGE_NAMES, " ").replace(LANGUAGE_FILLER, " ");
@@ -230,7 +228,6 @@ export type Candidate = {
 
 const VOCABULARY_KEYS: ReadonlySet<string> = new Set([...SKILL_LABELS].map(termKey));
 
-// A single word the job feed reads (Golang, Tailwind) is left to it; a longer phrase that only contains one (SQL Server) is not.
 function inVocabulary(spelling: string): boolean {
   if (VOCABULARY_KEYS.has(termKey(spelling))) return true;
   return !/\s/.test(spelling.trim()) && findSkills(spelling).length > 0;
@@ -324,7 +321,6 @@ export function findCandidates(clause: string): Candidate[] {
   return found;
 }
 
-// Distinct skills, so BLS and "basic life support" count once.
 export function candidateCount(): number {
   const labels = [...candidateMap().values()].map((candidate) => termKey(candidate.label));
   return new Set([...labels, ...VOCABULARY_KEYS]).size;

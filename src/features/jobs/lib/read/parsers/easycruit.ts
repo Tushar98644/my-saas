@@ -2,9 +2,7 @@ import { decodeEntities } from "@/features/jobs/lib/posting/html";
 import { toTime } from "@/features/jobs/lib/posting/posting";
 import { FeedShapeError, httpsLink, joinLocation, REMOTE_WORDS, type RawJob } from "./shared";
 
-// An employer's vacancies on EasyCruit (Visma), used in Norway, Sweden, Denmark and the Netherlands: the XML list each
-// career site exports for other sites, `{company}.easycruit.com/export/xml/vacancy/list.xml`. robots.txt allows all but
-// /intranet/ (docs/job-sources.md, 2026-12-21). It holds title, place, dates and type; the post is read live.
+// robots.txt allows all but /intranet/.
 
 export const easycruitListUrl = (company: string) =>
   `https://${company}.easycruit.com/export/xml/vacancy/list.xml`;
@@ -39,7 +37,6 @@ export function parseEasycruit(xml: string, company: string, host: string): RawJ
     );
     const town = field(vacancy, "Location");
     const [country, ...others] = [...new Set(countries)];
-    // One country completes the town; several are places of their own.
     const location =
       country && others.length === 0
         ? [town, country].filter(Boolean).join(", ")

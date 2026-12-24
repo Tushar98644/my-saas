@@ -86,7 +86,6 @@ export function BulletList({
           ))}
         </ul>
       ) : null}
-      {/* The row, not each key, is pulled left, so a key that wraps lines up with the first. */}
       <div className="mt-2 -ml-4 flex flex-wrap items-center gap-x-3 gap-y-1">
         <Button
           id={addLineButtonId(parentId)}

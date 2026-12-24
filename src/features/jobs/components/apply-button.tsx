@@ -7,7 +7,6 @@ import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { MatchedJob } from "@/features/jobs/lib/types";
 
-// The way to the employer's own page: a link on Pro, the Pro dialog on Free (its jobs come without their link).
 export function ApplyButton({
   job,
   free,

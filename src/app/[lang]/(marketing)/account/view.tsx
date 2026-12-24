@@ -14,7 +14,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: meta.title, robots: { index: false, follow: false } };
 }
 
-// The panel's cards (each a labelled region) are raised like the kit's cards.
 const CARDS = "[&_[role=region]]:rounded-[20px] [&_[role=region]]:shadow-[var(--ring),var(--sh-1)]";
 
 export default async function AccountPage() {
@@ -25,7 +24,6 @@ export default async function AccountPage() {
         <h1 className={cn(SECTION_TITLE_CLASSES, "group-has-data-sign-in/account:hidden")}>
           {words.heading}
         </h1>
-        {/* An error narrows only the panel, so the heading stays where the loading page put it; sign-in swaps both for its own, like /login. */}
         <div
           className={cn(
             k.panel,

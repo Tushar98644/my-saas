@@ -186,7 +186,6 @@ export function nothingToSummarize(input: SummaryInput): SummaryResult | null {
   return input.mode === "write" && !hasFacts(input.resume) ? { options: [] } : null;
 }
 
-// The message opens with the languages when any isn't English.
 function opening(languages: Languages): string[] {
   const tag = languagesTag(languages);
   return tag ? [tag] : [];

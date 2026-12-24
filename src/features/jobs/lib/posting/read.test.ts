@@ -148,7 +148,6 @@ describe("readJob on job boards", () => {
     fakeNet.requests.length = 0;
     const second = await read("https://acme.jobs.personio.de/job/12?language=en");
     expect(second.text).toContain("We are looking for a backend engineer");
-    // Its page is empty in English too.
     expect(second.url).toBe("https://acme.jobs.personio.de/job/12");
     expect(fakeNet.urls()).toEqual([english, own]);
 
@@ -285,7 +284,6 @@ describe("postingFromHtml", () => {
     const { text } = postingFromHtml(html, url);
     expect(text).toContain("We are looking for a backend engineer");
     expect(text).not.toMatch(/cookie|View all jobs/i);
-    // A page with nothing but its notice has no post.
     const empty = html.replace(/<div id="innershell">[\s\S]*<\/aside><\/div>/, "");
     expect(reasonSync(() => postingFromHtml(empty, url))).toBe("no_text");
   });

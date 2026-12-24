@@ -1,4 +1,3 @@
-// Emails each account once that Dodo Payments takes over payments from Paddle; dry run by default, --help lists the options.
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { connectionTarget, DIRECT_URL_VARS, directDatabaseUrl } from "../../src/db/connection";

@@ -8,7 +8,6 @@ import type { Messages } from "@/i18n/messages";
 import en from "@/data/texts/en/students.json";
 import type { Localize } from "@/i18n/pages";
 
-// Also printed in llms-full.txt.
 export function studentsFaq(t: Messages["students"]["faq"], format: Format, href: Localize) {
   const linkTo = (path: string) => ({
     link: (chunk: string) => <TextLink href={href(path)}>{chunk}</TextLink>,

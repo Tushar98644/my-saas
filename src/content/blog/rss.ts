@@ -22,7 +22,6 @@ function rssDate(day: string): string {
 
 const BLOG_FEED_TITLE = `${BRAND.name} blog`;
 
-// The blog as RSS 2.0, newest article first.
 export function blogRss(base: string): string {
   const home = absoluteUrl(SEO_PATHS.blog, base);
   const items = BLOG_ARTICLES.map((article) => {

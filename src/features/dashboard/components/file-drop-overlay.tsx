@@ -7,7 +7,6 @@ import { toast } from "@/components/ui/toast";
 import { useMessages } from "@/i18n/client";
 import { carriesFiles, dropHint, droppedResume } from "./drop-upload";
 
-// A modal dialog makes the page under it inert, so a drop there is refused instead of taken.
 const dialogOpen = () => document.querySelector("dialog[open]") !== null;
 
 export function FileDropOverlay() {
@@ -15,7 +14,6 @@ export function FileDropOverlay() {
   const { fileCheck } = useMessages("ui");
   const router = useRouter();
   const [shown, setShown] = useState(false);
-  // Stays up from the drop until the studio replaces the page, so the drop is seen to work.
   const [opening, setOpening] = useState<string | null>(null);
 
   const take = useEffectEvent(async (files: File[]) => {
@@ -25,11 +23,9 @@ export function FileDropOverlay() {
       return;
     }
     const { file } = dropped;
-    // At Free's limit, "Replace it" in the upgrade prompt runs this again.
     const open = async (): Promise<void> => {
       setOpening(file.name);
       try {
-        // The hand-off loads with the first drop, not with the page.
         const { openStudioWithFile } =
           await import("@/features/match-check/components/open-studio");
         if (await openStudioWithFile(file, () => void open())) {

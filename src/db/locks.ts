@@ -15,11 +15,8 @@ export async function lockUser(tx: Tx, userId: string): Promise<boolean> {
   return rows.length > 0;
 }
 
-// The lists with a cap per account (public.account_room).
 type CappedList = "applications" | "writings" | "saved_posts" | "saved_jobs";
 
-// lockUser and a count in the same statement as the write they guard: how many the account has, and whether it has
-// `same` already. No row: no such account.
 export function roomPart(
   userId: string,
   list: CappedList,
@@ -31,6 +28,5 @@ export function roomPart(
   });
 }
 
-// lockUser as a write's source: one row, or none once the account is gone.
 export const fromAccount = (userId: string): SQL =>
   sql`from (select 1 from ${users} where ${users.id} = ${userId}::uuid for no key update) account`;

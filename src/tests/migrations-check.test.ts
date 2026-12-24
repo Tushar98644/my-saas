@@ -61,7 +61,6 @@ const squawk = (args: string) => `squawk-cli@2.72.0 ${args}`;
 
 beforeAll(() => {
   mkdirSync(path.join(dir, "bin"));
-  // Stands in for squawk: records its arguments and fails the file named in SQUAWK_FAIL.
   writeFileSync(
     path.join(dir, "bin", "bunx"),
     '#!/bin/sh\necho "$*" >> "$SQUAWK_LOG"\nif [ -n "$SQUAWK_FAIL" ]; then case "$*" in *"$SQUAWK_FAIL"*) exit 1 ;; esac; fi\n',

@@ -25,7 +25,7 @@ function envelopeDsn(envelope: string): string | undefined {
   }
 }
 
-// Only our own project: the address is built from our DSN, so the relay can't be pointed anywhere else.
+// The address is built from our DSN, so the relay can't be pointed anywhere else.
 export function envelopeTarget(envelope: string, ownDsn: string | undefined): string | null {
   const own = parseDsn(ownDsn);
   const sent = parseDsn(envelopeDsn(envelope));

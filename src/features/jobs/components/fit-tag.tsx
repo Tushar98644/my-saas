@@ -5,7 +5,6 @@ import type { JobMatch } from "@/features/jobs/lib/types";
 import type { JobsMessages } from "@/features/dashboard/components/i18n";
 import { PAINT, TAG } from "@/features/dashboard/components/paint";
 
-// Each fit's paint: the mark on its tag, the line on top of its card and its meter.
 const FIT_PAINT = {
   strong: PAINT.blue,
   good: PAINT.sky,

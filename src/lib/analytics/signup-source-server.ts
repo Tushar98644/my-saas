@@ -11,9 +11,7 @@ export type SignupSourceColumns = Pick<
   | "signupRef"
 >;
 
-// The visitor's otto_src cookie, cleaned again here: the browser wrote it, so it is never trusted as is.
-// Null outside a request (scripts, tests) or when there is none. Imported late: users.ts is loaded by the
-// test helpers that mock next/headers, so a static import would close that loop.
+// The browser wrote this cookie, so clean it again. Imported late: a static import would loop.
 export async function readSignupSource(): Promise<SignupSource | null> {
   try {
     const { cookies } = await import("next/headers");

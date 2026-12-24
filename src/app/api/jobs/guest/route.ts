@@ -17,7 +17,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-// Signed out, right after an upload: the body holds skills, titles, years and a country read in the browser, never the resume.
+// The body holds skills, titles, years and a country read in the browser, never the resume.
 export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {
   const blocked = rejectCrossSite(req) ?? rejectNonJson(req);
   if (blocked) return blocked;
@@ -40,7 +40,7 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
       copy: { words: await loadMessages(locale, "matchReasons"), locale },
     });
     log.info("jobs.guest_shown", { jobs: result.jobs.length, widened: result.widened });
-    // Signed out: no apply links (src/features/jobs/lib/match/paywall.ts).
+    // Signed out: no apply links.
     const response: Omit<GuestJobsResponse, "ok"> = { ...result, jobs: lockJobs(result.jobs) };
     return ok(response, { headers: NO_STORE });
   } catch (error) {

@@ -43,7 +43,6 @@ export function OriginalLine({ text, marks = [] }: OriginalLineProps) {
   );
 }
 
-// Otto's own line, apart from yours at a glance: his face on a soft violet.
 export function OttoLine({
   state = "ready",
   children,
@@ -75,7 +74,6 @@ export function OttoLine({
   );
 }
 
-// Otto's words with the blanks that only the person can fill marked.
 export function WithBlanks({ text }: { text: string }) {
   return splitPlaceholders(text).map((part, index) =>
     part.placeholder ? (

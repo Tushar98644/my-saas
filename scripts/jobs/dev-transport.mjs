@@ -2,7 +2,7 @@
 
 export async function sendPinned({ url, headers, signal, body }) {
   const method = body === undefined ? "GET" : "POST";
-  // Bun can wait past the signal for a connection that never opens: 133 s for a 90 s limit (2026-12-22).
+  // Bun can wait past the signal for a connection that never opens.
   const aborted = new Promise((_, reject) => {
     signal.addEventListener("abort", () => reject(signal.reason), { once: true });
   });

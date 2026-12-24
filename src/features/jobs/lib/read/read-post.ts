@@ -1,9 +1,7 @@
 import { api, ApiClientError } from "@/lib/api/client";
 
-// url: where to apply, for an account whose plan shows it.
 export type ShownPost = { text: string; cut: boolean; url?: string | null };
 
-// A job's description as this visitor may read it: all of it signed in, else its first lines and `cut`.
 export async function readShownPost(
   id: string,
   signedIn: boolean,

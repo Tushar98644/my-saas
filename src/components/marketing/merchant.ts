@@ -1,4 +1,4 @@
-// Dodo Payments resells every order as merchant of record; the disclosure stays in draft until Dodo compliance approves it (MSA 2.1).
+// Dodo Payments is merchant of record and must approve this disclosure (MSA 2.1).
 export const MERCHANT = {
   name: "Dodo Payments",
   disclosure:

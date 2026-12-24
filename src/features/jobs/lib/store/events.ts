@@ -33,7 +33,6 @@ export function shownJobs(jobs: readonly MatchedJob[]): ShownJob[] {
   }));
 }
 
-// Each part 0 to 1 kept as one byte, so an impression's features cost five bytes.
 export function featureBytes(features: readonly number[] | null): Buffer | null {
   if (!features || features.length === 0) return null;
   return Buffer.from(features.map((part) => Math.round(Math.max(0, Math.min(1, part)) * 255)));
@@ -62,7 +61,6 @@ export async function logImpressions(
   if (jobs.length > 0) await db.insert(matchEvents).values(impressionRows(context, jobs));
 }
 
-// The same rows, written by a larger statement; null when there is nothing to log.
 export const impressionsPart = (db: Db, context: ImpressionContext, jobs: readonly ShownJob[]) =>
   jobs.length === 0
     ? null
@@ -92,8 +90,6 @@ export async function logAction(
   });
 }
 
-// Passes teach the ranking only once they agree: 3 for the same reason and the same level, place or
-// kind of role within 60 days. Jobs that have closed since are no longer counted.
 export const LEARN_AFTER = 3;
 export const LEARN_WINDOW_MS = 60 * DAY_MS;
 const TAUGHT_BY: ReadonlySet<string> = new Set(["role", "level", "place"]);

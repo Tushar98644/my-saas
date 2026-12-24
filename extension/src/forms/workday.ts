@@ -3,8 +3,6 @@ import { all, oneLine, type PageNode } from "../page/dom";
 import { waitFor } from "./apply";
 import { websiteLinks } from "./plan";
 
-// Workday's My Experience lists start empty and grow one panel per press of the list's own Add.
-
 export type PanelKind = "work" | "education" | "websites";
 export type PanelList = { kind: PanelKind; panels: number; add: PageNode | null };
 
@@ -41,7 +39,6 @@ function sectionOf(form: PageNode, rule: (typeof LISTS)[number]): PageNode | nul
   for (const node of all(form, "[data-automation-id]")) {
     if (rule.section.test(node.getAttribute("data-automation-id") ?? "")) return node;
   }
-  // Newer markup names each list's group by its heading.
   for (const node of all(form, "[role='group'][aria-labelledby]")) {
     const id = (node.getAttribute("aria-labelledby") ?? "").split(/\s+/)[0] ?? "";
     const heading = id ? form.querySelector(`[id="${id.replace(/"/g, '\\"')}"]`) : null;
@@ -89,7 +86,6 @@ export function panelsWanted(fill: FillProfile): Record<PanelKind, number> {
   };
 }
 
-// Presses a list's Add until it holds one panel per entry, waiting for each new panel before the next press.
 export async function addPanels(
   lists: () => PanelList[],
   wanted: Record<PanelKind, number>,

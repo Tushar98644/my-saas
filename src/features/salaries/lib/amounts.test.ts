@@ -10,7 +10,6 @@ import {
   payAmountsFor,
 } from "./amounts";
 
-// Every company and amount has its page here (kept.test.ts checks the real list).
 vi.mock("@/features/salaries/lib/kept-amounts", () => ({ keptAmount: () => true }));
 
 const payAmountBySlug = (slug: string, locale: Locale = "en") =>
@@ -70,9 +69,7 @@ describe("links between English pay amount pages", () => {
   it("links an hour's pay to its year and back, or to the nearest page", () => {
     expect(otherWayAmount(payAmountBySlug("25-an-hour")!)?.slug).toBe("52000-a-year");
     expect(otherWayAmount(payAmountBySlug("52000-a-year")!)?.slug).toBe("25-an-hour");
-    // $60,000 a year is $28.85 an hour.
     expect(otherWayAmount(payAmountBySlug("60000-a-year")!)?.slug).toBe("29-an-hour");
-    // $100 an hour is $208,000 a year; the yearly pages run in 5,000s there.
     expect(otherWayAmount(payAmountBySlug("100-an-hour")!)?.slug).toBe("210000-a-year");
     expect(otherWayAmount(payAmountBySlug("3000-a-month", "pt-BR")!)).toBeUndefined();
   });

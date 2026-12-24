@@ -38,7 +38,6 @@ async function signIn(plan: "free" | "pro" = "pro"): Promise<SessionUser> {
   return plan === "free" ? user : setPlan(user, plan);
 }
 
-// As POST /api/start asks: for the signed-in account, and the resume versions its browser holds.
 async function seedsOf(user: SessionUser, synced: KnownResumes = {}) {
   const account = await signedIn({ reads: (id, now) => startReads(id, now, { synced }) });
   if (!account) throw new Error("signed out");
@@ -64,7 +63,6 @@ describe("startSeeds", () => {
     expect(await seeds.savedPosts).toEqual(await routeJson(readSavedPosts()));
   });
 
-  // The owner's limit (2026-12-22): 3 a page, the sign-in's own read included, and Matches needs the other two.
   it("reads the database once for everything", async () => {
     const user = await signIn();
     expect((await countStatements(() => seedsOf(user)))[1]).toBe(1);
@@ -88,7 +86,6 @@ describe("startSeeds", () => {
       savedAt: at,
       updatedAt: at,
     });
-    // The same job saved on Otto: both answers say so.
     const jobId = randomUUID();
     const job = { url: "https://acme.example/1" } as never;
     await db.insert(savedJobs).values({ userId: user.id, jobId, savedAt: at, job });
@@ -165,7 +162,6 @@ describe("startSeeds", () => {
     const behind = { ...current, [newer.id]: 2_500 };
     expect(listFromVersions(await versionsFor(behind), behind)).toEqual(await answerFor(behind));
     expect(listFromVersions(await versionsFor({}), {})).toEqual(await answerFor({}));
-    // Edited here since its last save: its version isn't the one the browser said it had, so it asks the route.
     expect(listFromVersions(versions, { ...current, [kept.id]: 2_100 })).toBeNull();
   });
 });

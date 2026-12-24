@@ -141,7 +141,6 @@ describe("bootstrap copy", () => {
         select 'greenhouse', 'b' || n, n, 'Co ' || n from generate_series(1, 30) n`);
       await source.exec(`insert into public.titles (id, text, code, occ, sim, seen)
         select n, 'title ' || n, decode(repeat('01', 64), 'hex'), 0, 0, 20000 from generate_series(1, 50) n`);
-      // A job with no skills: COPY binary can't read an empty int2vector back.
       await source.exec(`insert into public.job_packs (board, part, lo, n, sig, skills, cold)
         values (1, 0, 1, 3, 1, array['3 5', '', '7']::text[]::int2vector[], ''), (2, 0, 1, 0, 1, '{}', '')`);
       const copied = await copyJobTables(async (table, columns) => {
@@ -293,7 +292,6 @@ describe("people's titles in the app's database", () => {
     expect(first.get(4)).toMatchObject({ text: 'title "4"', seen: today(NOW - 9 * DAY) });
     expect(await pruneChosenTitles(db, NOW)).toBe(1);
 
-    // Nothing is written again until a stamp is 3 days old; title 5 is no longer common.
     const still = common.slice(0, 3);
     for (const [day, written] of [
       [1, 0],
@@ -308,7 +306,6 @@ describe("people's titles in the app's database", () => {
     const last = await rows();
     expect([...last.keys()].sort()).toEqual([1, 2, 4]);
     expect(last.get(2)).toEqual(first.get(2));
-    // A person's stamp grows once it runs out, never shrinks.
     expect(await shareTitles(db, still, NOW + 12 * DAY)).toBe(3);
     expect((await rows()).get(2)).toMatchObject({ seen: today(NOW + 3 * DAY) });
   });

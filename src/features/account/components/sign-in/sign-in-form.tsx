@@ -28,7 +28,6 @@ import { patchMe, refreshMe, useMe } from "../use-me";
 type Step = "email" | "code" | "done";
 type Pending = "send" | "resend" | "verify";
 type ErrorPlacement = "field" | "form";
-// A new id per error, so the same message twice in a row is still announced twice.
 type FormError = { id: number; message: string; placement: ErrorPlacement };
 
 const LINK_BUTTON =
@@ -58,7 +57,6 @@ export function SignInForm({
   autoFocus = false,
 }: SignInFormProps) {
   const t = useSignInWords(words);
-  // Google is the faster way in, so it takes the forest key; email does only when Google can't work.
   const mode = useMe().me?.auth.mode;
   const emailVariant = googleUnavailable(mode) ? "primary" : "secondary";
   const [step, setStep] = useState<Step>("email");
@@ -193,7 +191,7 @@ export function SignInForm({
         : t.resend;
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col [--color-field:var(--bg)]">
       {step === "email" ? (
         <form noValidate onSubmit={handleEmailSubmit} className="flex flex-col gap-4">
           <GoogleSignIn

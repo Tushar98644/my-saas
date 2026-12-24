@@ -34,12 +34,9 @@ import {
 } from "./suggest-match";
 import { understand } from "./understand";
 
-// GET /api/board/suggest: what a search box offers while typing, and the correction a search with few jobs gets.
-
 export type { SuggestItem } from "./suggest-match";
 
 type Counted = Pick<SuggestItem, "count" | "pay">;
-// Counts are kept per run, an hour at a time.
 const KEPT_MS = HOUR_MS;
 const KEPT_MAX = 5_000;
 let kept: { version: string; counts: Map<string, { at: number; value: Counted }> } | null = null;
@@ -101,18 +98,15 @@ export async function suggestions(
   return inOrder(items);
 }
 
-// Names the browser holds itself (suggest-match.ts): those with the most jobs of each box, with their counts.
 const HELD = 2_500;
 
 const FIELDS = ["what", "where"] as const;
 const mostOf = (keys: readonly Key[], held: number) =>
   [...new Set(keys.map(({ entry }) => entry))].sort((a, b) => b.weight - a.weight).slice(0, held);
 
-// Each name's place in its box's list, and its count: what one of several processes worked out of them.
 export type NameCounts = Record<SuggestField, [at: number, counted: Counted][]>;
 
-// The names' counts, or one share of them (every `of`th from `at`): each is a search of the whole board, most of a
-// minute for all of them, so the daily run splits them between processes (scripts/jobs/ready-answers.ts).
+// Most of a minute for all of them, so the daily run splits them between processes.
 export async function countNames(
   data: BoardData,
   prep: Prepared,
@@ -129,7 +123,6 @@ export async function countNames(
   return out;
 }
 
-// The names' file, from the counts of every share.
 export function suggestFileOf(
   data: BoardData,
   prep: Prepared,
@@ -163,16 +156,11 @@ export async function boardSuggest(
   return { items: await suggestions(data, preparedFor(data, now), query, now) };
 }
 
-// ---- "Did you mean": a word no job has, close to one many have.
-
-// Fewer jobs than this and a search may be misspelled.
 export const FEW_JOBS = 3;
 const MIN_WORD = 4;
-// A correction of a search that did find something needs this many times its jobs.
 const MUCH_MORE = 10;
 const TRIED_WORDS = 3;
 
-// Edits between two words (a swap of neighbours is one), or over `max` when there are more.
 export function editsBetween(a: string, b: string, max: number): number {
   if (Math.abs(a.length - b.length) > max) return max + 1;
   let before: number[] = [];
@@ -198,8 +186,6 @@ export function editsBetween(a: string, b: string, max: number): number {
   return last[b.length]!;
 }
 
-// The words closest to a misspelled one: fewest edits, then the same first letter, then a role or skill before a
-// company, then the most jobs.
 function closeWords(known: Spellings, word: string): string[] {
   const max = word.length >= 8 ? 2 : 1;
   const close: { text: string; edits: number; first: boolean; known: boolean; weight: number }[] =
@@ -223,8 +209,6 @@ function closeWords(known: Spellings, word: string): string[] {
     .map(({ text }) => text);
 }
 
-// The query with its misspelled words corrected, when that search has jobs under the same filters; null when every
-// word is one jobs, roles, skills or companies use.
 export async function correctedQuery(
   prep: Prepared,
   filters: BoardFilters,
@@ -246,7 +230,6 @@ export async function correctedQuery(
   if (wrong.length === 0) return null;
   for (let turn = 0; turn < TRIED_WORDS; turn++) {
     const fixed = [...words];
-    // The last misspelled word's other readings are tried; the rest keep their closest.
     wrong.forEach(({ at, close }, i) => {
       fixed[at] = i === wrong.length - 1 ? (close[turn] ?? "") : close[0]!;
     });

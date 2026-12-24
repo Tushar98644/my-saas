@@ -7,7 +7,6 @@ import {
   type StepLoadState,
 } from "@/features/studio/components/step-loader";
 
-// Starts a download early, for parts that show without a click.
 export function preload<T>(loader: StepLoader<T>): void {
   if (typeof window !== "undefined") void loader.load().catch(() => {});
 }
@@ -33,8 +32,6 @@ export function whenIdle(run: () => void): () => void {
   return () => window.clearTimeout(timer);
 }
 
-// Runs at the first sign of a person on the page (a move, a touch, a key, a scroll), at once from then on: what only
-// they can ask for isn't part of a page's first load.
 const SIGNS = ["pointermove", "pointerdown", "keydown", "wheel", "scroll"] as const;
 let used = false;
 const waiting = new Set<() => void>();
@@ -91,7 +88,6 @@ function useLoadWhen<T>(
   }, [loader, wanted, status]);
 }
 
-// Loads at once when wanted, else once the page is used; null until the code is in.
 export function useLazy<T>(loader: StepLoader<T>, wanted: boolean): T | null {
   const state = useSyncExternalStore(loader.subscribe, loader.getState, loader.getState);
   useLoadWhen(loader, wanted, state.status);

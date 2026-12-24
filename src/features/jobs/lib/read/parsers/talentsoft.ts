@@ -2,10 +2,7 @@ import { decodeEntities } from "@/features/jobs/lib/posting/html";
 import type { JobPage } from "../paged";
 import { FeedShapeError, REMOTE_WORDS, typeFrom } from "./shared";
 
-// An employer's career site on Talentsoft (Cegid), the hiring system of many large French employers and public bodies:
-// `{company}.talent-soft.com/offre-de-emploi/liste-offres.aspx`, about 10 jobs a page with title, day, contract and
-// place. Its robots.txt is empty, so nothing is disallowed; the site's RSS feed holds only the newest 20
-// (docs/job-sources.md, 2026-12-21). The post is one more request, so the list carries no text.
+// Its robots.txt disallows nothing; the RSS feed holds only the newest 20.
 
 export const talentsoftHost = (company: string) => `${company}.talent-soft.com`;
 
@@ -14,15 +11,12 @@ export const talentsoftListUrl = (company: string, page = 1) =>
   `https://${talentsoftHost(company)}/offre-de-emploi/liste-offres.aspx?page=${page}&LCID=1036`;
 
 const CARD = /<(?:div|li)[^>]*class="[^"]*(?:ts-offer-card|ts-offer-list-item)[ "]/;
-// "/offre-de-emploi/emploi-x_1.aspx", "/stelle/stelle-x_1.aspx": the site's own language names the folder.
 const LINK =
   /<a[^>]*href="(?:https:\/\/[a-z0-9.-]+)?(\/[a-z-]+\/[a-z]+-[^"?#]*_(\d{1,12})\.aspx)[^"]*"[^>]*>([\s\S]*?)<\/a>/;
 
-// The card's line for the contract, which is no place. "CDI" says nothing about the hours.
 const CONTRACT =
   /\bstage\b|stagiaire|int[ée]rim|\bCD[DI]\b|dur[ée]e (?:in)?d[ée]termin[ée]e|vacation|alternance|apprentissage|professionnalisation|\bVIE\b|fonctionnaire|contractuel|titulaire|temps (?:plein|partiel|complet)/i;
 
-// France's regions and departments, which many sites give as the place.
 const FRENCH_AREAS = new Set(
   `auvergne rhone alpes|bourgogne franche comte|bretagne|centre val de loire|corse|grand est|hauts de france|ile de france|
   normandie|nouvelle aquitaine|occitanie|pays de la loire|provence alpes cote d azur|paca|guadeloupe|martinique|guyane|
@@ -46,7 +40,6 @@ const plain = (name: string) =>
     .replace(/[^a-z]+/g, " ")
     .trim();
 
-// "Eure et Loir (28)" and "13 - Bouches du Rhône" are in France whatever else the employer's list holds.
 function placeOf(written: string): string {
   const department = /\((?:\d{2,3}|2[AB])\)/.test(written);
   const place = written.replace(/\s*\((?:\d{2,3}|2[AB])\)/, "");
@@ -58,7 +51,7 @@ const clean = (html: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-// "18/12/2026" on a French site and "18.12.2026" on a German one; an English site's 12/11 could be either day.
+// A French and a German form are sure; an English site's 12/11 could be either day.
 function dayOf(written: string, french: boolean): number | null {
   const parts = /^(\d{2})([/.])(\d{2})\2(\d{4})$/.exec(written);
   if (!parts || (parts[2] === "/" && !french)) return null;
@@ -67,7 +60,6 @@ function dayOf(written: string, french: boolean): number | null {
 const ANY_DAY = /^\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}$/;
 
 export function parseTalentsoft(html: string, company: string, token: string): JobPage {
-  // "GEODIS - Résultat de votre recherche (498 offres, page 1)", "Ihr Suchergebnis (112 Stellenangebote, Seite 1)"
   const title = clean(/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "");
   const total = /\(\s*(\d[\d\s]*?)\s+\D+\d+\s*\)/.exec(title)?.[1];
   if (!total) throw new FeedShapeError("talentsoft");

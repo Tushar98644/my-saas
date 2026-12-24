@@ -1,4 +1,4 @@
-// robots.txt as RFC 9309 reads it: our own group, else "*"; the longest matching rule wins, Allow on a tie.
+// RFC 9309: our own group, else "*"; the longest matching rule wins, Allow on a tie.
 
 type Rule = { allow: boolean; pattern: string };
 
@@ -27,8 +27,7 @@ function groups(body: string): Map<string, Rule[]> {
   return out;
 }
 
-// The parts between the stars in order, each at its first place after the last one: no pattern takes longer than one
-// walk along the path.
+// One walk along the path per pattern, so no pattern can make this slow.
 function matches(pattern: string, path: string): boolean {
   const anchored = pattern.endsWith("$");
   const [first, ...rest] = (anchored ? pattern.slice(0, -1) : pattern).split("*");

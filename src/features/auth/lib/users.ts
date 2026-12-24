@@ -21,8 +21,6 @@ export function isUserId(value: string): boolean {
 
 export type AuthIdentity = { id: string; email: string };
 
-// `known` is this id's row (or null for none) when the caller has already read it; without it one upsert finds,
-// moves or makes the row.
 export async function ensureUser(
   identity: AuthIdentity,
   now = Date.now(),
@@ -30,7 +28,7 @@ export async function ensureUser(
 ): Promise<UserRow> {
   const email = normalizeEmail(identity.email);
   if (known?.email === email) return known;
-  // Only a new row takes the signup source; an existing one keeps what it had (the conflict sets email only).
+  // Only a new row takes the signup source; the conflict sets the email only.
   const source = known ? null : await readSignupSource();
   const db = await getDb();
   const [saved] = await db
@@ -50,7 +48,6 @@ export async function ensureUser(
         updatedAt: sql`case when ${users.email} = ${email} then ${users.updatedAt} else ${now}::bigint end`,
       },
     })
-    // A row the insert made has no xmax; one the conflict updated does.
     .returning({ ...getTableColumns(users), created: sql<boolean>`(xmax = 0)` });
   if (!saved) throw new Error("ensureUser: upsert returned no row");
   const { created, ...row } = saved;
@@ -62,8 +59,7 @@ export async function ensureUser(
   return row;
 }
 
-// Everything the account owns goes with its row (on delete cascade), in one statement. Billing and the auth user
-// aren't touched here: DELETE /api/account handles both, in order.
+// Billing and the auth user aren't touched here: DELETE /api/account handles both, in order.
 export async function deleteUserData(userId: string): Promise<void> {
   if (!isUserId(userId)) return;
   const db = await getDb();

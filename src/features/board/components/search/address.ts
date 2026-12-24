@@ -10,8 +10,7 @@ import {
   type Workplace,
 } from "../data/types";
 
-// A search read back from the page's address. The pages themselves are static files, the same for every visitor, so the
-// browser reads it, once, after the page is shown. Anything unknown is left out, as the API would refuse it.
+// Read once, after the page is shown: the pages are static files, the same for every visitor.
 
 export const POSTED: readonly Posted[] = ["any", "24h", "7d", "30d"];
 export const WORKPLACES: readonly Workplace[] = ["remote", "hybrid", "onsite"];
@@ -60,7 +59,6 @@ export function queryFromAddress(search: string): BoardQuery {
 
 export const jobFromAddress = () => new URLSearchParams(window.location.search).get("job");
 
-// push: a step of its own, so Back closes the job.
 export function setJobInAddress(id: string | null, push = false) {
   const url = new URL(window.location.href);
   if (id) url.searchParams.set("job", id);
@@ -69,7 +67,6 @@ export function setJobInAddress(id: string | null, push = false) {
   else window.history.replaceState(window.history.state, "", url);
 }
 
-// One of the page's own marks (?alert=1, ?saved=1, ?pro=week), read once: what it said, and gone from the address.
 export function takeFromAddress(name: string): string | null {
   const url = new URL(window.location.href);
   const value = url.searchParams.get(name);
@@ -79,7 +76,6 @@ export function takeFromAddress(name: string): string | null {
   return value;
 }
 
-// The search and its filters, written into the address: a company page and Back, a reload or a shared link keep them.
 // Whatever else is there (?alert=, a campaign's utm_ tags) stays for the ones who read it.
 export function setSearchInAddress(query: BoardQuery) {
   const url = new URL(window.location.href);

@@ -10,10 +10,7 @@ import {
 import { readTitle } from "@/features/jobs/lib/job-titles";
 import { familyCode, packOccupation } from "@/features/jobs/lib/store/codes";
 
-// Teaches the title model (src/features/jobs/lib/job-titles/kind-model.ts) from titles the rules read:
-//   bun scripts/matching/kind-model.ts titles.tsv     (a line a title: title, tab, its number of jobs)
-// Plain logistic regression over the title's buckets, two minutes for a million titles. Again after the kinds or many
-// title rules change; the titles are those of Stapply's public files (docs/matching.md, "Kinds of work").
+// Run again after the kinds of work, or many title rules, change.
 
 const OUT = "src/data/job-titles/kind-model.br";
 const EPOCHS = 3;

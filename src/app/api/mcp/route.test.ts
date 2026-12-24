@@ -15,7 +15,6 @@ vi.mock(
   "next/headers",
   async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
 );
-// unstable_cache needs Next's server.
 vi.mock("@/features/jobs/lib/companies/public-cache", async (original) => ({
   ...(await original<object>()),
   cachedForDay: (_name: string, load: unknown) => load,
@@ -117,7 +116,6 @@ async function seedJobs(): Promise<string> {
     NOW,
     { snapshot: true },
   );
-  // Searches read the postings the day's build makes.
   await rebuildMatchIndex(db, NOW);
   const [row] = await storedJobIds(db);
   return row!.id;
@@ -171,7 +169,6 @@ describe("/api/mcp", () => {
       });
     }
 
-    // Never the posting's own link: that is Pro's, and this answers without an account.
     const jobUrl = `http://localhost:3000/?job=${id}&utm_source=mcp&utm_medium=connector`;
     const found = await legacyCall("search", { query: "backend engineer jobs remote" });
     const results = [
@@ -270,7 +267,6 @@ describe("/api/mcp", () => {
     );
     expect(hiring.status).toBe(429);
     expect((await legacyCall("search", { query: "x" })).isError).toBeFalsy();
-    // Counted in memory: only every tenth call writes to the database, for everybody's total (ceiling.ts).
     const written = await (await getDb()).select().from(rateLimits);
     expect(written.filter(({ key }) => !key.startsWith("ceiling:mcp:"))).toEqual([]);
   });

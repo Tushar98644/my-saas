@@ -65,6 +65,10 @@ describe("proxy", () => {
       "https://otto.test/en/login/jobs?next=%2Fdashboard%2Fjobs",
     );
     expect(jobs.headers.get("location")).toBeNull();
+    for (const next of ["/dashboard/jobs?tailor=1", "/studio?job=https%3A%2F%2Fjobs.example%2F1"])
+      expect(
+        (await proxy(visit(`/login?next=${encodeURIComponent(next)}`))).headers.get(rewrite),
+      ).toMatch(/^https:\/\/otto\.test\/en\/login\/tailor\?/);
     const upgrade = await proxy(
       visit(`/login?next=${encodeURIComponent("/account?upgrade=1&plan=max")}`),
     );
@@ -144,7 +148,6 @@ describe("proxy", () => {
       "/robots.txt",
       "/sitemap.xml",
       "/favicon.ico",
-      // Lean pages: next.config rewrites and redirects do the proxy's work on the CDN.
       "/companies/stripe",
       "/blog",
       "/pt-br/blog",
@@ -156,14 +159,12 @@ describe("proxy", () => {
     }
   });
 
-  // next.config.ts rewrites them to the English page, as the proxy would.
   it("runs on the studio, /account and /login only when something changes the page", async () => {
     for (const page of ["/studio", "/account", "/login", "/login/jobs"]) {
       const kept = await configRoute(page);
       expect(kept, page).toMatchObject({ status: 200, proxy: false });
       const proxied = await proxy(visit(page, `${COOKIE}=token`));
       expect(proxied.headers.get("x-middleware-rewrite"), page).toBe(`${ORIGIN}${kept.to}`);
-      // Its cookie jar and its session are left alone, so a skipped run loses nothing.
       expect(proxied.cookies.getAll(), page).toEqual([]);
     }
     const cookies = { otto_lang: "de" };
@@ -315,7 +316,6 @@ describe("proxy", () => {
       promo: undefined,
     });
 
-    // What a visitor gets: next.config's rules, or the proxy's own answer where its matcher runs it.
     async function route(url: string, cookie?: string) {
       const { status, to, proxy: runs } = await configRoute(url);
       if (runs) return outcome(await proxy(visit(url, cookie)));
@@ -351,12 +351,10 @@ describe("proxy", () => {
       expect(await route("/en/startup-jobs/remote")).toEqual(
         served(308, `${ORIGIN}/startup-jobs/remote`, null),
       );
-      // One hop to the bare page, with no trailing slash, for the index pages too.
       expect(await route("/en/companies")).toEqual(served(308, `${ORIGIN}/companies`, null));
       expect(await route("/en/startup-jobs")).toEqual(served(308, `${ORIGIN}/startup-jobs`, null));
       expect(await route("/companies")).toEqual(served(200, null, `${ORIGIN}/en/companies`));
       expect(await route("/startup-jobs")).toEqual(served(200, null, `${ORIGIN}/en/startup-jobs`));
-      // next.config's redirects ignore case, so an uppercase /EN moves too (the proxy gave it the 404).
       expect(await route("/EN/companies/acme")).toEqual(
         served(308, `${ORIGIN}/companies/acme`, null),
       );
@@ -416,7 +414,6 @@ describe("proxy", () => {
         "/wp-login.php",
         "/ads.txt",
         "/wp-content/uploads/x.png",
-        // Look like Next's own files, or a language's navigation file, and are neither.
         "/_a1",
         "/_a1/pricing",
         "/en.a1/pricing",
@@ -425,7 +422,6 @@ describe("proxy", () => {
         expect(runsOn(url), url).toBe(false);
         expect(target(url), url).toBe("/en/not-found");
       }
-      // Everything with a dynamic route behind it: the languages, the API and the markdown copies.
       for (const url of [
         "/en",
         "/en/map/london",
@@ -442,8 +438,6 @@ describe("proxy", () => {
       }
     });
 
-    // Wave 7: the hiring report (and its CSV) and hiring signals are lean route handlers that next.config's
-    // rewrites and redirects reach, in every language (a language without the page gets its 404 there).
     it("never runs on the hiring report, its CSV or hiring signals", () => {
       for (const prefix of prefixes) {
         for (const page of [
@@ -456,10 +450,7 @@ describe("proxy", () => {
       }
     });
 
-    // The simulation above uses Next's prepareDestination, which handles an empty `:path*` well. Vercel
-    // turns the rules into regexes with routing-utils instead, where an empty `:path*` left /companies/ (a
-    // second redirect, and a rewrite that can miss the prerendered page and run a function). So each page
-    // has an exact rule and a `:path+` one; this runs them through the same converter as Next's adapter.
+    // Vercel turns an empty `:path*` into a trailing slash, which prepareDestination here doesn't show.
     it("give Vercel's router one hop and no trailing slash for every page shape", async () => {
       const { routes, target } = await vercelRouter(({ source }) =>
         /^\/(en\/?)?$|^\/(en\/)?(companies|startup-jobs|map|pricing)(\/|$)/.test(source),

@@ -7,9 +7,10 @@
   "eyebrow": "Free, no sign-in",
   "title": "Free resume checker:",
   "titleEm": "see how hiring software reads your file",
-  "intro": "Upload a PDF or Word file to see the text software reads and what to fix.",
+  "intro": "Otto Sensei's free checker shows the text an ATS reads in your PDF or Word file, and what to fix.",
   "privacy": "Your file is read on our server with fixed rules, not AI, then thrown away.",
   "tool": {
+    "form": "Your resume",
     "example": "What you get: an example",
     "checks": "{count} checks on your file",
     "label": "Choose your resume file to check",
@@ -34,23 +35,23 @@
   "faq": {
     "looksAt": {
       "question": "What does the checker look at?",
-      "answer": "The file itself: whether hiring software can pull out its text, whether it finds your email and phone number in the main text, not only in a page header or footer, whether it finds clear section headings, and whether columns, tables, text boxes, images or icon characters get in the way. It also looks at your date style, length and bullet points."
+      "answer": "The Otto Sensei resume checker runs 13 checks on the file itself: whether hiring software can pull out its text, whether it finds your email and phone number in the main text, not only in a page header or footer, whether it finds clear section headings, and whether columns, tables, text boxes, images or icon characters get in the way. It also looks at your date style, length and bullet points."
     },
     "noScore": {
       "question": "Why is there no score?",
       "answer": "A single number would claim more than a file check knows. Hiring systems each read and rank resumes their own way, so the checker shows you each check and the text it pulled out, and leaves the judging to you. For a match score out of 100 against one job post, with every point shown, use the free job-match check."
     },
     "readText": {
-      "question": "What is “What hiring software reads”?",
-      "answer": "The text the checker pulled from your file, line by line, in the order it read it. Most hiring systems pull text in much the same way, though real systems differ a little. If something is missing or out of order there, it's worth fixing."
+      "question": "How can I see what an ATS reads in my resume?",
+      "answer": "Upload the file to the Otto Sensei resume checker. Under “What hiring software reads” you see the text it pulled out, line by line, in the order it read it. Most hiring systems pull text in much the same way, though real systems differ a little. If something is missing or out of order there, it's worth fixing."
     },
     "stored": {
       "question": "Is my file stored?",
       "answer": "No. Your file goes to our server so its text can be read, is checked with fixed rules, not AI, and is then thrown away. We note only details like its size and page count, to keep the service running. You don't need an account or an email."
     },
     "free": {
-      "question": "Is it really free?",
-      "answer": "Yes. There's no account, email or card. To keep it free for everyone, you can check up to {checks} files a day, and more with a free account."
+      "question": "Is the resume checker really free?",
+      "answer": "Yes. The Otto Sensei resume checker needs no account, email or card. To keep it free for everyone, you can check up to {checks} files a day, and more with a free account."
     },
     "files": {
       "question": "Which files can it read?",

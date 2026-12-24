@@ -25,13 +25,11 @@ function isResumeId(id: string): boolean {
   return ResumeSchema.shape.id.safeParse(id).success;
 }
 
-// The account's version this edit was made on (?base=); older clients send none.
 function baseOf(req: Request): number | undefined {
   const raw = new URL(req.url).searchParams.get("base");
   return raw !== null && /^\d{1,15}$/.test(raw) ? Number(raw) : undefined;
 }
 
-// A tailored copy the list only named (OlderCopy), whole, as it is opened.
 export const GET = userRoute(
   {
     signIn: SIGN_IN,
@@ -100,7 +98,6 @@ export const PUT = userRoute(
       trackResumeSaved(user.id, { source: data.source, first: firstOwn });
     }
     if (status === "stale") log.info("resumes.stale_write");
-    // The first one of its own sends the browser on to its matches (first-matches.ts).
     return ok(status === "stale" ? STALE : firstOwn ? FIRST : SAVED);
   },
 );

@@ -2,7 +2,6 @@ import type { SavedResult, TailorDraft } from "@/features/tailor/components/sess
 import type { Resume } from "@/features/resume/lib/schema";
 import type { TailorTarget } from "./next-steps";
 
-// The tailor step works from the open resume's original, so the draft belongs to that one.
 export function tailorSource(resumes: readonly Resume[], activeId: string | null): Resume | null {
   const active = activeId ? resumes.find((resume) => resume.id === activeId) : undefined;
   if (!active) return null;

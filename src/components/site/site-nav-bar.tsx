@@ -4,7 +4,6 @@ import { Icon } from "./icons";
 import type { SiteNavData } from "./site-links";
 import { SiteNavMenu } from "./site-nav-menu";
 
-// The job board's bar on every other public page, from its words and links.
 export function SiteNavBar({ nav }: { nav: SiteNavData }) {
   return (
     <SiteNavMenu

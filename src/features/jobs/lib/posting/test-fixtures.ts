@@ -155,8 +155,6 @@ export const LONG_POST = [
   "</ul>",
 ].join("");
 
-// The markup of a SuccessFactors job page, with made-up words: no <main>, a cookie notice and a menu made of plain
-// boxes, the post in the element named "description", and its employer's own boxes beside it.
 export const SUCCESSFACTORS_PAGE = `<!DOCTYPE html><html lang="en-US"><head><title>Bridge Engineer Job Details | acme</title></head>
 <body class="coreCSB job-page body cookie-policy-shown" id="body">
 <div class="cookiePolicy cookiemanager " style="display:none" role="region" aria-labelledby="cookieManagerModalLabel">
@@ -194,7 +192,6 @@ export const GEM_JOB = {
   content_plain: "",
 };
 
-// Personio lists every job in both of its feeds, and gives the text only in the one of the job's own language.
 export function personioFeed(texts: Record<string, string>): string {
   const positions = Object.entries(texts).map(
     ([id, text]) =>

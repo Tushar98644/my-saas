@@ -13,7 +13,6 @@ import { useNow } from "./use-now";
 
 type StudioState = ReturnType<typeof useStudioStore.getState>;
 
-// A string, not the resume, so typing in the editor doesn't re-render the switcher.
 function activeLabel(state: StudioState): string | null {
   const resume = state.activeId ? state.resumes[state.activeId] : undefined;
   return resume ? resumeLabel(resume) : null;

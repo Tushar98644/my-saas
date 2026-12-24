@@ -19,7 +19,6 @@ function sentryEnvironment(): string {
   );
 }
 
-// Vercel exposes the commit to the browser bundle only under its NEXT_PUBLIC_ name.
 function sentryRelease(): string | undefined {
   return (
     clean(process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA) ?? clean(process.env.VERCEL_GIT_COMMIT_SHA)
@@ -60,7 +59,6 @@ export function sentryOptions(runtime: SentryRuntime) {
     dsn: sentryDsn(runtime),
     enabled: sentryEnabled(runtime),
     environment: sentryEnvironment(),
-    // Left out rather than undefined, so the release the build injected still applies.
     ...(release ? { release } : {}),
     sendDefaultPii: false,
     // SDK 11 reads this, not sendDefaultPii, and collects users, cookies and bodies unless told not to.
@@ -72,12 +70,11 @@ export function sentryOptions(runtime: SentryRuntime) {
       ? {
           denyUrls: DENY_URLS,
           tunnel: SENTRY_TUNNEL,
-          // Only errors: it else tells Sentry of every page view, each a function call of ours.
           integrations: (standard: { name: string }[]) =>
             standard.filter(({ name }) => name !== "BrowserSession"),
         }
       : {
-          // Its place is taken by src/instrumentation.ts, which listens from the start: both would report it twice.
+          // src/instrumentation.ts listens from the start: both would report an error twice.
           integrations: (standard: { name: string }[]) =>
             standard.filter(({ name }) => name !== "OnUnhandledRejection"),
         }),

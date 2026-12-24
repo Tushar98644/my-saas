@@ -10,15 +10,15 @@ import { renderCompany } from "@/lean/pages/company";
 import { LIVE_SCRIPT } from "@/lean/paths";
 import { sheetInside } from "@/lean/sheet";
 import { resetEnvForTests } from "@/lib/env";
+import { decodeJson, encodeJson } from "@/features/jobs/lib/companies/company-page-files";
+import type { CompanyAbout } from "@/features/companies/lib/facts/types";
 import type { CompanyPageData } from "@/features/jobs/lib/companies/company-pages";
 import { exportCompanyHtml, MANIFEST, pageFile } from "./company-html";
 import { LIVE_PAGES } from "./layout";
 import { localSink, type FileSink } from "./sink";
 
-// Every company and amount has its page here (kept.test.ts checks the real list).
 vi.mock("@/content/kept", () => import("@/content/kept-all"));
 
-// The site's own page but for the shared script, which a file loads from the live deployment.
 const FILE_ASSETS = { ...TEST_ASSETS, js: LIVE_SCRIPT };
 const ROW = companyRow as CompanyPageData;
 const DAY = 24 * 60 * 60 * 1_000;
@@ -47,6 +47,8 @@ describe("finished company pages", () => {
       limit?: number;
       shown?: string[];
       founders?: Map<string, number>;
+      abouts?: Map<string, CompanyAbout>;
+      lists?: Set<string>;
     } = {},
   ) => {
     puts = [];
@@ -80,6 +82,18 @@ describe("finished company pages", () => {
     return () => rm(dir, { recursive: true, force: true });
   });
 
+  it("links the English page to the open job lists near the company's jobs", async () => {
+    const jobs = [{ ...ROW.detail.jobs[0]!, title: "Senior Software Engineer" }];
+    const acme = { ...company("acme"), detail: { ...ROW.detail, jobs, cities: [] } };
+    await run(set(acme), { lists: new Set(["software-engineer", "in/canada"]) });
+    const html = await page("en/acme");
+    expect(html).toContain("href=/jobs/software-engineer>");
+    expect(html).toContain("href=/jobs/in/canada>Jobs in Canada<");
+    expect(html).toContain("More jobs like these");
+    await run(set(acme), { now: NOW + 30 * DAY });
+    expect(await page("en/acme")).not.toContain("More jobs like these");
+  });
+
   it("writes each page in every language exactly as the site prints it, after the files it links to", async () => {
     const stats = await run(set(company("acme"), company("globex")));
     const inside = await sheetInside(FILE_ASSETS, publicDir);
@@ -99,6 +113,38 @@ describe("finished company pages", () => {
     expect(acme).toMatch(/<a href="?\/company\/acme"?>See these founders<\/a>/);
     expect(await page("de/acme")).toMatch(/<a href="?\/de\/company\/acme"?>/);
     expect(await page("en/globex")).not.toContain("founders-title");
+  });
+
+  it("writes each company's own facts, and again only when they change", async () => {
+    const abouts = (founded: number) => new Map([["acme", { founded, hq: "Dublin, Ireland" }]]);
+    const companies = set(company("acme"), company("globex"));
+    await run(companies, { abouts: abouts(2009) });
+    expect(await page("en/acme")).toContain("<dd>Dublin, Ireland");
+    expect(await page("en/globex")).not.toContain("about-title");
+    const later = NOW + 30 * 86_400_000;
+    await run(companies, { abouts: abouts(2009), now: later });
+    expect(written()).toEqual([]);
+    await run(companies, { abouts: abouts(2010), now: later });
+    expect(written().length).toBeGreaterThan(0);
+    expect(written().every((key) => key.endsWith("/acme.html"))).toBe(true);
+  });
+
+  it("loads no file from the site itself once the CDN's address is known", async () => {
+    vi.stubEnv("STATIC_FILES_URL", "https://data.example");
+    vi.stubEnv("PICTURES_URL", "https://data.example/_next/pictures/1");
+    try {
+      await run(set(company("acme")));
+      const html = await page("en/acme");
+      const files = [
+        ...html.matchAll(/ src="?([^" >]+)/g),
+        ...html.matchAll(/<link rel="?(?:icon|preload|stylesheet)"?[^>]* href="?([^" >]+)/g),
+      ].flatMap((match) => (match[1]!.startsWith("data:") ? [] : [match[1]!]));
+      expect(files.length).toBeGreaterThan(3);
+      for (const file of files) expect(file).toMatch(/^https:\/\/data\.example\//);
+    } finally {
+      vi.stubEnv("STATIC_FILES_URL", undefined);
+      vi.stubEnv("PICTURES_URL", undefined);
+    }
   });
 
   it("marks every email link, so Cloudflare leaves it as it is", async () => {
@@ -147,8 +193,20 @@ describe("finished company pages", () => {
     const slugs = written().map((key) => path.basename(key, ".html"));
     expect(slugs.filter((slug) => slug === "new")).toHaveLength(5);
     expect(slugs.filter((slug) => slug === "old")).toHaveLength(3);
-    // What waited goes out on the next run.
     expect(await run(all)).toMatchObject({ written: 7, waiting: 0 });
+  });
+
+  it("writes the pages Google shows again at once when the page itself has changed", async () => {
+    const all = set(company("acme"), company("zeta"));
+    await run(all);
+    const file = path.join(dir, "private", MANIFEST);
+    const manifest = decodeJson<{ pages: Record<string, unknown[]> }>(await readFile(file));
+    for (const [key, [, day]] of Object.entries(manifest.pages)) manifest.pages[key] = ["old", day];
+    await writeFile(file, encodeJson(manifest, 5));
+    await run(all, { shown: ["en/zeta"] });
+    expect(written()).toEqual([pageFile("en/zeta")]);
+    await run(all, { shown: ["en/zeta"] });
+    expect(written()).toEqual([]);
   });
 
   it("turns a gone company's page into one that says it has no jobs, once, and back when it returns", async () => {
@@ -218,7 +276,6 @@ describe("the site's address rules", () => {
     expect(to(on.beforeFiles, "/companies/acme-2")).toBe(`${files}/company/en/acme-2.html`);
     expect(to(on.beforeFiles, "/pt-br/companies/acme")).toBe(`${files}/company/pt-br/acme.html`);
     expect(to(on.afterFiles, "/_l/a/s.1.css")).toBe(`${files}/assets/s.1.css`);
-    // The list and its A to Z and hiring-system pages stay with the app.
     expect(to(on.beforeFiles, "/companies")).toBe("/en/companies");
     expect(to(on.beforeFiles, "/companies/a-z/b")).toBe("/en/companies/a-z/b");
     expect(to(on.beforeFiles, "/es/companies/ats/workday")).toBeNull();
@@ -241,5 +298,14 @@ describe("the site's address rules", () => {
       expect(to(on.redirects, address), address).toBe("/startup-jobs");
     expect(to(on.redirects, "/de/jobs/abc")).toBe("/de/startup-jobs");
     expect(to((await rules()).redirects, "/jobs/remote")).toBe("/startup-jobs");
+  });
+
+  it("serve the visa sponsor pages from their files", async () => {
+    const { beforeFiles } = await rules("https://data.ottosensei.com/pages/");
+    const files = "https://data.ottosensei.com/pages/visa-sponsors";
+    expect(to(beforeFiles, "/visa-sponsors")).toBe(`${files}/index.html`);
+    expect(to(beforeFiles, "/visa-sponsors/acme-2")).toBe(`${files}/acme-2.html`);
+    expect(to(beforeFiles, "/sitemaps/visa-sponsors.xml")).toBe(`${files}/sitemap.xml`);
+    expect(to((await rules()).beforeFiles, "/visa-sponsors")).toBeNull();
   });
 });

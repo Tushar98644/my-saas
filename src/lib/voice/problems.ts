@@ -9,7 +9,6 @@ export type VoiceProblemCopy = { title: string; description: string };
 
 export type VoiceProblemWords = Messages["ui"]["voice"]["problems"];
 
-// A server message (sign-in, too many) is already in the reader's language, so it wins.
 export function voiceProblemCopy(
   { code, message }: VoiceProblem,
   words: VoiceProblemWords = EN_UI.voice.problems,

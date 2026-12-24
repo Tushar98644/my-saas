@@ -9,7 +9,6 @@ export function clientIp(req: Request): string {
   return req.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
-// Whose calls count together: the address, or an IPv6 host's whole network. Every limit by address uses this.
 export const clientNetwork = (req: Request): string => ipBucket(clientIp(req));
 
 export type ReadJsonResult<T> = { ok: true; data: T } | { ok: false; message: string };

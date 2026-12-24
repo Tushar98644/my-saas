@@ -1,9 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, stubMap, test } from "./fixtures";
 
-// Moving between the light pages inside one document (docs/light-pages.md "Switching", src/lean/app/switch.ts): what a
-// page load gives for free (the place, Back, focus, the title) and what must still become one.
-
 const MENU = ["/companies", "/salaries", "/map", "/free-tools", "/"] as const;
 const SLOW_MS = 1_500;
 
@@ -11,7 +8,6 @@ test.beforeEach(({ page }) => stubMap(page));
 
 type Marked = Window & { firstDocument?: boolean };
 
-// The bar asks who is signed in once the page's script runs, so Sign in showing means the page answers to clicks.
 async function ready(page: Page) {
   await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeVisible();
 }
@@ -28,7 +24,6 @@ const address = (page: Page) => {
 };
 
 const barLink = (page: Page, path: string) => page.locator(`header a[href="${path}"]`).first();
-// A link to anywhere, at the top of the page's text.
 const follow = (page: Page, href: string) =>
   page.evaluate((to) => {
     const link = document.createElement("a");
@@ -53,7 +48,6 @@ async function switchTo(page: Page, path: string) {
   await barLink(page, path).click();
   await shows(page, path);
 }
-// The page of that address is on screen and has been started: its title is read out last.
 async function shows(page: Page, path: string) {
   await expect.poll(() => address(page)).toBe(path);
   await expect
@@ -87,7 +81,6 @@ test.describe("a click on a link", () => {
     expect(await place(page)).toBe(0);
     await expect(page).toHaveTitle(/Companies/i);
     await expect(barLink(page, "/companies")).toHaveAttribute("aria-current", "page");
-    // The head follows a moment later: search and sharing read it, the visitor doesn't.
     const canonical = page.locator("link[rel=canonical]");
     await expect(canonical).toHaveAttribute("href", /\/companies$/);
     await expect(canonical).toHaveCount(1);
@@ -286,7 +279,6 @@ test.describe("Back", () => {
     await expect.poll(() => place(page)).toBe(500);
   });
 
-  // Its list is not in the page's file: it comes a moment after.
   test("finds the place on a city's page, at once and after a reload", async ({ page }) => {
     await open(page, "/map/berlin");
     await expect(page.locator("[data-job]").first()).toBeVisible();
@@ -310,7 +302,6 @@ test.describe("Back", () => {
     await page.locator("[data-job] h3 button").nth(2).click();
     await expect.poll(() => address(page)).toMatch(/^\/\?job=/);
     await barLink(page, "/map").click();
-    // The page is asked for and hasn't come.
     await page.waitForTimeout(300);
     await page.goBack();
     await expect.poll(() => address(page)).toBe("/");
@@ -361,7 +352,6 @@ test.describe("Back", () => {
     await switchTo(page, "/salaries");
     await page.goBack();
     await shows(page, "/companies#end");
-    // Within the pixel that a page's odd height rounds to.
     await expect.poll(async () => Math.abs((await place(page)) - end)).toBeLessThanOrEqual(1);
     expect(await sameDocument(page)).toBe(true);
   });
@@ -408,7 +398,6 @@ test.describe("a normal page load instead", () => {
     await expect(page.locator("#main").getByRole("article").first()).toBeVisible();
   });
 
-  // The shared script every page of a release names (src/lean/app/build.ts).
   const OTHER = (html: string) =>
     html.replace(/(rel="?modulepreload"? href="?)[^" >]+/g, "$1/_l/a/c.another.js");
 

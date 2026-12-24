@@ -3,7 +3,6 @@ import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
 
-// features/billing/lib/usage/usage-copy's sentences in the page's language; English reads the same as there.
 type Usage = Messages["studio"]["usage"];
 
 export function resetWhenIn(

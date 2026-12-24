@@ -1,16 +1,13 @@
 // Streams can't sit inside object streams, so every image dictionary is readable in the raw bytes.
 const TOKENS = /(?<!\d)(\d{1,10})\s+\d{1,5}\s+obj\b|>>\s*stream\b|\bendobj\b/g;
 const IMAGE = /\/Subtype\s*\/Image\b/;
-// Soft masks, stencil masks and thumbnails belong to another picture.
 const PART_OF = /\/(?:SMask|Mask|Thumb)\s+(\d{1,10})\s+\d{1,5}\s+R\b/g;
-// pdf.js draws a 1x1 stencil mask as a plain fill, not a picture.
 const STENCIL = /\/ImageMask\s+true\b/;
 const ONE_WIDE = /\/Width\s+1\b/;
 const ONE_HIGH = /\/Height\s+1\b/;
 const REF = /(?<!\d)(\d{1,10})\s+\d{1,5}\s+R\b/g;
 const TYPE3_FONT = /\/Subtype\s*\/Type3\b/;
 const PAGE = /\/Type\s*\/Page\b/;
-// Font, resources, XObject dictionary, image: deep enough for inline or separate dictionaries.
 const GLYPH_DEPTH = 3;
 
 type PdfObject = { picture: boolean; refs: number[]; type3: boolean; page: boolean };
@@ -57,7 +54,6 @@ function glyphPictures(objects: ReadonlyMap<number, PdfObject>): Set<number> {
   return reached;
 }
 
-// Counts distinct images without decoding any. An object saved again later replaces its old copy.
 export function countPdfImages(data: Uint8Array): number {
   const text = Buffer.from(data.buffer, data.byteOffset, data.byteLength).toString("latin1");
   const objects = new Map<number, PdfObject>();

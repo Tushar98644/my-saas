@@ -1,9 +1,4 @@
-// The hiring report's "Copy citation" button (blog/_components/copy-button.tsx) with no React: copies the
-// citation printed above it, says "Copied" for two seconds, and on failure shows the toast copyText() did.
-// Bundled by scripts/site-build/lean-build.ts into public/_l/a/copy.<hash>.js, loaded only by the report.
-
 const SHOWN_MS = 2000;
-// English only, as the report is (components/ui/copy-text.ts's fallback words).
 const FAILED = {
   title: "Couldn't copy",
   text: "Select the text in the box and copy it from there.",

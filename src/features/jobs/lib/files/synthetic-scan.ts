@@ -1,8 +1,5 @@
 import type { ScanData } from "./format";
 
-// For the tests of the split scans.
-
-// A fixed seed: a scan of openings and their copies with every kind of place string.
 let state = 0x2545f491;
 const random = () => {
   state ^= state << 13;

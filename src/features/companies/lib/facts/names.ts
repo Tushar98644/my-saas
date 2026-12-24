@@ -1,7 +1,7 @@
 import { citiesNamed, cityKey } from "@/features/jobs/lib/geo/cities";
 import { foldCase } from "@/features/tailor/lib/tokens";
 
-// Company and person names, compared strictly: when unsure, the answer is no (a wrong founder is worse than none).
+// Compared strictly: a wrong founder is worse than none.
 
 const LEGAL =
   /[\s,]+(?:inc|incorporated|llc|ltd|limited|gmbh|ag|se|sa|sas|sarl|srl|spa|bv|nv|ab|as|aps|oy|plc|corp|corporation|company|co|kg|holding|holdings|pty|pte|pvt)\.?$/i;
@@ -15,9 +15,7 @@ const fold = (text: string) =>
 
 export const compact = (text: string) => fold(text).replace(/ /g, "");
 
-// The name without its legal form: "1KOMMA5° Technology GmbH" -> "1KOMMA5° Technology".
 export function coreName(name: string): string {
-  // "3 Day Blinds (Sales)" is a part of 3 Day Blinds.
   let out = name.replace(/\s*\([^()]*\)\s*$/, "").trim() || name.trim();
   for (;;) {
     const next = out
@@ -34,7 +32,6 @@ export const sameName = (a: string, b: string) => {
   return left !== "" && left === compact(coreName(b));
 };
 
-// The company's name, as whole words, inside a title or a site name.
 export function mentions(text: string, name: string): boolean {
   const want = fold(coreName(name));
   if (!want) return false;
@@ -47,7 +44,6 @@ export function mentions(text: string, name: string): boolean {
 const PARTICLES = new Set(
   "de del della der den di da dos du van von la le el al bin ben ter ten af av y e".split(" "),
 );
-// Words that start headings, titles and places, never a person's name in a team list.
 const NOT_NAMES = new Set(
   (
     "aesthetician analyst architect artist assistant attorney aufsichtsrat broker center certified coach das dentist discover dog grunder licensed marketer nurse observer orthopedic phds " +
@@ -75,17 +71,13 @@ const NOT_NAMES = new Set(
   ).split(" "),
 );
 
-// "J.", "J.R.", "TJ".
 const INITIALS = /^(?:(?:\p{Lu}\.){1,2}|[A-Z]J|J[A-Z])$/u;
 const CREDENTIAL = String.raw`(?:(?:Ph|Pharm|Psy|Ed)\.?\s?D\.?|M\.?\s?D\.?|D\.?O\.?|MSc|BSc|[A-Z]{3,6})`;
 const CREDENTIALS = new RegExp(
   String.raw`(?:,\s*${CREDENTIAL}(?:[/, ]+${CREDENTIAL})*|\s+(?:Ph\.?D\.?|M\.?D\.?|MBA|CPA|FRS))$`,
 );
 
-// "Ada Lovelace", "J. R. Smith", "Ludwig van der Berg": 2 to 5 words, each a name, an initial or a particle. Titles,
-// degrees and nicknames are left out ("Prof. Dr. Ada 'Ace' Lovelace, PhD").
 export function personName(text: string): string | null {
-  // "ADA LOVELACE" is Ada Lovelace.
   if (/^\p{Lu}{2,}(?:[ '’-]\p{Lu}{2,}){1,3}$/u.test(text) && !text.includes("AI"))
     text = text.toLowerCase().replace(/(?<!\p{L})\p{L}/gu, (letter) => letter.toUpperCase());
   const name = text
@@ -111,7 +103,6 @@ export function personName(text: string): string | null {
     if (!/^(?:\p{Lu}['’])?\p{Lu}\p{Ll}[\p{L}'’]*(?:-\p{Lu}[\p{L}'’]+)*$/u.test(word)) return null;
     full++;
   }
-  // "J. R. Smith" has one whole word, its surname; "Plan B" does not start with an initial.
   const surname = full === 1 && INITIALS.test(words[0]!) && words.at(-1)!.length > 2;
   if ((full < 2 && !surname) || citiesNamed(cityKey(name)).length > 0) return null;
   return name;
@@ -129,7 +120,6 @@ const ROLE_WORDS = new Set(
 );
 const ACRONYM = /\b(?:c[a-z]o|ciso|ai|vp)\b/g;
 
-// A founder's role as other languages write it (German, French, Spanish, Portuguese, Italian, Dutch, Nordic).
 const FOUNDER_WORDS: readonly [RegExp, string][] = [
   [
     /\b(?:(?:mit|co)[\s-]?(?:be)?gr(?:ü|ue)nder(?:[:*_]?in)?|co[\s-]?fondat(?:eur|rice|ore)|(?:co[\s-]?|s[oó]ci[oa][\s-])funda(?:dor|dora)|socio fondatore|med[\s-]?(?:grundare|gründer|stifter|grundlægger|grunnlegger)|mede[\s-]?oprichter)\b/gi,
@@ -147,11 +137,9 @@ const FOUNDER_WORDS: readonly [RegExp, string][] = [
 const inEnglish = (text: string) =>
   FOUNDER_WORDS.reduce((out, [pattern, word]) => out.replace(pattern, word), text);
 
-// A founder's role, tidied ("CO-FOUNDER & CEO" -> "Co-founder and CEO"), or null when the text says anything more
-// than a role here: "Founder, Other Company" and "Founding Engineer" are not this company's founder.
+// "Founder, Other Company" and "Founding Engineer" are not this company's founder.
 export function founderRole(text: string, company: string): string | null {
   let role = inEnglish(text.replace(/\s+/g, " ").trim());
-  // A general partner founded a fund, and sits on this company's board.
   if (role.length < 7 || role.length > 90 || /general partner/i.test(role)) return null;
   const at = /^(.*?founder.*?)(?:\s*[,|·–—-]\s*|\s+(?:of|at|@|di|de|bei|von)\s+)([^,]+)$/i.exec(
     role,
@@ -180,7 +168,6 @@ export function founderRole(text: string, company: string): string | null {
   return joined[0]!.toUpperCase() + joined.slice(1);
 }
 
-// A public profile in one clean form, or null: a person's LinkedIn page or X account, nothing else.
 export function profileUrl(href: string): string | null {
   let url: URL;
   try {

@@ -37,7 +37,6 @@ type Step =
 
 export type ConnectWords = Messages["account"]["extension"]["connect"];
 
-// The bridge script loads with the page, but may answer a moment after it.
 const LOOK_MS = 2_500;
 const STEP_KEYS = ["open", "fill", "send"] as const;
 
@@ -45,7 +44,6 @@ function post(message: PageMessage) {
   window.postMessage(message, window.location.origin);
 }
 
-// The page has no messages provider: its server page hands these words over.
 export function ConnectPage({ words }: { words: ConnectWords }) {
   const router = useRouter();
   const { user, loading } = useMe();
@@ -57,7 +55,6 @@ export function ConnectPage({ words }: { words: ConnectWords }) {
   async function connect(ready: Extract<ExtensionMessage, { type: "ready" }>) {
     if (!user || started.current === attempt) return;
     started.current = attempt;
-    // Already connected to this account: nothing new to hand over.
     if (ready.email === user.email) {
       setStep({ kind: "connected", email: user.email });
       return;

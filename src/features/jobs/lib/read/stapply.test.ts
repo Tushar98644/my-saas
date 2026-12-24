@@ -95,7 +95,6 @@ describe("stapplyJob", () => {
       "acme",
     );
     expect(lever).toMatchObject({ location: "Austin", text: "The job.\n\nApply now." });
-    // A long `raw` arrives cut short.
     const cut = row({ description: "The job.", raw: '{"additionalPlain": "Apply n' });
     expect(stapplyJob("lever", cut, "Acme", "acme")?.text).toBe("The job.");
     const zoneless = row({ posted_at: "2026-12-01T08:00:00", is_remote: true });
@@ -119,7 +118,6 @@ describe("stapplyJob", () => {
       );
     expect(job("Ausbildung/Trainee", "Vollzeit")).toMatchObject({
       location: "Media Markt, Solingen · Berlin",
-      // An apprenticeship or a trainee post, which is not an internship.
       employmentType: "full_time",
       seniority: null,
       url: "https://acme.jobs.personio.de/job/2846271?language=en",

@@ -35,7 +35,6 @@ function openPool(url: string, max?: number): Db {
   return drizzle(postgres(target.url, appPoolOptions(target, max)), { schema });
 }
 
-// Its own pool, for a script that runs more queries at once than the app's 5 connections.
 export function openDb(max: number): Db {
   const url = pooledDatabaseUrl();
   if (!url) throw new Error("Database is not configured: set DATABASE_URL (or POSTGRES_URL)");

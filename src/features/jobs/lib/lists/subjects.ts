@@ -1,14 +1,13 @@
-// What the job list pages (/jobs/<subject>, /jobs/<subject>/<place>) are about: kinds of job first, then roles, each
-// with the board's own filters, so a page counts and lists exactly what the board shows for the same choice.
 // No imports: next.config.ts reads the slugs.
 
 export type Subject = {
   slug: string;
-  // "Registered nurse" in "Registered nurse jobs in Canada"; a kind's own words are in lists.ts.
   name: string;
   params: Readonly<Record<string, string>>;
   field: Field | "kind";
+  under?: Under;
 };
+export type Under = "visa-sponsorship" | "startups";
 
 export const FIELDS = [
   "Software and data",
@@ -22,7 +21,6 @@ export const FIELDS = [
 ] as const;
 export type Field = (typeof FIELDS)[number];
 
-// One role a line: the name people search for. The board reads it as the occupation, so close titles count too.
 const ROLES: Record<Field, string> = {
   "Software and data": `Software engineer
 Frontend engineer
@@ -178,7 +176,6 @@ export const ROLE_SUBJECTS: readonly Subject[] = FIELDS.flatMap((field) =>
   })),
 );
 
-// Every job in a place (/jobs/in/germany), and the kinds of job people ask for by name.
 export const KIND_SUBJECTS: readonly Subject[] = [
   { slug: "in", name: "", params: {}, field: "kind" },
   { slug: "remote", name: "Remote", params: { workplace: "remote" }, field: "kind" },
@@ -186,6 +183,21 @@ export const KIND_SUBJECTS: readonly Subject[] = [
   { slug: "entry-level", name: "Entry-level", params: { level: "junior" }, field: "kind" },
   { slug: "internships", name: "Internships", params: { level: "intern" }, field: "kind" },
   { slug: "part-time", name: "Part-time", params: { type: "part_time" }, field: "kind" },
+  { slug: "startups", name: "Startup", params: { startup: "1" }, field: "kind" },
+];
+
+// Each lies under its kind, so the pattern of every subject in next.config.ts stays short.
+const under = (kind: Under, subjects: readonly Subject[]): Subject[] => {
+  const { params } = KIND_SUBJECTS.find(({ slug }) => slug === kind)!;
+  return subjects.map((subject) => ({
+    ...subject,
+    params: { ...subject.params, ...params },
+    under: kind,
+  }));
+};
+export const UNDER_SUBJECTS: readonly Subject[] = [
+  ...under("visa-sponsorship", [KIND_SUBJECTS.at(-1)!, ...ROLE_SUBJECTS]),
+  ...under("startups", ROLE_SUBJECTS),
 ];
 
 export const REMOTE_PREFIX = "remote-";

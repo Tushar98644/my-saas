@@ -31,11 +31,9 @@ type GlobeWords = {
 
 export type GlobeOptions = {
   element: HTMLElement;
-  // Made fullscreen by the control: the globe and its city panel together.
   frame?: HTMLElement;
   words: GlobeWords;
   onCity: (key: string | null) => void;
-  // The hover tip's lines for a city or a group of cities.
   tip: (roles: number, label: string | null) => [string, string];
   tipClass?: string;
 };
@@ -88,7 +86,6 @@ function addLayers(map: maplibregl.Map) {
       "circle-radius": ["+", 1.5, radius],
     },
   });
-  // Groups of cities: paper with a pencil hairline. A city of its own: the red pen; the picked one soft ink.
   map.addLayer({
     id: "groups",
     type: "circle",
@@ -142,7 +139,6 @@ function addLayers(map: maplibregl.Map) {
   });
 }
 
-// A MapLibre globe with one bubble per city, grouped while far away. The page around it owns its panel and list.
 export function createGlobe(options: GlobeOptions): Globe {
   const { element, words } = options;
   const box = element.getBoundingClientRect();
@@ -157,7 +153,6 @@ export function createGlobe(options: GlobeOptions): Globe {
     // A phone's 3x screen costs more than it shows.
     pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
     attributionControl: { compact: true },
-    // Page scroll stays the page's until a click into the globe or Ctrl/⌘ asks for it.
     cooperativeGestures: true,
     locale: {
       "Map.Title": words.label,
@@ -191,7 +186,6 @@ export function createGlobe(options: GlobeOptions): Globe {
     className: options.tipClass,
   });
 
-  // The spin: a linear ease a second long, chained on moveend, so a user's own move simply replaces it.
   const reduced = stillMotion();
   let touched = reduced;
   let visible = true;
@@ -215,7 +209,6 @@ export function createGlobe(options: GlobeOptions): Globe {
     if (spinning) spin();
   };
   map.on("moveend", onMoveEnd);
-  // Ends a spin step without ending the spin for good: the globe's own moves come next.
   const halt = () => {
     const was = spinning;
     spinning = false;
@@ -229,7 +222,6 @@ export function createGlobe(options: GlobeOptions): Globe {
   const canvas = map.getCanvasContainer();
   const touchEvents = ["pointerdown", "wheel", "touchstart", "keydown"] as const;
   for (const name of touchEvents) canvas.addEventListener(name, stopSpin, { passive: true });
-  // Off screen or in a hidden tab, no frames at all.
   const seen = new IntersectionObserver(([entry]) => {
     visible = Boolean(entry?.isIntersecting) && document.visibilityState === "visible";
     if (visible && !spinning && loaded) spin();
@@ -282,7 +274,6 @@ export function createGlobe(options: GlobeOptions): Globe {
       tip.remove();
     });
   }
-  // A click or a tap into the globe hands it the wheel and one finger; leaving it, or a touch elsewhere, gives them back.
   const restore = () => map.cooperativeGestures.enable();
   const claim = () => map.cooperativeGestures.disable();
   const outside = (event: PointerEvent) => {
@@ -293,7 +284,6 @@ export function createGlobe(options: GlobeOptions): Globe {
   element.addEventListener("mouseleave", restore);
   document.addEventListener("pointerdown", outside, { passive: true });
 
-  // The whole globe, facing the jobs' middle; it spins on from there unless someone has taken hold of it.
   const whole = (duration: number) => {
     halt();
     const rect = element.getBoundingClientRect();

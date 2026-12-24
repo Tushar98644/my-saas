@@ -16,12 +16,11 @@ export const metadata: Metadata = {
   title: { absolute: fullTitle({ title: "Page not found" }) },
 };
 
-// Any URL no route matches; a [lang] root layout can't hold it, so it brings its own static document, in English: it can't know the URL's language without turning dynamic.
+// Its own static document, in English: reading the URL's language would turn it dynamic.
 export default async function GlobalNotFound() {
   const common = await loadMessages(DEFAULT_LOCALE, "common");
   return (
     <RootFrame lang={DEFAULT_LOCALE} skipLabel={common.skipToContent} toast={common.toast}>
-      {/* Every link here leaves this root with a full page load, so nothing can raise the loading screen. */}
       <StillLoadingScreen>
         {await NotFoundPage({
           locale: DEFAULT_LOCALE,

@@ -17,10 +17,10 @@ import {
   type ResumeList,
 } from "@/features/resume/lib/sync/api-types";
 
-// Deletes leave a tombstone (user_settings.deleted_resumes, id to time), or another device would see the resume missing and upload it again.
+// Deletes leave a tombstone, or another device would upload the resume it still has again.
 
 export const MAX_RESUME_BYTES = 80 * 1024;
-// What one answer carries, under Vercel's 4.5 MB; the browser asks again for the rest.
+// Under Vercel's 4.5 MB; the browser asks again for the rest.
 const MAX_LIST_BYTES = 4_000_000;
 export const MAX_DELETED_IDS_LISTED = 500;
 export const MAX_TOMBSTONES_PER_USER = 1_000;
@@ -44,12 +44,8 @@ export type SaveStatus =
 
 export type BackupList = Required<Omit<ResumeList, "ok">>;
 
-// What a row of the list is: at the version the browser holds, whole, an OlderCopy (past the newest RESUMES_HELD and
-// not held here in any version), or left for the next answer (`maxBytes` is spent; the first body always fits).
 export type ListedKind = "same" | "resume" | "older" | "more";
 
-// The account's resumes, newest first: POST /api/resumes and POST /api/start send the same. One at the version in
-// `known` comes back as its id alone, so its body is never read.
 export const listedResumes = (userId: string | SQL, known: KnownResumes, maxBytes: number) => sql`
   select kind, id, updated_at,
     case kind when 'resume' then data when 'older' then jsonb_build_object(
@@ -80,7 +76,7 @@ export const listedResumes = (userId: string | SQL, known: KnownResumes, maxByte
     ) sized
   ) listed order by n`;
 
-// One statement is one snapshot: a delete landing mid-request can't list a resume as live and deleted.
+// One statement is one snapshot: a delete mid-request can't list a resume as live and deleted.
 export async function listBackups(
   userId: string,
   known: KnownResumes = {},
@@ -120,7 +116,6 @@ function readBackup(id: string, data: unknown): Resume | null {
   return resume ?? null;
 }
 
-// One resume whole, for a copy that was only listed.
 export async function oneBackup(userId: string, id: string): Promise<Resume | null> {
   const db = await getDb();
   const [row] = await db
@@ -130,7 +125,6 @@ export async function oneBackup(userId: string, id: string): Promise<Resume | nu
   return row ? readBackup(id, row.data) : null;
 }
 
-// How many tailored copies an account keeps, for the statement that signs it in.
 export const copyReads = (id: string | SQL<string>) => ({
   copies: part({ count: sql<number>`count(*)::int` }, (row) =>
     selecting
@@ -140,7 +134,6 @@ export const copyReads = (id: string | SQL<string>) => ({
   ),
 });
 
-// The answer for a tailored copy with no place left; the tailor route gives it before Otto starts.
 export const copiesFull = (): Response =>
   fail(
     "limit_reached",
@@ -154,10 +147,7 @@ type Slot = "sample" | "tailored" | "own";
 
 const NO_WRITE = { created: false, firstOwn: false };
 
-// One statement: the next few words of a copy that is there already, and of the same kind, replace it with no lock,
-// since no limit applies. Any other save is checked under the account's row lock (public.resume_room), so concurrent
-// saves can't pass the limits or slip past a delete; only a new copy counts, so one past planLimit still saves what
-// it has.
+// New copies are checked under the account's row lock, so parallel saves can't pass the limits.
 export async function saveBackup(
   userId: string,
   resume: Resume,
@@ -172,14 +162,12 @@ export async function saveBackup(
 
   const { id, source, updatedAt } = resume;
   const newer = sql`excluded.updated_at >= ${resumes.updatedAt}`;
-  // Samples and tailored copies have counts of their own, so neither ever takes a resume's place.
   const slot: Slot = source === "sample" || source === "tailored" ? source : "own";
   const full = {
     sample: sql`samples >= ${planLimit}`,
     tailored: sql`tailored >= ${MAX_TAILORED_COPIES}`,
     own: sql`total - samples - tailored >= ${planLimit}`,
   }[slot];
-  // Free's new copies are checked against the rewrites Otto did for the account (FREE_SPARE_COPIES).
   const unmade =
     free && slot === "tailored"
       ? sql`(select count(*) from ${resumes} where ${resumes.userId} = ${userId} and ${resumes.data}->>'source' = 'tailored'
@@ -204,7 +192,6 @@ export async function saveBackup(
       {
         refused: sql<SaveStatus | null>`refused`,
         isNew: sql<boolean>`is_new`,
-        // Own resumes before this one: not samples and not tailored copies, whatever the plan.
         ownBefore: sql<number | null>`own_before`,
       },
       () => sql`select case
@@ -245,7 +232,6 @@ export async function saveBackup(
   };
 }
 
-// Tombstones past their age or past the newest MAX_TOMBSTONES_PER_USER go whenever the map is written.
 function prunedTombstones(map: SQL, now: number): SQL {
   return sql`(select coalesce(jsonb_object_agg(key, value), '{}') from (
     select key, value from jsonb_each(${map}) as t(key, value)
@@ -255,8 +241,7 @@ function prunedTombstones(map: SQL, now: number): SQL {
   ) kept)`;
 }
 
-// Deleted under the account's row lock with its tombstone in the same statement, so no device can restore it in
-// between.
+// Under the row lock, tombstone in the same statement, so no device can restore it in between.
 export async function deleteBackup(userId: string, id: string, now = Date.now()): Promise<void> {
   const buried = { [id]: now };
   const merged = sql`coalesce(${userSettings.deletedResumes}, '{}') || ${JSON.stringify(buried)}::jsonb`;
@@ -273,7 +258,6 @@ export async function deleteBackup(userId: string, id: string, now = Date.now())
   });
 }
 
-// Accounts that stopped deleting keep tombstones past their age until this daily pass, in batches.
 export async function trimOldTombstones(now: number, limit: number): Promise<number> {
   const db = await getDb();
   const stale = db

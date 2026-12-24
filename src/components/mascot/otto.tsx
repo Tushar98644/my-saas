@@ -12,7 +12,6 @@ export type OttoProps = {
   title?: string;
   animated?: boolean;
   lively?: boolean;
-  // With lively: his slow loop plays twice, then he rests on a blink.
   settle?: boolean;
   delay?: number;
 };
@@ -29,7 +28,6 @@ export function Otto({
 }: OttoProps) {
   const frame = { size, className, delay };
   const drawing = drawOtto(pose, { animated, lively, settle, themed: true });
-  // With no title he takes his name in the page's language, which only a client part can read.
   if (title === undefined) return <OttoNamed {...frame}>{drawing}</OttoNamed>;
   return (
     <OttoFrame {...frame} title={title}>

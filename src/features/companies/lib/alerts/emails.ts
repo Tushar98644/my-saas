@@ -19,10 +19,6 @@ import { companyPath, JOB_MATCH_PARAM, SEO_PATHS } from "@/content/paths";
 import type { ListedJob } from "@/features/jobs/lib/companies/public-pages";
 import { linkRequired } from "@/features/jobs/lib/match/paywall";
 
-// The two company alert emails: the confirmation a sign-up sends, and the daily digest of a confirmed address's new
-// jobs. Both carry the one-click unsubscribe link and its List-Unsubscribe headers (letterEmail). Titles, places and
-// company names come from job posts: capped here, escaped by the layout or here.
-
 export const CONFIRM_PATH = "/api/company-alerts/confirm";
 export const UNSUBSCRIBE_PATH = "/api/company-alerts/unsubscribe";
 
@@ -48,14 +44,12 @@ function tokenUrl(path: typeof CONFIRM_PATH | typeof UNSUBSCRIBE_PATH, token: st
 const companyPageUrl = (locale: Locale, slug: string): string =>
   at(localizedPath(keptIn(locale, companyPath(slug)) ? locale : DEFAULT_LOCALE, companyPath(slug)));
 
-// The free match check with the post read in from its link (job-match-tool.tsx reads ?job=).
 export function matchUrl(locale: Locale, jobUrl: string): string {
   const url = new URL(localizedPath(locale, SEO_PATHS.jobMatch), appUrl());
   url.searchParams.set(JOB_MATCH_PARAM, jobUrl);
   return url.toString();
 }
 
-// The job's own page on Otto, where its apply link is.
 const jobUrl = (locale: Locale, id: string): string => {
   const url = new URL(localizedPath(locale, "/"), appUrl());
   url.searchParams.set("job", id);
@@ -71,7 +65,6 @@ const links = (token: string) => ({
 export type ConfirmInput = {
   to: string;
   locale: Locale;
-  // The company's name as its page shows it.
   company: string;
   token: string;
   postalAddress: string;
@@ -100,7 +93,6 @@ export type CompanyJobs = { slug: string; name: string; jobs: readonly AlertJob[
 export type DigestInput = {
   to: string;
   locale: Locale;
-  // Each followed company with new jobs, at most COMPANY_ALERTS.jobsPerEmail jobs in all.
   companies: readonly CompanyJobs[];
   token: string;
   postalAddress: string;
@@ -180,8 +172,7 @@ export function digestEmail(input: DigestInput): EmailMessage | null {
   });
 }
 
-// The confirm and unsubscribe links' pages (src/app/api/company-alerts/*): a GET asks and its button posts, because
-// mail scanners open every link in an email.
+// A GET only asks and its button posts, because mail scanners open every link in an email.
 export function alertPage(
   status: number,
   locale: Locale,

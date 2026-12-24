@@ -8,16 +8,13 @@ const job = (title: string, location = "Berlin", text = "", remote = false) =>
 
 describe("workplace", () => {
   it.each([
-    // Words that name the work, not where it's done.
     ["Remote Sensing Scientist", "Boulder, CO", null],
     ["Hybrid Cloud Architect", "Rome", null],
     ["Hybrid OR Surgical Technologist", "Sugar Land", null],
     ["Virtual Assistant", "Manila", null],
     ["Buyer", "Sunnyvale Home Office", null],
-    // Truck drivers' "remote" is a region; a recruiter of drivers may sit at home.
     ["CDL-A Truck Driver", "Remote", null],
     ["Truck Driver Recruiter", "Remote", "remote"],
-    // At home between visits, or with the thing in hand.
     ["Gas Engineer - Harrow", "UK Homebased", null],
     ["Regulatory Lead", "Japan - Homebased", "remote"],
     ["Remote Patient Monitoring Nurse", "Tampa", null],
@@ -26,7 +23,6 @@ describe("workplace", () => {
     ["Remote Project Manager", "Austin, TX", "remote"],
     ["Analyst", "US_Remote", "remote"],
     ["Analyst (no remote)", "Paris", "onsite"],
-    // A choice of the two, and some days a week, are hybrid.
     ["Engineer (Hybrid or Remote)", "Remote", "hybrid"],
     ["Physician, 4 days in clinic, 1 day remote", "Houston", "hybrid"],
     ["エンジニア/リモート可", "東京都", "hybrid"],
@@ -45,7 +41,6 @@ describe("workplace", () => {
     ["Hybrid work may be possible for eligible roles.", null],
     ["This is not a remote position.", "onsite"],
     ["Feel good at work: on-site doctor and gym", null],
-    // A field's value on its own line, and the board's own French form.
     ["Working Arrangement\nHybrid\nDepartment\nFinance", "hybrid"],
     ["Télétravail possible\nOui\nManagement\nNon", "hybrid"],
     ["Télétravail possible\nNon\nManagement\nNon", "onsite"],
@@ -53,7 +48,6 @@ describe("workplace", () => {
     ["We offer 3 remote days per week.", "hybrid"],
     ["This is a hybrid role. Pay varies depending on skills.", "hybrid"],
     ["Hybrid work depending on the team.", null],
-    // Two jobs in one, a kind of search, hours a week: no workplace.
     ["This role is a hybrid between sales and support.", null],
     ["Retrieval (hybrid search, reranking) for our agents", null],
     ["Shift: 5 days per week at 7.25 hours a day", null],

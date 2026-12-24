@@ -8,7 +8,6 @@ import {
   type ProductSlot,
 } from "./dodo-catalog";
 
-// A product as Dodo returns it after scripts/billing/dodo-setup.ts made it.
 function product(slot: ProductSlot, price: Partial<DodoProduct["price"]> = {}): DodoProduct {
   const spec = productSpec(slot);
   return {

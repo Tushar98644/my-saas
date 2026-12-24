@@ -1,9 +1,7 @@
 import { htmlToText } from "@/features/jobs/lib/posting/html";
 
-// A text or element node, as childNodes and a slot's assignedNodes give them (nodeType 3 or 1).
 type PageText = { readonly nodeType: number; readonly textContent: string | null };
 
-// An open shadow root (a web component's insides), or anything else that can be searched.
 export interface PageScope {
   readonly host?: PageNode | null;
   readonly childNodes?: ArrayLike<PageText>;
@@ -11,7 +9,6 @@ export interface PageScope {
   querySelectorAll(selectors: string): ArrayLike<PageNode>;
 }
 
-// The part of the DOM the readers use: a real Document in Chrome, the mini DOM in tests.
 export interface PageNode {
   readonly tagName: string;
   readonly textContent: string | null;
@@ -21,7 +18,6 @@ export interface PageNode {
   getAttribute(name: string): string | null;
   querySelector(selectors: string): PageNode | null;
   querySelectorAll(selectors: string): ArrayLike<PageNode>;
-  // Web components: the element's open shadow root (null when closed or none), the root the node sits in, a slot's nodes.
   readonly shadowRoot?: PageScope | null;
   readonly childNodes?: ArrayLike<PageText>;
   getRootNode?(): unknown;
@@ -38,7 +34,7 @@ export function all(root: PageNode | PageScope, selectors: string): PageNode[] {
   return Array.from(root.querySelectorAll(selectors));
 }
 
-// Open shadow roots nest a few deep at most in real forms; Otto's own card and buttons are never the page's.
+// Open shadow roots nest a few deep in real forms; Otto's own card is never the page's.
 const MAX_SHADOW_DEPTH = 6;
 const OWN_HOST = /^OTTO-FOR-CHROME/;
 
@@ -46,8 +42,6 @@ function hosting(node: PageNode): PageScope | null {
   return node.shadowRoot && !OWN_HOST.test(node.tagName) ? node.shadowRoot : null;
 }
 
-// Every match in a scope and in the open shadow roots inside it (web components), in page order.
-// A page without shadow roots costs one look at its elements; only elements that host one are entered.
 export function deepAll(
   scope: PageNode | PageScope,
   selectors: string,
@@ -67,12 +61,10 @@ export function deepAll(
   return out;
 }
 
-// Whether any element in the scope hosts an open shadow root.
 export function hasShadowRoots(scope: PageNode | PageScope): boolean {
   return all(scope, "*").some((node) => hosting(node) !== null);
 }
 
-// The open shadow roots in a scope, nested ones too.
 export function shadowRoots(scope: PageNode | PageScope, depth = MAX_SHADOW_DEPTH): PageScope[] {
   if (depth <= 0) return [];
   const out: PageScope[] = [];
@@ -83,18 +75,15 @@ export function shadowRoots(scope: PageNode | PageScope, depth = MAX_SHADOW_DEPT
   return out;
 }
 
-// The shadow root a node sits in, or null in the page itself.
 export function scopeOf(node: PageNode): PageScope | null {
   const root = node.getRootNode?.() as PageScope | null | undefined;
   return root?.host ? root : null;
 }
 
-// The web component whose shadow root holds the node.
 export function hostOf(node: PageNode): PageNode | null {
   return scopeOf(node)?.host ?? null;
 }
 
-// The parent, stepping out of a shadow root to its component.
 export function parentOf(node: PageNode): PageNode | null {
   return node.parentElement ?? hostOf(node);
 }
@@ -106,7 +95,6 @@ function nodeText(node: PageText, depth: number): string {
   return node.nodeType === 1 ? composedText(node as unknown as PageNode, depth) : "";
 }
 
-// The text a person sees: a component's shadow root in place of its children, and a slot's assigned nodes in place of the slot.
 export function composedText(node: PageNode, depth = MAX_SHADOW_DEPTH): string {
   if (NO_TEXT.has(node.tagName)) return "";
   if (node.tagName === "SLOT" && node.assignedNodes) {
@@ -121,7 +109,6 @@ export function composedText(node: PageNode, depth = MAX_SHADOW_DEPTH): string {
     .join("");
 }
 
-// A node's text, through slots and shadow roots only where it has them.
 export function textOf(node: PageNode | null | undefined): string {
   if (!node) return "";
   return hosting(node) || node.tagName === "SLOT" || node.querySelector("slot")
@@ -129,7 +116,6 @@ export function textOf(node: PageNode | null | undefined): string {
     : (node.textContent ?? "");
 }
 
-// The first selector that finds an element with text wins.
 export function firstText(root: PageNode, selectors: readonly string[]): string {
   for (const selector of selectors) {
     for (const node of all(root, selector)) {

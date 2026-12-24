@@ -26,11 +26,15 @@ import {
   type RoleRank,
 } from "./search";
 
-// The companies with a logo, by slug; none unless a test names some.
 const logos = vi.hoisted(() => ({ index: {} as Record<string, string> }));
 vi.mock("@/features/companies/lib/facts/logos", async (original) => ({
   ...(await original<typeof import("@/features/companies/lib/facts/logos")>()),
   logoIndex: () => logos.index,
+}));
+
+const finished = vi.hoisted(() => new Set<string | null>());
+vi.mock("@/features/jobs/lib/files/company-pages", () => ({
+  hasCompanyPage: (slug: string | null) => finished.has(slug),
 }));
 
 const board = vi.hoisted(() => ({ data: null as unknown }));
@@ -58,9 +62,7 @@ type Row = {
   occ?: number;
   pay?: Pay;
   type?: EmploymentType;
-  // codes.ts familyCode.
   family?: number;
-  // format.ts rep: a repeat group's number.
   rep?: number;
   visa?: number;
 };
@@ -133,7 +135,6 @@ function dataOf(rows: readonly Row[]): BoardData {
     rowOf: (id) => rowOf.get(id) ?? -1,
     boardSource: (board) => BOARDS.get(board)?.source,
     boardCompany: (board) => BOARDS.get(board)?.company ?? "",
-    // Beta is a startup.
     boardStartup: (board) => board === 2,
     skillNames: new Map([
       [1, "go"],
@@ -152,11 +153,8 @@ function dataOf(rows: readonly Row[]): BoardData {
 }
 
 const JOBS: Row[] = [
-  // 0: Berlin, senior, on site, today.
   { daysAgo: 0.2, level: "senior", places: "DE", city: BERLIN, skills: [1, 2, 3, 4, 5, 6] },
-  // 1: remote Europe, mid, 3 days.
   { daysAgo: 3, remote: true, places: "g:europe", location: "Remote - Europe" },
-  // 2: hybrid London, Beta (visa sponsor), senior, 10 days.
   {
     board: 2,
     daysAgo: 10,
@@ -167,9 +165,7 @@ const JOBS: Row[] = [
     location: "Hybrid - London",
     visa: VISA_MARK.degree,
   },
-  // 3: remote US, junior, 40 days.
   { daysAgo: 40, remote: true, level: "junior", places: "US", location: "Remote - United States" },
-  // 4: worldwide remote, Beta, lead, 1 day.
   {
     board: 2,
     daysAgo: 1,
@@ -179,7 +175,6 @@ const JOBS: Row[] = [
     location: "Remote",
     visa: VISA_MARK.offers,
   },
-  // Never shown: a copy, a general application, Himalayas, a wrong date.
   { daysAgo: 1, flags: FLAG.copy, places: "DE", city: BERLIN },
   { daysAgo: 1, flags: FLAG.evergreen, places: "DE", city: BERLIN },
   { board: 3, daysAgo: 1, remote: true, places: "*" },
@@ -220,7 +215,6 @@ describe("the number of jobs", () => {
 
 describe("the search-box names' counts", () => {
   it("are the same from the rows that match alone as from every row", () => {
-    // Every kind of place whereTest tells apart, hidden and too old rows, repeats and pay, in no order.
     const at = [
       { places: "DE", city: BERLIN, location: "Berlin, Germany" },
       { places: "DE", location: "Berlin, Germany" },
@@ -299,7 +293,6 @@ describe("public board search", () => {
     expect(result.total).toBe(5);
     expect(result.rows).toEqual([0, 4, 1, 2, 3]);
     expect(result.newToday).toBe(2);
-    // Acme: jobs 0, 1, 3; Beta Corp: jobs 2, 4.
     expect(
       result.topCompanies.map(({ company, count }) => [prep.companyList[company]!.name, count]),
     ).toEqual([
@@ -313,7 +306,6 @@ describe("public board search", () => {
     expect(run("where=berlin").result.topCities).toEqual([{ city: BERLIN, count: 1 }]);
     expect(run("visa=1").result.topCompanies.map((top) => top.count)).toEqual([2]);
     expect(prep.companies).toBe(2);
-    // DE, GB, US (the worldwide and Europe jobs name no single country).
     expect(prep.countries).toBe(3);
     expect(result.facets).toEqual({
       posted: { any: 5, "24h": 2, "7d": 3, "30d": 4 },
@@ -334,7 +326,6 @@ describe("public board search", () => {
       pay: 0,
       visa: 2,
       type: {},
-      // No title names a kind here.
       role: { other: 5 },
       startup: 2,
       country: [
@@ -390,7 +381,6 @@ describe("public board search", () => {
     expect(us.rows).toEqual([0, 2, 4]);
     expect(us.facets.country).toHaveLength(3);
     expect(run("country=DE,GB&startup=1", typed).result.rows).toEqual([3]);
-    // The free-text where still works beside it.
     expect(run("where=germany&country=US", typed).result.total).toBe(0);
   });
 
@@ -407,12 +397,9 @@ describe("public board search", () => {
 
   it("counts each facet with every other filter but not its own", () => {
     const { result } = run("workplace=remote&level=senior,lead");
-    // Remote and senior or lead: only the worldwide lead job.
     expect(result.rows).toEqual([4]);
     expect(result.total).toBe(1);
-    // Level counts ignore the level filter (remote jobs: mid, junior, lead)...
     expect(result.facets.level).toEqual({ junior: 1, mid: 1, lead: 1 });
-    // ...and workplace counts ignore the workplace filter (senior or lead jobs: on site, hybrid, remote).
     expect(result.facets.workplace).toEqual({ remote: 1, hybrid: 1, onsite: 1 });
     expect(result.facets.posted.any).toBe(1);
   });
@@ -437,7 +424,6 @@ describe("public board search", () => {
     const visa = run("visa=1").result;
     expect(visa.rows).toEqual([4, 2]);
     expect(visa.facets.visa).toBe(2);
-    // No job in JOBS posts pay.
     expect(run("pay=1").result.total).toBe(0);
   });
 
@@ -453,7 +439,6 @@ describe("public board search", () => {
     expect(countryCodeOf("Germany")).toBe("DE");
     expect(countryCodeOf("UK")).toBe("GB");
     expect(countryCodeOf("Berlin")).toBeNull();
-    // Germany: the Berlin job and the remote Europe one.
     expect(run("where=germany").result.rows).toEqual([0, 1]);
     expect(run("where=de").result.rows).toEqual([0, 1]);
     expect(run("where=berlin").result.rows).toEqual([0]);
@@ -464,7 +449,7 @@ describe("public board search", () => {
   it("keeps only the rows the q words found", () => {
     const qRows = new Uint8Array(JOBS.length);
     qRows[2] = 1;
-    qRows[5] = 1; // a copy: still hidden
+    qRows[5] = 1;
     const { result } = run("q=engineer", JOBS, qRows);
     expect(result.rows).toEqual([2]);
     expect(result.facets.workplace).toEqual({ remote: 0, hybrid: 1, onsite: 0 });
@@ -508,7 +493,6 @@ describe("public board search", () => {
 describe("board companies", () => {
   const COMPANIES: Row[] = [
     ...JOBS,
-    // 9, 10: one company under two spellings (one slug).
     {
       daysAgo: 2,
       company: "Deutsche Bank AG",
@@ -518,9 +502,7 @@ describe("board companies", () => {
       occ: 100,
     },
     { daysAgo: 12, company: "Deutsche Bank", places: "GB", city: LONDON, skills: [1, 2], occ: 100 },
-    // 11: the bank-like one.
     { daysAgo: 4, company: "Bankwell", remote: true, places: "US", skills: [1, 2, 6], occ: 100 },
-    // 12, 13: two keys, one slug (rock-and-roll).
     { daysAgo: 5, company: "Rock &amp; Roll", places: "US" },
     { daysAgo: 6, company: "Rock & Roll", places: "US" },
   ];
@@ -560,7 +542,6 @@ describe("board companies", () => {
     });
     expect(all.companies[1]!.name).toBe("Beta Corp");
     expect(all.companies[3]!.name).toBe("Rock & Roll");
-    // The board's company filter finds the same jobs as the count.
     const prep = prepareBoard(dataOf(COMPANIES), NOW);
     const jobs = searchBoard(prep, {
       query: query("company=deutsche-bank"),
@@ -579,7 +560,6 @@ describe("board companies", () => {
       "deutsche-bank",
       "rock-and-roll",
     ]);
-    // Posted this week: Acme 2, Beta 1 (1 day), Deutsche Bank 1 (2 days), Bankwell 1 (4 days), Rock & Roll 2.
     expect(page("sort=new").companies.map((c) => c.slug)).toEqual([
       "acme",
       "rock-and-roll",
@@ -590,7 +570,6 @@ describe("board companies", () => {
     expect(page("q=bank").companies.map((c) => c.slug)).toEqual(["deutsche-bank", "bankwell"]);
     expect(page("q=eutsche").total).toBe(0);
     expect(page("q=rock %26 roll").companies.map((c) => c.slug)).toEqual(["rock-and-roll"]);
-    // North America: Acme's US job, Beta's worldwide one, Bankwell, Rock & Roll; counts are the region's.
     const na = page("region=north_america");
     expect(na.companies.map((c) => [c.slug, c.jobs])).toEqual([
       ["rock-and-roll", 2],
@@ -603,7 +582,6 @@ describe("board companies", () => {
   });
 
   it("lists a company only when one job passes every filter, and counts companies per choice", () => {
-    // Every filter's count is the total the list has with that choice on.
     for (const base of [
       "",
       "level=senior",
@@ -626,10 +604,8 @@ describe("board companies", () => {
       for (const key of ["pay", "visa", "startup"] as const)
         expect([base, key, total(key, "1")]).toEqual([base, key, facets![key]]);
     }
-    // A filter's own choice doesn't narrow its own counts, and only page 1 carries them.
     expect(page("level=senior").facets!.level).toEqual(page("").facets!.level);
     expect(page("page=2").facets).toBeUndefined();
-    // The jobs shown are the matching ones only.
     const senior = page("level=senior").companies.find((c) => c.slug === "acme")!;
     expect(senior.jobs).toBe(1);
   });
@@ -654,7 +630,6 @@ describe("board companies", () => {
       levels: { mid: 2 },
       workplaces: { remote: 0, hybrid: 0, onsite: 2 },
       postedByDay: days,
-      // Bankwell shares both skills and the occupation; Acme the skills only.
       similar: [
         { slug: "bankwell", name: "Bankwell", logo: null, jobs: 1 },
         { slug: "acme", name: "Acme", logo: null, jobs: 3 },
@@ -666,6 +641,20 @@ describe("board companies", () => {
     });
     expect(companyDetail(ix, "nope", NOW)).toBeNull();
   });
+
+  it("says which companies have a finished page, wherever they are named", () => {
+    finished.add("bankwell");
+    const ix = index();
+    const listed = page("").companies.filter((company) => company.page);
+    expect(listed.map(({ slug }) => slug)).toEqual(["bankwell"]);
+    const { page: own, similar } = companyDetail(ix, "deutsche-bank", NOW)!;
+    expect(own).toBeUndefined();
+    expect(similar.map(({ page }) => page)).toEqual([true, undefined]);
+    const row = ix.prep.companyList.findIndex(({ name }) => name === "Bankwell");
+    const job = ix.prep.companyOf.indexOf(row);
+    expect(boardJobOf(ix.prep, job, undefined, NOW).companyPage).toBe(true);
+    finished.clear();
+  });
 });
 
 const usd = (min: number, max: number, period: Pay["period"] = "year"): Pay => ({
@@ -675,11 +664,9 @@ const usd = (min: number, max: number, period: Pay["period"] = "year"): Pay => (
   period,
 });
 const eur = (min: number, max: number): Pay => ({ min, max, currency: "EUR", period: "year" });
-// Software developers (15-1252.00) and data scientists (15-2051.00), as packOccupation keeps them.
 const DEV = 150_125_200;
 const DATA = 150_205_100;
 
-// 0..5: six senior US jobs in USD; 6..10: five mid jobs in USD, one an hourly rate; 11, 12: Germany in EUR; 13: no pay.
 const PAID: Row[] = [
   ...[120, 130, 140, 150, 160, 200].map((k, i) => ({
     daysAgo: i + 1,
@@ -718,7 +705,6 @@ describe("board pay", () => {
 
   it("sorts by pay in the main currency, then other currencies, then the rest newest first", () => {
     const { result } = run("sort=pay", PAID);
-    // USD by yearly midpoint (hourly 50 x 2,080 = 104,000 sits between 105k and 95k), then EUR, then none.
     expect(result.rows).toEqual([5, 4, 3, 2, 1, 0, 9, 8, 10, 7, 6, 11, 12, 13]);
     const many: Row[] = Array.from({ length: 30 }, (_, i) => ({
       daysAgo: i / 10,
@@ -746,9 +732,7 @@ describe("board pay", () => {
     const rows = [...PAID, ...berlin];
     expect(run("", rows).result.payByLevel.senior?.currency).toBe("USD");
     expect(run("where=germany", rows).result.payByLevel.senior?.currency).toBe("EUR");
-    // Best paid first: dollars lead worldwide too.
     expect(run("sort=pay", rows).result.rows[0]).toBeLessThan(PAID.length);
-    // Hardly any dollars: the currency most jobs name.
     const few = [...berlin, { daysAgo: 1, places: "US", pay: usd(90_000, 110_000) }];
     expect(run("", few).result.payByLevel.senior?.currency).toBe("EUR");
   });
@@ -817,7 +801,6 @@ describe("salaries", () => {
       byCountry: [],
       more: { roles: 10, countries: 1 },
     });
-    // Nothing left out, nothing to say.
     expect(openPart({ roles: cut.roles, byCountry: [] })).not.toHaveProperty("more");
   });
 
@@ -827,7 +810,6 @@ describe("salaries", () => {
     expect(euros.n).toBe(2);
     expect(euros.median).toBeNull();
     expect(euros.histogram).toEqual([]);
-    // Each country in its own currency, converted to the one asked for at fixed rates.
     expect(euros.byCountry).toEqual([
       { country: "US", n: 11, median: 119_600, currency: "USD", localMedian: 130_000 },
     ]);
@@ -896,7 +878,7 @@ describe("board data quality", () => {
   });
 
   it("puts a role query's own jobs first and keeps only them for a two-word role", () => {
-    const data = 2; // codes.ts familyCode("data")
+    const data = 2;
     const support = 7;
     const rows: Row[] = [
       { daysAgo: 0.1, places: "US", family: support, occ: 150_123_200 },
@@ -947,12 +929,10 @@ describe("board data quality", () => {
     ];
     const cards = new Map(rows.map((_, i) => [i, { title: titles[i]!, location: places[i]! }]));
     const shown = groupRepeats(prep, { before: [], rows: [0, 1, 2, 3], after: [4, 5] }, cards);
-    // The dental assistant takes the repeat's pay; the hygienist's repeat is in the same place.
     expect(shown).toEqual([
       { row: 2, places: 3 },
       { row: 3, places: 0 },
     ]);
-    // A repeat of a job shown on the page before is left out.
     expect(groupRepeats(prep, { before: [0], rows: [1, 3], after: [] }, cards)).toEqual([
       { row: 3, places: 0 },
     ]);
@@ -982,7 +962,6 @@ describe("companies with a logo", () => {
   afterEach(() => {
     logos.index = {};
   });
-  // Two UTC days, three companies; only Pictured has a logo. Newest first by time of day.
   const rows: Row[] = [
     { daysAgo: 0.1, company: "Plain A" },
     { daysAgo: 0.2, company: "Pictured" },
@@ -1039,7 +1018,6 @@ describe("companies with a logo", () => {
 });
 
 describe("repeats numbered in the scan", () => {
-  // 0..3: one job in four cities (group 1), one of them without pay; 4: another job; 5: group 2 at another pay.
   const rows: Row[] = [
     { daysAgo: 1, places: "US", city: 5128581, rep: 1, pay: usd(90_000, 100_000) },
     { daysAgo: 2, places: "US", city: 4930956, rep: 1 },
@@ -1057,7 +1035,6 @@ describe("repeats numbered in the scan", () => {
     expect(result.total).toBe(4);
     expect(result.facets.posted.any).toBe(4);
     expect(result.folded.get(0)).toEqual([1, 2, 3]);
-    // A repeat at another pay is its own listing.
     expect(result.folded.has(5)).toBe(false);
     expect(foldedRows(prep, result)).toEqual([
       { row: 0, places: 3 },

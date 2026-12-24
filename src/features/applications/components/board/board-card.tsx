@@ -59,12 +59,10 @@ export type CardAction =
   | { kind: "unsave"; jobId: string }
   | { kind: "open-copy"; copyId: string };
 
-// What a card says about its job besides its name: each is left out when it isn't known.
 export type CardFacts = {
   logo: string | null;
   place: string;
   pay: string | null;
-  // The resume that went out, or the one made for the job.
   resume: string | null;
 };
 
@@ -276,7 +274,6 @@ function Fact({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode 
   );
 }
 
-// The step that leads to each stage, as the button that takes it says it: "I applied", "Got an interview".
 const STEP_FROM = { applied: "to_apply", interview: "applied", offer: "interview" } as const;
 const isStep = (column: BoardColumn): column is keyof typeof STEP_FROM => column in STEP_FROM;
 
@@ -287,7 +284,6 @@ function cardText(card: BoardCard, fallback: CardFallbacks) {
   return {
     company,
     name: company || role || cardName(card, fallback),
-    // Only when the company is named too; a card with one of them shows just that.
     role: company ? role : "",
   };
 }
@@ -314,7 +310,6 @@ function links(
       onSelect: () => onAction(card, { kind: "open-copy", copyId: copy.id }),
     });
   }
-  // Opens Matches with that job in the tailoring step (jobs/view.ts linkedJob).
   if (card.kind === "to_apply" && card.item.job && !copy) {
     const jobId = card.item.job.id;
     out.push({

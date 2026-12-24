@@ -1,5 +1,4 @@
-// The countries with job list pages, and how much a page about each is worth: where many people look for work and pay
-// for help with it comes first (owner decision 2026-12-20). `said` is the name in a sentence, after "in".
+// Worth more where many people look for work and pay for help; `said` is the name after "in".
 export type ListCountry = {
   code: string;
   slug: string;
@@ -18,7 +17,7 @@ const country = (code: string, slug: string, said: string, weight: number, citie
 
 export const LIST_COUNTRIES: readonly ListCountry[] = [
   country("US", "united-states", "the United States", 1, true),
-  country("GB", "united-kingdom", "the United Kingdom", 1, true),
+  country("GB", "united-kingdom", "the UK", 1, true),
   country("DE", "germany", "Germany", 1, true),
   country("CA", "canada", "Canada", 1, true),
   country("AU", "australia", "Australia", 1, true),

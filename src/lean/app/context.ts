@@ -1,5 +1,4 @@
-// What a light page is being printed for. The site's route handler gives it (./route.ts): the bundle that prints pages
-// (generated/light) has no database of its own.
+// ./route.ts gives this: the bundle that prints pages has no database of its own.
 import { AsyncLocalStorage } from "node:async_hooks";
 import type * as firstReads from "@/features/board/lib/first-jobs";
 import type { loadStartupFacets } from "@/features/jobs/lib/companies/public-pages-load";

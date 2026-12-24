@@ -5,8 +5,7 @@ import { publicJobId } from "./store/codes";
 import { boardJobs, boardOfId, lockBoards, writeBoards, type PackJob } from "./store/packs";
 import { settleBoard, settleContext } from "./store/settle";
 
-// These boards' jobs with the search words their parts hold (a decoded part has none), so a board written again
-// without settling keeps them.
+// A decoded part has no search words: without these a board written again would lose them.
 async function heldJobs(tx: Tx, boards: readonly number[]): Promise<Map<number, PackJob[]>> {
   const held = await boardJobs(tx, boards);
   if (boards.length === 0) return held;
@@ -26,7 +25,6 @@ async function heldJobs(tx: Tx, boards: readonly number[]): Promise<Map<number, 
   return held;
 }
 
-// Every stored job (packs.ts), by id: what a test read from listings before the packed store.
 export async function storedJobs(db: Db): Promise<PackJob[]> {
   const boards = (await db.selectDistinct({ board: jobPacks.board }).from(jobPacks)).map(
     (row) => row.board,
@@ -34,13 +32,10 @@ export async function storedJobs(db: Db): Promise<PackJob[]> {
   return [...(await boardJobs(db, boards)).values()].flat().sort((a, b) => a.id - b.id);
 }
 
-// Each stored job's public id with its source's own id, for tests that pick one by that id.
 export async function storedJobIds(db: Db): Promise<{ id: string; externalId: string }[]> {
   return (await storedJobs(db)).map((job) => ({ id: publicJobId(job.id), externalId: job.ext }));
 }
 
-// Stored jobs changed in place, as a test once updated listings: `change` runs on each job `match` picks, and their
-// boards are written again. With settle, the boards are settled after (as a save would), else written as changed.
 export async function changeJobs(
   db: Db,
   match: (job: PackJob) => boolean,
@@ -72,7 +67,6 @@ export async function changeJobs(
   return changed;
 }
 
-// Stored jobs gone (all with no match), as a test once deleted from listings.
 export async function dropJobs(
   db: Db,
   match: (job: PackJob) => boolean = () => true,
@@ -93,7 +87,6 @@ export async function dropJobs(
   return dropped;
 }
 
-// More jobs stored beside a board's own (copies of a stored job, say), as a test once inserted listings in SQL.
 export async function addJobs(db: Db, jobs: readonly PackJob[]): Promise<void> {
   const boards = [...new Set(jobs.map((job) => boardOfId(job.id)))];
   await db.transaction(async (tx) => {
@@ -496,7 +489,6 @@ export const JOBICY_PAGE = {
   ],
 };
 
-// Trimmed from NVIDIA's career site (nvidia.wd5/NVIDIAExternalCareerSite), read 2026-11-22.
 const workdayFacet = (descriptor: string, id: string, count: number) => ({ descriptor, id, count });
 
 export const WORKDAY_LIST = {
@@ -666,7 +658,6 @@ export const WORKDAY_ROBOTS = [
   "Disallow: /refreshFacet/",
 ].join("\n");
 
-// Trimmed from Gem's job board API (function-health and nominal), read 2026-11-23.
 export const GEM_BOARD = [
   {
     id: "am9icG9zdDp51wm2xDbpq2IlLL0WGfgH",
@@ -708,7 +699,6 @@ export const GEM_BOARD = [
   { id: "no-link", title: "Dropped: no link" },
 ];
 
-// Trimmed from Pinpoint's postings feed (nypl.pinpointhq.com/postings.json), read 2026-11-23.
 export const PINPOINT_FEED = {
   data: [
     {
@@ -748,10 +738,8 @@ export const PINPOINT_FEED = {
   ],
 };
 
-// Trimmed from Nutanix's Jobvite feed (app.jobvite.com/CompanyJobs/Xml.aspx?c=qKr9VfwZ), read 2026-11-23.
 export const JOBVITE_FEED = `<?xml version="1.0" encoding="UTF-8"?><result><job><id>oUQKAfwO</id><externalJobPostingId>oUQKAfwO-CtniVfwN</externalJobPostingId><title>Finance Manager</title><requisitionid>32541</requisitionid><category>Accounting &amp; Finance</category><jobtype>Full-Time</jobtype><region>AMER</region><location>San Jose, CA, United States</location><date>10/5/2026</date><detail-url><![CDATA[http://app.jobvite.com/CompanyJobs/Job.aspx?c=qKr9VfwZ&j=oUQKAfwO]]></detail-url><apply-url><![CDATA[http://app.jobvite.com/CompanyJobs/Careers.aspx?c=qKr9VfwZ&j=oUQKAfwO&k=Apply]]></apply-url><description>&lt;p&gt;&lt;strong&gt;About Nutanix&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;Lead FP&amp;amp;A for the Americas sales team.&lt;/p&gt;</description><briefdescription></briefdescription></job><job><id>oA7SAfwT</id><externalJobPostingId>oA7SAfwT-CM6EWfwc</externalJobPostingId><title>Senior Tax Manager</title><requisitionid>32766</requisitionid><category>Accounting &amp; Finance</category><jobtype>Full-Time</jobtype><region>AMER</region><location>United States, United States</location><date>10/28/2026</date><detail-url><![CDATA[http://app.jobvite.com/CompanyJobs/Job.aspx?c=qKr9VfwZ&j=oA7SAfwT]]></detail-url><apply-url><![CDATA[http://app.jobvite.com/CompanyJobs/Careers.aspx?c=qKr9VfwZ&j=oA7SAfwT&k=Apply]]></apply-url><description>&lt;p&gt;The Senior Tax Manager will be a part of Nutanix's tax team.&lt;/p&gt;</description><briefdescription></briefdescription></job><job><id>oO81Afwh-CKFBVfwF</id><title>AI Agent Engineer (Brazil)</title><jobtype>Full-Time</jobtype><location>Brasília, Brazil</location><date>11/3/2026</date><detail-url><![CDATA[http://app.jobvite.com/CompanyJobs/Job.aspx?c=qKr9VfwZ&j=oO81Afwh]]></detail-url><description>&lt;p&gt;Build AI agents.&lt;/p&gt;</description></job><job><id>zz1</id><title>Dropped: bad id</title><detail-url><![CDATA[http://app.jobvite.com/CompanyJobs/Job.aspx?c=qKr9VfwZ&j=zz1]]></detail-url></job><job><id>oOther01</id><title>Dropped: another company's link</title><detail-url><![CDATA[http://app.jobvite.com/CompanyJobs/Job.aspx?c=other&j=oOther01]]></detail-url></job></result>`;
 
-// The example answer in USAJOBS's API reference (developer.usajobs.gov/api-reference/get-api-search), read 2026-11-23; a real call needs a registered key.
 export const USAJOBS_PAGE = {
   LanguageCode: "EN",
   SearchParameters: {},
@@ -821,7 +809,6 @@ export const USAJOBS_PAGE = {
   },
 };
 
-// Shaped like a careers site's jobs.rss (support.teamtailor.com/en/articles/11171756-rss-feed-how-to-guide).
 export const TEAMTAILOR_FEED = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:tt="https://teamtailor.com/locations">
   <channel>
@@ -864,7 +851,6 @@ export const TEAMTAILOR_FEED = `<?xml version="1.0" encoding="UTF-8"?>
   </channel>
 </rss>`;
 
-// Shaped like a careers site's Atom feed at feed.homerun.co/{subdomain}.
 export const HOMERUN_FEED = `<?xml version="1.0" encoding="UTF-8" ?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title type="text">Werken bij Acme</title>

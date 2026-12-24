@@ -25,19 +25,12 @@ import { packPost } from "../store/post-bytes";
 import type { RawJob } from "./parsers";
 import type { BoardSeed, JobSourceId } from "../types";
 
-// The daily read split over a GitHub Actions matrix (docs/job-files.md, "Collectors"; CI job database only). Each
-// collector owns its hosts, so every host's pace holds inside one process, reads its due boards against a read-only
-// copy of the job database, and writes what it read to a JSON-lines file. The merge job saves each file through saveJobs,
-// the same path a single run takes, once its collector is done (collect-files.ts arriving), and does the run's closing
-// work once.
+// Each collector owns its hosts, so every host's pace holds inside one process.
 
-// In the order their files are saved: the longest read (the big Workday shards) is the last, so little is left to save
-// after it.
+// In the order files are saved: the longest read is last, so little is left to save after it.
 export const COLLECTORS = [1, 2, 3, 4, 6, 7, 5] as const;
 export type CollectorId = (typeof COLLECTORS)[number];
 
-// The big Workday shards that get collector 5; wd1 and the small ones get 4. Each shard runs side by side with the
-// others in its collector, one request at a time.
 const BIG_SHARDS = new Set(["wd5", "wd3", "wd12", "wd103", "wd108"]);
 
 const COLLECTOR_SOURCES: Record<JobSourceId, CollectorId> = {
@@ -90,7 +83,6 @@ export function collectorOf(source: JobSourceId, token: string): CollectorId {
   }
 }
 
-// Whether this collector reads the board.
 export const collects =
   (id: CollectorId) =>
   (source: JobSourceId, token: string): boolean =>
@@ -113,14 +105,11 @@ export type CollectRecord = SaveRecord | FailRecord | DueRecord | EndRecord;
 
 const NO_STATS: SaveStats = { added: 0, updated: 0, seen: 0, duplicates: 0, closed: 0, skipped: 0 };
 
-// Bun lets garbage grow with the machine's memory: a long list first clears what the lists before it left. With
-// Russia's 460,000 jobs a collector needed 4 GB without it, 1.8 GB with it (2026-12-22).
+// Bun lets garbage grow with the machine's memory: clearing it first halves what a long list needs.
 const LONG_LIST = 5_000;
 const clearGarbage = () => (globalThis as { Bun?: { gc: (now: boolean) => void } }).Bun?.gc(true);
 
-// A collector's sink: one line a read. A post the copy already holds with the same hash goes without its text (the
-// merge only marks it seen), so the file carries the list and what was worked out from the new and changed posts
-// (normalize.ts), never their text: that was two thirds of the merge's time and most of the files (2026-12-21).
+// Never a post's text, which was two thirds of the merge's time and most of the files.
 export function fileSink(db: Db, file: string): IngestSink {
   const write = (record: CollectRecord) => appendFileSync(file, `${JSON.stringify(record)}\n`);
   return {
@@ -147,7 +136,7 @@ export function fileSink(db: Db, file: string): IngestSink {
       const r: ReadyJob[] = [];
       for (const raw of raws) {
         r.push(ready(raw));
-        // A long list takes a minute or more to work out, and the other boards' requests must not time out meanwhile.
+        // A long list takes minutes to work out: the other boards' requests must not time out meanwhile.
         if (r.length % 50 === 0) await new Promise((resolve) => setImmediate(resolve));
       }
       write({
@@ -186,7 +175,6 @@ async function* recordsOf(file: string): AsyncGenerator<CollectRecord> {
     try {
       yield JSON.parse(line) as CollectRecord;
     } catch {
-      // A collector cut off mid-line: everything before it still counts.
       log.warn("jobs.collect_bad_line", { file: path.basename(file) });
     }
   }
@@ -207,7 +195,6 @@ export function collectFiles(dir: string): string[] {
 
 export type MergeStats = SaveStats & {
   files: number;
-  // Files without their end line: the collector was stopped; what it wrote is still saved.
   cutShort: number;
   boards: number;
   boardsFailed: number;
@@ -218,13 +205,11 @@ export type MergeStats = SaveStats & {
   trimmed: number;
   skills: number;
   visa: number;
-  // Jobs stored before the merge and after it.
   before: number;
   after: number;
 };
 
-// The merge's own sums don't meet the jobs it left: some were lost (or made) on the way, so what it left must be
-// neither saved nor exported (src/db/job-db.ts refuseJobDb).
+// The merge's sums don't meet, so what it left must be neither saved nor exported (refuseJobDb).
 export class RowsLostError extends Error {
   constructor({ before, added, closed, expired, aged, trimmed, after }: MergeStats) {
     const tidied = expired + aged + trimmed;
@@ -241,7 +226,6 @@ export function checkRows(stats: MergeStats): void {
   if (before + added - closed - expired - aged - trimmed !== after) throw new RowsLostError(stats);
 }
 
-// The merge job: the collectors' reads saved as one run would save them, then the run's closing work.
 export async function applyCollected(
   db: Db,
   files: Iterable<string> | AsyncIterable<string>,
@@ -311,7 +295,6 @@ export async function applyCollected(
           stats.dueAgain += 1;
         } else if (record.k === "end") ended = true;
       } catch (error) {
-        // One board's bad record (a board dropped from the seeds since) never stops the others.
         stats.errors += 1;
         log.warn("jobs.merge_record_failed", {
           file: path.basename(file),
@@ -322,7 +305,6 @@ export async function applyCollected(
       }
     }
     if (!ended) stats.cutShort += 1;
-    // The file's new jobs into their history in one write (history.ts noteNewPosts).
     await db.transaction((tx) => noteNewPosts(tx, history.splice(0)));
     progress(`${path.basename(file)}: ${records} records${ended ? "" : ", cut short"}`);
   }
@@ -336,7 +318,6 @@ export async function applyCollected(
   stats.after = await jobRows(db);
   checkRows(stats);
   stats.skills = await refreshSkillWeights(db, Date.now());
-  // The workflow's Match index step rebuilds the index once, after the title vectors.
   await noteBoardsRead(db);
   return stats;
 }

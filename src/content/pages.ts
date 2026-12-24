@@ -54,7 +54,13 @@ import {
   readsFiles,
 } from "./ats";
 import { BLOG_ARTICLES, type BlogArticle, latestBlogUpdate } from "./blog";
-import { COMPETITORS, COMPETITORS_CHECKED, type Competitor, compareTitle } from "./compare";
+import {
+  COMPETITORS,
+  COMPETITORS_CHECKED,
+  type Competitor,
+  compareTitle,
+  compareUpdated,
+} from "./compare";
 import { ROLE_EXAMPLES, type RoleExample, latestExampleUpdate } from "./examples";
 import {
   ABOUT_PAGE_UPDATED,
@@ -74,7 +80,6 @@ export type SeoPage = {
   title: string;
   description: string;
   lastModified: string;
-  // Set when the title already names the brand, so the root template adds nothing.
   absoluteTitle?: boolean;
   noindex?: boolean;
 };
@@ -103,7 +108,6 @@ export function calendarMonth(day: string): string {
   return monthYear.format(new Date(`${day}T00:00:00Z`));
 }
 
-// The same dates in a page's language; English keeps the formatters above.
 export function calendarDateIn(format: Format, day: string): string {
   if (format.locale === "en") return calendarDate(day);
   return format.date(new Date(`${day}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" });
@@ -118,7 +122,6 @@ export function calendarMonthIn(format: Format, day: string): string {
   });
 }
 
-// A title too long for a search result keeps its keywords and drops the brand.
 export function fitTitle(title: string): Pick<SeoPage, "title" | "absoluteTitle"> {
   return `${title}${TITLE_SUFFIX}`.length <= SEO_LIMITS.title
     ? { title }
@@ -141,8 +144,10 @@ export const JOB_MATCH_PAGE: SeoPage = {
 
 export const RESUME_TEMPLATES_PAGE: SeoPage = {
   path: SEO_PATHS.resumeTemplates,
-  title: `ATS resume templates: ${TEMPLATE_IDS.length} formats, ${FREE_TEMPLATES.length} free`,
-  description: `${TEMPLATE_IDS.length} resume templates, each one column of real text, tested by reading the PDF back. ${freeFormats} are free to download as PDFs; ${TEMPLATE_IDS.length - FREE_TEMPLATES.length} more come with ${PLANS.pro.name}.`,
+  ...fitTitle(
+    `${TEMPLATE_IDS.length} ATS-friendly resume templates, ${FREE_TEMPLATES.length} free as PDF`,
+  ),
+  description: `${TEMPLATE_IDS.length} ATS-friendly resume templates: one column of real text, tested by reading the PDF back. ${freeFormats} are free PDFs; ${TEMPLATE_IDS.length - FREE_TEMPLATES.length} more and Word come with ${PLANS.pro.name}.`,
   lastModified: SEO_PAGES_UPDATED,
 };
 
@@ -175,7 +180,6 @@ export const TRACKER_PAGE: SeoPage = {
   lastModified: PRODUCT_PAGES_UPDATED,
 };
 
-// The pages for Otto's tools, in the order the footer and llms.txt list them.
 const TOOL_PAGES: readonly SeoPage[] = [TRACKER_PAGE];
 
 export const RESUME_CHECKER_PAGE: SeoPage = {
@@ -222,7 +226,6 @@ export const SCAM_CHECK_PAGE: SeoPage = {
   lastModified: FREE_TOOLS_UPDATED,
 };
 
-// The resignation tool again, for the US search "two weeks notice letter", with the last day set two weeks out.
 export const TWO_WEEKS_NOTICE_PAGE: SeoPage = {
   path: SEO_PATHS.twoWeeksNotice,
   title: resignationLetterEn.twoWeeks.meta.title,
@@ -260,7 +263,6 @@ export const HIRING_SIGNALS_PAGE: SeoPage = {
   lastModified: FREE_TOOLS_UPDATED,
 };
 
-// The numbers the students page names (src/data/texts/en/students.json), all from the Free plan's config.
 export function studentValues(number: (value: number) => string = String) {
   return {
     matches: number(FREE_JOB_MATCHES),
@@ -272,7 +274,6 @@ export function studentValues(number: (value: number) => string = String) {
   };
 }
 
-// For students and new grads, and the career centres that link them to Otto: the Free plan only.
 export const STUDENTS_PAGE: SeoPage = {
   path: SEO_PATHS.students,
   ...fitTitle(studentsEn.meta.title),
@@ -280,7 +281,6 @@ export const STUDENTS_PAGE: SeoPage = {
   lastModified: STUDENTS_PAGE_UPDATED,
 };
 
-// Who makes Otto, what it does and never does, and how it's paid for (src/data/texts/en/about.json).
 export const ABOUT_PAGE: SeoPage = {
   path: SEO_PATHS.about,
   ...fitTitle(aboutEn.meta.title),
@@ -288,12 +288,11 @@ export const ABOUT_PAGE: SeoPage = {
   lastModified: ABOUT_PAGE_UPDATED,
 };
 
-// A page another branch builds is listed only once src/i18n/pages.ts serves its path, so nothing links to a 404.
+// Only pages the app serves are listed, so nothing links to a 404.
 export function isServed(page: Pick<SeoPage, "path">): boolean {
   return pageKey(page.path) !== null;
 }
 
-// The hub's full intro and description name the resume and bullet checkers, so the base copy stands in until both are served.
 export function freeToolsCopy(
   t: Pick<Messages["freeTools"], "meta" | "intro" | "baseIntro">,
   served: (page: SeoPage) => boolean = isServed,
@@ -310,7 +309,6 @@ export const FREE_TOOLS_PAGE: SeoPage = {
   lastModified: FREE_TOOLS_UPDATED,
 };
 
-// The free tool pages under the hub, in the order the hub and llms.txt list them.
 export const FREE_TOOL_PAGES: readonly SeoPage[] = [
   RESUME_CHECKER_PAGE,
   BULLET_CHECKER_PAGE,
@@ -325,7 +323,6 @@ export const FREE_TOOL_PAGES: readonly SeoPage[] = [
   HIRING_SIGNALS_PAGE,
 ];
 
-// The year a searcher sees in a title says the advice is current; it follows the examples' own dates.
 export const EXAMPLES_YEAR = latestExampleUpdate().slice(0, 4);
 
 export const RESUME_EXAMPLES_PAGE: SeoPage = {
@@ -362,21 +359,15 @@ export function payAmountPage(item: PayAmount): SeoPage {
   };
 }
 
-// The salary pages in one language alone, for the sitemap: the monthly amounts of the languages paid by the
-// month, Brazil's 42-hour week guide (src/lean/pages/salary-week.tsx) and its salário líquido calculator
-// (src/lean/pages/salary-net.tsx). They have no English page.
 export function ownLanguagePayPages(): { locale: Locale; path: string; lastModified: string }[] {
   if (!isServed(SALARY_CALCULATOR_PAGE)) return [];
   const months = ENABLED_LOCALES.flatMap((locale) =>
     monthlyAmountsFor(locale).map((item) => ({ locale, path: payAmountPath(item.slug) })),
   );
-  // With the five labour calculators (src/lean/pages/salary-br-labor.tsx).
   const brazil = ["jornada-42-horas", BR_NET_SLUG, ...Object.values(BR_LABOR_SLUG)].map((slug) => ({
     locale: "pt-BR" as const,
     path: payAmountPath(slug),
   }));
-  // Spain's and Mexico's sueldo neto calculators (src/lean/pages/salary-es-net.tsx, salary-mx-net.tsx) and Mexico's
-  // finiquito and aguinaldo calculators (salary-mx-labor.tsx), in Spanish.
   const spanish = [ES_NET_SLUG, MX_NET_SLUG, MX_FINIQUITO_SLUG, MX_AGUINALDO_SLUG].map((slug) => ({
     locale: "es" as const,
     path: payAmountPath(slug),
@@ -385,7 +376,6 @@ export function ownLanguagePayPages(): { locale: Locale; path: string; lastModif
     ...page,
     lastModified: FREE_TOOLS_UPDATED,
   }));
-  // India's in-hand salary pages, in English alone: no other language has them, so no alternates.
   const india = inHandPages().map(({ path, lastModified }) => ({
     locale: "en" as const,
     path,
@@ -394,9 +384,7 @@ export function ownLanguagePayPages(): { locale: Locale; path: string; lastModif
   return [...own, ...india];
 }
 
-// India's in-hand salary calculator and one page per CTC (src/lean/pages/salary-lpa.tsx), and its gratuity, salary
-// hike and leave encashment calculators (src/lean/pages/salary-in-labour.tsx), English only. Not in
-// seoPages(): every language publishes the salary calculator's address, so the sitemap would list 404s.
+// Not in seoPages(): every language has this address, so the sitemap would list 404s.
 export const IN_HAND_HUB_PAGE: SeoPage = {
   path: IN_HAND_HUB_PATH,
   title: IN_HUB_META.title,
@@ -445,11 +433,10 @@ export function comparePage(competitor: Competitor): SeoPage {
     description:
       competitor.search?.description ??
       `${compareTitle(competitor)}: what each does well, what the free and paid plans include, and where they differ. Sourced from each product's own pages.`,
-    lastModified: competitor.checked,
+    lastModified: compareUpdated(competitor),
   };
 }
 
-// The blog's index in English; blogIndexPage() words it in another language from the same message.
 export const BLOG_INDEX_PAGE: SeoPage = {
   path: SEO_PATHS.blog,
   title: blogEn.meta.title,
@@ -457,7 +444,6 @@ export const BLOG_INDEX_PAGE: SeoPage = {
   lastModified: latestBlogUpdate(),
 };
 
-// The index in a language, from its blog words and its own articles.
 export function blogIndexPage(
   meta: { title: string; description: string },
   articles: readonly BlogArticle[],
@@ -479,7 +465,6 @@ export function blogArticlePage(article: BlogArticle): SeoPage {
   };
 }
 
-// The pages search engines should index, for the sitemap and llms.txt.
 export function seoPages(): SeoPage[] {
   return [
     RESUME_BUILDER_PAGE,
