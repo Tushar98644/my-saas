@@ -1,4 +1,4 @@
-import { FREE, newAccountsTotal } from "@/features/auth/lib/free-totals";
+import { FREE, freeAccountsTotal, newAccountsTotal } from "@/features/auth/lib/free-totals";
 import type { AccountLimit } from "@/features/auth/lib/session";
 import { afterResponse } from "@/lib/api/after-response";
 import { fail, NO_STORE } from "@/lib/api/respond";
@@ -33,12 +33,16 @@ export const FREE_DAILY_JOBS = { posts: 20, pages: 120 } as const;
 
 // New free accounts together, of posts and of pages.
 const NEW_ACCOUNTS = 10_000;
+// All free ones together.
+const FREE_ACCOUNTS = 3 * NEW_ACCOUNTS;
 
 export const dailyJobs = (kind: keyof typeof DAILY_JOBS, cost = 1): readonly AccountLimit[] => {
   const own = { key: `daily-${kind}:user:`, max: DAILY_JOBS[kind], windowMs: DAY_MS, cost };
   if (kind === "links") return [own];
   const free = { ...own, key: `daily-${kind}-free:user:`, max: FREE_DAILY_JOBS[kind], when: FREE };
-  return [own, free, newAccountsTotal(kind, NEW_ACCOUNTS)];
+  // Each is counted only after the one before, so the one for fewer accounts comes last.
+  const every = freeAccountsTotal(kind, FREE_ACCOUNTS);
+  return [own, free, every, newAccountsTotal(kind, NEW_ACCOUNTS)];
 };
 
 // For a page whose number of links is known only once it is read: one is counted by the route, the rest here, after the

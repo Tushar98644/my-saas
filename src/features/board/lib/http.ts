@@ -116,8 +116,8 @@ export function boardSearch<Query, Answer extends object>({
   // The answer worked out ahead of time, when there is one.
   ready?: (canonical: string) => Promise<Answer | null>;
   size: (answer: Answer) => number;
-  // Counted in SEARCHES_PER_DAY.
-  jobSearch?: boolean;
+  // Whether it counts in SEARCHES_PER_DAY.
+  jobSearch?: (query: Query) => boolean;
 }) {
   return withApiLocale(async function GET(req: Request): Promise<Response> {
     const url = new URL(req.url);
@@ -130,10 +130,11 @@ export function boardSearch<Query, Answer extends object>({
       const needs = door?.(query) ?? null;
       const started = performance.now();
       const reading = async () => {
+        // A later page counts in its account's day instead, unless it has to be worked out.
+        if (!needs) await mayWorkOut(req, jobSearch?.(query));
         const kept = await ready?.(canonical);
         if (kept) return kept;
-        // A later page counts in its account's day instead.
-        await mayWorkOut(req, jobSearch && !needs);
+        if (needs) await mayWorkOut(req);
         return read(await getDb(), query);
       };
       // Beside the check of who asks, which decides whether they see it: each waits for its own network.

@@ -284,7 +284,12 @@ describe("the board from a run's own files", () => {
       expect(page).toEqual(await answer(asked));
       expect(page!.jobs[0]!.first![0]).toMatch(LINES);
     }
-    // Anyone can download these: not a word of a post.
+    // A company's own jobs, with their first lines, from the private bucket.
+    const beta = await memberPage("company=beta", NOW);
+    expect(beta).toEqual(await answer("company=beta"));
+    expect(beta!.jobs.length).toBeGreaterThan(0);
+    expect(await memberPage("company=nobody", NOW)).toBeNull();
+    // Anyone can download these: not a word of a post, and no company's list.
     const open = path.join(dir, "public");
     const found = (await readdir(open, { recursive: true })).filter((file) => /\.json$/.test(file));
     expect(found.length).toBeGreaterThan(10);
@@ -292,6 +297,7 @@ describe("the board from a run's own files", () => {
       const bytes = await readFile(path.join(open, file));
       const plain = bytes[0] === "{".charCodeAt(0) ? bytes : brotliDecompressSync(bytes);
       expect([file, plain.includes("Care for")]).toEqual([file, false]);
+      expect([file, plain.includes("board?company=")]).toEqual([file, false]);
     }
     // The first is public, the third isn't there, and two choices are worked out when asked.
     for (const asked of ["", "page=3", "country=US&page=2&pay=1", "page=11"])

@@ -17,15 +17,16 @@ export const READY_URL = "https://data.ottosensei.com";
 export const NEWEST_ANSWERS = "answers.json";
 // sizes: how many files each kind of the run's answers lies in; a run that doesn't say has OLD_SIZES.
 export type NewestAnswers = { version: string; at: number; sizes?: ReadySizes };
-// `jobs` 0: a company's first jobs are in the company's own file; no `cities`: the run has no files of cities.
+// `jobs` 0: a company's jobs are in no public file; no `cities`: the run has no files of cities.
 export type ReadySizes = { companies: number; jobs: number; board?: number; cities?: number };
 export const ofRun = (version: string, file: string) => `v/${version}/answers/${file}`;
 // R2's free plan counts every file written, so short answers share files, but a page waits for the whole file: the
-// counts weigh one against the other. A company's summary and its own first page of jobs (what /company/<slug> opens
-// with) lie together, about 40 companies and 27 KB a file, and so do a city's first page of jobs and the cities around it,
-// about one city a file. The map's and the company lists' answers are long and few: a file each.
+// counts weigh one against the other. About 80 companies' summaries lie in one, and a city's first page of jobs with the
+// cities around it, about one city a file. The map's and the company lists' answers are long and few: a file each.
+// The companies' own jobs together are the whole list, so they lie in the private bucket, by the same shard
+// (member-pages.ts), and the API gives them one company at a time.
 export const READY_SIZES = {
-  companies: 1024,
+  companies: 512,
   jobs: 0,
   board: 512,
   cities: 300,
@@ -70,11 +71,6 @@ export function readyFile(
   const asked = new URLSearchParams(name === "board" ? params : "");
   const where = asked.get("where");
   if (where && sizes.cities && params === cityJobs(where)) return cityFile(where, sizes.cities);
-  const company = asked.get("company");
-  if (company)
-    return sizes.jobs
-      ? `company-jobs/${of % sizes.jobs}.json`
-      : companyFile(companyShard(company, sizes));
   const files = name === "board" ? (sizes.board ?? 256) : name === "salaries" ? SALARY_FILES : 0;
   return `${name}/${files ? of % files : of.toString(36)}.json`;
 }
@@ -90,8 +86,6 @@ export const SUGGEST_FILE = "suggest.json";
 // API is asked.
 export function maybeReady(name: ReadyName, params: string): boolean {
   const asked = new URLSearchParams(params);
-  // A company's jobs as its page opens; any filter or later page of them is asked of the API.
-  if (name === "board" && asked.has("company")) return asked.size === 1;
   if (asked.has("company") || asked.has("job") || asked.has("currency")) return false;
   // Every role and country of the Salaries page: for an account (salaries.ts).
   if (asked.has("full")) return false;

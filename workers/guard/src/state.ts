@@ -15,6 +15,8 @@ export type State = {
   late: number;
   days: [start: number, passed: number][];
   addressHour: number;
+  browserHour: number;
+  programHour: number;
   usageHour: number;
   // Milliseconds of our server's work: the last day's hours, and the last thirty days.
   cpuHours: [start: number, ms: number][];
@@ -49,6 +51,8 @@ const FRESH: State = {
   late: 0,
   days: [],
   addressHour: 0,
+  browserHour: 0,
+  programHour: 0,
   usageHour: 0,
   cpuHours: [],
   cpuDays: [],

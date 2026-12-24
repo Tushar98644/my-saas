@@ -5,7 +5,13 @@ import {
   isPeoples,
   isViral,
   kept,
+  programsOf,
   mainProgram,
+  oldBrowsers,
+  readsOn,
+  type Browser,
+  type Kind,
+  type Program,
   nextForCheck,
   nextForNobody,
   nextForProgram,
@@ -24,6 +30,7 @@ import {
   freeRule,
   markOf,
   sharedRule,
+  stepOf,
   withGroup,
   withoutEnded,
   type Block,
@@ -34,7 +41,7 @@ import {
 } from "./rules";
 import { Unread } from "./http";
 import { note, tell, type State } from "./state";
-import { cloudflare, cpuRow, limitRow, SPIKE, supabase } from "./services";
+import { cloudflare, cpuRow, limitRow, supabase } from "./services";
 import { lastDay, lastHour, madeBy, VISITORS, type Counts, type Pace, type Vercel } from "./vercel";
 import * as words from "./words";
 
@@ -56,6 +63,8 @@ const NOBODY: Target = { kind: "scraper", system: "", ja4: "t00d0000h0_000000000
 const CHECKS = 10;
 
 // One look at the traffic, and at most one new block. `morning`: also at the whole day, for one that goes slowly.
+const UPLOADS = `${VISITORS} AND (requestPath =~ "^/api/(import|check|transcribe)$")`;
+
 export async function watch(
   { now, act, n, state, save }: Run,
   api: Vercel,
@@ -92,7 +101,7 @@ export async function watch(
             {
               rule,
               target,
-              step: "refuse",
+              step: stepOf(rule) ?? "refuse",
               on: false,
               since: until - BLOCK_MS,
               until,
@@ -132,7 +141,9 @@ export async function watch(
   // Without rules of its own the guard can't check one alone. It refuses only who got a check in the last day, Vercel's own
   // or the one for everybody, and goes on. Null: it had none yet, or people use the same browser.
   async function possible(target: Target, step: Step, from: number): Promise<Step | "wait" | null> {
-    if (!sharedRule(firewall)) return step;
+    const shared = sharedRule(firewall);
+    if (!shared) return step;
+    if (stepOf(shared) === "check") return step === "check" ? "check" : null;
     if (target.kind === "scraper" && isPeoples(target)) return null;
     const check = state.everybody;
     // Only the visits after the check began say whether it goes on.
@@ -267,7 +278,11 @@ export async function watch(
       return tell(state, now, "busy", words.manyVisitors(visits, state.normal, first));
     }
     if (next !== "everybody") return;
-    const mail = words.checkForEverybody(inHour, now + HOUR, unchecked ? program : null);
+    await everybodyFor(inHour, unchecked ? program : null);
+  }
+
+  async function everybodyFor(inHour: number, program: Program | null): Promise<void> {
+    const mail = words.checkForEverybody(inHour, now + HOUR, program);
     if (!act) return tell(state, now, "would:everybody", words.wouldHave(mail));
     if (!spare) return;
     spare = false;
@@ -277,7 +292,7 @@ export async function watch(
   }
 
   // Looked at just before it ends, so that it goes on without a gap.
-  async function checkOfEverybody(loud: boolean): Promise<void> {
+  async function checkOfEverybody(loud: boolean, pace: number): Promise<void> {
     const check = state.everybody;
     if (!check || check.over || now < check.until - 6 * MINUTE) return;
     // After a long silence: it has ended by itself, and Vercel may not know that hour any more.
@@ -286,36 +301,141 @@ export async function watch(
       return;
     }
     const window = { start: check.until - HOUR, end: Math.min(now, check.until) };
-    const next = act
-      ? nextForCheck(await api.counts(window, VISITORS), check.renewed, loud)
-      : "ended";
+    let next = act ? nextForCheck(await api.counts(window, VISITORS), loud, pace, n) : "ended";
+    // Too few for that, and too much for us: a person passes the check on a page, never as a file is sent.
+    if (act && next === "ended") {
+      const sent = await api.counts(window, UPLOADS);
+      if (sent.checked > Math.max(sent.passed, n.UPLOADS_DAY / 24)) next = "renew";
+    }
     if (next === "renew") {
       await checkEverybody(check.renewed + 1);
+      if (check.renewed % 24 === 3) tell(state, now, "everybody:on", words.checkGoesOn());
       return note(
         state,
         `${words.clock(now)}: the check for every visitor goes on for 1 more hour.`,
       );
     }
-    state.everybody = { ...check, over: true };
-    if (next === "stop") tell(state, now, "everybody:stop", words.checkStops());
+    state.everybody = { ...check, over: true, helped: next !== "passes" };
     if (next === "passes") tell(state, now, "passes", words.passesCheck("a crowd of visitors"));
   }
 
-  // One that stays under the five-minute numbers still shows in a whole day.
-  async function wholeDay(passed: number): Promise<void> {
-    const program = mainProgram(await api.kinds(lastDay(now), 0), n);
-    if (!program || program.count < n.PROGRAM_DAY || heldBy(program)) return;
-    const step = isPeoples(program) ? null : await possible(program, "check", now);
-    if (!step || step === "wait")
-      return tell(state, now, "slow", words.slowProgram(program, passed));
-    await take(program, step, { count: program.count, of: passed, period: "24 hours" });
+  async function checkAll(inHour: number, program: Program | null = null): Promise<boolean> {
+    if (nextForNobody(n.PANIC_HOUR, false, state.everybody, now, n) !== "everybody") return false;
+    await everybodyFor(inHour, program);
+    return true;
+  }
+
+  // The visits of nobody that a rule holds by now.
+  const notHeld = (kinds: Kind[]) =>
+    total(kinds) - total(programsOf(kinds).filter((one) => heldBy(one)));
+
+  // What the month has room for, shared out. No crowd of programs may use it up slowly, whatever they say and read: a day
+  // that ends the month's requests early brings the check for everybody, and page after page brings it sooner.
+  async function room(kinds: Kind[]): Promise<void> {
+    // An answer that names no program says nothing about who they are.
+    if (programsOf(kinds).length === 0) return;
+    const day = notHeld(kinds);
+    const used = state.days.reduce((all, [, passed]) => all + passed, 0);
+    // A tenth of what is left, three times an even share, so the last tenth of the month is never reached.
+    const most = Math.max(0, 0.9 * n.VERCEL_REQUESTS_MONTH - used) / 10;
+    const least = Math.min(most, n.ALL_DAY);
+    if (day < least) return;
+    const hour = lastHour(now);
+    const lately = await api.kinds(hour, 0);
+    const passed = notHeld(lately);
+    // They have gone by now.
+    if (passed < least / 24) return;
+    // The pages of one that is held, and passes its check, would be taken for theirs.
+    const others = total(lately) - passed;
+    if (day < most && (others > passed || !readsOn(await api.spread(hour, null), least / 24)))
+      return;
+    await checkAll(passed);
+  }
+
+  // Files sent to us: each may have 4.4 MB, and the free plan carries 10 GB a month, refused ones too.
+  async function uploads(): Promise<void> {
+    if ((await api.counts(lastDay(now), UPLOADS)).passed < n.UPLOADS_DAY) return;
+    const { passed } = await api.counts(lastHour(now), UPLOADS);
+    if (passed >= n.UPLOADS_DAY / 24) await checkAll(passed);
+  }
+
+  async function wholeDay(): Promise<void> {
+    const kinds = await api.kinds(lastDay(now), 0);
+    if (!(await slowOne(kinds))) await room(kinds);
+  }
+
+  // One that stays under the numbers for a minute still shows in a whole day, and sooner when it reads page after page.
+  // False when nothing was done about it.
+  async function slowOne(kinds: Kind[]): Promise<boolean> {
+    const [biggest, main] = [programsOf(kinds)[0], mainProgram(kinds, n)];
+    const program = main && main.count >= n.PROGRAM_DAY ? main : biggest;
+    if (!program || program.count < n.SLOW_DAY || heldBy(program)) return false;
+    const reads = readsOn(await api.spread(lastDay(now), program), n.SLOW_DAY);
+    const large = program === main && program.count >= n.PROGRAM_DAY;
+    if (!reads && !large) return false;
+    const step = isPeoples(program) && !reads ? null : await possible(program, "check", now);
+    const seen = { count: program.count, of: total(kinds), period: "24 hours" };
+    if (step && step !== "wait") return take(program, step, seen);
+    if (large && (morning || !isPeoples(program)))
+      tell(state, now, "slow", words.slowProgram(program, seen.of));
+    return false;
+  }
+
+  // A scraper that takes a new address for every few pages, and says it is a browser that people had long ago. Refused at
+  // once: Vercel's own bot check has let it through by then, and no person's visits come near the number. False when one
+  // is left for the next run.
+  async function oldOnes(browsers: Browser[], least: number, period: string): Promise<boolean> {
+    for (const browser of oldBrowsers(browsers, now, least)) {
+      if (heldBy(browser)) continue;
+      // One that has stopped, or that the owner's own rule refuses by now.
+      const lately = { start: now - 15 * MINUTE, end: now };
+      if ((await api.counts(lately, madeBy(browser))).passed < 10) continue;
+      if (act && !spare) return false;
+      const shared = sharedRule(firewall);
+      const step = (shared && stepOf(shared)) ?? "check";
+      const seen = { count: browser.count, of: total(browsers), period };
+      if (!(await take(browser, step, seen))) return true;
+    }
+    return true;
+  }
+
+  // The limits a minute for one program, over the last hour and whatever addresses it has.
+  async function perMinute(): Promise<void> {
+    const hour = lastHour(now);
+    if (!(await oldOnes(await api.browsers(hour), n.OLD_BROWSER_MINUTE * 60, "1 hour"))) return;
+    // One that says a new browser's name, as people do, is known by what it reads.
+    const kinds = await api.kinds(hour, 0);
+    const programs = programsOf(kinds);
+    const [program] = programs;
+    if (!program || program.count < n.PROGRAM_MINUTE * 60 || heldBy(program)) {
+      // Or one that changes its fingerprint as well: then only everybody's visits together show it.
+      const least = n.ALL_MINUTE * 60;
+      // Not those of one that is held by now.
+      const others = programs.filter((one) => !heldBy(one));
+      if (total(others) < Math.max(least, total(kinds) / 2)) return;
+      if (!readsOn(await api.spread(hour, null), least)) return;
+      return void (await checkAll(total(kinds)));
+    }
+    if (!readsOn(await api.spread(hour, program), n.PROGRAM_MINUTE * 60)) return;
+    const step = await possible(program, "check", hour.start);
+    if (step === "wait") return;
+    const seen = { count: program.count, of: total(kinds), period: "1 hour" };
+    if (step) return void (await take(program, step, seen));
+    if (await checkAll(seen.of, program)) return;
+    // A whole hour after the check for everybody: it passed the check, or came back.
+    if (state.everybody && now >= state.everybody.until + HOUR)
+      tell(state, now, "back", words.isBack(program));
   }
 
   // What fills up a month's limit too fast can't wait for the morning. A service that doesn't answer can: the morning's
   // email says so.
   async function usage(): Promise<void> {
     const { passed } = await api.counts(lastDay(now));
-    const requests = limitRow("Vercel: requests", passed, n.VERCEL_REQUESTS_MONTH, { day: passed });
+    // Requests are what a scraper uses up first, so a day that thirty like it would not fit in the month is told at once.
+    const requests = limitRow("Vercel: requests", passed, n.VERCEL_REQUESTS_MONTH, {
+      day: passed,
+      share: 1 / 30,
+    });
     const read = (service: string, rows: ReturnType<typeof supabase>) =>
       rows.catch((error: unknown) => {
         console.warn(`guard: ${service}: ${String(error)}`);
@@ -327,7 +447,6 @@ export async function watch(
     ]);
     for (const row of [requests, cpuRow(state, n), ...services.flat()])
       if (row.alarm) tell(state, now, `usage:${row.name}`, words.usageHigh(row), DAY);
-    if (passed >= SPIKE * n.VERCEL_REQUESTS_MONTH && !morning && spare) await wholeDay(passed);
   }
 
   state.refused = state.refused.filter(({ until }) => until > now);
@@ -347,12 +466,9 @@ export async function watch(
     // No check can sort these, so the owner hears of them and nobody else notices.
     if (pace.bots + pace.apps >= n.PANIC_HOUR / 4)
       tell(state, now, "others", words.notVisitors(pace.bots, pace.apps));
-    await part(() => checkOfEverybody(loud));
-    if (loud)
-      await whoIsIt(
-        pace,
-        newest.reduce((sum, visits) => sum + visits, 0),
-      );
+    const quarter = newest.reduce((sum, visits) => sum + visits, 0);
+    await part(() => checkOfEverybody(loud, 4 * quarter));
+    if (loud) await whoIsIt(pace, quarter);
   });
 
   await part(async () => {
@@ -377,7 +493,9 @@ export async function watch(
         const program =
           sharedRule(firewall) && mainProgram(await api.kinds(lastDay(now), 0, ip), n);
         const people = program !== null && isPeoples(program);
-        const step = people ? null : await possible(target, next, now);
+        const mine = sharedRule(firewall);
+        const step =
+          people && mine && stepOf(mine) === "refuse" ? null : await possible(target, next, now);
         if (!step || step === "wait") {
           tell(state, now, "address:busy", words.busyAddress(target, count, people));
           continue;
@@ -385,6 +503,19 @@ export async function watch(
         await take(target, step, seen, held);
       }
       state.addressHour = hour;
+    });
+  if (state.browserHour !== hour)
+    await part(async () => {
+      const browsers = await api.browsers(lastDay(now));
+      if (await oldOnes(browsers, n.OLD_BROWSER_DAY, "24 hours")) state.browserHour = hour;
+    });
+  await part(perMinute);
+  await part(uploads);
+  if (state.programHour !== hour)
+    await part(async () => {
+      if (act && !spare) return;
+      await wholeDay();
+      state.programHour = hour;
     });
   if (state.usageHour !== hour)
     await part(async () => {
@@ -395,7 +526,6 @@ export async function watch(
   if (morning) {
     await part(async () => {
       day = await api.counts(lastDay(now));
-      await wholeDay(day.passed);
     });
     // The two questions that only an attack asks: one that Vercel no longer answers must show before that.
     await part(async () => {

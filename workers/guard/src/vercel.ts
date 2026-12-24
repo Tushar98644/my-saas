@@ -7,6 +7,8 @@ import {
   type Pages,
   type Program,
   type Target,
+  type Browser,
+  type Spread,
 } from "./decide";
 import { ask, bearer, count, list, post, record, Unread, word } from "./http";
 import { EXEMPT, groupEnds, stepOf, type Firewall, type Rule, type RuleChange } from "./rules";
@@ -27,15 +29,22 @@ const CHECKED = 'wafAction =~ "^(challenge|challenge-failed)$"';
 const BOT = 'botName!=""';
 // Who can't pass a check is no visitor here: verified bots, and the callers of EXEMPT.
 const NOT_EXEMPT = `(NOT requestPath =~ "${EXEMPT}")`;
-export const VISITORS = `${NOT_EXEMPT} AND (botName="")`;
+// A real one is never asked for a check, so who solved one only says a good bot's name (2026-12-24: Vercel notes the name a
+// program gives, even while it checks it).
+export const VISITORS = `${NOT_EXEMPT} AND (botName="" OR wafAction="challenge-solved")`;
+// Not our API, nor the scripts and styles that come with a page.
+const PAGES = "(NOT requestPath:/api/*) AND (NOT requestPath:/_l/*)";
 const VISITS = `${PASSED} AND ${VISITORS}`;
 const says = (systems: string) => `clientUserAgent =~ "${systems}"`;
+
+// A name as a pattern: any sign that means something in a pattern stands for any one sign.
+const saysExactly = (system: string) => says(system.replace(/[^\w ;,/-]/g, "."));
 
 const quoted = (value: string) => `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 export const madeBy = (target: Target): string =>
   target.kind === "address"
     ? `(clientIp:${quoted(target.ip)})`
-    : `(clientJa4Digest:${quoted(target.ja4)}) AND (${target.system ? says(target.system) : `NOT ${says(PEOPLES)}`})`;
+    : `(clientJa4Digest:${quoted(target.ja4)}) AND (${target.system ? saysExactly(target.system) : `NOT ${says(PEOPLES)}`})`;
 const iso = (time: number) => new Date(Math.floor(time / 1_000) * 1_000).toISOString();
 
 type Window = { start: number; end: number };
@@ -232,6 +241,24 @@ export function vercel(env: Env, waiting: boolean) {
       return kinds;
     },
 
+    // The browsers that made the most visits, by what they say and their fingerprint.
+    async browsers(window: Window): Promise<Browser[]> {
+      const { found } = await rows(
+        window,
+        { count: "" },
+        {
+          groupBy: ["clientUserAgent", "clientJa4Digest"],
+          filter: `${VISITS} AND ${says("Chrome/")}`,
+          rowLimit: 100,
+        },
+      );
+      return found.map(({ named, value }) => ({
+        says: named("clientUserAgent"),
+        ja4: named("clientJa4Digest"),
+        count: value("count"),
+      }));
+    },
+
     // The networks of the verified bots that had this fingerprint in the last 24 hours, refused ones as well.
     async botNetworks(ja4: string, now: number): Promise<string[]> {
       const { found } = await rows(
@@ -270,7 +297,7 @@ export function vercel(env: Env, waiting: boolean) {
     // Whether a few pages take most of the visits, as after a post that everybody shares. `program`: whose visits are
     // counted by address, not everybody's.
     async pages(window: Window, program: Program | null): Promise<Pages> {
-      const pages = `${VISITS} AND (NOT requestPath:/api/*)`;
+      const pages = `${VISITS} AND ${PAGES}`;
       const visits = program
         ? `${VISITS} AND (clientJa4Digest:${quoted(program.ja4)}) AND ${says(program.system)}`
         : VISITS;
@@ -298,6 +325,23 @@ export function vercel(env: Env, waiting: boolean) {
           from.cut ? row.value("visits") : 0,
         ),
       };
+    },
+
+    // The pages one program read, or everybody, and how many of those visits went to the 20 most read ones.
+    async spread(window: Window, target: Target | null): Promise<Spread> {
+      const filter = [VISITS, PAGES, ...(target ? [madeBy(target)] : [])].join(" AND ");
+      const [whole, most, busiest] = await Promise.all([
+        rows(window, { count: "" }, { filter }),
+        rows(window, { count: "" }, { groupBy: ["requestPath"], filter, rowLimit: 20 }),
+        rows(window, { count: "" }, { groupBy: ["clientIp"], filter, rowLimit: 1 }),
+      ]);
+      const sum = ({ found }: typeof whole) =>
+        found.reduce((all, { value }) => all + value("count"), 0);
+      const [all, top, one] = [sum(whole), sum(most), sum(busiest)];
+      // Half an answer would look like a scraper that reads each page once.
+      if (all === 0 || top === 0 || one === 0)
+        throw new Unread("Vercel did not say which pages are read");
+      return { all, top, one };
     },
 
     // How often this one got the "are you human" check in the last 24 hours: from Vercel's bot check, or from the check for

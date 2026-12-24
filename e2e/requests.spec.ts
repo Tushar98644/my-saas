@@ -12,11 +12,13 @@ import { seedResume, signIn, subscribe } from "./helpers";
 const SIGNED_OUT = 1;
 const SIGNED_IN = 2;
 const APP = 2;
+// Its jobs come from the API: in a public file, all companies' together were the whole list (docs/job-files.md).
+const COMPANY = "/company/harbour-clinic";
 
 const PUBLIC_PAGES = [
   "/",
   "/companies",
-  "/company/harbour-clinic",
+  COMPANY,
   "/salaries",
   "/map",
   "/map/berlin",
@@ -74,7 +76,7 @@ async function check(page: Page, paths: readonly string[], limit: number): Promi
       const asked = await opened(page.context(), path);
       expect
         .soft(asked.length, `${path}, ${visit} visit, asked:\n${asked.join("\n")}\n`)
-        .toBeLessThanOrEqual(limit);
+        .toBeLessThanOrEqual(path === COMPANY ? limit + 1 : limit);
     }
 }
 

@@ -24,6 +24,9 @@ export const newAccountsTotal = (key: string, max: number, now = Date.now()): Ac
     sql`exists (select from "user" where "plan" = 'free' and "createdAt" > ${now - NEW_FOR_MS})`,
   );
 
+// Every free account's, for those made long before they are used: far above the first, so only a crowd of them meets it.
+export const freeAccountsTotal = (key: string, max: number): AccountLimit => together(key, max);
+
 // Calls to a paid AI model. Free has a few a month each, and one account's tries, refused ones too, are a small part of
 // everybody's. Pro never waits for them.
 export const FREE_AI = { account: 15, together: 500 } as const;

@@ -9,9 +9,11 @@ import {
 import { keepEveryRow } from "@/features/board/lib/board-file";
 import { boardData } from "@/features/board/lib/data";
 import {
+  companyJobsFile,
   hasMemberPages,
   MEMBER_PAGES,
   MEMBER_PAGES_TO,
+  type CompanyJobs,
   type MemberPages,
 } from "@/features/board/lib/member-pages";
 import { GROUP_NAMES, kindsIn } from "@/features/board/lib/kinds";
@@ -26,7 +28,9 @@ import {
 } from "@/features/board/lib/query";
 import {
   cityJobs,
+  companyFile,
   companyJobs,
+  companyShard,
   maybeReady,
   NEWEST_ANSWERS,
   ofRun,
@@ -265,24 +269,27 @@ export async function exportReadyAnswers(
     cities: PlaceCity[];
   };
   const tasks = new Map<string, Task>();
-  const want = (name: ReadyName, asked: string, company?: string) => {
-    const file = readyFile(name, asked);
+  const taskOf = (file: string, name: ReadyName) => {
     const task = tasks.get(file) ?? { file, name, asked: [], companies: [], cities: [] };
     tasks.set(file, task);
+    return task;
+  };
+  const want = (name: ReadyName, asked: string) => {
+    const task = taskOf(readyFile(name, asked), name);
     task.asked.push(asked);
-    if (company) task.companies.push(company);
     return task;
   };
   for (const name of Object.keys(questions) as ReadyName[])
     for (const asked of questions[name]) want(name, asked);
   const index = companyIndexFor(prep, now);
   for (const [at, slug] of prep.slugs.entries())
-    if (index.jobs[at]! > 0) want("board", companyJobs(slug), slug);
+    if (index.jobs[at]! > 0)
+      taskOf(companyFile(companyShard(slug)), "companies").companies.push(slug);
   const { cities } = (await ANSWER.places(new URLSearchParams(), now)) as { cities: PlaceCity[] };
   for (const city of cities) want("board", cityJobs(city.where)).cities.push(city);
   const answering = [...tasks.values()].filter((_, i) => i % part.of === part.at);
-  // About 20 KB a file, before any is made.
-  const files = answering.length + 4;
+  // About 20 KB a file, before any is made; a company's has its jobs in one beside it.
+  const files = answering.length + answering.filter((task) => task.companies.length).length + 4;
   await sink.begin(files * 20_000, files);
   if (part.at === 0) await put(SUGGEST_FILE, names);
   await eachAtOnce(answering, async ({ file, name, asked: list, companies, cities: here }) => {
@@ -304,11 +311,22 @@ export async function exportReadyAnswers(
     if (name === "board")
       for (const { jobs } of Object.values(made.answers) as BoardResponse[])
         for (const job of jobs) delete job.first;
-    if (companies.length) made.companies = {};
+    if (companies.length) {
+      made.companies = {};
+      const jobs: CompanyJobs = { at: data.updatedAt, companies: {} };
+      for (const slug of companies)
+        jobs.companies[slug] = (await ANSWER.board(
+          new URLSearchParams(companyJobs(slug)),
+          now,
+        )) as BoardResponse;
+      const bytes = await brotliAside(JSON.stringify(jobs), QUALITY, true);
+      stats.bytes += bytes.length;
+      await sink.put("private", `v/${version}/${companyJobsFile(companies[0]!)}`, bytes);
+    }
     for (const detail of await Promise.all(companies.map((one) => boardCompany(noDb, one, now))))
       if (detail) made.companies![detail.slug] = detail;
     stats.companies += Object.keys(made.companies ?? {}).length;
-    stats.answers += list.length;
+    stats.answers += list.length + companies.length;
     await put(file, made);
   });
   if (part.at === 0) {

@@ -15,21 +15,10 @@ vi.mock(
   "next/headers",
   async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
 );
-// unstable_cache needs Next's server: this keeps what it keeps, every answer and never a throw.
-vi.mock("@/features/jobs/lib/companies/public-cache", () => ({
-  cachedForDay: <Args extends unknown[], Result>(
-    _name: string,
-    load: (...args: Args) => Promise<Result>,
-  ) => {
-    const kept = new Map<string, Result>();
-    return async (...args: Args) => {
-      const key = JSON.stringify(args);
-      if (kept.has(key)) return kept.get(key) as Result;
-      const value = await load(...args);
-      kept.set(key, value);
-      return value;
-    };
-  },
+// unstable_cache needs Next's server.
+vi.mock("@/features/jobs/lib/companies/public-cache", async (original) => ({
+  ...(await original<object>()),
+  cachedForDay: (_name: string, load: unknown) => load,
 }));
 
 const NOW = Date.UTC(2026, 10, 21, 12, 30, 0);

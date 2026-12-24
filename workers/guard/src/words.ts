@@ -1,5 +1,5 @@
 import { DAY } from "./config";
-import { isPeoples, type Program, type Target } from "./decide";
+import { chromeOf, isPeoples, type Program, type Target } from "./decide";
 import type { Step } from "./rules";
 import type { Row } from "./services";
 import type { Mail } from "./state";
@@ -42,6 +42,8 @@ export const clock = (time: number) =>
 
 export const called = (target: Target): string => {
   if (target.kind === "address") return `the address ${target.ip}`;
+  const old = chromeOf(target.system);
+  if (old) return `browsers that say they are Chrome ${old}, all with the same kind of connection`;
   return isPeoples(target)
     ? `browsers that say "${target.system}", all with the same kind of connection`
     : "programs with the same kind of connection that name no phone, Windows or Mac (most often Linux)";
@@ -73,15 +75,20 @@ export function blocked(
   const made = scraper
     ? `${number(seen.count)} of the ${number(seen.of)} requests in ${seen.period} came from ${called(target)}. Its fingerprint: ${target.ja4}. A scraper program copies our pages by itself, often from thousands of addresses at once.`
     : `${number(seen.count)} requests in ${seen.period} came from ${called(target)}. An address is one internet connection: a home, an office or a server.`;
-  const others = scraper
-    ? `Real visitors with the same kind of browser${isPeoples(target) ? "" : " on Linux"}`
-    : "Everybody on the same internet connection";
+  const old = scraper ? chromeOf(target.system) : null;
+  const others = old
+    ? `The few people who still have Chrome ${old} on the same system`
+    : scraper
+      ? `Real visitors with the same kind of browser${isPeoples(target) ? "" : " on Linux"}`
+      : "Everybody on the same internet connection";
   const end = clock(now + DAY);
   if (step === "refuse")
     return {
       subject: `Otto: ${who} is now refused for 24 hours`,
       lines: [
-        `What happened: it got the "are you human" check and went on. ${made}`,
+        old
+          ? `What happened: ${made} Chrome renews itself, so hardly anybody still has a version that old.`
+          : `What happened: it got the "are you human" check and went on. ${made}`,
         `What I did: I refuse it until ${end}. Then I look again.`,
         `${others} can't open Otto until then. If a real person writes to you about it, undo it.`,
         EVERYBODY_ELSE,
@@ -116,12 +123,12 @@ export const wouldHave = ({ subject, lines }: Words): Words => ({
 export const checkForEverybody = (
   passed: number,
   until: number,
-  program: Target | null = null,
+  program: Program | null = null,
 ): Words => ({
   subject: 'Otto: every visitor gets an "are you human" check for 1 hour',
   lines: [
     program
-      ? `What happened: ${number(passed)} requests in the last hour, most of them from ${called(program)}. On Vercel's free plan I can't check them alone. If they pass the check and go on, I refuse only them.`
+      ? `What happened: ${number(passed)} requests in the last hour, most of them from ${called(program)}. On Vercel's free plan I can't check them alone. If they pass the check and go on, ${isPeoples(program) ? "I tell you: real people have the same browser, so I never refuse it" : "I refuse only them"}.`
       : `What happened: ${number(passed)} requests in the last hour, from many different visitors. No single program or address stands out.`,
     `What I did: until ${clock(until)} every visitor passes a short check first. People pass it in a few seconds, and Google and Bing are let through.`,
     "In that hour AI apps, the Chrome extension and the payment service's messages can be refused. The payment service sends its messages again later.",
@@ -129,11 +136,20 @@ export const checkForEverybody = (
   ],
 });
 
-export const checkStops = (): Words => ({
-  subject: "Otto: please look, the flood goes on after 4 hours",
+export const isBack = (program: Program): Words => ({
+  subject: "Otto: please look, a scraper goes on after the check",
   lines: [
-    'Every visitor had to pass the "are you human" check for 4 hours, and the flood is still there. I don\'t make it longer by myself.',
-    `If the site is slow, switch it on for longer: open ${FIREWALL_URL} , three dots at the top right, "Enable Attack Mode", 24 hours.`,
+    `What happened: ${number(program.count)} requests in the last hour came from ${called(program)}, and nearly each of them asked for another page. The "are you human" check for everybody is over, and it goes on.`,
+    "I can't refuse it by myself, because real people have the same browser.",
+    `What you can do: open ${FIREWALL_URL} , three dots at the top right, "Enable Attack Mode", 24 hours. Every visitor then passes the check first.`,
+  ],
+});
+
+export const checkGoesOn = (): Words => ({
+  subject: "Otto: the flood goes on after 4 hours, and so does the check",
+  lines: [
+    'Every visitor has had to pass the "are you human" check for 4 hours, and the flood is still there. I keep the check on while it stops the flood, and end it by myself after.',
+    `To end it now: open ${FIREWALL_URL} , three dots at the top right, "Disable Attack Mode".`,
   ],
 });
 

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { readFullPost, readsLive } from "@/features/jobs/lib/read/full-post";
-import { cachedForDay } from "@/features/jobs/lib/companies/public-cache";
+import { cachedHere } from "@/features/jobs/lib/companies/public-cache";
 import {
   DAILY_JOBS,
   dailyJobs,
@@ -27,7 +27,7 @@ const MAX_MISSES = 1_000;
 
 type Post = Omit<JobPostResponse, "ok">;
 
-// Thrown, not returned, so the day cache never keeps the empty answer of a failed board read.
+// Thrown, not returned, so the memory never keeps the empty answer of a failed board read.
 class BoardMissed extends Error {
   readonly post: Post;
 
@@ -38,7 +38,6 @@ class BoardMissed extends Error {
   }
 }
 
-// In memory: an unstable_cache called inside the day cache's load never reads its own entries.
 const misses = new Map<string, number>();
 
 function missedLately(id: string, now: number): boolean {
@@ -58,7 +57,7 @@ function noteMiss(id: string, now: number): void {
 }
 
 // Signed in only: the feeds' terms allow their text in the app, not handing it to anyone.
-const dailyPost = cachedForDay("jobs-full-post-v2", async (id: string) => {
+const keptPost = cachedHere(async (id: string) => {
   const job = await jobById(await getDb(), id);
   if (!job) return null;
   const { description, ...rest } = job;
@@ -78,7 +77,7 @@ const dailyPost = cachedForDay("jobs-full-post-v2", async (id: string) => {
 
 async function readPost(id: string, userId: string): Promise<Post | null> {
   try {
-    const post = await dailyPost(id);
+    const post = await keptPost(id);
     if (post) return post;
   } catch (error) {
     if (error instanceof BoardMissed) return error.post;

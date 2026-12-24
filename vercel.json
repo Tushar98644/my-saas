@@ -43,6 +43,17 @@
       "src": "/(?:auth|api/(?:activity|auth|billing/promo|board|company-alerts|cron|feedback|health|job|mcp|notifications))(?:/.*)?",
       "has": [{ "type": "header", "key": "content-length", "value": "[0-9]{6,}" }],
       "mitigate": { "action": "deny" }
+    },
+    {
+      "src": "/(?!api/|auth/|_l/|sitemap|.*\\.(?:txt|xml|md)$)(.*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "Mozilla/5\\.0 \\([^)]*\\) AppleWebKit/537\\.36 \\(KHTML, like Gecko\\) Chrome/(?:[0-9]{1,2}|1[0-4][0-9])\\.[^ ]* (?:Mobile )?Safari/537\\.36(?!.*(?:compatible|[Bb]ot)).*"
+        }
+      ],
+      "mitigate": { "action": "challenge" }
     }
   ]
 }

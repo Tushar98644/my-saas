@@ -16,8 +16,6 @@ import {
 import {
   cityFile,
   cityJobs,
-  companyFile,
-  companyShard,
   maybeReady,
   OLD_SIZES,
   READY_SIZES,
@@ -151,9 +149,6 @@ describe("ready answers", () => {
       expect(new Set(filesOf(name)).size).toBe(questions[name].length);
     expect(new Set(filesOf("board")).size).toBeLessThanOrEqual(READY_SIZES.board);
     expect(readyFile("board", "role=sales")).toMatch(/^board\/\d+\.json$/);
-    // A company's jobs lie with its summary; a run from before 2026-12-22 has them in files of their own.
-    expect(readyFile("board", "company=acme")).toBe(companyFile(companyShard("acme")));
-    expect(readyFile("board", "company=acme", OLD_SIZES)).toMatch(/^company-jobs\/\d+\.json$/);
     // So do a city's, with the cities around it.
     expect(readyFile("board", cityJobs("Berlin, Germany"))).toBe(
       cityFile("berlin, germany", READY_SIZES.cities),
@@ -164,8 +159,8 @@ describe("ready answers", () => {
   });
 
   it("are looked for only where one may exist", () => {
-    // A company's jobs as its page opens, and nothing narrower.
-    expect(maybeReady("board", "company=acme")).toBe(true);
+    // A company's jobs are in no public file: together they are the whole list.
+    expect(maybeReady("board", "company=acme")).toBe(false);
     expect(maybeReady("board", "company=acme&role=sales")).toBe(false);
     expect(maybeReady("board", "company=acme&page=2")).toBe(false);
     expect(maybeReady("board", "level=mid%2Csenior")).toBe(false);

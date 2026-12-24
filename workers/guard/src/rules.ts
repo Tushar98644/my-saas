@@ -1,5 +1,5 @@
 import { DAY } from "./config";
-import { isPeoples, PEOPLES, sameTarget, type Target } from "./decide";
+import { PEOPLES, sameTarget, type Target } from "./decide";
 
 // The guard's own two kinds of rule, made once by the owner and switched off (docs/guard.md). The firewall is the only
 // record of what is blocked: the target is in a rule's conditions, the step in its action, the end in its description.
@@ -15,7 +15,7 @@ const UNTIL = /^until (\d{4}-\d\d-\d\dT\d\d:\d\dZ): /;
 
 // Callers that can't answer a check: AI apps, our daily run, the payment service, the extension, the links in our emails.
 export const EXEMPT =
-  "^/api/(mcp|cron/|billing/webhook|extension/|notifications/unsubscribe|company-alerts/(confirm|unsubscribe))";
+  "^/api/((mcp|billing/webhook|notifications/unsubscribe|company-alerts/(confirm|unsubscribe))(/|$)|(cron|extension)/)";
 
 const NOT_EXEMPT = { type: "path", op: "re", neg: true, value: EXEMPT };
 
@@ -99,7 +99,7 @@ function conditionsFor(target: Target, bots: string[]): object[] {
   // Vercel takes 75 values in one condition.
   const networks = [...new Set([...ENGINES, ...bots])].slice(0, 75);
   return [
-    isPeoples(target)
+    target.system !== ""
       ? { type: "user_agent", op: "sub", value: target.system }
       : { type: "user_agent", op: "re", neg: true, value: PEOPLES },
     { type: "ja4_digest", op: "eq", value: target.ja4 },
@@ -115,11 +115,12 @@ export const ownRules = (firewall: Firewall): Rule[] => [
   ...guardRules(firewall, "address"),
 ];
 
-// The owner's rule that refuses, where the guard has no rules of its own.
+// The owner's rule that checks or refuses, where the guard has no rules of its own. What it does to those in it is all the
+// guard can do there: a rule that checks can take people's browsers too, as a person passes.
 export const sharedRule = (firewall: Firewall): Rule | null =>
   ownRules(firewall).length > 0
     ? null
-    : (firewall.rules.find((rule) => rule.active && stepOf(rule) === "refuse") ?? null);
+    : (firewall.rules.find((rule) => rule.active && stepOf(rule) !== null) ?? null);
 
 // The guard's rules behind one of the owner's that lets visits through: those visits never reach them.
 export function behindBypass(firewall: Firewall): string[] {
@@ -157,7 +158,7 @@ export function blocks(firewall: Firewall): Block[] {
       .flatMap((rule) =>
         groupsOf(rule).flatMap((group) => {
           const until = endOf(group);
-          return until === null ? [] : [block(rule, group, "refuse", until, true)];
+          return until === null ? [] : [block(rule, group, stepOf(rule) ?? "refuse", until, true)];
         }),
       ),
   ];

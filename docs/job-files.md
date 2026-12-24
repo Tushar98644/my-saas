@@ -474,10 +474,13 @@ and `scripts/jobs/ready-answers.ts` (the writer: the daily workflow's `ready_ans
   answer the API gives, under the question itself. Every single filter, the pairs people pick most, the most common job
   titles and places, and every job list page's own filters (role, remote, place), so its links open without a search.
 - First pages only (`READY_PAGES`): from page 2 a search needs an account (`page-door.ts`) and comes from the API ("Members' pages" above). The list of companies has its first three.
-- `company/<n>.json`: what `/company/<slug>` opens with, each company's summary and its first page of jobs, 1,024 files.
+- `company/<n>.json`: each company's summary, which `/company/<slug>` opens with, 512 files. Its first page of jobs is not
+  among them: anyone may download these files, and all companies' together were the whole list (2026-12-24). They lie in
+  the private bucket, `v/<run>/board/company/<n>.br`, 512 files by the same names, and `/api/board?company=<slug>` gives
+  one company's at a time, counted per visitor. So a company's page costs two requests to Vercel, not one.
 - `city/<n>.json`: what `/map/<city>` opens with, the city's first page of jobs and the cities around it, up to 300 files, about one a city.
 - `answers.json` says how many files of each kind a run has (`sizes`), so a reader finds the right file in a run written
-  before or after a change (`OLD_SIZES`: a company's jobs had files of their own).
+  before or after a change (`OLD_SIZES`).
 - The files are Brotli'd (`content-encoding: br`): about a sixth of the space.
 - `suggest.json`: the names with the most jobs for the search boxes, with their counts, matched in the browser.
 - The browser asks the API when a file is missing, over 72 hours old (26 for "last 24 hours") or slower than 1.5

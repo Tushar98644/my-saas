@@ -10,7 +10,7 @@ import {
 import { companyViewPath } from "@/content/paths";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { loadJobCounts } from "@/features/jobs/lib/match/live-counts";
-import { cachedForDay } from "@/features/jobs/lib/companies/public-cache";
+import { cachedHere } from "@/features/jobs/lib/companies/public-cache";
 import { searchWords } from "@/features/jobs/lib/match/search-words";
 import { companySlug } from "@/features/jobs/lib/companies/public-pages";
 import {
@@ -25,15 +25,18 @@ import { log } from "@/lib/log";
 import { OTTO_JOBS_CAPABILITIES, OTTO_JOBS_INSTRUCTIONS, ottoJobsIdentity } from "./identity";
 import { COMPANIES_HIRING_TOOL, OTTO_JOBS_SERVER } from "./server-info";
 
-// Same words, same answer until the next ingest drops the jobs cache.
-const cachedSearch = cachedForDay("mcp-search", async (q: string, remote: boolean) =>
-  searchPublicJobs(await getDb(), { q, remote }, { limit: PUBLIC_SEARCH_LIMITS.limit, offset: 0 }),
+// Same words, same answer for an hour.
+const cachedSearch = cachedHere(async (q: string, remote: string) =>
+  searchPublicJobs(
+    await getDb(),
+    { q, remote: remote !== "" },
+    { limit: PUBLIC_SEARCH_LIMITS.limit, offset: 0 },
+  ),
 );
 
-// The same: each company count reads every open job that fits, so one read a day serves each set of words.
-const cachedCompaniesHiring = cachedForDay(
-  "mcp-companies-hiring",
-  async (q: string, remote: boolean) => companiesHiring(await getDb(), { q, remote }, Date.now()),
+// The same: each company count reads every open job that fits, so one read serves each set of words.
+const cachedCompaniesHiring = cachedHere(async (q: string, remote: string) =>
+  companiesHiring(await getDb(), { q, remote: remote !== "" }, Date.now()),
 );
 
 export { OTTO_JOBS_SERVER };
@@ -228,7 +231,7 @@ export function createOttoJobsServer(): McpServer {
       const started = Date.now();
       const filters = parseJobQuery(query);
       try {
-        const { jobs, total } = await cachedSearch(filters.q, Boolean(filters.remote));
+        const { jobs, total } = await cachedSearch(filters.q, filters.remote ? "remote" : "");
         const results = jobs.map((job) => ({
           id: job.id,
           title: resultTitle(job),
@@ -343,7 +346,7 @@ export function createOttoJobsServer(): McpServer {
       try {
         const { companies, totalCompanies } = await cachedCompaniesHiring(
           filters.q,
-          filters.remote,
+          filters.remote ? "remote" : "",
         );
         log.info("mcp.companies_hiring", {
           words: filters.q ? filters.q.split(" ").length : 0,

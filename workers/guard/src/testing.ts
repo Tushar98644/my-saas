@@ -12,6 +12,8 @@ export type Source = {
   addresses: string[];
   paths: string[];
   bot?: string;
+  // It only says that name, and solves the check it gets for it.
+  pretends?: boolean;
   // The number of its network; without one, a home's.
   network?: string;
   // Whether it gets through the "are you human" check.
@@ -74,7 +76,14 @@ const REFUSES: Rule = {
   action: { mitigate: { action: "deny" } },
 };
 
-export function world({ sources = [] as Source[], mode = "act", free = false } = {}) {
+// The same rule when it checks instead.
+const CHECKS_THEM: Rule = { ...REFUSES, action: { mitigate: { action: "challenge" } } };
+
+export function world({
+  sources = [] as Source[],
+  mode = "act",
+  free = false as boolean | "checks",
+} = {}) {
   const visits = new Map<number, Map<Visit, number>>();
   const kept = new Map<string, string>();
   const mails = new Map<string, Sent>();
@@ -84,7 +93,7 @@ export function world({ sources = [] as Source[], mode = "act", free = false } =
     sources,
     rules: [
       ...(free
-        ? [structuredClone(REFUSES)]
+        ? [structuredClone(free === "checks" ? CHECKS_THEM : REFUSES)]
         : [
             guardRule("rule_s1", "[guard] scraper"),
             guardRule("rule_s2", "[guard] scraper 2"),
@@ -221,7 +230,7 @@ export function world({ sources = [] as Source[], mode = "act", free = false } =
     from.paths.map((path) => {
       const { action, rule } = decide(from, from.addresses[0] ?? "", path);
       const names = {
-        wafAction: action,
+        wafAction: action || (from.pretends ? "challenge-solved" : ""),
         wafRuleId: rule,
         clientUserAgent: from.userAgent,
         clientJa4Digest: from.ja4,
@@ -394,6 +403,10 @@ function matcher(filter: string): (names: Dimensions) => boolean {
 }
 
 function matcherOf(part: string): (names: Dimensions) => boolean {
+  if (part.includes(" OR ")) {
+    const either = part.slice(1, -1).split(" OR ").map(matcherOf);
+    return (names) => either.some((one) => one(names));
+  }
   const [, not, field = "", how, value = ""] =
     /^\(?(NOT )?(\w+) ?(!=|=~|=|:)\s*(.+?)\)?$/.exec(part) ?? [];
   const quoted = [...value.matchAll(/"([^"]*)"/g)].map(([, text]) => text ?? "");

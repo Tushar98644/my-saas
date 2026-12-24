@@ -74,7 +74,7 @@ the Supabase database. Nothing to click.
 
 ## 1b. Lock the account before the domain points at it
 
-A new Vercel account starts with none of these. The deny rules in `vercel.json` come along by themselves.
+A new Vercel account starts with none of these. The rules in `vercel.json` come along by themselves: the refusals, and the human check for a Chrome older than version 150 (a scraper keeps the name it was written with; raise the number about twice a year, to ten versions behind the newest).
 
 **First `STATIC_FILES_URL`** ([static-files.md](static-files.md)): until scripts and styles come from the bucket one page is
 many requests, and the limits below would refuse people after a page or two.

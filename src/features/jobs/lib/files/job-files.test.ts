@@ -27,7 +27,14 @@ import { changeJobs, storedJobs } from "@/features/jobs/lib/test-fixtures";
 import { acceptedPlaces } from "@/features/jobs/lib/match/looking-for";
 import { roleGate } from "@/features/jobs/lib/match/role-gate";
 import { DEFAULT_FILTERS } from "@/features/jobs/lib/types";
-import { cityJobs, READY_SIZES, readyFile } from "@/features/board/lib/ready";
+import { companyJobsFile } from "@/features/board/lib/member-pages";
+import {
+  cityJobs,
+  companyFile,
+  companyShard,
+  READY_SIZES,
+  readyFile,
+} from "@/features/board/lib/ready";
 import type { NameCounts } from "@/features/board/lib/suggest";
 import { exportJobFiles } from "./export";
 import { exportReadyAnswers } from "./ready-answers";
@@ -428,10 +435,10 @@ describe("job files match the database", () => {
         });
       const sink: FileSink = {
         begin: async () => {},
-        put: async (_bucket, key, bytes, meta) => {
+        put: async (bucket, key, bytes, meta) => {
           const plain = meta?.encoding ? brotliDecompressSync(bytes) : Buffer.from(bytes);
           expect(files.has(key)).toBe(false);
-          files.set(key, plain.toString("utf8"));
+          files.set(key, bucket === "private" ? "private" : plain.toString("utf8"));
         },
       };
       const helpers: Promise<unknown>[] = [];
@@ -459,9 +466,11 @@ describe("job files match the database", () => {
     // One file has all a company's page opens with, and one a city's.
     const json = (file: string) => JSON.parse(alone.get(`v/${newest.version}/answers/${file}`)!);
     const newest = JSON.parse(alone.get("answers.json")!) as { version: string };
-    const acme = json(readyFile("board", "company=acme"));
+    const acme = json(companyFile(companyShard("acme")));
     expect(acme.companies.acme).toMatchObject({ name: "Acme" });
-    expect(acme.answers["board?company=acme"].total).toBe(3);
+    // Its jobs are for the API alone: no public file has a company's list.
+    expect(acme.answers).toEqual({});
+    expect(alone.get(`v/${newest.version}/${companyJobsFile("acme")}`)).toBe("private");
     const [berlin] = json(readyFile("places", "")).answers["places?"].cities;
     const asked = cityJobs(berlin.where);
     const city = json(readyFile("board", asked));

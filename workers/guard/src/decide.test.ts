@@ -133,12 +133,14 @@ describe("nextForProgram", () => {
   });
 });
 
-it("a check for everybody goes on only while it helps, and three times at most", () => {
-  const stops = { checked: 900, passed: 100 };
-  expect(nextForCheck(stops, 0, true)).toBe("renew");
-  expect(nextForCheck(stops, 3, true)).toBe("stop");
-  expect(nextForCheck({ checked: 100, passed: 900 }, 0, true)).toBe("passes");
-  expect(nextForCheck({ checked: 100, passed: 900 }, 0, false)).toBe("ended");
+it("a check for everybody goes on while it helps", () => {
+  expect(nextForCheck({ checked: 9_000, passed: 1_000 }, true, 0, n)).toBe("renew");
+  // A few bots are always there.
+  expect(nextForCheck({ checked: 900, passed: 100 }, false, 0, n)).toBe("ended");
+  expect(nextForCheck({ checked: 100, passed: 900 }, true, 0, n)).toBe("passes");
+  expect(nextForCheck({ checked: 100, passed: 3_000 }, false, 3_000, n)).toBe("passes");
+  expect(nextForCheck({ checked: 100, passed: 900 }, false, 900, n)).toBe("ended");
+  expect(nextForCheck({ checked: 100, passed: 3_000 }, false, 400, n)).toBe("ended");
 });
 
 it("busyAddresses leaves out an address of a verified bot", () => {

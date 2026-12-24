@@ -12,13 +12,15 @@ export const PEOPLES = SYSTEMS.join("|");
 
 // A program is the fingerprint of its connection (JA4) and one of those systems, never the fingerprint alone, as every
 // new Chrome shares one. `system` is "" when it says none of them. What else it calls itself doesn't count: a program can
-// say something new in every request.
+// say something new in every request. The exception is a browser too old for people (oldBrowsers): there `system` is
+// that version.
 export type Target =
   { kind: "scraper"; system: string; ja4: string } | { kind: "address"; ip: string };
 type Scraper = Extract<Target, { kind: "scraper" }>;
 export type Program = Scraper & { count: number };
 
-export const isPeoples = ({ system }: Pick<Scraper, "system">) => system !== "";
+export const isPeoples = ({ system }: Pick<Scraper, "system">) =>
+  (SYSTEMS as readonly string[]).includes(system);
 
 export const sameTarget = (a: Target | null, b: Target): boolean =>
   a?.kind === "address"
@@ -30,16 +32,59 @@ export type Kind = { ja4: string; count: number; by: [system: string, count: num
 
 export const total = (rows: { count: number }[]) => rows.reduce((sum, { count }) => sum + count, 0);
 
-// The program that makes most of the visits, if one does.
-export function mainProgram(kinds: Kind[], n: Numbers): Program | null {
+// Every program, the biggest first.
+export function programsOf(kinds: Kind[]): Program[] {
   const programs = kinds.flatMap(({ ja4, by }) =>
     ja4 === ""
       ? []
       : by.map(([system, count]) => ({ kind: "scraper", ja4, system, count }) as const),
   );
-  const [most] = programs.sort((a, b) => b.count - a.count);
+  return programs.sort((a, b) => b.count - a.count);
+}
+
+// The program that makes most of the visits, if one does.
+export function mainProgram(kinds: Kind[], n: Numbers): Program | null {
+  const [most] = programsOf(kinds);
   return most && most.count >= n.PROGRAM_SHARE * total(kinds) ? most : null;
 }
+
+// ---- A browser too old for people.
+
+// Chrome renews itself, so hardly anybody has one of ten versions ago, while a scraper keeps the name it was written with.
+// Reckoned from a known day at the slowest pace Chrome has had, never from our visits, where a scraper could say any number.
+const CHROME = { version: 160, on: Date.UTC(2026, 11, 24), every: 28 * DAY };
+const OLD = 10;
+const SAYS_CHROME = /^Mozilla\/5\.0 \([^)]{1,120}\) .{0,60}\bChrome\/(\d{1,4})\./;
+
+export const chromeOf = (says: string): number | null =>
+  Number(/\bChrome\/(\d{1,4})\./.exec(says)?.[1] ?? 0) || null;
+
+export type Browser = { says: string; ja4: string; count: number };
+
+// Each by its main version and its fingerprint: the numbers after it, and other words, can be new in every request. People
+// with a newer one never meet the rule.
+export function oldBrowsers(browsers: Browser[], now: number, least: number): Program[] {
+  const newest = CHROME.version + Math.floor((now - CHROME.on) / CHROME.every);
+  const found = new Map<string, Program>();
+  for (const { says, ja4, count } of browsers) {
+    const version = SAYS_CHROME.test(says) ? chromeOf(says) : null;
+    if (ja4 === "" || version === null || version > newest - OLD) continue;
+    const system = `Chrome/${version}.`;
+    const key = `${ja4} ${system}`;
+    const before = found.get(key)?.count ?? 0;
+    found.set(key, { kind: "scraper", ja4, system, count: before + count });
+  }
+  return [...found.values()]
+    .filter(({ count }) => count >= least)
+    .sort((a, b) => b.count - a.count);
+}
+
+// Many people read the same few pages most. A scraper asks for page after page, so what counts is how many visits went
+// past the 20 most read pages: a share of them could be hidden behind visits to the first page. `one`: those of its
+// busiest address. When that one makes most of them, it is the address that has to go, not everybody with its browser.
+export type Spread = { all: number; top: number; one: number };
+export const readsOn = ({ all, top, one }: Spread, least: number): boolean =>
+  all - top >= least && one < all / 2;
 
 // ---- Whether the site is busier than it should be.
 
@@ -77,9 +122,13 @@ const EACH = 10;
 
 // People who follow a shared link open the same few pages, and only a few times each. Pages must be a fifth of the visits,
 // or a scraper that only calls the API would hide behind our normal visitors' pages. Past twice PANIC_HOUR it doesn't
-// matter who they are: a person passes the check in seconds.
+// matter who they are: a person passes the check in seconds. Nor is it a link when they read on through ALL_MINUTE others.
 export const isViral = ({ all, top, visits, addresses }: Pages, n: Numbers): boolean =>
-  all >= visits / 5 && top >= all / 2 && visits <= EACH * addresses && visits < 2 * n.PANIC_HOUR;
+  all >= visits / 5 &&
+  top >= all / 2 &&
+  visits <= EACH * addresses &&
+  visits < 2 * n.PANIC_HOUR &&
+  all - top < n.ALL_MINUTE * 60;
 
 // ---- The next step.
 
@@ -95,12 +144,13 @@ export function nextForProgram(
   if (!block) return viral && isPeoples(program) ? "viral" : "check";
   // Switched off by the owner, or too early to say.
   if (!block.on || counted < block.since) return "wait";
-  return block.step === "refuse" || isPeoples(program) ? "passes" : "refuse";
+  // In the owner's rule there is no second step.
+  return block.step === "refuse" || block.shared || isPeoples(program) ? "passes" : "refuse";
 }
 
-export type Everybody = { until: number; renewed: number; over: boolean };
+// helped: whoever it was for didn't get past it.
+export type Everybody = { until: number; renewed: number; over: boolean; helped?: boolean };
 const REST = 6 * HOUR;
-const RENEWALS = 3;
 
 // Many visits and no one program behind them, or no rule left for it.
 export function nextForNobody(
@@ -112,18 +162,22 @@ export function nextForNobody(
 ): Next {
   if (viral) return "viral";
   if (inHour < n.PANIC_HOUR) return "busy";
-  // A check for everybody that has just ended without helping isn't tried again at once.
-  return check && now < check.until + REST ? "wait" : "everybody";
+  // One that didn't help isn't tried again at once. One that did is: a flood that waits for its end finds the next.
+  return check && !check.helped && now < check.until + REST ? "wait" : "everybody";
 }
 
-// At the end of the hour: it goes on only while it stops more visits than it lets through.
+// At the end of the hour: it goes on while it stops a flood, and more visits than it lets through.
 export function nextForCheck(
   { checked, passed }: { checked: number; passed: number },
-  renewed: number,
   loud: boolean,
-): "renew" | "stop" | "ended" | "passes" {
-  if (checked > passed) return renewed < RENEWALS ? "renew" : "stop";
-  return loud ? "passes" : "ended";
+  // The visits an hour at the pace of its last minutes: one that was stopped since had passed before.
+  pace: number,
+  n: Numbers,
+): "renew" | "ended" | "passes" {
+  // A quarter of the pace that brings the check: other bots alone are fewer.
+  const flood = (n.ALL_MINUTE * 60) / 4;
+  if (checked > passed) return checked >= flood ? "renew" : "ended";
+  return loud || pace >= flood ? "passes" : "ended";
 }
 
 type Address = { ip: string; bot: string; count: number };

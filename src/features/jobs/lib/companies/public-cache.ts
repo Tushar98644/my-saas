@@ -14,7 +14,27 @@ export function cachedForDay<Args extends unknown[], Result>(
   return unstable_cache(load, [name], { revalidate: DAY_S, tags: [JOBS_CACHE_TAG, ...tags] });
 }
 
-// The same for the reads of a page that is kept itself, each under the run it came from: a page rendered again after a
+// In this server's memory instead, for answers as many as people can ask for: one job's post, one search's words. Vercel
+// counts every new answer it saves, so anybody could use up the free plan's writes with new questions (2026-12-24).
+const HERE = { max: 200, ms: 60 * 60 * 1_000 };
+export function cachedHere<Args extends string[], Result>(
+  load: (...args: Args) => Promise<Result>,
+): (...args: Args) => Promise<Result> {
+  const kept = new Map<string, { at: number; answer: Promise<Result> }>();
+  return (...args) => {
+    const key = args.join("\n");
+    const hit = kept.get(key);
+    if (hit && Date.now() - hit.at < HERE.ms) return hit.answer;
+    const answer = load(...args);
+    kept.delete(key);
+    kept.set(key, { at: Date.now(), answer });
+    answer.catch(() => kept.delete(key));
+    if (kept.size > HERE.max) kept.delete(kept.keys().next().value!);
+    return answer;
+  };
+}
+
+// cachedForDay for the reads of a page that is kept itself, each under the run it came from: a page rendered again after a
 // new run can never be kept with the run before's answer, however the cache treats an entry whose tag was dropped.
 export function cachedForRun<Args extends unknown[], Result>(
   name: string,

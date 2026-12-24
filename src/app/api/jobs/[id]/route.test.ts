@@ -31,22 +31,6 @@ vi.mock(
   "@/features/jobs/lib/posting/transport",
   async () => (await import("@/features/jobs/lib/posting/test-network")).transportMock,
 );
-// unstable_cache needs Next's server: this keeps what it keeps, every answer and never a throw.
-vi.mock("@/features/jobs/lib/companies/public-cache", () => ({
-  cachedForDay: <Args extends unknown[], Result>(
-    _name: string,
-    load: (...args: Args) => Promise<Result>,
-  ) => {
-    const kept = new Map<string, Result>();
-    return async (...args: Args) => {
-      const key = JSON.stringify(args);
-      if (kept.has(key)) return kept.get(key) as Result;
-      const value = await load(...args);
-      kept.set(key, value);
-      return value;
-    };
-  },
-}));
 
 const BOARD_API =
   "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs/8638232002?questions=true";
@@ -178,6 +162,10 @@ describe("GET /api/jobs/[id]", () => {
       await read(first);
       await db.update(users).set({ createdAt: NOW - 8 * 24 * HOUR_MS });
       await read(second);
+      // Nor do all free ones together go past three times that.
+      const every = eq(rateLimits.key, "free:posts");
+      await db.update(rateLimits).set({ count: 30_000 }).where(every);
+      expect((await open(third)).status).toBe(429);
       await db.update(users).set({ createdAt: NOW });
       await setPlan(free, "pro");
       await read(third);

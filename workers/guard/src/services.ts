@@ -28,9 +28,14 @@ export function limitRow(
   name: string,
   used: number,
   limit: number,
-  { unit = "", pace = 0, day }: { unit?: string; pace?: number; day?: number } = {},
+  {
+    unit = "",
+    pace = 0,
+    day,
+    share = SPIKE,
+  }: { unit?: string; pace?: number; day?: number; share?: number } = {},
 ): Row {
-  const spike = day !== undefined && day >= SPIKE * limit;
+  const spike = day !== undefined && day >= share * limit;
   const full = used > 0.9 * limit;
   const level = full || spike ? "act" : used >= 0.7 * limit || pace > limit ? "watch" : "fine";
   const soon = pace > limit ? `, on the way to ${number(pace)}${unit}` : "";
@@ -217,6 +222,8 @@ export const DOORS: Record<string, string> = {
   "job-post-checker:everyone": "job posts checked by the free tools",
   "guest-jobs:everyone": "job matches for visitors without an account",
   "free:ai": "AI for free accounts",
+  "free:pages": "job pages for all free accounts",
+  "free:posts": "job posts for all free accounts",
   "free:new:pages": "job pages for new free accounts",
   "free:new:posts": "job posts for new free accounts",
 };

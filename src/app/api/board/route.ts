@@ -21,5 +21,6 @@ export const GET = boardSearch({
   read: async (db, query) => (await import("@/features/board/lib/board")).boardPage(db, query),
   size: (answer) => answer.total,
   door: (query) => doorOf(query.page),
-  jobSearch: true,
+  // Opening a company's page is no search of the visitor's.
+  jobSearch: ({ company }) => !company,
 });
