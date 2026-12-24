@@ -5,8 +5,6 @@ import type { WritingResponse } from "@/features/letters/lib/schema";
 import { UpdateWritingSchema, WritingIdSchema } from "@/features/letters/lib/validation";
 import { NOT_FOUND, SIGN_IN, tooMany, WRITES } from "../shared";
 
-export const runtime = "nodejs";
-
 type Context = { params: Promise<{ id: string }> };
 
 const isId = async ({ params }: Context) => WritingIdSchema.safeParse((await params).id).success;

@@ -39,7 +39,7 @@ import type { NameCounts } from "@/features/board/lib/suggest";
 import { exportJobFiles } from "./export";
 import { exportReadyAnswers } from "./ready-answers";
 import { decodeScan, encodeScan, packEntries, unpackEntries, type MetaFile } from "./format";
-import { scanOf } from "./export";
+import { scanOf } from "./scan-of";
 import { localSink, r2Sink, BucketFullError, type FileSink } from "./sink";
 import { jobFiles, matchingFiles, regionFiles, resetJobFiles, sourceFromEnv } from "./read";
 import { CARD_SHARDS, OLD_SHARDS_IN_FILE, SHARDS_IN_FILE, versionOf, wordFile } from "./layout";

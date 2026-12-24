@@ -1,0 +1,32 @@
+{
+  "en": {
+    "dear": "Dear {company} team,",
+    "dearAnyone": "Dear hiring team,",
+    "regards": "Best regards",
+    "closingComma": true
+  },
+  "es": {
+    "dear": "Estimado equipo de {company}:",
+    "dearAnyone": "Estimado equipo de selección:",
+    "regards": "Saludos cordiales",
+    "closingComma": true
+  },
+  "pt": {
+    "dear": "Prezada equipe {company},",
+    "dearAnyone": "Prezada equipe de recrutamento,",
+    "regards": "Atenciosamente",
+    "closingComma": true
+  },
+  "fr": {
+    "dear": "Madame, Monsieur,",
+    "dearAnyone": "Madame, Monsieur,",
+    "regards": "Cordialement",
+    "closingComma": true
+  },
+  "de": {
+    "dear": "Sehr geehrtes Team von {company},",
+    "dearAnyone": "Sehr geehrte Damen und Herren,",
+    "regards": "Mit freundlichen Grüßen",
+    "closingComma": false
+  }
+}

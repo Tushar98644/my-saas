@@ -1,6 +1,6 @@
 /** @jsxImportSource @/lean */
 // Output depends only on the rows (no "N days ago"), so an unchanged list prints the same bytes.
-import { DEFAULT_INTERVAL, PRO_FROM_USD } from "@/config/plans";
+import { PRO_FROM_USD } from "@/config/plans";
 import { fmt } from "@/i18n/fmt";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
@@ -35,12 +35,20 @@ function Title({ job, view }: { job: ListedJob; view: string }): Html {
   );
 }
 
-function UnlockLine({ t, format, view }: { t: JobWords; format: Format; view: string }): Html {
+export function UnlockLine({
+  t,
+  format,
+  href,
+}: {
+  t: JobWords;
+  format: Format;
+  href: string;
+}): Html {
   const price = format.currency(PRO_FROM_USD, "USD", { trailingZeroDisplay: "stripIfInteger" });
   return (
     <p class="jp">
       <span>{t.card.unlockNote}</span>
-      <a class="b p" href={`${view}?pro=${DEFAULT_INTERVAL}`} rel="nofollow">
+      <a class="b p" href={href} rel="nofollow">
         {fmt(t.card.unlock, { price })}
       </a>
     </p>
@@ -148,7 +156,7 @@ export function JobRows({
         ))}
       </ul>
       {unlock && jobs.some((job) => !linkRequired(job.source)) ? (
-        <UnlockLine t={t} format={format} view={view} />
+        <UnlockLine t={t} format={format} href={`${view}?pro=week`} />
       ) : null}
     </Fragment>
   );

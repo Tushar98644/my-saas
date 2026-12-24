@@ -1,5 +1,4 @@
-// A string JSX runtime for the lean pages (docs/page-weight/architecture.md 4.1): templates that start with
-// /** @jsxImportSource @/lean */ render straight to HTML, with no React, no flight data and no hydration.
+// String JSX for the lean pages (docs/page-weight/architecture.md 4.1): templates render straight to HTML, without React.
 
 // Trusted markup: rendered elements, JSON-LD and raw(). Every other string is escaped.
 export class Html {

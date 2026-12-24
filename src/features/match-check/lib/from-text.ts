@@ -5,7 +5,7 @@ import {
   extraKindOf,
   splitInlineHeading,
 } from "@/features/resume/lib/sections";
-import { heuristicParse } from "@/features/resume/lib/heuristic-parse";
+import { looseParse } from "@/features/resume/lib/heuristic-parse/read";
 import { findInLines, summarize, type MatchCheck, type MatchLine } from "./check";
 import type { RecruiterCheck } from "@/features/resume/lib/checks/types";
 import {
@@ -104,7 +104,7 @@ export function matchFromText(
   const check = summarize(post, (term) => findInLines(term.terms, lines));
   if (!score) return { check, score: null };
   const text = resumeText.slice(0, TEXT_LIMITS.resumeChars);
-  const resume = resumeFacts(heuristicParse(text, now), now, text);
+  const resume = resumeFacts(looseParse(text, now), now, text);
   const checks = file ? fileFacts(file.checks, fileFixText(file.fixes)) : null;
   return { check, score: matchScore(scoreFacts(check, post, jobText, resume, job, checks)) };
 }

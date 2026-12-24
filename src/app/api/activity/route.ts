@@ -13,7 +13,6 @@ import { log } from "@/lib/log";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
 import { withApiLocale } from "@/lib/api/localize";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const PER_MINUTE = 30;

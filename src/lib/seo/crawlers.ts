@@ -21,6 +21,18 @@ export const LINK_PREVIEWS = [
   "TelegramBot",
 ] as const;
 
+// Kept off the big page kinds: it read every page daily and its assistant sends few visitors.
+export const KEPT_SMALL_CRAWLERS = ["meta-webindexer"] as const;
+// The page kinds with thousands of pages each; vercel.json refuses the same paths.
+export const BIG_PAGE_KINDS = [
+  "companies",
+  "company",
+  "jobs",
+  "startup-jobs",
+  "map",
+  "salaries",
+] as const;
+
 // They send no visitors, and GPTBot and meta-externalagent ignore the Crawl-delay.
 export const BLOCKED_CRAWLERS = [
   "AhrefsBot",

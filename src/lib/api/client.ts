@@ -48,7 +48,6 @@ import type {
   BulkApplicationsResponse,
   CheckoutRequestBody,
   CreateApplicationBody,
-  CreditActivityResponse,
   DraftRequestBody,
   DraftResponse,
   EmptyOk,
@@ -73,7 +72,6 @@ import type {
   SummaryRequestBody,
   SummaryResponse,
   TailorRequestBody,
-  TopupRequestBody,
   TailorResponse,
   TranscribeResponse,
   UpdateApplicationBody,
@@ -294,8 +292,6 @@ export const api = {
     ),
   feedback: (body: FeedbackRequestBody) => request<EmptyOk>("/api/feedback", postJson(body)),
   portal: () => request<UrlResponse>("/api/billing/portal", { method: "POST" }),
-  topup: (body: TopupRequestBody) => request<UrlResponse>("/api/billing/topup", postJson(body)),
-  credit: () => request<CreditActivityResponse>("/api/billing/credit", { cache: "no-store" }),
   billingHistory: () =>
     seeded("laterHistory", () =>
       request<BillingHistoryResponse>("/api/billing/history", { cache: "no-store" }),

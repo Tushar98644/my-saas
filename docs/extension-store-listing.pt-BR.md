@@ -2,9 +2,9 @@
 
 The text for the store's **Português (Brasil)** listing (você). The name and summary come from `extension/_locales/pt_BR/messages.json`, so the store shows them on its own; paste the description by hand. Category, links and images are the same as the [English listing](extension-store-listing.md). Not yet reviewed by a native speaker.
 
-**Name:** Otto: compare seu currículo com cada vaga
+**Name:** Otto: match de CV e preenchimento automático
 
-**Summary** (132 characters at most): Veja como seu currículo combina com uma vaga e se você pode aceitar o emprego. Salve vagas e preencha candidaturas com o Otto Pro.
+**Summary** (132 characters at most): Veja como seu currículo combina com uma vaga e se você pode aceitar o emprego. Salve vagas; preenchimento automático com o Otto Pro.
 
 **Language:** Português (Brasil).
 

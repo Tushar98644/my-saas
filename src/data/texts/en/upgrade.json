@@ -11,12 +11,8 @@
     "upgradeTo": "Upgrade to {plan}"
   },
   "resets": "It resets {when}. Need more before then? Email us.",
-  "resetsCredit": "It resets {when}. Need more before then? Add credit, or email us.",
-  "creditFrom": "Or add credit from {min}: {buys}.",
-  "balance": "Your balance: {balance}.",
   "replace": "Or replace “{title}” with the new one. The old one waits in Recently deleted for {days} days, in this browser only.",
   "buttons": {
-    "addCredit": "Add credit",
     "replace": "Replace it",
     "notNow": "Not now",
     "close": "Close",
@@ -74,31 +70,5 @@
     "mockPlan": "No real payment. Your plan switches right away.",
     "offTitle": "Payments aren't live yet",
     "off": "Want a paid plan now? Email <link>{email}</link> and we'll set you up."
-  },
-  "credit": {
-    "title": "Add credit",
-    "description": "Used only once a month's allowance runs out. It never expires while your account exists.",
-    "amount": "Amount",
-    "other": "Other",
-    "amountLabel": "Amount in dollars",
-    "hint": "Whole dollars, {min} to {max}.",
-    "add": "Add {amount}",
-    "pick": "Pick a whole-dollar amount from {min} to {max}.",
-    "room": "Your balance holds up to {cap}, so you can add up to {room} now.",
-    "full": "Your balance holds up to {cap}. Use some, then add more.",
-    "failed": "Couldn't add credit",
-    "balanceNow": "Your balance now: {balance}.",
-    "mock": "No real payment. The credit is added right away.",
-    "tax": "Plus any tax at checkout. Prepaid, and not refundable once used.",
-    "buys": "{usd} = {list}",
-    "item": "{count} {label}",
-    "labels": {
-      "tailor": "tailored versions",
-      "letter": "cover letters",
-      "answer": "form answers",
-      "fix": "line fixes",
-      "import": "AI resume reads",
-      "draft": "Build with Otto drafts"
-    }
   }
 }

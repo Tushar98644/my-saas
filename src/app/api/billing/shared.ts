@@ -1,5 +1,4 @@
 import { BRAND } from "@/config/brand";
-import { centsText, TOPUP_LIMITS } from "@/config/topup";
 import type { AccountLimit } from "@/features/auth/lib/session";
 import { fail } from "@/lib/api/respond";
 import type { ApiErrorCode } from "@/lib/api/types";
@@ -17,16 +16,6 @@ type Action = "checkout" | "portal";
 
 const OFFER_UNAVAILABLE_MESSAGE =
   "The first-month price isn't open to this account right now. You haven't been charged. The usual price is shown now.";
-
-const CREDIT_PLAN_MESSAGE = "Credit works on a paid Pro plan. Your plan's allowance comes first.";
-
-function creditFullMessage({ roomCents = 0 }: BillingErrorDetails): string {
-  const cap = `Your balance holds up to $${TOPUP_LIMITS.maxBalanceUsd}`;
-  const room = Math.floor(roomCents / 100);
-  return room >= TOPUP_LIMITS.minUsd
-    ? `${cap}, so you can add up to $${room} right now.`
-    : `${cap}, and yours has ${centsText(Math.max(0, roomCents))} of room left. Use some, then add more.`;
-}
 
 const ALREADY_SUBSCRIBED: Failure = {
   code: "bad_request",
@@ -63,10 +52,6 @@ function failureFor(error: BillingError, action: Action): Failure {
       return ALREADY_SUBSCRIBED;
     case "offer_unavailable":
       return { code: "offer_unavailable", status: 409, message: OFFER_UNAVAILABLE_MESSAGE };
-    case "credit_not_on_plan":
-      return { code: "upgrade_required", status: 402, message: CREDIT_PLAN_MESSAGE };
-    case "credit_full":
-      return { code: "bad_request", status: 409, message: creditFullMessage(error.details) };
     case "refused":
       return refusedFailure(error.details, action);
   }

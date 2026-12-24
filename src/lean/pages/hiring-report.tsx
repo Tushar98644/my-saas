@@ -1,12 +1,10 @@
 /** @jsxImportSource @/lean */
-import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
-import { isEnabledLocale, localeFromSegment, type Locale } from "@/i18n/config";
+import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { formatFor, type Format } from "@/i18n/intl";
 import { loadMessages, type Messages } from "@/i18n/messages";
-import { localizedPath } from "@/i18n/pages";
-import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
+import { publishedPages } from "@/i18n/publish";
 import { keptLinks } from "@/content/kept";
 import { appUrl } from "@/lib/env";
 import { countryName } from "@/features/eligibility/lib/places";
@@ -33,13 +31,11 @@ import {
   startupFacetPath,
 } from "@/content/paths";
 import type { LeanAssets } from "../assets";
-import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Child, type Html } from "../jsx-runtime";
-import { Document, shellWords } from "../shell";
 import type { LeanPageResult } from "./company";
 import { ART, Crumbs, Em, Hero, NextReads, Panel, TwoColumns, type Paint } from "./guide-parts";
 import { Stats } from "./list-parts";
-import { renderNotFound } from "./not-found";
+import { notFoundPage, pageLocale, renderPage } from "./page";
 
 const PATH = SEO_PATHS.hiringReport;
 const DAY_MS = 24 * 60 * 60 * 1_000;
@@ -47,10 +43,6 @@ const WINDOW_DAYS = 90;
 
 type Words = Messages["hiringReport"];
 type JobWords = Messages["jobPages"];
-
-function hiringReportRoute(locale: Locale): string {
-  return locale === "en" ? PATH : `/[lang]${PATH}`;
-}
 
 const percentText = (format: Format, value: number) =>
   `${format.number(value, { maximumFractionDigits: 1 })}%`;
@@ -462,12 +454,10 @@ async function renderHiringReport(
   hub: StartupSlice | null,
   assets: LeanAssets,
 ): Promise<string> {
-  const [t, jobs, product, words, locales, published] = await Promise.all([
+  const [t, jobs, product, published] = await Promise.all([
     loadMessages(locale, "hiringReport"),
     loadMessages(locale, "jobPages"),
     loadMessages(locale, "product"),
-    shellWords(locale),
-    publishedLocales(PATH),
     publishedPages(locale),
   ]);
   const href = keptLinks(locale, published);
@@ -476,16 +466,6 @@ async function renderHiringReport(
   const month = reportMonth(builtAt);
   const date = reportDate(builtAt);
   const has = report !== null && report.startups.total > 0;
-  const metadata = await withRootMetadata(
-    locale,
-    pageMetadata({
-      title: fmt(t.meta.title, { month }),
-      description: metaDescription(t, report, format),
-      path: PATH,
-      locale,
-      locales,
-    }),
-  );
   const crumbs = [
     { name: product.common.home, path: href(ROUTES.home) },
     { name: jobs.crumb, path: href(SEO_PATHS.startupJobs) },
@@ -581,18 +561,18 @@ async function renderHiringReport(
     </div>
   );
 
-  return Document({
+  return renderPage({
     locale,
-    head: headTags({
-      meta: metadata,
-      assets,
-      scripts: has ? [assets.scripts.copy] : [],
-      jsonLd,
-    }),
-    route: hiringReportRoute(locale),
-    words,
-    languages: locales.map((other) => ({ locale: other, href: localizedPath(other, PATH) })),
-    children: main,
+    meta: {
+      title: fmt(t.meta.title, { month }),
+      description: metaDescription(t, report, format),
+      path: PATH,
+    },
+    route: PATH,
+    assets,
+    scripts: has ? [assets.scripts.copy] : [],
+    jsonLd,
+    main,
   });
 }
 
@@ -607,18 +587,12 @@ export async function hiringReportFor(
   read: ReportReader,
   assets: LeanAssets,
 ): Promise<LeanPageResult> {
-  const found = localeFromSegment(segment);
-  const locale = isEnabledLocale(found) ? found : "en";
-  if (!isEnabledLocale(found) || !(await isPublished(found, PATH)))
-    return {
-      status: 404,
-      html: await renderNotFound(locale, hiringReportRoute(locale), assets),
-      noindex: true,
-    };
+  const locale = await pageLocale(segment, PATH);
+  if (!locale) return notFoundPage(segment, PATH, assets);
   const [report, hub] = await Promise.all([read.report(), read.hub()]);
   return {
     status: 200,
-    html: await renderHiringReport(found, report, hub, assets),
+    html: await renderHiringReport(locale, report, hub, assets),
     noindex: false,
   };
 }

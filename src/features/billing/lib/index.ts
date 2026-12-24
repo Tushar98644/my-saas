@@ -1,15 +1,11 @@
 import { PLANS, type BillingInterval, type PaidPlanId } from "@/config/plans";
-import { isTopupAmount } from "@/config/topup";
 import { captureServerEvent } from "@/lib/analytics/server";
 import type { AccountBilling, SessionUser } from "@/features/auth/lib/types";
 import { env } from "@/lib/env";
 import { log } from "@/lib/log";
-import { attachCheckoutSession, creditUsable, dropTopup, mockTopup, startTopup } from "./credit";
 import {
   createCheckout,
-  createTopupCheckout,
   endSubscription,
-  isTopupPayment,
   listLiveSubscriptions,
   portalUrl,
   type CheckoutInput,
@@ -23,13 +19,7 @@ import {
 } from "./entitlements";
 import { BillingError } from "./errors";
 import { firstMonthCode, firstMonthOpen } from "./first-month";
-import {
-  offeredIntervals,
-  paidProductIds,
-  planForProduct,
-  productId,
-  topupProductId,
-} from "./intervals";
+import { offeredIntervals, paidProductIds, planForProduct, productId } from "./intervals";
 import { mockCancel, mockSubscribe } from "./mock";
 import { billingMode } from "./mode";
 import type { KnownBilling } from "./paid-before";
@@ -120,59 +110,6 @@ async function checkoutWithPromo(input: CheckoutInput, code: string | null): Pro
     log.warn("billing.promo_refused", { code, providerCode: error.details.providerCode });
     return (await createCheckout(input)).url;
   }
-}
-
-// Checked and stored before Dodo hears of it; the webhook credits only the stored amount.
-export async function createTopupUrl(
-  user: SessionUser,
-  usd: number,
-  next: string | null = null,
-  now = Date.now(),
-  billing?: AccountBilling,
-): Promise<string> {
-  const mode = billingMode();
-  const product = topupProductId();
-  if (mode === "disabled" || !product) {
-    throw new BillingError("unavailable", "Credit is not on sale");
-  }
-  if (!creditUsable(user)) {
-    throw new BillingError("credit_not_on_plan", "Credit needs a paid plan");
-  }
-  if (!isTopupAmount(usd)) throw new BillingError("unavailable", `No top-up of ${usd} dollars`);
-  if (mode === "mock") {
-    const credited = await mockTopup(user, usd, now);
-    if ("ok" in credited) throw creditFull(credited.roomCents);
-    return topupDonePath(next);
-  }
-  const started = await startTopup(user.id, usd * 100, now);
-  if (!started.ok) throw creditFull(started.roomCents);
-  const customerId = (await getBillingRecord(user, billing))?.billingCustomerId ?? null;
-  try {
-    const { url, sessionId } = await createTopupCheckout({
-      userId: user.id,
-      email: user.email,
-      customerId,
-      productId: product,
-      usd,
-      topupId: started.id,
-      next,
-    });
-    if (sessionId) await attachCheckoutSession(started.id, sessionId);
-    return url;
-  } catch (error) {
-    await dropTopup(started.id).catch(() => {});
-    throw error;
-  }
-}
-
-function creditFull(roomCents: number): BillingError {
-  return new BillingError("credit_full", "The balance can't take that much more", { roomCents });
-}
-
-function topupDonePath(next: string | null): string {
-  const query = new URLSearchParams({ topup: "success" });
-  if (next) query.set("next", next);
-  return `/account?${query}`;
 }
 
 function upgradedPath(plan: PaidPlanId, next: string | null): string {
@@ -305,9 +242,5 @@ export async function handleWebhook(
     signingSecret: e.BILLING_SIGNING_SECRET,
     productIds: paidProductIds(),
     planForProduct,
-    topupProductId: topupProductId() ?? null,
-    ...(topupProductId()
-      ? { isTopupPayment: (id: string) => isTopupPayment(id, topupProductId() ?? null) }
-      : {}),
   });
 }

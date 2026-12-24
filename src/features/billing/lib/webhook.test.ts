@@ -810,6 +810,43 @@ describe("a second live subscription", () => {
   });
 });
 
+describe("a payment that isn't for a plan", () => {
+  const oneTime = {
+    subscription_id: null,
+    charge_type: null,
+    product_cart: [{ product_id: dodoId("pdt", "gone"), quantity: 10 }],
+    total_amount: 1088,
+    tax: 88,
+    metadata: { user_id: USER, topup_id: "an-old-checkout", topup_usd: "10" },
+  };
+
+  it("is answered and ignored whether it succeeded or failed, and its refund changes nothing", async () => {
+    const user = await tracked({ creditCents: 700 });
+    expect(await deliver(paymentEvent("payment.succeeded", oneTime))).toEqual(IGNORED);
+    expect(await deliver(paymentEvent("payment.failed", oneTime))).toEqual(IGNORED);
+    expect(await recordedIds()).toEqual([]);
+    expect(await deliver(refundEvent("refund.succeeded"))).toEqual(APPLIED);
+    expect(await reload()).toEqual(user);
+    expect(calls("error")).toEqual([]);
+  });
+
+  it("lets a plan's payment through as before when it carries fields the app doesn't read", async () => {
+    await createUser();
+    const odd = {
+      product_cart: "not a cart",
+      total_amount: "lots",
+      tax: { amount: 1 },
+      currency: 12345,
+      checkout_session_id: "x".repeat(500),
+    };
+    const bought = { metadata: { user_id: USER, plan: "pro", interval: "month" } };
+    expect(await deliver(paid({ ...bought, ...odd }))).toEqual(APPLIED);
+    const failed = paymentEvent("payment.failed", { charge_type: "plan_change", ...odd });
+    expect(await deliver(failed)).toEqual(APPLIED);
+    expect((await reload())?.creditCents).toBe(0);
+  });
+});
+
 describe("refunds and disputes", () => {
   const { refund: REF, dispute: DSP } = DODO_TEST_IDS;
 

@@ -3,7 +3,13 @@ import { FLAG, FULL_OR_PART, levelCode, toMinutes } from "@/features/jobs/lib/st
 import { FACTS_SHIFT, HOT_HYBRID } from "@/features/jobs/lib/store/packs";
 import { payCodeOf, type Pay } from "@/features/jobs/lib/facts/pay";
 import { VISA_MARK } from "@/features/jobs/lib/facts/visa";
-import { EMPLOYMENT_TYPES, type EmploymentType, type Seniority } from "@/features/jobs/lib/types";
+import {
+  BOARD_LEVELS,
+  EMPLOYMENT_TYPES,
+  type EmploymentType,
+  type Seniority,
+} from "@/features/jobs/lib/types";
+import { REGIONS } from "@/features/jobs/lib/files/regions";
 import type { ScanData } from "@/features/jobs/lib/files/format";
 import type { Db } from "@/db/client";
 import { DAY_MS } from "@/lib/time";
@@ -12,7 +18,15 @@ import { usualPayOf, USUAL_MIN_N } from "./usual-pay";
 import { buildCompanyIndex, companiesPage, companyDetail } from "./companies";
 import type { BoardData } from "./data";
 import { placesOf } from "./places";
-import { parseBoardQuery, parseCompaniesQuery, parsePlacesQuery, type BoardQuery } from "./query";
+import { WORK_KINDS } from "./kinds";
+import {
+  parseBoardQuery,
+  parseCompaniesQuery,
+  parsePlacesQuery,
+  POSTED,
+  WORKPLACES,
+  type BoardQuery,
+} from "./query";
 import { histogramOf, openPart, salariesPage, salaryStats } from "./salaries";
 import { parseSalariesQuery } from "./query";
 import {
@@ -487,6 +501,59 @@ describe("public board search", () => {
     expect(result.facets.workplace).toEqual({ remote: 1, hybrid: 1, onsite: 0 });
     expect(run("company=beta&workplace=remote").result.rows).toEqual([4]);
     expect(run("company=nope").result.total).toBe(0);
+  });
+
+  it("counts each choice as many as the search that takes it finds", () => {
+    const levels = ["junior", "mid", "senior", "lead", null] as const;
+    const types = ["full_time", "contract", "internship", undefined] as const;
+    const spots = ["US", "DE", "GB", "IN", "g:europe", "*", ""];
+    const many: Row[] = Array.from({ length: 180 }, (_, i) => ({
+      board: 1 + (i % 2),
+      daysAgo: [0.3, 2, 9, 45][i % 4]!,
+      level: levels[i % 5]!,
+      remote: i % 3 === 0,
+      hybrid: i % 6 === 1,
+      type: types[(i >> 1) % 4],
+      family: i % 4,
+      places: spots[i % 7]!,
+      visa: i % 6 === 0 ? VISA_MARK.offers : 0,
+      ...(i % 4 === 1
+        ? { pay: { min: 50_000 + i, max: 60_000 + i, currency: "USD", period: "year" } }
+        : {}),
+    }));
+    const prep = prepareBoard(dataOf(many), NOW);
+    const found = (asked: BoardQuery) =>
+      searchBoard(prep, { query: asked, qRows: null, where: null, now: NOW });
+    for (const params of [
+      "",
+      "workplace=remote",
+      "level=senior,lead&pay=1",
+      "type=contract&country=US,DE",
+      "posted=7d&startup=1",
+      "region=europe&visa=1&level=mid",
+      "workplace=hybrid,onsite&type=full_time&pay=1&startup=1",
+    ]) {
+      const asked = query(params);
+      const { facets } = found(asked);
+      const total = (choice: Partial<BoardQuery>) => found({ ...asked, ...choice }).total;
+      const counted = [
+        ...BOARD_LEVELS.map((level) => [facets.level[level] ?? 0, total({ level: [level] })]),
+        ...WORKPLACES.map((place) => [facets.workplace[place], total({ workplace: [place] })]),
+        ...EMPLOYMENT_TYPES.map((type) => [facets.type[type] ?? 0, total({ type: [type] })]),
+        ...WORK_KINDS.map((role) => [facets.role[role] ?? 0, total({ role: [role] })]),
+        ...POSTED.map((posted) => [facets.posted[posted], total({ posted })]),
+        ...REGIONS.map((region) => [facets.region[region] ?? 0, total({ region: [region] })]),
+        ...facets.country.map(({ code, n }) => [n, total({ country: [code] })]),
+        [facets.pay, total({ pay: true })],
+        [facets.visa, total({ visa: true })],
+        [facets.startup, total({ startup: true })],
+      ];
+      expect([params, counted.map(([count]) => count)]).toEqual([
+        params,
+        counted.map(([, taken]) => taken),
+      ]);
+      expect(counted.filter(([count]) => count! > 0).length).toBeGreaterThan(8);
+    }
   });
 });
 

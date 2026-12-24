@@ -1,4 +1,3 @@
-import { JobReadError } from "@/features/jobs/lib/posting/errors";
 import {
   feedJobs,
   parseSfFeed,
@@ -8,6 +7,7 @@ import {
   withPost,
   type SfPost,
 } from "./parsers/successfactors";
+import { isStop } from "./paged";
 import type { RawJob } from "./parsers";
 import { STORE_LIMITS } from "../store/store";
 
@@ -25,11 +25,6 @@ export type SfFetch = Record<"text" | "feed", (url: URL) => Promise<string>>;
 export type SfRead = { raws: RawJob[]; partial: boolean; incremental: boolean; company: string };
 
 export type SfReadOptions = { deadline: number; full: boolean };
-
-// A 429 or a challenge stops the read: the jobs listed so far are kept, nothing is closed.
-const isStop = (error: unknown) =>
-  error instanceof JobReadError &&
-  (error.reason === "blocked" || error.reason === "timeout" || error.reason === "unreachable");
 
 export async function readSuccessFactors(
   host: string,

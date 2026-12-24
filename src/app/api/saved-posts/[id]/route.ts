@@ -4,7 +4,6 @@ import { deleteSavedPost, getSavedPost } from "@/features/extension/lib/posts";
 import type { SavedPostResponse } from "@/features/extension/lib/types";
 import { PostIdSchema } from "@/features/extension/lib/validation";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const SIGN_IN = "Sign in to see your saved jobs.";

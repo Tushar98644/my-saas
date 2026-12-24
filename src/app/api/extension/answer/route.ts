@@ -19,7 +19,6 @@ import { HOUR_MS } from "@/lib/time";
 import { ANSWER_ROUTE } from "../../answer/metered";
 import { meteredLimit, runMetered } from "../../fix/metered";
 
-export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const LIMIT = { name: "answer", limit: 60, windowMs: HOUR_MS };

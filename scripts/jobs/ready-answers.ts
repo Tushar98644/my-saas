@@ -1,30 +1,19 @@
 import { fork, type ChildProcess } from "node:child_process";
 import type { AnswersPart } from "@/features/jobs/lib/files/ready-answers";
 import type { NameCounts } from "@/features/board/lib/suggest";
+import { option } from "./args";
 
 process.env.JOBS_FROM_FILES = "1";
 
 const { exportReadyAnswers } = await import("@/features/jobs/lib/files/ready-answers");
-const { bucketName } = await import("@/features/jobs/lib/files/layout");
 const { jobRun } = await import("@/features/jobs/lib/files/read");
 const { runsInUse } = await import("@/features/jobs/lib/files/prune");
 const { localSink, r2Sink } = await import("@/features/jobs/lib/files/sink");
-const { R2Client, r2ConfigFromEnv } = await import("@/lib/r2/client");
-
-const option = (name: string) => {
-  const at = process.argv.indexOf(name);
-  return at > 0 ? process.argv[at + 1] : undefined;
-};
-
-function bucket() {
-  const config = r2ConfigFromEnv("write");
-  if (!config) throw new Error("set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY");
-  return new R2Client(config, { usageBucket: bucketName("private") });
-}
+const { privateBucket } = await import("./files-target");
 
 function target() {
   const dir = option("--dir");
-  return dir ? localSink(dir) : r2Sink(bucket());
+  return dir ? localSink(dir) : r2Sink(privateBucket());
 }
 
 type Done = { answers: number; companies: number; bytes: number };
@@ -116,7 +105,7 @@ async function main() {
     process.exit(0);
   }
   if (process.argv.includes("--missing")) {
-    const used = await runsInUse(bucket());
+    const used = await runsInUse(privateBucket());
     if (!used) throw new Error("latest.json or answers.json can't be read");
     if (used.answers === used.live.version) {
       console.log(`ready answers: ${used.answers} has its own already; nothing to make.`);

@@ -2,9 +2,9 @@
 
 The text for the store's **Deutsch** listing (du). The name and summary come from `extension/_locales/de/messages.json`, so the store shows them on its own; paste the description by hand. Category, links and images are the same as the [English listing](extension-store-listing.md). Not yet reviewed by a native speaker.
 
-**Name:** Otto: Lebenslauf mit Jobanzeigen abgleichen
+**Name:** Otto: Lebenslauf-Check & Bewerbungs-Autofill
 
-**Summary** (132 characters at most): Sieh, wie dein Lebenslauf zur Anzeige passt und ob du den Job annehmen kannst. Speichere Jobs, fülle Bewerbungen mit Otto Pro aus.
+**Summary** (132 characters at most): Sieh, wie dein Lebenslauf zur Anzeige passt und ob du den Job annehmen kannst. Jobs speichern, Bewerbungs-Autofill mit Otto Pro.
 
 **Language:** Deutsch.
 

@@ -1009,8 +1009,8 @@
       "moreNone": "Por hoje é só. Chegam vagas novas todos os dias.",
       "morePro": "{line} O Pro mostra todas.",
       "lockFree": {
-        "title": "As páginas 2 a 120 são grátis com uma conta",
-        "line": "A conta não custa nada e fica pronta em um minuto. Você também lê as descrições completas.",
+        "title": "Continue com uma conta grátis",
+        "line": "Páginas 2 a 120 e 20 descrições completas por dia. Sem cartão.",
         "button": "Criar conta grátis"
       },
       "lockTitle": "As páginas depois da 120 são do Pro",
@@ -1089,7 +1089,7 @@
       "places": "{place} e mais {count}",
       "applyOn": "Candidatar-se no site da {company}",
       "applyFailed": "O link para se candidatar não carregou.",
-      "applyPro": "Veja o link de candidatura desta vaga na {company}",
+      "applyPro": "Candidate-se na {company}: o link direto e um currículo adaptado a esta vaga",
       "getLink": "Ver o link de candidatura",
       "save": "Salvar",
       "saved": "Salva",
@@ -1389,9 +1389,6 @@
       "thanksDetail": "Seu upgrade pode levar um minuto para aparecer.",
       "cancelled": "Pagamento cancelado",
       "nothingCharged": "Nada foi cobrado.",
-      "credit": "Obrigado! Seu crédito está a caminho.",
-      "creditDetail": "Pode levar um minuto para aparecer aqui.",
-      "goBack": "Voltar",
       "testMode": "Modo de teste: você voltou para o Free."
     },
     "tabs": {
@@ -1473,54 +1470,6 @@
       "hideRest": "Esconder os outros limites",
       "showRest": "Mostrar todos os limites",
       "basicReader": "Uploads depois das leituras com IA continuam funcionando, com o leitor básico."
-    },
-    "credit": {
-      "title": "Crédito",
-      "neverExpires": "Não expira",
-      "about": {
-        "one": "cerca de {count} versão personalizada",
-        "other": "cerca de {count} versões personalizadas"
-      },
-      "none": "Ainda sem crédito",
-      "usable": "Usado só quando o que está incluído no mês acaba.",
-      "waits": "O crédito funciona no {pro}. Seu saldo espera até seu plano estar ativo.",
-      "add": "Adicionar crédito",
-      "buys": "{price} = {list}",
-      "or": "{list} ou {last}",
-      "from": "{buys}. A partir de {min}, em dólares inteiros.",
-      "hideHistory": "Esconder o histórico de crédito",
-      "showHistory": "Mostrar o histórico de crédito",
-      "historyFailed": "Não foi possível carregar seu histórico de crédito",
-      "nothing": "Nada ainda.",
-      "added": "Crédito adicionado",
-      "takenBack": "Crédito retirado após um reembolso",
-      "aiHelp": "Ajuda da IA",
-      "labels": {
-        "tailor": {
-          "one": "{count} versão personalizada",
-          "other": "{count} versões personalizadas"
-        },
-        "letter": {
-          "one": "{count} carta de apresentação",
-          "other": "{count} cartas de apresentação"
-        },
-        "answer": {
-          "one": "{count} resposta de formulário",
-          "other": "{count} respostas de formulários"
-        },
-        "fix": {
-          "one": "{count} ajuste de linha",
-          "other": "{count} ajustes de linha"
-        },
-        "import": {
-          "one": "{count} leitura de currículo com IA",
-          "other": "{count} leituras de currículo com IA"
-        },
-        "draft": {
-          "one": "{count} rascunho com o Otto",
-          "other": "{count} rascunhos com o Otto"
-        }
-      }
     },
     "payment": {
       "title": "Forma de pagamento",
@@ -1607,7 +1556,6 @@
       "cancel": "Cancelar",
       "cancelsPlan": "Isso também cancela seu plano",
       "endsNow": "Seu plano pago termina na hora, e você não será cobrado de novo.",
-      "credit": "Seu crédito de {credit} é removido junto e não pode ser usado de novo.",
       "browser": "Os currículos salvos neste navegador também são apagados.",
       "word": "EXCLUIR",
       "type": "Digite <b>{word}</b> para confirmar"
@@ -1800,7 +1748,6 @@
       "summary": "Entre para o Otto ajudar com seu resumo.",
       "tailor": "Entre para o Otto personalizar seu currículo.",
       "letter": "Entre para o Otto escrever uma carta de apresentação.",
-      "credit": "Entre para adicionar crédito.",
       "language": "Entre para mudar o idioma do app.",
       "reminder": "Entre para mudar este lembrete.",
       "reminders": "Entre para mudar seus lembretes.",
@@ -1817,7 +1764,6 @@
       "matches": "Entre para ver as vagas que combinam com seu currículo.",
       "billing": "Entre para ver sua cobrança.",
       "writings": "Entre para ver suas cartas de apresentação.",
-      "seeCredit": "Entre para ver seu crédito.",
       "savedJobs": "Entre para ver suas vagas salvas.",
       "week": "Entre para ver sua semana com o Otto.",
       "sync": "Entre para sincronizar seus currículos.",
@@ -1843,7 +1789,6 @@
       "application": "Não foi possível carregar essa candidatura. Tente de novo.",
       "account": "Não foi possível carregar sua conta. Tente de novo.",
       "applications": "Não foi possível carregar suas candidaturas. Tente de novo.",
-      "credit": "Não foi possível carregar seu crédito. Tente de novo.",
       "writings": "Não foi possível carregar suas cartas de apresentação. Tente de novo.",
       "payments": "Não foi possível carregar seus pagamentos. Tente de novo.",
       "savedJobs": "Não foi possível carregar suas vagas salvas. Tente de novo.",
@@ -1992,11 +1937,8 @@
     },
     "billing": {
       "deletionOff": "A exclusão de conta não está disponível agora. Mande um e-mail e nós excluímos.",
-      "creditOff": "O crédito não está à venda.",
-      "creditRule": "O crédito funciona em um plano Pro pago. O limite do seu plano é usado primeiro.",
       "paymentsOff": "Os pagamentos ainda não estão disponíveis. Tente de novo mais tarde.",
       "pickPlan": "Escolha um plano e com que frequência quer pagar.",
-      "amount": "Escolha um valor em dólares inteiros, de ${min} a ${max}.",
       "cantCancelNow": "Não podemos cancelar sua assinatura agora, então sua conta não foi excluída. Mande um e-mail e nós excluímos.",
       "cantCancel": "Não conseguimos cancelar sua assinatura, então sua conta não foi excluída. Tente de novo ou mande um e-mail.",
       "noInvoice": "Não encontramos essa fatura.",
@@ -2211,6 +2153,7 @@
       "aside": "Próximos passos e mais guias",
       "sideTitle": "Vai se candidatar pelo {name}?",
       "sideText": "Veja quais habilidades da vaga seu currículo mostra. Grátis, sem login.",
+      "sideExtension": "Com o Pro, o <link>Otto para Chrome</link> preenche candidaturas do {name} com seu currículo.",
       "moreTitle": "Mais guias de ATS",
       "templatesLink": "Modelos de currículo compatíveis com ATS",
       "compareLink": "Como o Otto se compara a outras ferramentas",
@@ -3537,9 +3480,10 @@
       },
       "companyTitleNone": "{company} carreiras e vagas abertas",
       "companyDescription": {
-        "one": "{count} vaga aberta na {company}.",
-        "other": "{count} vagas abertas na {company}."
+        "one": "Sim, a {company} está contratando: {count} vaga aberta, contada pelo Otto Sensei.",
+        "other": "Sim, a {company} está contratando: {count} vagas abertas, contadas pelo Otto Sensei."
       },
+      "companyDescriptionNone": "A {company} não tinha vagas abertas na última contagem do Otto Sensei.",
       "companyDescriptionSystem": "Equipes, locais e como se candidatar pelo {system}.",
       "companyTitleSystem": "{title} no {system}",
       "companyTitlePay": "{title}, salário {pay}",
@@ -3662,22 +3606,28 @@
       "eyebrowStartup": "Startup ou empresa investida",
       "eyebrowYc": "Y Combinator {batch}",
       "title": "Vagas na {company}",
+      "hiring": {
+        "one": "Sim, a {company} está contratando: {count} vaga aberta, contada pelo Otto Sensei em {date}.",
+        "other": "Sim, a {company} está contratando: {count} vagas abertas, contadas pelo Otto Sensei em {date}."
+      },
+      "hiringNone": "A {company} não tem vagas abertas, segundo a contagem feita pelo Otto Sensei em {date}.",
       "intro": {
-        "one": "{count} vaga aberta na {company}, lida todo dia na própria página de carreiras.",
-        "other": "{count} vagas abertas na {company}, lidas todo dia na própria página de carreiras."
+        "one": "Ela é lida todo dia na própria página de carreiras da empresa.",
+        "other": "Elas são lidas todo dia na própria página de carreiras da empresa."
       },
       "introMixed": {
-        "one": "{count} vaga aberta na {company}, lida todo dia na página de carreiras e em sites de vagas públicos.",
-        "other": "{count} vagas abertas na {company}, lidas todo dia na página de carreiras e em sites de vagas públicos."
+        "one": "Ela é lida todo dia na página de carreiras da empresa e em sites de vagas públicos.",
+        "other": "Elas são lidas todo dia na página de carreiras da empresa e em sites de vagas públicos."
       },
       "introBoards": {
-        "one": "{count} vaga aberta na {company}, lida todo dia em sites de vagas públicos.",
-        "other": "{count} vagas abertas na {company}, lidas todo dia em sites de vagas públicos."
+        "one": "Ela é lida todo dia em sites de vagas públicos.",
+        "other": "Elas são lidas todo dia em sites de vagas públicos."
       },
       "updated": "Atualizado em {date}",
       "applyTitle": "Como se candidatar às vagas da {company}",
       "applySystem": "A {company} recebe candidaturas pelo {system}, seu sistema de recrutamento.",
       "applySteps": "Abra uma vaga acima para ver o salário, o nível e as primeiras linhas. Com uma conta grátis você lê a descrição completa, e o Pro abre o link para se candidatar na própria página da {company}. Antes de enviar seu currículo, <link>compare-o com o anúncio</link> para que as habilidades pedidas fiquem fáceis de achar.",
+      "applyExtension": "Com o Pro, o <link>Otto para Chrome</link> preenche candidaturas do {system} com seu currículo.",
       "systemGuide": "Como o {system} lê seu currículo",
       "newWeek": {
         "one": "{count} vaga nova nos 7 dias anteriores",
@@ -3696,6 +3646,12 @@
         "other": "Por país: {places} e mais {count}."
       },
       "questions": "Perguntas sobre as vagas da {company}",
+      "hiringQuestion": "A {company} está contratando?",
+      "countQuestion": "Quantas vagas abertas a {company} tem?",
+      "countAnswer": {
+        "one": "A {company} tem {count} vaga aberta, contada pelo Otto Sensei em {date}.",
+        "other": "A {company} tem {count} vagas abertas, contadas pelo Otto Sensei em {date}."
+      },
       "remote": "A {company} contrata remoto?",
       "remoteYes": {
         "one": "Sim. {count} das {total} vagas abertas é remota ({share}).",
@@ -8511,12 +8467,8 @@
       "upgradeTo": "Mude para o {plan}"
     },
     "resets": "Ele reinicia {when}. Precisa de mais antes disso? Mande um e-mail.",
-    "resetsCredit": "Ele reinicia {when}. Precisa de mais antes disso? Adicione crédito ou mande um e-mail.",
-    "creditFrom": "Ou adicione crédito a partir de {min}: {buys}.",
-    "balance": "Seu saldo: {balance}.",
     "replace": "Ou substitua “{title}” pelo novo. O antigo fica em Excluídos recentemente por {days} dias, só neste navegador.",
     "buttons": {
-      "addCredit": "Adicionar crédito",
       "replace": "Substituir",
       "notNow": "Agora não",
       "close": "Fechar",
@@ -8574,32 +8526,6 @@
       "mockPlan": "Sem pagamento real. Seu plano muda na hora.",
       "offTitle": "Os pagamentos ainda não estão ativos",
       "off": "Quer um plano pago agora? Mande um e-mail para <link>{email}</link> e nós configuramos para você."
-    },
-    "credit": {
-      "title": "Adicionar crédito",
-      "description": "Usado só quando o que está incluído no mês acaba. Não expira enquanto sua conta existir.",
-      "amount": "Valor",
-      "other": "Outro",
-      "amountLabel": "Valor em dólares",
-      "hint": "Dólares inteiros, de {min} a {max}.",
-      "add": "Adicionar {amount}",
-      "pick": "Escolha um valor em dólares inteiros de {min} a {max}.",
-      "room": "Seu saldo comporta até {cap}, então agora você pode adicionar até {room}.",
-      "full": "Seu saldo comporta até {cap}. Use uma parte e depois adicione mais.",
-      "failed": "Não foi possível adicionar crédito",
-      "balanceNow": "Seu saldo agora: {balance}.",
-      "mock": "Sem pagamento real. O crédito é adicionado na hora.",
-      "tax": "Mais impostos no pagamento, se houver. Pré-pago e não reembolsável depois de usado.",
-      "buys": "{usd} = {list}",
-      "item": "{count} {label}",
-      "labels": {
-        "tailor": "versões personalizadas",
-        "letter": "cartas de apresentação",
-        "answer": "respostas de formulários",
-        "fix": "ajustes de linha",
-        "import": "leituras de currículo com IA",
-        "draft": "rascunhos do Criar com o Otto"
-      }
     }
   },
   "workProfile": {

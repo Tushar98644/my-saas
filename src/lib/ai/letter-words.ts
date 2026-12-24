@@ -1,3 +1,4 @@
+import WORDS from "@/data/resume/letter-words.json";
 import type { ContentLang } from "@/i18n/languages";
 
 export type LetterWords = {
@@ -6,36 +7,11 @@ export type LetterWords = {
   closingComma: boolean;
 };
 
-const LETTER_WORDS: Record<ContentLang, LetterWords> = {
-  en: {
-    dear: (company) => (company ? `Dear ${company} team,` : "Dear hiring team,"),
-    regards: "Best regards",
-    closingComma: true,
-  },
-  es: {
-    dear: (company) =>
-      company ? `Estimado equipo de ${company}:` : "Estimado equipo de selección:",
-    regards: "Saludos cordiales",
-    closingComma: true,
-  },
-  pt: {
-    dear: (company) => (company ? `Prezada equipe ${company},` : "Prezada equipe de recrutamento,"),
-    regards: "Atenciosamente",
-    closingComma: true,
-  },
-  fr: {
-    dear: () => "Madame, Monsieur,",
-    regards: "Cordialement",
-    closingComma: true,
-  },
-  de: {
-    dear: (company) =>
-      company ? `Sehr geehrtes Team von ${company},` : "Sehr geehrte Damen und Herren,",
-    regards: "Mit freundlichen Grüßen",
-    closingComma: false,
-  },
-};
-
 export function letterWords(lang: ContentLang = "en"): LetterWords {
-  return LETTER_WORDS[lang];
+  const { dear, dearAnyone, regards, closingComma } = WORDS[lang];
+  return {
+    dear: (company) => (company ? dear.replace("{company}", () => company) : dearAnyone),
+    regards,
+    closingComma,
+  };
 }

@@ -1,24 +1,13 @@
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { cache } from "react";
-import { getDb } from "@/db/client";
 import { liveCompanyPages } from "@/features/jobs/lib/files/company-pages";
 import { jobFilesOn } from "@/features/jobs/lib/files/layout";
 import { cityById } from "@/features/jobs/lib/geo/cities";
 import { log } from "@/lib/log";
-import { hiringReport, type HiringReport } from "./hiring-report";
+import type { HiringReport } from "./hiring-report";
 import { cachedForRun } from "./public-cache";
-import {
-  companyEntries,
-  FAMILY_SLUGS,
-  familyBySlug,
-  isSlug,
-  slugify,
-  startupSlice,
-  type CompanyEntry,
-  type FacetKey,
-  type ListedJob,
-  type StartupSlice,
-} from "./public-pages";
+import type { CompanyEntry, FacetKey, ListedJob, StartupSlice } from "./public-pages";
+import { FAMILY_SLUGS, familyBySlug, isSlug, slugify } from "./public-slugs";
 import type { RoleFamily } from "../types";
 
 export type Dated<T> = T & { builtAt: number };
@@ -29,13 +18,16 @@ export type Facet =
   | { kind: "remote"; slug: "remote"; n: number }
   | { kind: "yc"; slug: "yc"; n: number };
 
-export { indexable } from "./public-pages";
+export { indexable } from "./public-slugs";
 
 type Pages = {
   slices: Record<string, Dated<StartupSlice>>;
   report: Dated<HiringReport>;
   companies: Dated<{ companies: CompanyEntry[] }>;
 };
+// Read only without job files, so the database's code is not loaded with every page.
+const fromDb = async () => (await import("@/db/client")).getDb();
+
 let pagesRead: { version: string; pages: Promise<Pages> } | null = null;
 async function filePages(): Promise<Pages> {
   const files = await import("@/features/jobs/lib/files/read");
@@ -81,8 +73,9 @@ const dailySlice = cachedForRun(
       const slice = pages.slices[JSON.stringify(facet)];
       return toLivePages(slice ?? emptySlice(pages.slices[JSON.stringify({ kind: "all" })]!));
     }
+    const { startupSlice } = await import("./public-pages");
     const now = Date.now();
-    return { ...(await startupSlice(await getDb(), facet, now)), builtAt: now };
+    return { ...(await startupSlice(await fromDb(), facet, now)), builtAt: now };
   },
 );
 
@@ -99,8 +92,9 @@ const dailyCompanies = cachedForRun(
         builtAt,
       };
     }
+    const { companyEntries } = await import("./public-pages");
     const now = Date.now();
-    return { companies: await companyEntries(await getDb(), now), builtAt: now };
+    return { companies: await companyEntries(await fromDb(), now), builtAt: now };
   },
 );
 
@@ -137,8 +131,9 @@ export const loadStartupSlice = (facet: FacetKey) => sliceByKey(JSON.stringify(f
 
 const dailyReport = cachedForRun("hiring-report", async (): Promise<Dated<HiringReport>> => {
   if (jobFilesOn()) return toLivePages((await filePages()).report);
+  const { hiringReport } = await import("./hiring-report");
   const now = Date.now();
-  return { ...(await hiringReport(await getDb(), now)), builtAt: now };
+  return { ...(await hiringReport(await fromDb(), now)), builtAt: now };
 });
 
 export const loadHiringReport = () => safely("jobs.hiring_report_failed", () => dailyReport());

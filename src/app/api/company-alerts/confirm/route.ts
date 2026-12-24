@@ -8,7 +8,6 @@ import { companyPage } from "@/features/jobs/lib/companies/company-page-read";
 import { withApiLocale } from "@/lib/api/localize";
 import { log } from "@/lib/log";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // Double opt-in: GET only asks, its button posts, and only the post turns the alert on.

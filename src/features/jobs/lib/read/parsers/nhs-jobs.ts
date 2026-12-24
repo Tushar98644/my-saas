@@ -4,6 +4,7 @@ import { payFromFields, type Pay } from "@/features/jobs/lib/facts/pay";
 import type { EmploymentType } from "@/features/jobs/lib/types";
 import { withoutPeople } from "./contacts";
 import { FeedShapeError, httpsLink, joinLocation, type RawJob } from "./shared";
+import { xmlField } from "./xml";
 
 // Open Government Licence v3.0, credited on the terms page; only the advert's opening lines come.
 
@@ -14,11 +15,7 @@ export const nhsJobsUrl = (page: number) =>
     `https://www.jobs.nhs.uk/api/v1/search_xml?limit=${NHS_JOBS_PAGE}&page=${page}&sort=publicationDateAsc`,
   );
 
-function field(block: string, tag: string): string {
-  const raw = new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(block)?.[1] ?? "";
-  const cdata = /^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/.exec(raw);
-  return (cdata ? cdata[1]! : decodeEntities(raw)).replace(/\s+/g, " ").trim();
-}
+const field = (block: string, tag: string) => (xmlField(block, tag) ?? "").replace(/\s+/g, " ");
 
 // Weekly hours are not in the feed, so "Permanent" gives none.
 const TYPES: Record<string, EmploymentType> = {

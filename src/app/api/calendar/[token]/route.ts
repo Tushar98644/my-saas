@@ -1,4 +1,3 @@
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function gone(withBody: boolean): Response {

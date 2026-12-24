@@ -3,7 +3,6 @@ import { loginHref, safeNextPath } from "@/features/account/components/sign-in/n
 import { clearSession, getCurrentUser } from "@/features/auth/lib/session";
 import { withApiLocale } from "@/lib/api/localize";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // Safe as a GET: a working session is never touched.

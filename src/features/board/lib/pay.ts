@@ -43,14 +43,24 @@ export function payOfRow(scan: ScanData, row: number): BoardPay | null {
   return pay;
 }
 
-export const yearlyMid = (scan: ScanData, row: number): number =>
-  ((scan.payMin[row]! + scan.payMax[row]!) / 2) * PER_YEAR[periodOfCode(scan.payCode[row]!)];
+type Pays = Pick<ScanData, "payMin" | "payMax" | "payCode">;
+const midOf = ({ payMin, payMax, payCode }: Pays, row: number): number =>
+  ((payMin[row]! + payMax[row]!) / 2) * PER_YEAR[periodOfCode(payCode[row]!)];
+
+export const yearlyMid = (scan: ScanData, row: number): number => midOf(scan, row);
+
+// For a loop over many rows: a board from its own files looks each column up when it is asked for.
+export function yearlyOf({ payMin, payMax, payCode }: ScanData): (row: number) => number {
+  const pays = { payMin, payMax, payCode };
+  return (row) => midOf(pays, row);
+}
 
 export function currencyCounts(scan: ScanData, rows: readonly number[]): [number, number][] {
   const counts = new Uint32Array(currencyPart(0xffff) + 1);
   const seen: number[] = [];
-  for (const row of rows) {
-    const currency = currencyPart(scan.payCode[row]!);
+  const payCode = rows.length > 0 ? scan.payCode : null;
+  for (let at = 0; payCode && at < rows.length; at++) {
+    const currency = currencyPart(payCode[rows[at]!]!);
     if (counts[currency]!++ === 0) seen.push(currency);
   }
   return seen
@@ -160,8 +170,10 @@ export function byPay(
     ]),
   );
   const groups: number[][] = [];
-  for (const row of rows) {
-    const group = (odd?.[row] ?? 0) * rank.size + rank.get(currencyPart(scan.payCode[row]!))!;
+  const payCode = rows.length > 0 ? scan.payCode : null;
+  for (let at = 0; payCode && at < rows.length; at++) {
+    const row = rows[at]!;
+    const group = (odd?.[row] ?? 0) * rank.size + rank.get(currencyPart(payCode[row]!))!;
     (groups[group] ??= []).push(row);
   }
   const out: number[] = [];
@@ -169,7 +181,9 @@ export function byPay(
     const room = most - out.length;
     if (room <= 0) break;
     if (!group) continue;
-    const yearly = Float64Array.from(group, (row) => yearlyMid(scan, row));
+    const yearlyOfRow = yearlyOf(scan);
+    const yearly = new Float64Array(group.length);
+    for (let at = 0; at < group.length; at++) yearly[at] = yearlyOfRow(group[at]!);
     const least = group.length > room ? yearly.slice().sort()[group.length - room]! : -Infinity;
     const best: number[] = [];
     yearly.forEach((value, at) => value >= least && best.push(at));

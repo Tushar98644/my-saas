@@ -920,19 +920,24 @@ export async function poolCompanies(
 ): Promise<{ companies: PooledCompany[]; openings: number }> {
   const table = await buildTables(db, counts?.builtAt ?? -1);
   const searching = [query.filters.q, query.filters.place].some((text) => queryWords(text).length);
+  const tally = new Map<string, PooledCompany>();
+  const note = (row: PooledCompany) => {
+    const key = `${row.board}:${row.city}:${row.company}`;
+    const known = tally.get(key);
+    if (known) known.roles += row.roles;
+    else tally.set(key, { ...row });
+  };
+  const noteRow = ({ scan }: JobFiles, row: number) =>
+    note({
+      board: scan.board[row]!,
+      company: scan.dicts.company[scan.company[row]!]!,
+      city: scan.city[row]!,
+      roles: 1,
+    });
   if (!searching && jobFilesOn()) {
     const run = await matchingFiles(wantedOf(query, counts !== null));
     const all = fileScored(run, query, table, now, counts !== null);
-    const tally = new Map<string, PooledCompany>();
-    for (const item of all.slice(0, MAP_POOL)) {
-      const company = run.scan.dicts.company[run.scan.company[item.row]!]!;
-      const board = run.scan.board[item.row]!;
-      const city = run.scan.city[item.row]!;
-      const key = `${board}:${city}:${company}`;
-      const known = tally.get(key);
-      if (known) known.roles += 1;
-      else tally.set(key, { board, company, city, roles: 1 });
-    }
+    for (const item of all.slice(0, MAP_POOL)) noteRow(run, item.row);
     return { companies: [...tally.values()], openings: Math.min(all.length, MAP_POOL) };
   }
   if (!searching) {
@@ -965,24 +970,11 @@ export async function poolCompanies(
   }
   const scored = (await searchMatches(db, query, table, now, counts !== null)).slice(0, MAP_POOL);
   const ids = scored.map((item) => item.id);
-  const tally = new Map<string, PooledCompany>();
-  const note = (row: PooledCompany) => {
-    const key = `${row.board}:${row.city}:${row.company}`;
-    const known = tally.get(key);
-    if (known) known.roles += row.roles;
-    else tally.set(key, { ...row });
-  };
   if (jobFilesOn()) {
     const run = await jobFiles();
     for (const item of scored) {
       const row = run.indexOf(item.id);
-      if (row < 0) continue;
-      note({
-        board: run.scan.board[row]!,
-        company: run.scan.dicts.company[run.scan.company[row]!]!,
-        city: run.scan.city[row]!,
-        roles: 1,
-      });
+      if (row >= 0) noteRow(run, row);
     }
     return { companies: [...tally.values()], openings: ids.length };
   }

@@ -3,13 +3,13 @@
     "message": "fr"
   },
   "extName": {
-    "message": "Otto : compare ton CV à chaque offre"
+    "message": "Otto : match de CV et remplissage automatique"
   },
   "panelLabel": {
     "message": "Otto"
   },
   "extDescription": {
-    "message": "Compare ton CV à une offre et vois si tu peux prendre le poste. Enregistre des offres et remplis tes candidatures avec Otto Pro."
+    "message": "Compare ton CV à une offre et vois si tu peux prendre le poste. Enregistre des offres, remplissage automatique avec Otto Pro."
   },
   "actionTitle": {
     "message": "Otto : vérifier cette offre"

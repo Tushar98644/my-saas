@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import path from "node:path";
 import type { Db } from "@/db/client";
 import { COUNTRY_CODES } from "@/features/eligibility/lib/places";
@@ -24,10 +23,9 @@ import {
 import { LIVE_SCRIPT } from "@/lean/paths";
 import { filesOnCdn, keepEmails } from "@/lean/served";
 import { sheetInside } from "@/lean/sheet";
-import { urlsetXml } from "@/lib/seo/job-sitemaps";
+import { SITEMAP_CACHE, urlsetXml } from "@/lib/seo/job-sitemaps";
 import { absoluteUrl } from "@/lib/seo/urls";
-import { DAY_MS } from "@/lib/time";
-import { movedPage } from "./company-html";
+import { hashOf, itsTurn, movedPage } from "./company-html";
 import type { JobRun } from "./read";
 import type { FileSink } from "./sink";
 
@@ -156,10 +154,6 @@ export function sponsorLines(
   };
 }
 
-const hashOf = (html: string) => createHash("sha256").update(html).digest("base64url").slice(0, 16);
-const itsTurn = (slug: string, now: number) =>
-  (createHash("sha256").update(slug).digest()[0]! + Math.floor(now / DAY_MS)) % REST_DAYS === 0;
-
 export type SponsorStats = { pages: number; written: number; gone: number; jobs: number };
 
 export async function exportVisaSponsors(
@@ -200,11 +194,11 @@ export async function exportVisaSponsors(
 
   const pages: Manifest["pages"] = {};
   const stats = { pages: sponsors.length, written: 0, gone: gone.length, jobs: 0 };
-  const put = async (file: string, body: string, type = "text/html") => {
+  const put = async (file: string, body: string, sitemap = false) => {
     stats.written++;
     await sink.put("public", `${SPONSOR_PREFIX}/${file}`, Buffer.from(body), {
-      type: `${type}; charset=utf-8`,
-      cache: CACHE,
+      type: `${sitemap ? "application/xml" : "text/html"}; charset=utf-8`,
+      cache: sitemap ? SITEMAP_CACHE : CACHE,
     });
   };
   const finished = (html: string) => keepEmails(filesOnCdn(styled(html)));
@@ -217,7 +211,7 @@ export async function exportVisaSponsors(
       );
       const hash = hashOf(html);
       const before = last[slug];
-      if (before && before !== "moved" && (before[0] === hash || !itsTurn(slug, now))) {
+      if (before && before !== "moved" && (before[0] === hash || !itsTurn(slug, now, REST_DAYS))) {
         pages[slug] = before;
         return;
       }
@@ -243,7 +237,7 @@ export async function exportVisaSponsors(
       entry(SEO_PATHS.visaSponsors, today),
       ...sponsors.map(({ slug }) => entry(visaSponsorPath(slug), pages[slug]![1]!)),
     ]),
-    "application/xml",
+    true,
   );
   // Last, so a run that stops half way writes those pages again.
   await sink.put("private", SPONSORS_MANIFEST, encodeJson({ pages } satisfies Manifest, 5));

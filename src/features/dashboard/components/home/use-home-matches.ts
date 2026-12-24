@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSessionUserId } from "@/features/account/components/sign-in/session-user";
 import type { JobMatchesResponse } from "@/lib/api/types";
 import { useAppQueryClient } from "@/lib/queries/client";
+import { keptMatches } from "@/lib/queries/matches-memory";
 import type { Resume } from "@/features/resume/lib/schema";
 
 export type HomeMatches =
@@ -25,6 +26,10 @@ export function useHomeMatches(resumes: readonly Resume[], own: readonly Resume[
     if (!enabled || !userId) return;
     let live = true;
     const ids = new Set(own.map((resume) => resume.id));
+    // The last list kept on this device shows first, and stays if the fresh one can't be read.
+    const kept = keptMatches(userId);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- what the device kept is only known in the browser
+    if (kept) setLoaded((was) => (was?.key === key ? was : { key, data: kept }));
     import("./load-matches")
       .then(({ loadHomeMatches }) => loadHomeMatches(client, userId, resumes, ids))
       .then(
@@ -32,7 +37,7 @@ export function useHomeMatches(resumes: readonly Resume[], own: readonly Resume[
           if (live) setLoaded({ key, data });
         },
         () => {
-          if (live) setLoaded({ key, failed: true });
+          if (live && !kept) setLoaded({ key, failed: true });
         },
       );
     return () => {

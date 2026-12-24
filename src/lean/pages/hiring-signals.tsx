@@ -1,14 +1,13 @@
 /** @jsxImportSource @/lean */
 import { toolFrame } from "@/components/site/tool-frame";
-import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
 import { BRAND } from "@/config/brand";
-import { isEnabledLocale, localeFromSegment, type Locale } from "@/i18n/config";
+import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { formatFor, type Format } from "@/i18n/intl";
 import { loadMessages, type Messages } from "@/i18n/messages";
 import { localizedPath } from "@/i18n/pages";
-import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
+import { publishedPages } from "@/i18n/publish";
 import { keptLinks } from "@/content/kept";
 import { companyViewPath } from "@/content/paths";
 import { HIRING_SIGNALS_LIMITS } from "@/features/jobs/lib/companies/hiring-signals";
@@ -27,12 +26,10 @@ import {
   WAITLIST_LIMITS,
 } from "@/app/[lang]/(marketing)/hiring-signals/waitlist";
 import type { LeanAssets } from "../assets";
-import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Html } from "../jsx-runtime";
-import { Document, shellWords } from "../shell";
 import { MoreTools, ToolHead } from "../tool-parts";
 import type { LeanPageResult } from "./company";
-import { renderNotFound } from "./not-found";
+import { notFoundPage, pageLocale, renderPage } from "./page";
 
 export const HIRING_SIGNALS_PATH = "/hiring-signals";
 const PATH = HIRING_SIGNALS_PATH;
@@ -40,10 +37,6 @@ const { days, titles: maxTitles, companies: maxCompanies } = HIRING_SIGNALS_LIMI
 const HOW_ITEMS = ["count", "titles", "link"] as const;
 
 type Words = Messages["hiringSignals"];
-
-function hiringSignalsRoute(locale: Locale): string {
-  return locale === "en" ? PATH : `/[lang]${PATH}`;
-}
 
 function linked(template: string, href: string): Html {
   const parts: (Html | string)[] = [];
@@ -229,25 +222,13 @@ async function renderHiringSignals(
   examples: readonly HiringExample[] | null,
   assets: LeanAssets,
 ): Promise<string> {
-  const [t, words, locales, published, frame] = await Promise.all([
+  const [t, published, frame] = await Promise.all([
     loadMessages(locale, "hiringSignals"),
-    shellWords(locale),
-    publishedLocales(PATH),
     publishedPages(locale),
     toolFrame(locale, "hiringSignals"),
   ]);
   const href = keptLinks(locale, published);
   const format = formatFor(locale);
-  const metadata = await withRootMetadata(
-    locale,
-    pageMetadata({
-      title: t.meta.title,
-      description: fmt(t.meta.description, { days, connector: OTTO_JOBS_SERVER.title }),
-      path: PATH,
-      locale,
-      locales,
-    }),
-  );
   const mcpUrl = absoluteUrl(OTTO_JOBS_PATH);
 
   const main = (
@@ -317,17 +298,17 @@ async function renderHiringSignals(
     </Fragment>
   );
 
-  return Document({
+  return renderPage({
     locale,
-    head: headTags({
-      meta: metadata,
-      assets,
-      scripts: [assets.scripts.waitlist],
-    }),
-    route: hiringSignalsRoute(locale),
-    words,
-    languages: locales.map((other) => ({ locale: other, href: localizedPath(other, PATH) })),
-    children: main,
+    meta: {
+      title: t.meta.title,
+      description: fmt(t.meta.description, { days, connector: OTTO_JOBS_SERVER.title }),
+      path: PATH,
+    },
+    route: PATH,
+    assets,
+    scripts: [assets.scripts.waitlist],
+    main,
   });
 }
 
@@ -338,17 +319,11 @@ export async function hiringSignalsFor(
   read: ExamplesReader,
   assets: LeanAssets,
 ): Promise<LeanPageResult> {
-  const found = localeFromSegment(segment);
-  const locale = isEnabledLocale(found) ? found : "en";
-  if (!isEnabledLocale(found) || !(await isPublished(found, PATH)))
-    return {
-      status: 404,
-      html: await renderNotFound(locale, hiringSignalsRoute(locale), assets),
-      noindex: true,
-    };
+  const locale = await pageLocale(segment, PATH);
+  if (!locale) return notFoundPage(segment, PATH, assets);
   return {
     status: 200,
-    html: await renderHiringSignals(found, await read(), assets),
+    html: await renderHiringSignals(locale, await read(), assets),
     noindex: false,
   };
 }

@@ -11,7 +11,6 @@ export const WRITINGS = ["writings"] as const;
 export const WORK_PROFILE = ["work-profile"] as const;
 export const JOB_MATCHES = ["job-matches"] as const;
 export const BILLING_HISTORY = ["billing-history"] as const;
-export const CREDIT = ["credit"] as const;
 export const EXTENSION_CONNECTION = ["extension-connection"] as const;
 
 export const queryKeys = {
@@ -26,7 +25,6 @@ export const queryKeys = {
   // A plan change shows up in /api/me first, so the plan's state is part of the key.
   billingHistory: (userId: string, planState: string) =>
     [...BILLING_HISTORY, userId, planState] as const,
-  credit: (userId: string, balanceCents: number) => [...CREDIT, userId, balanceCents] as const,
   jobMatches: (userId: string, body: JobMatchesRequestBody, workProfile: WorkProfile | null) =>
     [...JOB_MATCHES, userId, body, workProfile] as const,
 };

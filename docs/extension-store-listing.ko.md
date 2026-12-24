@@ -2,9 +2,9 @@
 
 The text for the store's **한국어** listing (polite 해요체). The name and summary come from `extension/_locales/ko/messages.json`, so the store shows them on its own; paste the description by hand. Category, links and images are the same as the [English listing](extension-store-listing.md). Not yet reviewed by a native speaker.
 
-**Name:** Otto: 채용 공고와 이력서 매칭
+**Name:** Otto: 이력서 매칭과 지원서 자동 입력
 
-**Summary** (132 characters at most): 이력서가 채용 공고와 얼마나 맞는지, 그 일을 할 수 있는지 확인하세요. 공고를 저장하고, Otto Pro로 지원서를 채워요.
+**Summary** (132 characters at most): 이력서가 채용 공고와 얼마나 맞는지, 그 일을 할 수 있는지 확인하세요. 공고를 저장하고, Otto Pro로 지원서를 자동으로 채워요.
 
 **Language:** 한국어.
 

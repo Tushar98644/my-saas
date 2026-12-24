@@ -5,7 +5,6 @@ import { sentryDsn, sentryEnabled } from "@/lib/observability/config";
 import { envelopeTarget } from "@/lib/observability/tunnel";
 import { withApiLocale } from "@/lib/api/localize";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_BYTES = 256 * 1024;

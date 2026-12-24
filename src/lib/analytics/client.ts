@@ -18,7 +18,9 @@ const WAITING: ReadonlySet<ClientEvent> = new Set<ClientEvent>([
   "job_opened",
   "apply_link_wanted",
   "pro_sheet_opened",
+  "pro_period_picked",
   "description_limit_reached",
+  "free_limit_reached",
 ]);
 const waits = (item: BeaconItem): boolean =>
   item.type === "event" && (WAITING.has(item.event) || item.props?.signed_in === false);

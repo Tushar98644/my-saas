@@ -3,7 +3,6 @@ import { extensionPreflight, extensionRoute } from "@/features/extension/lib/rou
 import { revokeExtensionToken } from "@/features/extension/lib/tokens";
 import { HOUR_MS } from "@/lib/time";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const LIMIT = { name: "disconnect", limit: 30, windowMs: HOUR_MS };

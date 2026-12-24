@@ -13,25 +13,11 @@ const { keepEveryRow } = await import("@/features/board/lib/board-file");
 const { preparedFor } = await import("@/features/board/lib/search");
 const { decodeJson } = await import("@/features/jobs/lib/companies/company-page-files");
 const { LISTS_MANIFEST, openLists } = await import("@/features/jobs/lib/files/job-lists");
-const { bucketName, LIVE_PAGES } = await import("@/features/jobs/lib/files/layout");
+const { LIVE_PAGES } = await import("@/features/jobs/lib/files/layout");
 const { jobRun } = await import("@/features/jobs/lib/files/read");
-const { localSink, r2Sink } = await import("@/features/jobs/lib/files/sink");
 const { exportVisaSponsors, SPONSORS_MANIFEST, sponsorsHiring } =
   await import("@/features/jobs/lib/files/visa-sponsors");
-const { R2Client, r2ConfigFromEnv } = await import("@/lib/r2/client");
-
-async function target() {
-  const at = process.argv.indexOf("--dir");
-  const dir = at > 0 ? process.argv[at + 1] : undefined;
-  if (dir) {
-    const read = (key: string) => readFile(path.join(dir, "private", key)).catch(() => null);
-    return { sink: localSink(dir), read };
-  }
-  const config = r2ConfigFromEnv("write");
-  if (!config) throw new Error("set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY");
-  const client = new R2Client(config, { usageBucket: bucketName("private") });
-  return { sink: r2Sink(client), read: (key: string) => client.get(bucketName("private"), key) };
-}
+const { filesTarget } = await import("./files-target");
 
 async function main() {
   const now = Date.now();
@@ -40,7 +26,7 @@ async function main() {
     console.log("::notice::visa sponsors: these job files don't say when the registers were read.");
     process.exit(0);
   }
-  const { sink, read } = await target();
+  const { sink, read } = filesTarget();
   const [assets, previous, live, lists] = await Promise.all([
     readFile(path.join(process.cwd(), "public", LEAN_ASSET_MANIFEST), "utf8"),
     read(SPONSORS_MANIFEST),

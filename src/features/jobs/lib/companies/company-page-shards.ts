@@ -178,35 +178,6 @@ export async function readShardPage(db: Db, slug: string): Promise<CompanyPageDa
   return decodeJson<ShardPages>(bytesOf(row.data))[slug] ?? null;
 }
 
-// Vercel runs the migrations after the build, so the first build still reads the old rows.
-async function legacyShards(db: Db): Promise<Map<number, ShardPages>> {
-  const shards = new Map<number, ShardPages>();
-  let after = "";
-  for (;;) {
-    let rows: { slug: string; data: string; built: string }[];
-    try {
-      rows = rowsOf(
-        await db.execute(sql`select slug, data::text as data,
-            to_char(built_at at time zone 'UTC', 'YYYY-MM-DD') as built
-          from public.public_company_pages where slug > ${after} order by slug collate "C" limit 1000`),
-      );
-    } catch (error) {
-      if (undefinedTable(error)) return shards;
-      throw error;
-    }
-    noteRead(rows);
-    if (rows.length === 0) return shards;
-    for (const row of rows) {
-      const page = { ...(JSON.parse(row.data) as CompanyPageData), built: row.built };
-      delete page.sig;
-      delete page.rsig;
-      const shard = shardOf(row.slug);
-      shards.set(shard, { ...shards.get(shard), [row.slug]: page });
-    }
-    after = rows.at(-1)!.slug;
-  }
-}
-
 // A failed read fails the build, so the last deployment stays live, not one without pages.
 export async function exportCompanyPages(
   db: Db | null,
@@ -232,11 +203,6 @@ export async function exportCompanyPages(
   );
   const pages = new Map<number, ShardPages>();
   for (const [shard, data] of files) pages.set(shard, decodeJson(data));
-  if (db && !fromFiles && rows.length === 0)
-    for (const [shard, legacy] of await legacyShards(db)) {
-      pages.set(shard, legacy);
-      files.set(shard, encodeJson(legacy, 9));
-    }
   await mkdir(dir, { recursive: true });
   const empty = encodeJson({});
   const directory: DirectoryRow[] = [];

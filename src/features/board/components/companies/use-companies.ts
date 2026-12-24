@@ -1,5 +1,6 @@
 "use client";
 
+import { useLimitReached } from "@/lib/analytics/free-limit";
 import { isApiError } from "@/lib/api/client";
 import { refusedWith } from "../data/ask";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -81,22 +82,24 @@ export function useCompanies(
 ) {
   const client = useAppQueryClient();
   const params = query && companiesParams(query, page);
-  const settled = useSettledValue(params, page > 1 ? 0 : WAIT_MS);
-  const asked = settled ?? "";
+  // Only typed words wait for a pause: the first words, a tick, a sort or a page turn are asked at once.
+  const typed = query?.q ?? null;
+  const words = useSettledValue(typed, WAIT_MS) ?? typed ?? "";
+  const asked = query ? companiesParams({ ...query, q: words }, page) : "";
   const answer = useQuery(
     {
       ...answerQuery<CompaniesResponse>("companies", asked),
-      enabled: settled !== null,
+      enabled: query !== null,
       placeholderData: keepPreviousData,
       initialData: () => (asked === "" && initial ? initial : undefined),
     },
     client,
   );
-  const alone = useSettledValue(companiesParams({ ...ALL_COMPANIES, q: query?.q ?? "" }), WAIT_MS);
+  const alone = companiesParams({ ...ALL_COMPANIES, q: words });
   const own = useQuery(
     {
       ...answerQuery<CompaniesResponse>("companies", alone),
-      enabled: settled !== null && asked !== alone,
+      enabled: query !== null && asked !== alone,
       placeholderData: keepPreviousData,
       initialData: () => (alone === "" && initial ? initial : undefined),
     },
@@ -121,7 +124,8 @@ export function useCompany(slug: string): CompanyDetail | "missing" | "failed" |
 }
 
 export function useFounders(slug: string, some: boolean) {
-  const { user, pro } = useViewer();
+  const { user, pro, loading } = useViewer();
+  useLimitReached(some && !loading && !pro && "founders");
   const { data } = useQuery(
     { ...foundersQuery(user?.id ?? "", slug), enabled: pro && some },
     useAppQueryClient(),

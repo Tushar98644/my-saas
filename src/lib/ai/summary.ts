@@ -20,9 +20,11 @@ import {
   MAX_RESUME_CHARS,
   oneLine,
   placeholdersIn,
+  quoted,
   tag,
 } from "./text";
 import { AIError } from "./types";
+import { clicheWarning, fillInWarning, NUMBER_WARNING, verbWarning } from "./warning-text";
 import { clichesIn, sentencesOf, upgradedVerbs } from "./writing-guards";
 
 export type SummaryInput = { mode: "write"; resume: Resume } | { mode: "improve"; summary: string };
@@ -89,11 +91,6 @@ function hasFacts(resume: Resume): boolean {
   );
 }
 
-function quoted(text: string): string {
-  const line = oneLine(text);
-  return `“${line.length > 80 ? `${line.slice(0, 77).trimEnd()}…` : line}”`;
-}
-
 function firstSentences(text: string): string {
   return sentencesOf(text).slice(0, MAX_SENTENCES).join(" ");
 }
@@ -105,19 +102,14 @@ function unquote(text: string): string {
 function warningsFor(text: string, lines: readonly string[], lang: ContentLang = "en"): string[] {
   const warnings: string[] = [];
   const blanks = placeholdersIn(text);
-  if (blanks.includes(NUMBER_PLACEHOLDER)) {
-    warnings.push("Put your real figure in [number], or cut it. Otto never guesses numbers.");
-  }
+  if (blanks.includes(NUMBER_PLACEHOLDER)) warnings.push(NUMBER_WARNING);
   const others = blanks.filter((blank) => blank !== NUMBER_PLACEHOLDER);
-  if (others.length) warnings.push(`Fill in ${others.join(", ")} before you use it.`);
+  if (others.length) warnings.push(fillInWarning(others, "before you use it."));
   for (const upgrade of upgradedVerbs(text, lines)) {
-    warnings.push(`Check “${upgrade.verb}”. Your resume says ${quoted(upgrade.line)}.`);
+    warnings.push(verbWarning(upgrade.verb, quoted(upgrade.line)));
   }
   const cliches = clichesIn(text, [], [lang]);
-  if (cliches.length) {
-    const phrases = cliches.map((phrase) => `“${phrase}”`).join(", ");
-    warnings.push(`Swap ${phrases} for your own words. Recruiters skim past it.`);
-  }
+  if (cliches.length) warnings.push(clicheWarning(cliches));
   return warnings;
 }
 

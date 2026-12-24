@@ -2,9 +2,9 @@
 
 The text for the store's **Nederlands** listing (je). The name and summary come from `extension/_locales/nl/messages.json`, so the store shows them on its own; paste the description by hand. Category, links and images are the same as the [English listing](extension-store-listing.md). Not yet reviewed by a native speaker.
 
-**Name:** Otto: cv vergelijken met vacatures
+**Name:** Otto: cv-match en automatisch invullen
 
-**Summary** (132 characters at most): Zie hoe je cv bij een vacature past en of je de baan kunt aannemen. Bewaar vacatures en vul sollicitaties in met Otto Pro.
+**Summary** (132 characters at most): Zie hoe je cv bij een vacature past en of je de baan kunt aannemen. Bewaar vacatures, vul sollicitaties automatisch in met Otto Pro.
 
 **Language:** Nederlands.
 

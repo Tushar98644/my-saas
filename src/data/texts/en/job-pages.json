@@ -35,9 +35,10 @@
     },
     "companyTitleNone": "{company} careers and open jobs",
     "companyDescription": {
-      "one": "{count} open job at {company}.",
-      "other": "{count} open jobs at {company}."
+      "one": "Yes, {company} is hiring: {count} open job, counted by Otto Sensei.",
+      "other": "Yes, {company} is hiring: {count} open jobs, counted by Otto Sensei."
     },
+    "companyDescriptionNone": "{company} had no open jobs when Otto Sensei last counted.",
     "companyDescriptionSystem": "See the teams hiring, the places and how to apply on {system}.",
     "companyTitleSystem": "{title} on {system}",
     "companyTitlePay": "{title}, usual pay {pay}",
@@ -160,22 +161,28 @@
     "eyebrowStartup": "Startup or funded company",
     "eyebrowYc": "Y Combinator {batch}",
     "title": "{company} careers and jobs",
+    "hiring": {
+      "one": "Yes, {company} is hiring: {count} open job as of {date}, counted by Otto Sensei.",
+      "other": "Yes, {company} is hiring: {count} open jobs as of {date}, counted by Otto Sensei."
+    },
+    "hiringNone": "{company} has no open jobs as of {date}, by Otto Sensei's count.",
     "intro": {
-      "one": "{count} open job at {company}, read every day from its own careers page.",
-      "other": "{count} open jobs at {company}, read every day from its own careers page."
+      "one": "It is read every day from the company's own careers page.",
+      "other": "They are read every day from the company's own careers page."
     },
     "introMixed": {
-      "one": "{count} open job at {company}, read every day from its careers page and public job boards.",
-      "other": "{count} open jobs at {company}, read every day from its careers page and public job boards."
+      "one": "It is read every day from the company's careers page and public job boards.",
+      "other": "They are read every day from the company's careers page and public job boards."
     },
     "introBoards": {
-      "one": "{count} open job at {company}, read every day from public job boards.",
-      "other": "{count} open jobs at {company}, read every day from public job boards."
+      "one": "It is read every day from public job boards.",
+      "other": "They are read every day from public job boards."
     },
     "updated": "Updated {date}",
     "applyTitle": "How to apply to {company} jobs",
     "applySystem": "{company} takes applications through {system}, its hiring system.",
     "applySteps": "Open a job above to see its pay, level and first lines. A free account shows the whole description, and Pro opens the link to apply on {company}'s own page. Before you send your resume, <link>compare it with the post</link> so the skills it asks for are easy to find.",
+    "applyExtension": "On Pro, <link>Otto for Chrome</link> fills in {system} applications from your resume.",
     "systemGuide": "How {system} reads your resume",
     "newWeek": {
       "one": "{count} new job in the 7 days before",
@@ -194,6 +201,12 @@
       "other": "By country: {places} and {count} more."
     },
     "questions": "Questions about {company} jobs",
+    "hiringQuestion": "Is {company} hiring?",
+    "countQuestion": "How many open jobs does {company} have?",
+    "countAnswer": {
+      "one": "{company} has {count} open job as of {date}, counted by Otto Sensei.",
+      "other": "{company} has {count} open jobs as of {date}, counted by Otto Sensei."
+    },
     "remote": "Does {company} hire remote?",
     "remoteYes": {
       "one": "Yes. {count} of its {total} open jobs is remote ({share}).",

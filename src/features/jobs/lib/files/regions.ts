@@ -1,5 +1,6 @@
+import COUNTRIES from "@/data/places/regions.json";
 import { COUNTRY_CODES, placeContains, type PlaceGroup } from "@/features/eligibility/lib/places";
-import type { ScanData } from "./format";
+import { emptyScan, PLAIN_COLUMNS, type ScanData } from "./format";
 
 // A job whose places point at more than one region, or at none, goes to the shared file.
 
@@ -19,42 +20,10 @@ export type Region = (typeof REGIONS)[number];
 export const SHARED = "shared";
 export type RegionFile = Region | typeof SHARED;
 
-const set = (codes: string) => new Set(codes.split(" "));
-const OF: [Region, Set<string>][] = [
-  ["north_america", set("US PR GU VI MP AS UM CA MX BM GL PM")],
-  [
-    "latam",
-    set(
-      "AR BO BR BZ CL CO CR CU DO EC GT HN HT NI PA PE PY SV UY VE GY SR GF JM TT BS BB AG AI AW BL BQ CW DM FK GD GP KN KY LC MF MQ MS SX TC VC VG GS",
-    ),
-  ],
-  [
-    "europe",
-    set(
-      "AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK IS LI NO CH GB AD AL BA BY FO GG GI IM JE MC MD ME MK RS SM UA VA AX SJ XK",
-    ),
-  ],
-  // Its register alone is some 460,000 jobs: a reader of Europe's doesn't load them.
-  ["russia", set("RU")],
-  ["middle_east", set("AE BH IL IQ IR JO KW LB OM PS QA SA SY TR YE EG")],
-  [
-    "africa",
-    set(
-      "AO BF BI BJ BW CD CF CG CI CM CV DJ DZ EH ER ET GA GH GM GN GQ GW KE KM LR LS LY MA MG ML MR MU MW MZ NA NE NG RE RW SC SD SH SL SN SO SS ST SZ TD TG TN TZ UG YT ZA ZM ZW",
-    ),
-  ],
-  ["south_asia", set("IN PK BD LK NP BT MV AF IO")],
-  ["east_asia", set("CN HK TW MO JP KR KP MN")],
-  [
-    "southeast_asia_oceania",
-    set(
-      "SG MY TH VN PH ID MM KH LA BN TL AU NZ PG FJ NC PF WS TO VU SB KI MH FM PW NR TV CK NU NF TK WF PN CC CX HM AQ BV TF",
-    ),
-  ],
-];
-
+// Russia is its own region: its register is some 460,000 jobs a reader of Europe's doesn't load.
 const byCountry = new Map<string, Region>();
-for (const [region, codes] of OF) for (const code of codes) byCountry.set(code, region);
+for (const [region, codes] of Object.entries(COUNTRIES))
+  for (const code of codes.split(" ")) byCountry.set(code, region as Region);
 export const regionOfCountry = (code: string): Region => byCountry.get(code) ?? "other";
 
 const groupRegions = new Map<string, Region[]>();
@@ -106,10 +75,9 @@ export function regionFilesFor(accepted: readonly string[] | null): RegionFile[]
 
 export function subsetScan(scan: ScanData, rows: ArrayLike<number>): ScanData {
   const n = rows.length;
-  const remap = (dict: string[], column: Int32Array) => {
+  const remap = (dict: string[], column: Int32Array, out: Int32Array) => {
     const index = new Map<number, number>([[0, 0]]);
     const list = [dict[0] ?? ""];
-    const out = new Int32Array(n);
     for (let i = 0; i < n; i++) {
       const old = column[rows[i]!]!;
       let now = index.get(old);
@@ -120,54 +88,33 @@ export function subsetScan(scan: ScanData, rows: ArrayLike<number>): ScanData {
       }
       out[i] = now;
     }
-    return { list, out };
+    return list;
   };
   let skillCount = 0;
   for (let i = 0; i < n; i++) {
     const row = rows[i]!;
     skillCount += scan.skillAt[row + 1]! - scan.skillAt[row]!;
   }
-  const company = remap(scan.dicts.company, scan.company);
-  const places = remap(scan.dicts.places, scan.places);
-  const location = remap(scan.dicts.location, scan.location);
-  const pick = <T extends Float64Array | Float32Array | Uint16Array | Int32Array>(
-    column: T,
-    out: T,
-  ): T => {
-    for (let i = 0; i < n; i++) out[i] = column[rows[i]!]!;
-    return out;
+  const out = emptyScan(n, skillCount, Boolean(scan.rep));
+  out.dicts = {
+    company: remap(scan.dicts.company, scan.company, out.company),
+    places: remap(scan.dicts.places, scan.places, out.places),
+    location: remap(scan.dicts.location, scan.location, out.location),
   };
-  const skillAt = new Uint32Array(n + 1);
-  const skills = new Uint16Array(skillCount);
+  for (const name of scan.rep ? ([...PLAIN_COLUMNS, "rep"] as const) : PLAIN_COLUMNS) {
+    const from = scan[name]!;
+    const to = out[name]!;
+    for (let i = 0; i < n; i++) to[i] = from[rows[i]!]!;
+  }
   let at = 0;
   for (let i = 0; i < n; i++) {
     const row = rows[i]!;
-    skillAt[i] = at;
+    out.skillAt[i] = at;
     for (let k = scan.skillAt[row]!, end = scan.skillAt[row + 1]!; k < end; k++)
-      skills[at++] = scan.skills[k]!;
+      out.skills[at++] = scan.skills[k]!;
   }
-  skillAt[n] = at;
-  return {
-    n,
-    dicts: { company: company.list, places: places.list, location: location.list },
-    id: pick(scan.id, new Float64Array(n)),
-    board: pick(scan.board, new Uint16Array(n)),
-    posted: pick(scan.posted, new Int32Array(n)),
-    facts: pick(scan.facts, new Int32Array(n)),
-    occ: pick(scan.occ, new Int32Array(n)),
-    city: pick(scan.city, new Int32Array(n)),
-    grp: pick(scan.grp, new Int32Array(n)),
-    urlHash: pick(scan.urlHash, new Int32Array(n)),
-    company: company.out,
-    places: places.out,
-    location: location.out,
-    skillAt,
-    skills,
-    payMin: pick(scan.payMin, new Float32Array(n)),
-    payMax: pick(scan.payMax, new Float32Array(n)),
-    payCode: pick(scan.payCode, new Uint16Array(n)),
-    ...(scan.rep ? { rep: pick(scan.rep, new Int32Array(n)) } : {}),
-  };
+  out.skillAt[n] = at;
+  return out;
 }
 
 // An opening and its copies stay in one file, so copiesOf finds them all in any region set.
@@ -196,27 +143,11 @@ export function mergeScans(scans: readonly ScanData[]): ScanData {
   if (scans.length === 1) return scans[0]!;
   const n = scans.reduce((sum, scan) => sum + scan.n, 0);
   const skillCount = scans.reduce((sum, scan) => sum + scan.skills.length, 0);
-  const joined: ScanData = {
+  const joined = emptyScan(
     n,
-    dicts: { company: [], places: [], location: [] },
-    id: new Float64Array(n),
-    board: new Uint16Array(n),
-    posted: new Int32Array(n),
-    facts: new Int32Array(n),
-    occ: new Int32Array(n),
-    city: new Int32Array(n),
-    grp: new Int32Array(n),
-    urlHash: new Int32Array(n),
-    company: new Int32Array(n),
-    places: new Int32Array(n),
-    location: new Int32Array(n),
-    skillAt: new Uint32Array(n + 1),
-    skills: new Uint16Array(skillCount),
-    payMin: new Float32Array(n),
-    payMax: new Float32Array(n),
-    payCode: new Uint16Array(n),
-    ...(scans.some((scan) => scan.rep) ? { rep: new Int32Array(n) } : {}),
-  };
+    skillCount,
+    scans.some((scan) => scan.rep),
+  );
   let row = 0;
   let skillAt = 0;
   for (const scan of scans) {
@@ -228,20 +159,7 @@ export function mergeScans(scans: readonly ScanData[]): ScanData {
     joined.dicts.company.push(...scan.dicts.company);
     joined.dicts.places.push(...scan.dicts.places);
     joined.dicts.location.push(...scan.dicts.location);
-    for (const name of [
-      "id",
-      "board",
-      "posted",
-      "facts",
-      "occ",
-      "city",
-      "grp",
-      "urlHash",
-      "payMin",
-      "payMax",
-      "payCode",
-    ] as const)
-      joined[name].set(scan[name] as never, row);
+    for (const name of PLAIN_COLUMNS) joined[name].set(scan[name] as never, row);
     if (joined.rep && scan.rep) joined.rep.set(scan.rep, row);
     for (let i = 0; i < scan.n; i++) {
       joined.company[row + i] = scan.company[i]! + base.company;

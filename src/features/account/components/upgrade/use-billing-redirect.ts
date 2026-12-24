@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { failToast } from "@/features/account/components/fail-toast";
-import type { BillingInterval, PaidPlanId } from "@/config/plans";
+import { DEFAULT_INTERVAL, type BillingInterval, type PaidPlanId } from "@/config/plans";
 import { endFirstMonth } from "@/features/billing/components/first-month";
 import { track } from "@/lib/analytics/client";
 import { api, isApiError } from "@/lib/api/client";
@@ -36,7 +36,8 @@ export function useBillingRedirect(destination: BillingDestination) {
       counted = false,
     ) => {
       setPending(true);
-      if (destination === "checkout" && !counted) track("upgrade_clicked", { signed_in: true });
+      if (destination === "checkout" && !counted)
+        track("upgrade_clicked", { signed_in: true, interval: interval ?? DEFAULT_INTERVAL });
       try {
         const { url } =
           destination === "checkout"

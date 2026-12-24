@@ -5,6 +5,7 @@ import { FREE_JOB_MATCHES } from "@/config/plans";
 import { ROUTES } from "@/components/site/routes";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
+import { useLimitReached } from "@/lib/analytics/free-limit";
 import { cn } from "@/lib/utils";
 import { CLEAR_FILTERS } from "../search/filter-chips";
 import { BellIcon, BookmarkIcon, LockIcon } from "../ui/icons";
@@ -20,7 +21,7 @@ import type { BoardJob, BoardResponse } from "../data/types";
 import { btn, LIST_CARD, CHIP, EmptyState } from "../ui/ui";
 import type { Home } from "./use-home";
 import { useSavedCount } from "../job/use-saved";
-import { ListWaiting } from "../ui/waiting";
+import { keptRows, ListWaiting } from "../ui/waiting";
 import { useBoardWords } from "../ui/words";
 
 const NOTE = "border-b border-rule px-5 py-2 text-[12.5px] text-soft max-sm:px-(--edge)";
@@ -73,6 +74,7 @@ function FitAsk({ onClose, signedIn }: { onClose: () => void; signedIn: boolean 
 function MoreMatches({ more, shown }: { more: number; shown: number }) {
   const { t, count } = useBoardWords();
   const { getPro } = useMessages("boardFrame").nav;
+  useLimitReached(more > 0 && "fit");
   if (more === 0 && shown > 0) return null;
   const line = count(t.jobs.more, more);
   return (
@@ -83,6 +85,7 @@ function MoreMatches({ more, shown }: { more: number; shown: number }) {
         <button
           type="button"
           className={btn("ink", "md", "max-sm:h-11")}
+          data-pro
           onClick={() => openProSheet("matches", fmt(t.jobs.morePro, { line }))}
         >
           {getPro}
@@ -331,8 +334,9 @@ export function JobList({ home, list }: { home: Home; list: RefObject<HTMLDivEle
     !state.failed &&
     jobs.length === 0 &&
     (!data.related || saved.jobs);
+  const kept = waiting && !home.locked && jobs.length > 0;
   const placeholders =
-    waiting || (!data && state.loading) || (best.on && best.loading && !best.data);
+    (waiting && !kept) || (!data && state.loading) || (best.on && best.loading && !best.data);
 
   return (
     <section id="board-list" aria-label={t.label} className={cn(LIST_CARD, JOB_ROWS)}>
@@ -373,7 +377,14 @@ export function JobList({ home, list }: { home: Home; list: RefObject<HTMLDivEle
           )}
         </p>
       ) : null}
-      <div ref={list} id="main" tabIndex={-1} onKeyDown={open.onListKey}>
+      <div
+        ref={list}
+        id="main"
+        tabIndex={-1}
+        onKeyDown={open.onListKey}
+        aria-busy={kept || undefined}
+        className={keptRows(kept)}
+      >
         {home.locked && !placeholders ? (
           <PageLock
             door={home.locked}
@@ -383,7 +394,7 @@ export function JobList({ home, list }: { home: Home; list: RefObject<HTMLDivEle
             compact={compact}
           />
         ) : null}
-        {(waiting || home.locked ? [] : jobs).map((job) => (
+        {((waiting && !kept) || home.locked ? [] : jobs).map((job) => (
           <JobRow
             key={job.id}
             job={job}

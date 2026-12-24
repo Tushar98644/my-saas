@@ -50,6 +50,14 @@ export function forgetPassedMatch(jobId: string): void {
   if (isRemembered(saved)) rememberShownMatches(saved.queryKey, saved.data, saved.at);
 }
 
+// The last list this account saw on this device, for a first paint while the fresh one is on its way.
+export function keptMatches(userId: string, now = Date.now()): JobMatchesResponse | null {
+  const saved = readJsonItem(KEY);
+  if (!isRemembered(saved) || saved.userId !== userId) return null;
+  const age = now - saved.at;
+  return age >= 0 && age < KEPT_MS ? saved.data : null;
+}
+
 export function recallMatches(client: QueryClient, userId: string, now = Date.now()): void {
   const saved = readJsonItem(KEY);
   if (!isRemembered(saved)) return;

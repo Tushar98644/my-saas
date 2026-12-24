@@ -7,8 +7,6 @@ import { readJson } from "@/lib/http";
 import { log } from "@/lib/log";
 import { withApiLocale } from "@/lib/api/localize";
 
-export const runtime = "nodejs";
-
 // JSON-only, so another site can't start a sign-in (and plant a PKCE verifier) with a form post.
 export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {
   const notJson = rejectNonJson(req);

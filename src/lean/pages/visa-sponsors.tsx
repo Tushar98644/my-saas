@@ -13,7 +13,7 @@ import type { LeanAssets } from "../assets";
 import type { Html } from "../jsx-runtime";
 import { Crumbs, crumbsJsonLd, guideContext, renderGuide, rich, textLink } from "./guide-parts";
 import { Card, Numbers } from "./list-parts";
-import { Columns, Head, JobCard, Mark, Pills, ResumeCard } from "./startup-parts";
+import { CheckCard, Columns, Head, JobCard, Mark, Pills } from "./startup-parts";
 
 const LOCALE = "en" as const;
 const HUB_DATA = "https://www.uscis.gov/archive/h-1b-employer-data-hub-files";
@@ -326,15 +326,7 @@ export async function renderSponsor(
             },
           ]}
         />
-        <ResumeCard
-          title={ctx.seo.checkCta.title}
-          text={ctx.seo.checkCta.text}
-          match={{
-            href: ctx.href(SEO_PATHS.jobMatch),
-            label: ctx.product.common.checkButtons.match,
-          }}
-          check={{ href: ctx.href(ROUTES.studio), label: ctx.product.common.checkButtons.check }}
-        />
+        <CheckCard ctx={ctx} />
       </div>
     ),
   });

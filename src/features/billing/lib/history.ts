@@ -21,8 +21,6 @@ import {
   type DodoSubscriptionCharge,
 } from "./dodo";
 import { isDodoId } from "./dodo-status";
-import { creditPurchases, type CreditPurchase } from "./credit";
-import { TOPUP_METADATA_KEY } from "./credit-types";
 import { chargeableSubscriptionId, getBillingRecord } from "./entitlements";
 import { BillingError } from "./errors";
 import {
@@ -85,19 +83,7 @@ function metadataTerm(metadata: DodoPayment["metadata"]): Term | null {
 
 type Subscribed = { id: string; term: Term | null };
 
-export function topupItem(usd: number): string {
-  return `Credit, $${usd}`;
-}
-
-function metadataTopup(metadata: DodoPayment["metadata"]): number | null {
-  if (metadata?.[TOPUP_METADATA_KEY] == null) return null;
-  const usd = Number(metadata.topup_usd);
-  return Number.isInteger(usd) && usd > 0 ? usd : null;
-}
-
 export function paymentItem(payment: DodoPayment, subscription: Subscribed | null): string {
-  const topup = payment.subscription_id ? null : metadataTopup(payment.metadata);
-  if (topup !== null) return topupItem(topup);
   const charge = payment.charge_type ?? "new";
   const same = subscription !== null && payment.subscription_id === subscription.id;
   const fromMetadata = metadataTerm(payment.metadata);
@@ -190,8 +176,7 @@ export async function billingHistory(
 ): Promise<BillingHistory> {
   const mode = billingMode();
   if (mode === "disabled") return EMPTY_HISTORY;
-  if (mode === "mock")
-    return withMockTopups(mockHistory(user, now), await creditPurchases(user.id));
+  if (mode === "mock") return mockHistory(user, now);
   const record = await getBillingRecord(user, billing);
   const customerId = record?.billingCustomerId;
   if (!record || !isDodoId("cus", customerId)) return EMPTY_HISTORY;
@@ -234,10 +219,7 @@ export async function invoiceFor(
   if (!isDodoId("pay", paymentId)) return null;
   const mode = billingMode();
   if (mode === "disabled") return null;
-  if (mode === "mock") {
-    const history = withMockTopups(mockHistory(user, now), await creditPurchases(user.id));
-    return mockInvoice(user, history, paymentId);
-  }
+  if (mode === "mock") return mockInvoice(user, mockHistory(user, now), paymentId);
   const record = await getBillingRecord(user, billing);
   const customerId = record?.billingCustomerId;
   if (!isDodoId("cus", customerId)) return null;
@@ -298,24 +280,6 @@ export function mockHistory(user: SessionUser, now = Date.now()): BillingHistory
     invoice: true,
   };
   return { payments: [payment], upcoming, card };
-}
-
-function withMockTopups(
-  history: BillingHistory,
-  purchases: readonly CreditPurchase[],
-): BillingHistory {
-  if (purchases.length === 0) return history;
-  const topups = purchases.map((purchase): BillingPayment => ({
-    id: purchase.paymentId,
-    at: purchase.at,
-    item: topupItem(purchase.cents / 100),
-    amountMinor: purchase.cents,
-    currency: "USD",
-    status: purchase.takenBack ? "refunded" : "paid",
-    invoice: true,
-  }));
-  const payments = [...history.payments, ...topups].sort((a, b) => b.at - a.at);
-  return { ...history, payments };
 }
 
 function mockInvoice(

@@ -4,10 +4,12 @@ import { rateLimits } from "@/db/schema";
 import { resetDb } from "@/features/auth/lib/test-helpers";
 import { burstAllowed, resetBurstLimitsForTests } from "@/lib/limits/burst-limit";
 import { publicJobId } from "@/features/jobs/lib/store/codes";
+import { serveJobFiles } from "@/features/jobs/lib/match/job-files-testing";
 import { rebuildMatchIndex } from "@/features/jobs/lib/match/match-index";
 import { saveJobs, syncBoards } from "@/features/jobs/lib/store/store";
 import { storedJobIds } from "@/features/jobs/lib/test-fixtures";
 import { CEILINGS } from "@/lib/limits/ceiling";
+import { log } from "@/lib/log";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time";
 import { DELETE, GET, OPTIONS, POST } from "./route";
 
@@ -122,6 +124,7 @@ async function seedJobs(): Promise<string> {
 }
 
 describe("/api/mcp", () => {
+  let stopFiles: (() => Promise<void>) | null = null;
   beforeEach(async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW);
@@ -129,8 +132,10 @@ describe("/api/mcp", () => {
     resetBurstLimitsForTests();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     vi.useRealTimers();
+    await stopFiles?.();
+    stopFiles = null;
   });
 
   it("serves a 2025-era client: initialize, initialized, tools/list and both tools", async () => {
@@ -228,6 +233,38 @@ describe("/api/mcp", () => {
     ]);
   });
 
+  it("answers a client that puts its 2025 version on every message at the first try", async () => {
+    const info = vi.spyOn(log, "info");
+    const version = "2025-06-18";
+    const _meta = { ...MODERN_META, "io.modelcontextprotocol/protocolVersion": version };
+    const headers = { "mcp-protocol-version": version };
+    const init = await POST(
+      rpc("initialize", {
+        protocolVersion: version,
+        capabilities: {},
+        clientInfo: { name: "vitest", version: "1" },
+        _meta,
+      }),
+    );
+    expect((await reply(init)).result).toMatchObject({ protocolVersion: version });
+    expect((await POST(rpc("notifications/initialized", { _meta }, headers))).status).toBe(202);
+    const listed = await POST(rpc("tools/list", { _meta }, headers));
+    expect(listed.status).toBe(200);
+    expect(listed.headers.get("access-control-allow-origin")).toBe("*");
+    expect((await reply(listed)).result!.tools!.map((tool) => tool.name)).toEqual([
+      "search",
+      "fetch",
+      "companies_hiring",
+    ]);
+    const logged = info.mock.calls.map(([event, fields]) => [event, fields?.fast]);
+    info.mockRestore();
+    expect(logged).toEqual([
+      ["mcp.rpc", true],
+      ["mcp.rpc", true],
+      ["mcp.rpc", true],
+    ]);
+  });
+
   it("answers a bad or gone id and an empty search with what to do next", async () => {
     await seedJobs();
     const bad = await legacyCall("fetch", { id: "job-42" });
@@ -307,6 +344,7 @@ describe("/api/mcp", () => {
       { snapshot: false },
     );
     await rebuildMatchIndex(db, NOW);
+    stopFiles = await serveJobFiles(db, NOW);
     const found = await legacyCall("companies_hiring", { query: "backend engineer", remote: true });
     const companies = [
       {

@@ -3,13 +3,13 @@
     "message": "de"
   },
   "extName": {
-    "message": "Otto: Lebenslauf mit Jobanzeigen abgleichen"
+    "message": "Otto: Lebenslauf-Check & Bewerbungs-Autofill"
   },
   "panelLabel": {
     "message": "Otto"
   },
   "extDescription": {
-    "message": "Sieh, wie dein Lebenslauf zur Anzeige passt und ob du den Job annehmen kannst. Speichere Jobs, fülle Bewerbungen mit Otto Pro aus."
+    "message": "Sieh, wie dein Lebenslauf zur Anzeige passt und ob du den Job annehmen kannst. Jobs speichern, Bewerbungs-Autofill mit Otto Pro."
   },
   "actionTitle": {
     "message": "Otto: Diese Stelle prüfen"

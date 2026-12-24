@@ -3,13 +3,13 @@
     "message": "it"
   },
   "extName": {
-    "message": "Otto: confronta il tuo CV con gli annunci"
+    "message": "Otto: match del CV e compilazione automatica"
   },
   "panelLabel": {
     "message": "Otto"
   },
   "extDescription": {
-    "message": "Scopri quanto il tuo CV corrisponde a un annuncio e se puoi accettare il lavoro. Salva offerte e compila candidature con Otto Pro."
+    "message": "Vedi quanto il tuo CV corrisponde a un annuncio e se puoi accettare il lavoro. Salva offerte; compilazione automatica con Otto Pro."
   },
   "actionTitle": {
     "message": "Otto: controlla questo annuncio"

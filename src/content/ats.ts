@@ -43,6 +43,12 @@ export function isAtsId(value: string): value is HiringSystemId {
   return Object.hasOwn(HIRING_SYSTEMS, value);
 }
 
+// The same systems as FORM_PLATFORMS in extension/src/forms/platforms.ts.
+const FILLED_FORMS: readonly string[] = ["workday", "greenhouse", "lever", "ashby"];
+
+export const extensionFills = (system: string | null): boolean =>
+  system !== null && FILLED_FORMS.includes(system);
+
 const REJECTED = "instant-rejection-knockout-questions";
 const STATUSES = "greenhouse-icims-taleo-application-status";
 const FILES = "can-ats-read-pdf";

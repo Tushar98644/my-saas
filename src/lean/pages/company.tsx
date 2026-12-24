@@ -20,10 +20,11 @@ import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
 import { loadLogos } from "@/features/companies/lib/facts/logos";
 import type { CompanyAbout } from "@/features/companies/lib/facts/types";
 import { BOARD_SOURCES, type JobSourceId } from "@/features/jobs/lib/types";
-import { atsGuide, isAtsId } from "@/content/ats";
+import { atsGuide, extensionFills, isAtsId } from "@/content/ats";
 import { breadcrumbJsonLd, companyJsonLd } from "@/content/json-ld";
 import { atsTranslation } from "@/content/locales";
 import {
+  BOARD_PATHS,
   SEO_PATHS,
   atsPath,
   companyLetterPath,
@@ -96,6 +97,14 @@ function jobsFrom(company: CompanyPageData): "careers" | "mixed" | "boards" {
   return boards === 0 ? "boards" : "mixed";
 }
 
+// No day here: outside <time> it would be in the stored page's hash (company-html.ts).
+function hiringShort(company: CompanyPageData, { meta }: JobWords, format: Format): string {
+  const values = { company: searchName(company.name) };
+  return company.jobs > 0
+    ? format.plural(meta.companyDescription, company.jobs, values)
+    : fmt(meta.companyDescriptionNone, values);
+}
+
 function companyDescription(
   company: CompanyPageData,
   summary: string | null,
@@ -104,6 +113,8 @@ function companyDescription(
 ): string {
   const { source, jobs, remote } = company;
   const { meta } = t;
+  const answer = hiringShort(company, t, format);
+  if (!(jobs > 0)) return answer;
   const pay = headlinePay(company);
   const lines = [
     [pay && fmt(meta.companyDescriptionPay, { pay: payText(pay.median, pay, t, format) })],
@@ -120,16 +131,54 @@ function companyDescription(
     ],
     [meta.companyDescriptionDaily],
   ];
-  return lines.reduce(
-    (text, forms) => {
-      const next = forms.find((form) => form && `${text} ${form}`.length <= DESCRIPTION_ROOM);
-      return next ? `${text} ${next}` : text;
-    },
-    format.plural(meta.companyDescription, jobs, { company: searchName(company.name) }),
+  return lines.reduce((text, forms) => {
+    const next = forms.find((form) => form && `${text} ${form}`.length <= DESCRIPTION_ROOM);
+    return next ? `${text} ${next}` : text;
+  }, answer);
+}
+
+const dayAt = (day: string) => Date.parse(`${day}T00:00:00Z`);
+
+// The day the row was built, so a page that isn't written again stays true.
+const builtDay = ({ built = "" }: CompanyPageData): string | null =>
+  /^\d{4}-\d{2}-\d{2}$/.test(built) && !Number.isNaN(dayAt(built)) ? built : null;
+
+// Only inside <time> does a day stay out of the stored page's hash (company-html.ts).
+function dated(text: string, day: string, format: Format): Html {
+  const [before = "", after = ""] = text.split("{date}");
+  return (
+    <Fragment>
+      {before}
+      <time datetime={day}>
+        {format.date(dayAt(day), {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC",
+        })}
+      </time>
+      {after}
+    </Fragment>
   );
 }
 
-// The day the row was built, so a page that isn't written again stays true.
+function hiringLine(
+  company: CompanyPageData,
+  t: JobWords,
+  format: Format,
+  day: string | null,
+): Html | string {
+  if (!day) return hiringShort(company, t, format);
+  const values = { company: searchName(company.name) };
+  return dated(
+    company.jobs > 0
+      ? format.plural(t.company.hiring, company.jobs, values)
+      : fmt(t.company.hiringNone, values),
+    day,
+    format,
+  );
+}
+
 function Updated({
   day,
   newWeek,
@@ -141,16 +190,9 @@ function Updated({
   t: JobWords;
   format: Format;
 }) {
-  const at = Date.parse(`${day}T00:00:00Z`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(at)) return null;
-  const [before = "", after = ""] = t.company.updated.split("{date}");
   return (
     <span>
-      {before}
-      <time datetime={day}>
-        {format.date(at, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}
-      </time>
-      {after}
+      {dated(t.company.updated, day, format)}
       {newWeek > 0 ? ` · ${format.plural(t.company.newWeek, newWeek)}` : null}
     </span>
   );
@@ -203,12 +245,29 @@ function placesText(
 }
 
 // No FAQPage data: Google stopped showing FAQ results.
-function questions(company: CompanyPageData, t: JobWords, format: Format): LeanFaq[] {
+function questions(
+  company: CompanyPageData,
+  t: JobWords,
+  format: Format,
+  day: string | null,
+): LeanFaq[] {
   const { jobs, remote, hybrid, detail } = company;
   const words = t.company;
   const values = { company: searchName(company.name) };
   const { levels = [], remoteIn = [] } = detail;
   const list: LeanFaq[] = [
+    ...(day
+      ? [
+          {
+            question: fmt(words.hiringQuestion, values),
+            answer: hiringLine(company, t, format, day),
+          },
+          {
+            question: fmt(words.countQuestion, values),
+            answer: dated(format.plural(words.countAnswer, jobs, values), day, format),
+          },
+        ]
+      : []),
     {
       question: fmt(words.remote, values),
       answer: [
@@ -537,7 +596,8 @@ export async function renderCompany(
   const counts = (rows: readonly { label: string; n: number }[]) =>
     rows.map((row) => ({ ...row, meta: format.plural(t.card.count, row.n) }));
   const rest = jobs.slice(FIRST_JOBS);
-  const asked = company.jobs > 0 ? questions(company, t, format) : [];
+  const day = builtDay(company);
+  const asked = company.jobs > 0 ? questions(company, t, format, day) : [];
   const related = company.related ?? [];
   const { wide, side } = inColumns(
     140 + jobs.length * ROW_TALL,
@@ -592,6 +652,12 @@ export async function renderCompany(
                 {[fmt(t.company.applySystem, { company: name, system }), note]
                   .filter(Boolean)
                   .join(" ")}
+                {extensionFills(source) ? (
+                  <Fragment>
+                    {" "}
+                    {linked(t.company.applyExtension, href(BOARD_PATHS.extension), { system })}
+                  </Fragment>
+                ) : null}
               </p>
             ) : null}
             {jobs.length > 0 ? (
@@ -683,15 +749,17 @@ export async function renderCompany(
                 <b lang={locale === "en" ? undefined : "en"}>{summary}</b>{" "}
               </Fragment>
             ) : null}
-            {format.plural(
-              {
-                careers: t.company.intro,
-                mixed: t.company.introMixed,
-                boards: t.company.introBoards,
-              }[jobsFrom(company)],
-              company.jobs,
-              { company: name },
-            )}
+            {hiringLine(company, t, format, day)}
+            {company.jobs > 0
+              ? ` ${format.plural(
+                  {
+                    careers: t.company.intro,
+                    mixed: t.company.introMixed,
+                    boards: t.company.introBoards,
+                  }[jobsFrom(company)],
+                  company.jobs,
+                )}`
+              : null}
             {about.website ? (
               <Fragment>
                 {" "}
@@ -708,9 +776,7 @@ export async function renderCompany(
           </p>
           <p class="hu">
             {company.startup || company.yc ? <em>{eyebrow}</em> : <span>{eyebrow}</span>}
-            {company.built ? (
-              <Updated day={company.built} newWeek={newWeek} t={t} format={format} />
-            ) : null}
+            {day ? <Updated day={day} newWeek={newWeek} t={t} format={format} /> : null}
           </p>
           <Numbers label={t.stats.label} stats={stats} />
         </div>

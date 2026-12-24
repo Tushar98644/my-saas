@@ -12,6 +12,7 @@ import {
 import { useOtto } from "@/components/mascot/use-otto";
 import { toast } from "@/components/ui/toast";
 import type { Feature } from "@/config/plans";
+import { limitReached } from "@/lib/analytics/free-limit";
 import { api, isApiError, isBudgetReached } from "@/lib/api/client";
 import { LazySignInDialog, LazyUpgradeDialog } from "./lazy-dialogs";
 import {
@@ -87,6 +88,9 @@ export function useAccountGate(): AccountGate {
         return true;
       }
       if (isApiError(error, "limit_reached") || isApiError(error, "upgrade_required")) {
+        // No reason: the plan's own allowance, not the shared budget or the room for copies.
+        if (user?.plan === "free" && error.code === "limit_reached" && !error.reason)
+          limitReached(feature);
         setUpgrade({ open: true, feature, budget: isBudgetReached(error) });
         void refreshMe();
         return true;

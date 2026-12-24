@@ -13,6 +13,7 @@ import { USER_AGENT } from "@/features/jobs/lib/posting/fetch";
 import { JobReadError } from "@/features/jobs/lib/posting/errors";
 import { BOARD_SEEDS, seedFile, WORLDWIDE_SEEDS } from "@/features/jobs/lib/read/seeds";
 import { ROLE_FAMILIES } from "@/features/jobs/lib/types";
+import { option } from "../jobs/args";
 
 const ROUNDS =
   "https://huggingface.co/datasets/fundraisingfox/venture-capital/resolve/main/rounds.csv";
@@ -313,16 +314,11 @@ const LEFT_OUT = new Set(
 
 const BIG = new Set(["workday", "successfactors"]);
 
-const optionOf = (name: string) => {
-  const at = process.argv.indexOf(name);
-  return at < 0 ? undefined : process.argv[at + 1];
-};
-
 async function main() {
-  const file = optionOf("--companies");
+  const file = option("--companies");
   if (!file) throw new Error("--companies FILE is missing");
   const out = new URL("startup-evidence.tsv", seedFile("startups"));
-  const portfolios = optionOf("--portfolios");
+  const portfolios = option("--portfolios");
   const inPortfolio = new Set(
     [
       ...(portfolios ? readFileSync(portfolios, "utf8").split("\n") : []),

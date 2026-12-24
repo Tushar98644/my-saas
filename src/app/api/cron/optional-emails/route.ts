@@ -2,7 +2,6 @@ import { runOptionalEmails } from "@/lib/cron/optional-emails";
 import { runCronRoute } from "@/lib/cron/run";
 import { emailSender } from "@/features/notifications/lib/email";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 

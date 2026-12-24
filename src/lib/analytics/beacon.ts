@@ -26,7 +26,9 @@ const CLIENT_EVENTS = [
   "job_opened",
   "apply_link_wanted",
   "pro_sheet_opened",
+  "pro_period_picked",
   "description_limit_reached",
+  "free_limit_reached",
 ] as const satisfies readonly ClientEvent[];
 
 export const VITALS = ["LCP", "INP", "CLS", "TTFB"] as const;

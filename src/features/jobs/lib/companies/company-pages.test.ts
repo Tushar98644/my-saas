@@ -203,7 +203,7 @@ describe("the company page shards", () => {
     expect(again.get(shardOf("bigco"))?.pages.bigco).toMatchObject({ name: "BigCo" });
   });
 
-  it("exports empty files with no database, and the old rows when the shards are not there yet", async () => {
+  it("exports empty files with no database, and when the shards are not there yet", async () => {
     const empty = tempDir();
     expect(await exportCompanyPages(null, empty)).toEqual({ companies: 0, builtAt: null });
     setCompanyPageFiles(empty);
@@ -212,29 +212,6 @@ describe("the company page shards", () => {
       execute: () => Promise.reject(Object.assign(new Error("gone"), { code: "42P01" })),
     };
     expect(await exportCompanyPages(missing as never, tempDir())).toMatchObject({ companies: 0 });
-
-    const db = await getDb();
-    await db.execute(sql`create table public.public_company_pages (slug text primary key, data jsonb not null,
-      built_at timestamptz not null)`);
-    try {
-      await db.execute(sql`insert into public.public_company_pages values ('old-co',
-        '{"slug":"old-co","name":"Old Co","jobs":3,"source":"lever","sig":"s","rsig":"r"}', '2026-12-16T05:00:00Z')`);
-      const dir = tempDir();
-      expect(await exportCompanyPages(db, dir)).toMatchObject({ companies: 1 });
-      setCompanyPageFiles(dir);
-      expect(await deployedCompanyPage("old-co")).toEqual({
-        slug: "old-co",
-        name: "Old Co",
-        jobs: 3,
-        source: "lever",
-        built: "2026-12-16",
-      });
-      expect(await deployedDirectory()).toEqual([
-        { slug: "old-co", name: "Old Co", jobs: 3, source: "lever" },
-      ]);
-    } finally {
-      await db.execute(sql`drop table public.public_company_pages`);
-    }
   });
 
   it("stops reading at its deadline, keeps yesterday's pages and leaves the rest for the next run", async () => {

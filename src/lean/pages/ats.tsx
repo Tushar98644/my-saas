@@ -10,6 +10,7 @@ import { isListedSystem } from "@/features/jobs/lib/companies/company-directory"
 import {
   ATS_GUIDES,
   atsGuide,
+  extensionFills,
   generalAdvice,
   GUIDE_ARTICLES,
   guideHeadline,
@@ -28,6 +29,7 @@ import { ATS_INDEX_PAGE } from "@/content/pages";
 import {
   atsPath,
   blogPath,
+  BOARD_PATHS,
   JOB_MATCH_PARAM,
   SEO_PAGES_UPDATED,
   SEO_PATHS,
@@ -55,6 +57,7 @@ import {
   relatedIn,
   renderGuide,
   rich,
+  textLink,
   toolDrawing,
   type Paint,
 } from "./guide-parts";
@@ -345,7 +348,19 @@ export async function renderAtsGuide(
         <aside aria-label={page.aside}>
           <section aria-labelledby="side-cta-title" class="pn" data-paint="iris">
             <h2 id="side-cta-title">{fmt(page.sideTitle, { name: guide.name })}</h2>
-            <p>{page.sideText}</p>
+            <p>
+              {page.sideText}
+              {extensionFills(guide.id) ? (
+                <Fragment>
+                  {" "}
+                  {rich(
+                    page.sideExtension,
+                    { link: textLink(href(BOARD_PATHS.extension)) },
+                    { name: guide.name },
+                  )}
+                </Fragment>
+              ) : null}
+            </p>
             <a class="b p" href={href(SEO_PATHS.jobMatch)}>
               {buttons.match}
             </a>

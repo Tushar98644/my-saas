@@ -1,8 +1,5 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db/client";
-import { jobBoards, packedJobs } from "@/db/schema";
-import { jobFilesOn } from "@/features/jobs/lib/files/layout";
 import { FLAG, familyCode, LEVEL_UNSTATED, levelCode, toMinutes } from "../store/codes";
 import { readTitle } from "../job-titles";
 import { DAY_MS } from "@/lib/time";
@@ -15,7 +12,6 @@ import {
 } from "./post-check-types";
 import { HIDDEN_SOURCE } from "../companies/public-search";
 import { FACTS_SHIFT } from "../store/packs";
-import { rowsOf, shownConditions, skillNames } from "../read/records";
 import { minYearsOf, seniorityOf, skillsFamily } from "../match/roles";
 import { findSkills } from "../match/skills";
 import {
@@ -67,65 +63,11 @@ const levelCodes = (level: Level) => [
   ...(level === "mid" ? [LEVEL_UNSTATED] : []),
 ];
 
-// A slow first read is worth waiting for: a failed one is never cached, so each check reads again.
-const POOL_TIMEOUT = "10s";
 const POOL_SKILLS = 40;
 
+// The job files only: the app's database holds no jobs.
 export async function similarPool(
-  db: Db,
-  family: RoleFamily,
-  level: Level,
-  now: number,
-): Promise<SimilarPool> {
-  if (jobFilesOn()) return fileSimilarPool(family, level, now);
-  // Never a source whose terms bar passing its jobs on (public-search.ts).
-  const where = and(
-    shownConditions(now, POST_CHECK_LIMITS.days * DAY_MS),
-    sql`(${packedJobs.flags} & ${sql.raw(String(FLAG.copy))}) = 0`,
-    sql`${jobBoards.source} <> ${HIDDEN_SOURCE}`,
-    eq(packedJobs.family, familyCode(family)),
-    inArray(packedJobs.level, levelCodes(level)),
-  );
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`set local statement_timeout = ${sql.raw(`'${POOL_TIMEOUT}'`)}`);
-    const asked = rowsOf<{ years: number; n: number }>(
-      await tx.execute(sql`
-        select ${packedJobs.minYears} as years, count(*)::int as n
-        from ${packedJobs}
-        join ${jobBoards} on ${jobBoards.id} = ${packedJobs.board}
-        where ${where}
-        group by 1
-      `),
-    );
-    const common = rowsOf<{ sid: number; n: number }>(
-      await tx.execute(sql`
-        select k.sid as sid, count(*)::int as n
-        from ${packedJobs}
-        join ${jobBoards} on ${jobBoards.id} = ${packedJobs.board}
-        cross join lateral unnest(${packedJobs.skills}) as k(sid)
-        where ${where}
-        group by k.sid
-        order by n desc, k.sid
-        limit ${POOL_SKILLS}::int
-      `),
-    );
-    const names = await skillNames(
-      tx,
-      common.map((row) => Number(row.sid)),
-    );
-    const years = Array.from({ length: MAX_YEARS + 1 }, () => 0);
-    for (const row of asked)
-      years[Math.min(Math.max(Number(row.years), 0), MAX_YEARS)]! += Number(row.n);
-    const total = sum(years);
-    const skills = common.flatMap((row): [string, number][] => {
-      const name = names.get(Number(row.sid));
-      return name ? [[name, Number(row.n)]] : [];
-    });
-    return { total, years, skills };
-  });
-}
-
-async function fileSimilarPool(
+  _db: Db,
   family: RoleFamily,
   level: Level,
   now: number,

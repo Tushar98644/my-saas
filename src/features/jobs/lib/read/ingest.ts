@@ -607,8 +607,47 @@ async function readBoard(
   };
 }
 
+type ListSource = Exclude<
+  BoardSource,
+  "workday" | "successfactors" | "phenom" | "hrmos" | "talentsoft"
+>;
+type Reader<T> = {
+  // The third argument is the board's token, or with `host` its list's host name.
+  parse: (data: T, company: string, tokenOrHost: string) => RawJob[];
+  host?: true;
+  // The employer's name as the list states it, which beats the seed's.
+  name?: (data: T) => string | null;
+  // The list is a page of the employer's own site: its robots.txt is asked before every read.
+  robots?: true;
+};
+export type ListReader =
+  ({ kind: "json" } & Reader<unknown>) | ({ kind: "xml" | "html" } & Reader<string>);
+
+export const LIST_READERS: Record<ListSource, ListReader> = {
+  greenhouse: { kind: "json", parse: parseGreenhouse },
+  lever: { kind: "json", parse: parseLever },
+  ashby: { kind: "json", parse: parseAshby },
+  workable: { kind: "json", parse: parseWorkable },
+  recruitee: { kind: "json", parse: parseRecruitee },
+  personio: { kind: "xml", parse: parsePersonio, host: true },
+  gem: { kind: "json", parse: parseGem },
+  pinpoint: { kind: "json", parse: parsePinpoint, host: true },
+  jobvite: { kind: "xml", parse: parseJobvite },
+  teamtailor: { kind: "xml", parse: parseTeamtailor },
+  homerun: { kind: "xml", parse: parseHomerun },
+  jazzhr: { kind: "html", parse: parseJazzhr, name: jazzhrCompanyName, robots: true },
+  zoho: { kind: "xml", parse: parseZoho, name: zohoCompanyName },
+  levereu: { kind: "json", parse: parseLever },
+  jobscore: { kind: "json", parse: parseJobscore, name: jobscoreCompanyName },
+  manatal: { kind: "json", parse: parseManatal },
+  hirehive: { kind: "json", parse: parseHirehive, host: true },
+  softgarden: { kind: "html", parse: parseSoftgarden, host: true, robots: true },
+  pageup: { kind: "xml", parse: parsePageup, robots: true },
+  easycruit: { kind: "xml", parse: parseEasycruit, host: true, robots: true },
+};
+
 async function readList(
-  source: Exclude<BoardSource, "workday" | "successfactors" | "phenom" | "hrmos" | "talentsoft">,
+  source: ListSource,
   token: string,
   company: string,
   pace: Pace,
@@ -616,62 +655,16 @@ async function readList(
   run: RunState,
 ): Promise<RawJob[]> {
   const url = boardUrl(source, token);
-  switch (source) {
-    case "greenhouse":
-      return parseGreenhouse(await getJson(url, pace, deadline), company);
-    case "lever":
-      return parseLever(await getJson(url, pace, deadline), company);
-    case "ashby":
-      return parseAshby(await getJson(url, pace, deadline), company);
-    case "workable":
-      return parseWorkable(await getJson(url, pace, deadline), company, token);
-    case "recruitee":
-      return parseRecruitee(await getJson(url, pace, deadline), company, token);
-    case "personio":
-      return parsePersonio(await getText(url, "xml", pace, deadline), company, url.hostname);
-    case "gem":
-      return parseGem(await getJson(url, pace, deadline), company);
-    case "pinpoint":
-      return parsePinpoint(await getJson(url, pace, deadline), company, url.hostname);
-    case "jobvite":
-      return parseJobvite(await getText(url, "xml", pace, deadline), company, token);
-    case "teamtailor":
-      return parseTeamtailor(await getText(url, "xml", pace, deadline), company);
-    case "homerun":
-      return parseHomerun(await getText(url, "xml", pace, deadline), company);
-    case "jazzhr": {
-      if (!(await hostAllows(url, pace, deadline, run)))
-        throw new JobReadError("blocked", { detail: "robots" });
-      const html = await getText(url, "html", pace, deadline);
-      return parseJazzhr(html, jazzhrCompanyName(html) ?? company);
-    }
-    case "zoho": {
-      const xml = await getText(url, "xml", pace, deadline);
-      return parseZoho(xml, zohoCompanyName(xml) ?? company);
-    }
-    case "levereu":
-      return parseLever(await getJson(url, pace, deadline), company);
-    case "jobscore": {
-      const json = await getJson(url, pace, deadline);
-      return parseJobscore(json, jobscoreCompanyName(json) ?? company);
-    }
-    case "manatal":
-      return parseManatal(await getJson(url, pace, deadline), company, token);
-    case "hirehive":
-      return parseHirehive(await getJson(url, pace, deadline), company, url.hostname);
-    case "softgarden":
-    case "pageup":
-    case "easycruit": {
-      if (!(await hostAllows(url, pace, deadline, run)))
-        throw new JobReadError("blocked", { detail: "robots" });
-      if (source === "softgarden")
-        return parseSoftgarden(await getText(url, "html", pace, deadline), company, url.hostname);
-      const xml = await getText(url, "xml", pace, deadline);
-      return source === "pageup"
-        ? parsePageup(xml, company, token)
-        : parseEasycruit(xml, company, url.hostname);
-    }
+  const reader = LIST_READERS[source];
+  if (reader.robots && !(await hostAllows(url, pace, deadline, run)))
+    throw new JobReadError("blocked", { detail: "robots" });
+  const tokenOrHost = reader.host ? url.hostname : token;
+  if (reader.kind === "json") {
+    const json = await getJson(url, pace, deadline);
+    return reader.parse(json, reader.name?.(json) ?? company, tokenOrHost);
   }
+  const text = await getText(url, reader.kind, pace, deadline);
+  return reader.parse(text, reader.name?.(text) ?? company, tokenOrHost);
 }
 
 type Totals = SaveStats & {

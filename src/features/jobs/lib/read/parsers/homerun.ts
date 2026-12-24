@@ -8,22 +8,13 @@ import {
   typeFrom,
   type RawJob,
 } from "./shared";
+import { xmlField, xmlText } from "./xml";
 
 // Entries carry only an updated time, which stands in for the posted date.
 
-function xmlText(raw: string): string {
-  const cdata = /^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/.exec(raw);
-  return cdata ? cdata[1]! : decodeEntities(raw);
-}
-
-function xmlField(block: string, tag: string): string | null {
-  const match = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`).exec(block);
-  return match ? xmlText(match[1]!).trim() : null;
-}
-
 const named = (block: string, tag: string) => {
   const inner = new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, "g");
-  return [...block.matchAll(inner)].map((m) => xmlField(m[1]!, "name"));
+  return [...block.matchAll(inner)].map((m) => xmlField(m[1]!, "name", true));
 };
 
 export function parseHomerun(xml: string, company: string): RawJob[] {
@@ -32,14 +23,14 @@ export function parseHomerun(xml: string, company: string): RawJob[] {
   return entries.flatMap((block): RawJob[] => {
     const description = /<description[^>]*>([\s\S]*?)<\/description>/.exec(block)?.[1] ?? "";
     const fields = block.replace(description, "");
-    const title = xmlField(fields, "title");
-    const id = xmlField(fields, "id");
+    const title = xmlField(fields, "title", true);
+    const id = xmlField(fields, "id", true);
     const link = /<link[^>]*rel="alternate"[^>]*href="([^"]+)"/.exec(fields)?.[1] ?? null;
     const url = httpsLink(link ? decodeEntities(link) : null);
     if (!title || !url || !id || !/^[\w-]{1,64}$/.test(id)) return [];
     const location = joinLocation(named(fields, "location").slice(0, 3));
     // "2026-12-10 13:46:28" is UTC, as the feed's own updated time says.
-    const updated = xmlField(fields.replace(/<author>[\s\S]*?<\/author>/, ""), "updated");
+    const updated = xmlField(fields.replace(/<author>[\s\S]*?<\/author>/, ""), "updated", true);
     return [
       {
         externalId: id,

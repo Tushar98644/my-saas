@@ -118,6 +118,31 @@ const COLUMNS = [
 const columnOf = (data: ScanData, name: (typeof COLUMNS)[number][0]) =>
   data[name] ?? new Int32Array(data.n);
 
+// Zeroed columns for n jobs and empty dictionaries; `rep` only when asked.
+export function emptyScan(n: number, skills: number, rep = false): ScanData {
+  const out = { n, dicts: { company: [], places: [], location: [] } } as unknown as ScanData;
+  for (const [name, Type] of COLUMNS) {
+    const length = name === "skillAt" ? n + 1 : name === "skills" ? skills : n;
+    if (name !== "rep" || rep) (out as Record<string, unknown>)[name] = new Type(length);
+  }
+  return out;
+}
+
+// The columns a row carries as they are: no dictionary word, no skill list.
+export const PLAIN_COLUMNS = [
+  "id",
+  "board",
+  "posted",
+  "facts",
+  "occ",
+  "city",
+  "grp",
+  "urlHash",
+  "payMin",
+  "payMax",
+  "payCode",
+] as const;
+
 const MAGIC = 0x314a534f; // "OSJ1"
 
 // u32 magic, u32 header length, header JSON, then each column 8-byte aligned; all Brotli'd.

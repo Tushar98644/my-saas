@@ -3,6 +3,7 @@ import path from "node:path";
 import { sql } from "drizzle-orm";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
+import { option } from "./args";
 
 // The export reads the database, never the files it writes.
 delete process.env.JOBS_FROM_FILES;
@@ -19,15 +20,10 @@ const { R2Client, r2ConfigFromEnv } = await import("@/lib/r2/client");
 const { shareTitles } = await import("@/features/jobs/lib/match/title-vectors");
 const { egressLine } = await import("@/features/jobs/lib/store/egress");
 
-const arg = (name: string) => {
-  const at = process.argv.indexOf(name);
-  return at >= 0 ? process.argv[at + 1] : undefined;
-};
-
 async function main() {
   const started = Date.now();
   const local = process.argv.includes("--local");
-  const dir = local ? path.join(process.cwd(), ".jobs-data") : arg("--dir");
+  const dir = local ? path.join(process.cwd(), ".jobs-data") : option("--dir");
   let db;
   if (local) {
     process.env.OTTO_PGLITE_DIR ||= path.join(process.cwd(), ".pglite");

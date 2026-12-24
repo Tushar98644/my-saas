@@ -22,7 +22,6 @@ import { claimAiRead, NO_AI_READ, type AiRead } from "./ai-reads";
 import { checkUpload } from "./upload";
 import { withApiLocale } from "@/lib/api/localize";
 
-export const runtime = "nodejs";
 // The AI read must finish 55 s after the request started; the rest is for saving and refunds.
 export const maxDuration = 60;
 const AI_READ_BY_MS = 55_000;

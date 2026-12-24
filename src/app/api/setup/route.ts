@@ -5,7 +5,6 @@ import { readAccountSetup, saveAccountSetup } from "@/features/onboarding/lib/re
 import { type AccountSetupResponse } from "@/features/onboarding/lib/types";
 import { AccountSetupChangeSchema } from "@/features/onboarding/lib/validation";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const SIGN_IN = "Sign in to keep your setup.";

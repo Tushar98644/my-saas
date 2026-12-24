@@ -33,7 +33,8 @@ export type CollectorId = (typeof COLLECTORS)[number];
 
 const BIG_SHARDS = new Set(["wd5", "wd3", "wd12", "wd103", "wd108"]);
 
-const COLLECTOR_SOURCES: Record<JobSourceId, CollectorId> = {
+// Every other source is read by collector 6.
+const COLLECTOR_SOURCES: Partial<Record<JobSourceId, CollectorId>> = {
   workable: 1,
   greenhouse: 2,
   ashby: 2,
@@ -54,27 +55,10 @@ const COLLECTOR_SOURCES: Record<JobSourceId, CollectorId> = {
   softgarden: 3,
   pageup: 3,
   easycruit: 3,
-  workday: 4,
-  successfactors: 6,
-  phenom: 6,
-  hrmos: 6,
-  talentsoft: 6,
-  himalayas: 6,
-  remoteok: 6,
-  jobicy: 6,
-  usajobs: 6,
-  jobtech: 6,
-  mpsv: 6,
-  teachingvacancies: 6,
-  seasonaljobs: 6,
-  taiwanjobs: 6,
-  nhsjobs: 6,
-  trudvsem: 6,
-  google: 6,
 };
 
 export function collectorOf(source: JobSourceId, token: string): CollectorId {
-  if (source !== "workday") return COLLECTOR_SOURCES[source];
+  if (source !== "workday") return COLLECTOR_SOURCES[source] ?? 6;
   try {
     const shard = workdayBoard(token).host.split(".")[1]!.toLowerCase();
     return BIG_SHARDS.has(shard) ? 5 : 4;

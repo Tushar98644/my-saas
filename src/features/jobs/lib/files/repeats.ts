@@ -35,7 +35,7 @@ export function foldRepeats(
   let groups = groupsOf.get(rep);
   if (groups === undefined) {
     groups = 0;
-    for (const group of rep) if (group > groups) groups = group;
+    for (let i = 0; i < rep.length; i++) if (rep[i]! > groups) groups = rep[i]!;
     groupsOf.set(rep, groups);
   }
   // Each group's leader, plus 1.

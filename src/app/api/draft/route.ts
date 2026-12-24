@@ -9,7 +9,6 @@ import { countReads, payerOf } from "@/features/billing/lib/usage/meter-rows";
 import { creditField, runPaid, takeAccountUnit, upgradeRequired } from "../metered-free";
 import { withApiLocale } from "@/lib/api/localize";
 
-export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {

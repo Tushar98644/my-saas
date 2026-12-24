@@ -33,7 +33,7 @@ const REST_DAYS = 7;
 const BUSY_REST_DAYS = 3;
 const BUSY_JOBS = 50;
 // Raise it when a change of the page must show soon: those Google shows then go first.
-const LOOK = 1;
+const LOOK = 2;
 
 type Written = [hash: string, day: number, look?: number];
 export type Manifest = {
@@ -56,8 +56,11 @@ const DAY = 24 * 60 * 60 * 1_000;
 // The "Updated" day moves daily: in the hash, it would have every page written every day.
 const withoutDay = (html: string) =>
   html.replace(/<time datetime="?\d{4}-\d{2}-\d{2}"?>[^<]*<\/time>/gi, "<time></time>");
-const hashOf = (html: string) =>
-  createHash("sha256").update(withoutDay(html)).digest("base64url").slice(0, 16);
+export const hashOf = (html: string) =>
+  createHash("sha256").update(html).digest("base64url").slice(0, 16);
+// One day in every `rest`, its own for each page, is the page's turn to be written again.
+export const itsTurn = (page: string, now: number, rest: number) =>
+  (createHash("sha256").update(page).digest()[0]! + Math.floor(now / DAY)) % rest === 0;
 export const pageKey = (locale: Locale, slug: string) => `${localeSegment(locale)}/${slug}`;
 export const pageFile = (key: string) => `${PAGE_PREFIX}/${key}.html`;
 
@@ -79,6 +82,30 @@ export function movedPage(locale: Locale, name: string, path: string): string {
     `<link rel="canonical" href="${to}"><meta http-equiv="refresh" content="0; url=${to}"></head>` +
     `<body><p><a href="${to}">${escape(name)}</a></p></body></html>`
   );
+}
+
+// The build's files that pages link to; those `had` doesn't name are new.
+export async function pageAssets(publicDir: string, had: readonly string[]) {
+  const folder = path.join(publicDir, LEAN_ASSET_DIR);
+  const names = (await readdir(folder)).filter(
+    (name) => contentType(name) && `/${LEAN_ASSET_DIR}/${name}` !== LIVE_SCRIPT,
+  );
+  const known = new Set(had);
+  const fresh = await Promise.all(
+    names
+      .filter((name) => !known.has(name))
+      .map(async (name) => [name, await readFile(path.join(folder, name))] as const),
+  );
+  // Under both names: pages written before the CDN's address was used still ask for the first.
+  const upload = (sink: FileSink) =>
+    Promise.all(
+      fresh.flatMap(([name, bytes]) =>
+        [`${ASSET_PREFIX}/${name}`, cdnKeyOf(name)].map((key) =>
+          sink.put("public", key, bytes, { type: contentType(name), cache: IMMUTABLE }),
+        ),
+      ),
+    );
+  return { names, fresh, upload };
 }
 
 export async function exportCompanyHtml(
@@ -189,7 +216,7 @@ export async function exportCompanyHtml(
     if (html === null) continue;
     const before = last.pages[key];
     if (!before) fresh.push(key);
-    else if (before[0] === hashOf(html)) continue;
+    else if (before[0] === hashOf(withoutDay(html))) continue;
     else {
       const slug = key.slice(key.indexOf("/") + 1);
       if (!current.has(key)) leaving.push(key);
@@ -209,29 +236,13 @@ export async function exportCompanyHtml(
   const chosen = due.slice(0, limit);
 
   // Files go up before the pages: a deploy drops the names its own build didn't make.
-  const folder = path.join(publicDir, LEAN_ASSET_DIR);
-  const names = (await readdir(folder)).filter(
-    (name) => contentType(name) && `/${LEAN_ASSET_DIR}/${name}` !== LIVE_SCRIPT,
-  );
-  const had = new Set(last.assets);
-  const newAssets = await Promise.all(
-    names
-      .filter((name) => !had.has(name))
-      .map(async (name) => [name, await readFile(path.join(folder, name))] as const),
-  );
+  const files = await pageAssets(publicDir, last.assets);
   const average = 14 * 1024;
   await sink.begin(
-    newAssets.reduce((sum, [, bytes]) => sum + bytes.length, 0) + fresh.length * average,
-    newAssets.length + chosen.length,
+    files.fresh.reduce((sum, [, bytes]) => sum + bytes.length, 0) + fresh.length * average,
+    files.fresh.length + chosen.length,
   );
-  await Promise.all(
-    // Under both names: pages written before the CDN's address was used still ask for the first.
-    newAssets.flatMap(([name, bytes]) =>
-      [`${ASSET_PREFIX}/${name}`, cdnKeyOf(name)].map((key) =>
-        sink.put("public", key, bytes, { type: contentType(name), cache: IMMUTABLE }),
-      ),
-    ),
-  );
+  await files.upload(sink);
 
   const pages = { ...last.pages };
   let bytes = 0;
@@ -245,7 +256,7 @@ export async function exportCompanyHtml(
           cache: PAGE_CACHE,
         });
         bytes += body.length;
-        pages[key] = [hashOf(html), day, LOOK];
+        pages[key] = [hashOf(withoutDay(html)), day, LOOK];
       }),
     );
   const written = new Set(chosen);
@@ -256,7 +267,7 @@ export async function exportCompanyHtml(
   const manifest: Manifest = {
     on,
     live: companies.size,
-    assets: [...new Set([...last.assets, ...names])],
+    assets: [...new Set([...last.assets, ...files.names])],
     pages,
   };
   // Last, so a run that stops half way writes those pages again.

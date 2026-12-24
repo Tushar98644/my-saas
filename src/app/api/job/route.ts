@@ -14,7 +14,6 @@ import { limitTool } from "@/lib/api/limits";
 import { withApiLocale } from "@/lib/api/localize";
 import { retryAfterHeader, waitLong } from "@/lib/limits/rate-limit";
 
-export const runtime = "nodejs";
 // A read can chain three requests of up to 8 seconds each, inside a 20 second budget.
 export const maxDuration = 30;
 

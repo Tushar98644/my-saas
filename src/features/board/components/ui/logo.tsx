@@ -30,6 +30,8 @@ const DEV_LOGOS: Record<string, string> = {
   "sarvam ai": "sarvam",
 };
 
+const FADE = "transition-opacity duration-150 ease-move";
+
 export function Logo({
   company,
   src,
@@ -46,16 +48,30 @@ export function Logo({
     return (
       <span
         className={cn(
-          "b-logo grid size-12 flex-none place-items-center overflow-hidden rounded-xl bg-white shadow-line",
+          "b-logo group grid size-12 flex-none place-items-center overflow-hidden rounded-xl bg-white text-[17px] font-medium text-[#565b6b] shadow-line",
           className,
         )}
       >
+        {/* The letter is there at once; the picture fades in over it when it has arrived. */}
+        <span
+          aria-hidden
+          className={cn(FADE, "col-start-1 row-start-1 group-has-[img[data-in]]:opacity-0")}
+        >
+          {logoLetter(company)}
+        </span>
         <LateImage
-          className={picture === src ? "size-full object-cover" : "size-3/4 object-contain"}
+          className={cn(
+            FADE,
+            "col-start-1 row-start-1 opacity-0 data-in:opacity-100",
+            picture === src ? "size-full object-cover" : "size-3/4 object-contain",
+          )}
           src={picture}
           alt=""
           width={34}
           height={34}
+          onLoad={(event) => {
+            event.currentTarget.dataset.in = "";
+          }}
           onError={() => setBroken(picture)}
         />
       </span>

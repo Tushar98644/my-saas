@@ -16,7 +16,6 @@ import type { Level, RoleFamily } from "@/features/jobs/lib/types";
 import { readJson } from "@/lib/http";
 import { log } from "@/lib/log";
 
-export const runtime = "nodejs";
 export const maxDuration = 30;
 
 const dailyPool = cachedForDay(

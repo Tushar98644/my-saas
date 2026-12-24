@@ -2,9 +2,9 @@
 
 The Spanish text for the store's **Español** listing (neutral Latin American Spanish, tú). The name and summary come from `extension/_locales/es/messages.json`, so the store shows them on its own; paste the description by hand. Category, links and images are the same as the [English listing](extension-store-listing.md). Not yet reviewed by a native speaker.
 
-**Name:** Otto: compara tu currículum con cada oferta
+**Name:** Otto: compara tu CV, autocompleta solicitudes
 
-**Summary** (132 characters at most): Mira cómo tu currículum coincide con una oferta y si puedes tomar el puesto. Guarda empleos y rellena solicitudes con Otto Pro.
+**Summary** (132 characters at most): Mira cómo tu currículum coincide con una oferta y si puedes tomar el puesto. Guarda empleos y autocompleta solicitudes con Otto Pro.
 
 **Language:** Español.
 

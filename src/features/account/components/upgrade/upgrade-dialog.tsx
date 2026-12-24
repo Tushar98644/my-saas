@@ -21,7 +21,6 @@ import {
   type PlanId,
   type ProTool,
 } from "@/config/plans";
-import { TOPUP_LIMITS } from "@/config/topup";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { SessionUser } from "@/features/auth/lib/types";
@@ -29,10 +28,9 @@ import { useFirstMonth } from "@/features/billing/components/first-month";
 import { isKeptTool } from "@/features/billing/lib/usage/plan-limits-copy";
 import { TRASH_DAYS } from "@/features/resume/lib/store/history";
 import { usageCopy } from "@/features/billing/lib/usage/usage-copy";
+import { track } from "@/lib/analytics/client";
 import { BillingNote } from "./billing-note";
 import { SUPPORT_MAILTO } from "../copy";
-import { LazyAddCreditDialog } from "../lazy-dialogs";
-import { buysIn, centsIn, usdIn } from "./local-prices";
 import { PlanOffer } from "./plan-offer";
 import { SignInForm } from "../sign-in/sign-in-form";
 import { upgradeOffer } from "./upgrade-offer";
@@ -113,7 +111,6 @@ export function UpgradeDialog({
   const [startedOn, setStartedOn] = useState<string | null>(null);
   const [chosen, setChosen] = useState<PaidPlanId | null>(plan ?? null);
   const [pickedInterval, setPickedInterval] = useState<BillingInterval | null>(interval ?? null);
-  const [adding, setAdding] = useState(false);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
@@ -150,31 +147,6 @@ export function UpgradeDialog({
           : otto.limit.reached(feature, me?.usage?.[feature].limit, period);
   }
   const close = () => onOpenChange(false);
-  const credit = me?.billing.credit;
-  const creditOffer = feature !== undefined && credit?.usable === true;
-  const creditLine = creditOffer ? (
-    <p className="text-sm/6 text-muted">
-      {fmt(t.creditFrom, {
-        min: usdIn(format, TOPUP_LIMITS.minUsd),
-        buys: buysIn(t.credit, format, 1),
-      })}
-      {credit.balanceCents > 0
-        ? ` ${fmt(t.balance, { balance: centsIn(format, credit.balanceCents) })}`
-        : ""}
-    </p>
-  ) : null;
-  const addCredit = (variant: "primary" | "secondary") =>
-    creditOffer ? (
-      <Button
-        variant={variant}
-        onClick={() => {
-          flushSync(close);
-          setAdding(true);
-        }}
-      >
-        {t.buttons.addCredit}
-      </Button>
-    ) : null;
   const replaceNoteId = useId();
   const replacing = tool === "resumes" && current === "free" ? (replace ?? null) : null;
   const replaceNote = replacing ? (
@@ -232,7 +204,10 @@ export function UpgradeDialog({
         cards={offer.cards}
         intervals={offer.intervals}
         interval={offer.interval}
-        onIntervalChange={setPickedInterval}
+        onIntervalChange={(picked) => {
+          setPickedInterval(picked);
+          track("pro_period_picked", { interval: picked, reason: tool ?? about ?? "account" });
+        }}
         onChoose={billingOff ? undefined : choose}
         focusPlan={target?.plan}
         pendingPlan={checkout.pending ? (chosen ?? target?.plan ?? null) : null}
@@ -241,7 +216,6 @@ export function UpgradeDialog({
         first={first}
       />
       <BillingNote mode={mode} />
-      {creditLine}
       {replaceNote}
     </div>
   );
@@ -256,22 +230,15 @@ export function UpgradeDialog({
     view = {
       message: limitLine ?? fmt(t.otto.biggest, { plan: PLANS[current].name }),
       title: feature ? t.title.reached : fmt(t.title.onPlan, { plan: PLANS[current].name }),
-      description: feature
-        ? fmt(creditOffer ? t.resetsCredit : t.resets, { when: periods.resetWhen(period) })
-        : undefined,
-      body: creditLine ?? undefined,
+      description: feature ? fmt(t.resets, { when: periods.resetWhen(period) }) : undefined,
       footer: (
         <>
           <Button variant="secondary" onClick={close}>
             {t.buttons.close}
           </Button>
-          <a
-            href={SUPPORT_MAILTO}
-            className={buttonClasses(creditOffer ? { variant: "secondary" } : undefined)}
-          >
+          <a href={SUPPORT_MAILTO} className={buttonClasses()}>
             {t.buttons.emailUs}
           </a>
-          {addCredit("primary")}
         </>
       ),
     };
@@ -327,32 +294,24 @@ export function UpgradeDialog({
             {t.buttons.emailUs}
           </a>
         </>
-      ) : replaceKey || creditOffer ? (
-        <>
-          {replaceKey}
-          {addCredit("secondary")}
-        </>
-      ) : null,
+      ) : (
+        replaceKey
+      ),
     };
   }
 
   return (
-    <>
-      <Dialog
-        open={open}
-        onOpenChange={onOpenChange}
-        size={view.size ?? "md"}
-        art={ART[about ?? tool ?? "jobs"]}
-        title={view.title}
-        description={view.description}
-        illustration={view.message ? <OttoWords live={false} message={view.message} /> : undefined}
-        footer={view.footer}
-      >
-        {view.body}
-      </Dialog>
-      {creditOffer || adding ? (
-        <LazyAddCreditDialog open={adding} onOpenChange={setAdding} next={next ?? null} />
-      ) : null}
-    </>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size={view.size ?? "md"}
+      art={ART[about ?? tool ?? "jobs"]}
+      title={view.title}
+      description={view.description}
+      illustration={view.message ? <OttoWords live={false} message={view.message} /> : undefined}
+      footer={view.footer}
+    >
+      {view.body}
+    </Dialog>
   );
 }

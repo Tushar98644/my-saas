@@ -1,5 +1,6 @@
 // Uses POSTGRES_URL (pooler): GitHub's IPv4-only runners can't reach the IPv6-only direct host.
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { option } from "./args";
 
 type Builder = {
   onLoad: (options: { filter: RegExp }, load: () => { contents: string; loader: "js" }) => void;
@@ -36,11 +37,6 @@ const { tradeTitles } = await import("@/features/jobs/lib/match/title-vectors-ci
 const { bucketName } = await import("@/features/jobs/lib/files/layout");
 const { R2Client, r2ConfigFromEnv } = await import("@/lib/r2/client");
 const { BOARD_SEEDS, WORLDWIDE_SEEDS } = await import("@/features/jobs/lib/read/seeds");
-
-function flag(name: string): string | null {
-  const index = process.argv.indexOf(name);
-  return index === -1 ? null : (process.argv[index + 1] ?? null);
-}
 
 async function dropSiteCache(): Promise<void> {
   const base = process.env.OTTO_APP_URL?.trim().replace(/\/+$/, "");
@@ -177,28 +173,29 @@ async function main() {
     );
     process.exit(1);
   }
-  const minutes = Number(flag("--minutes") ?? 45);
-  const workers = Number(flag("--workers") ?? 4);
+  const minutes = Number(option("--minutes") ?? 45);
+  const workers = Number(option("--workers") ?? 4);
   if (!(minutes > 0) || !Number.isInteger(workers) || workers < 1) {
     console.error("--minutes takes a number, e.g. --minutes 20; --workers a whole number, e.g. 8");
     process.exit(1);
   }
 
-  const collectId = flag("--collect");
-  const mergeDir = flag("--merge");
+  const collectId = option("--collect");
+  const mergeDir = option("--merge");
   if ((collectId || mergeDir) && !process.env.JOB_DB_DIR?.trim()) {
     console.error("--collect and --merge work on the CI job database: set JOB_DB_DIR.");
     process.exit(1);
   }
   if (collectId) {
-    const out = flag("--out");
+    const out = option("--out");
     if (!out) {
       console.error("--collect N needs --out FILE");
       process.exit(1);
     }
     return collect(Number(collectId), out, minutes, workers);
   }
-  if (mergeDir) return merge(mergeDir, minutes, Number(flag("--wait") ?? 0), flag("--titles"));
+  if (mergeDir)
+    return merge(mergeDir, minutes, Number(option("--wait") ?? 0), option("--titles") ?? null);
 
   const rebuild = !process.argv.includes("--defer-rebuild");
   const db = await openJobDb(ingestConnections(workers));

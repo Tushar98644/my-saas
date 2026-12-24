@@ -2,7 +2,12 @@ import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { JobMatchesResponse } from "@/features/jobs/lib/types";
 import { JOB_MATCHES, MATCHES_KEY } from "./keys";
-import { forgetPassedMatch, recallMatches, rememberShownMatches } from "./matches-memory";
+import {
+  forgetPassedMatch,
+  keptMatches,
+  recallMatches,
+  rememberShownMatches,
+} from "./matches-memory";
 import { JOB_MATCHES_STALE_MS } from "./options";
 
 const NOW = Date.UTC(2026, 11, 24, 9);
@@ -53,4 +58,13 @@ it("never brings back a job the person passed", () => {
   expect(recalled(NOW).ids).toEqual(["d"]);
   forgetPassedMatch("d");
   expect(kept.has(MATCHES_KEY)).toBe(false);
+});
+
+it("hands Home the last list of the same account for a day, and nobody else's", () => {
+  rememberShownMatches(KEY, list(["a", "b"]), NOW);
+  const ids = (userId: string, now: number) => keptMatches(userId, now)?.jobs.map(({ id }) => id);
+  expect(ids("me", NOW + 20 * HOUR)).toEqual(["a", "b"]);
+  expect(ids("me", NOW + 24 * HOUR)).toBeUndefined();
+  expect(ids("you", NOW)).toBeUndefined();
+  expect(kept.has(MATCHES_KEY)).toBe(true);
 });

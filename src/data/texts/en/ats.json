@@ -92,6 +92,7 @@
     "aside": "Next steps and more guides",
     "sideTitle": "Applying through {name}?",
     "sideText": "See which of the job's skills your resume shows. Free, no sign-in.",
+    "sideExtension": "On Pro, <link>Otto for Chrome</link> fills in {name} applications from your resume.",
     "moreTitle": "More ATS guides",
     "templatesLink": "ATS-friendly resume templates",
     "compareLink": "How Otto compares with other tools",

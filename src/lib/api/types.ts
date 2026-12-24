@@ -11,7 +11,6 @@ import {
   type UsagePeriod,
   type UsageSnapshot,
 } from "@/config/plans";
-import { TOPUP_LIMITS } from "@/config/topup";
 import { oneLine } from "@/lib/ai/text";
 import { CONTENT_LANGS } from "@/i18n/languages";
 import type { CoverLetterResult, FixResult, TailorResult } from "@/lib/ai/types";
@@ -19,7 +18,6 @@ import type { Application } from "@/features/applications/lib/schema";
 import type { ApplicationThread } from "@/features/applications/lib/thread";
 import type { ScreeningQuestion } from "@/features/jobs/lib/ats/types";
 import type { AuthMode, SessionUser } from "@/features/auth/lib/types";
-import type { CreditEntry } from "@/features/billing/lib/credit-types";
 import type { PromoOffer } from "@/features/billing/lib/promo-code";
 import type { BillingMode } from "@/features/billing/lib/types";
 import type { RecruiterReport } from "@/features/resume/lib/checks/types";
@@ -256,18 +254,6 @@ export const CheckoutRequestSchema = z.object({
   next: z.string().max(512).optional(),
 });
 export type CheckoutRequestBody = z.input<typeof CheckoutRequestSchema>;
-
-export const TopupRequestSchema = z.object({
-  usd: z.number().int().min(TOPUP_LIMITS.minUsd).max(TOPUP_LIMITS.maxUsd),
-  next: z.string().max(512).optional(),
-});
-export type TopupRequestBody = z.input<typeof TopupRequestSchema>;
-
-export type CreditActivityResponse = {
-  ok: true;
-  credit: CreditInfo;
-  activity: CreditEntry[];
-};
 
 export { FeedbackRequestSchema } from "@/features/feedback/lib/validation";
 export type { FeedbackRequestBody } from "@/features/feedback/lib/types";

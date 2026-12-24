@@ -107,6 +107,7 @@ export function Rail({
           <button
             type="button"
             className={btn("light", "sm", "w-full shadow-none hover:shadow-none")}
+            data-pro
             onClick={() => openProSheet("rail")}
           >
             {fmt(t.seePro, { price: `$${PRO_FROM_USD}` })}

@@ -5,6 +5,9 @@ import { CLICHES, UNBACKED, upgradedVerbs } from "./writing-guards";
 
 // The browser reads these back, so a warning goes away once an edit fixes it.
 
+export const NUMBER_WARNING =
+  "Put your real figure in [number], or cut it. Otto never guesses numbers.";
+
 export function fillInWarning(blanks: readonly string[], hint: string): string {
   return `Fill in ${blanks.join(", ")} ${hint}`;
 }
@@ -103,7 +106,6 @@ export function liveWarnings(
 
 export type WarningWords = Translation<typeof ottoEn.warnings>;
 
-const NUMBER_WARNING = "Put your real figure in [number], or cut it. Otto never guesses numbers.";
 const HINTS: Readonly<Record<string, keyof WarningWords["fillIn"]>> = {
   "before you send it.": "send",
   "before you send it. Otto never guesses numbers.": "sendNumbers",

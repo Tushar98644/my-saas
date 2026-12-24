@@ -1,13 +1,14 @@
-const CODES = `AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ
+import NAMES from "@/data/places/names.json";
+
+export const COUNTRY_CODES: readonly string[] =
+  `AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ
 BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE
 EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR
 HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS
 LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL
 NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI
 SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY
-UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW`;
-
-export const COUNTRY_CODES: readonly string[] = CODES.split(/\s+/);
+UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW`.split(/\s+/);
 const CODE_SET = new Set(COUNTRY_CODES);
 
 export function isCountryCode(value: string): boolean {
@@ -104,100 +105,6 @@ const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const country = (code: string): Place => ({ kind: "country", code });
 const group = (name: PlaceGroup): Place => ({ kind: "group", group: name });
 
-const ALIASES: Array<[string, string]> = [
-  ["united states of america", "US"],
-  ["new jersey", "US"],
-  ["new mexico", "US"],
-  ["america", "US"],
-  ["great britain", "GB"],
-  ["britain", "GB"],
-  ["england", "GB"],
-  ["scotland", "GB"],
-  ["wales", "GB"],
-  ["northern ireland", "GB"],
-  ["czech republic", "CZ"],
-  ["holland", "NL"],
-  ["sverige", "SE"],
-  ["danmark", "DK"],
-  ["norge", "NO"],
-  ["suomi", "FI"],
-  ["deutschland", "DE"],
-  ["österreich", "AT"],
-  ["schweiz", "CH"],
-  ["suisse", "CH"],
-  ["svizzera", "CH"],
-  ["nederland", "NL"],
-  ["belgië", "BE"],
-  ["belgique", "BE"],
-  ["españa", "ES"],
-  ["italia", "IT"],
-  ["polska", "PL"],
-  ["česko", "CZ"],
-  ["česká republika", "CZ"],
-  ["magyarország", "HU"],
-  ["brasil", "BR"],
-  ["new south wales", "AU"],
-  ["new england", "US"],
-  ["turkey", "TR"],
-  ["china", "CN"],
-  ["hong kong", "HK"],
-  ["macau", "MO"],
-  ["burma", "MM"],
-  ["myanmar", "MM"],
-  ["ivory coast", "CI"],
-  ["korea", "KR"],
-  ["south korea", "KR"],
-  ["uae", "AE"],
-  ["emirates", "AE"],
-  ["california", "US"],
-  ["new york", "US"],
-  ["texas", "US"],
-  ["florida", "US"],
-  ["washington", "US"],
-  ["massachusetts", "US"],
-  ["illinois", "US"],
-  ["colorado", "US"],
-  ["san francisco", "US"],
-  ["bay area", "US"],
-  ["seattle", "US"],
-  ["austin", "US"],
-  ["boston", "US"],
-  ["chicago", "US"],
-  ["los angeles", "US"],
-  ["denver", "US"],
-  ["nyc", "US"],
-  ["ontario", "CA"],
-  ["british columbia", "CA"],
-  ["quebec", "CA"],
-  ["alberta", "CA"],
-  ["toronto", "CA"],
-  ["vancouver", "CA"],
-  ["montreal", "CA"],
-  ["london", "GB"],
-  ["manchester", "GB"],
-  ["edinburgh", "GB"],
-  ["berlin", "DE"],
-  ["munich", "DE"],
-  ["hamburg", "DE"],
-  ["paris", "FR"],
-  ["amsterdam", "NL"],
-  ["dublin", "IE"],
-  ["madrid", "ES"],
-  ["barcelona", "ES"],
-  ["lisbon", "PT"],
-  ["stockholm", "SE"],
-  ["warsaw", "PL"],
-  ["zurich", "CH"],
-  ["bangalore", "IN"],
-  ["bengaluru", "IN"],
-  ["sydney", "AU"],
-  ["melbourne", "AU"],
-  ["tokyo", "JP"],
-  ["sao paulo", "BR"],
-  ["são paulo", "BR"],
-  ["mexico city", "MX"],
-];
-
 const GROUP_PATTERNS: Array<[RegExp, PlaceGroup]> = [
   [/\b(?:European Union|E\.U\.|EU)(?!\w)(?!\.\w)/g, "eu"],
   [/\bEurope(?:an)?\b(?!\s+Union)/gi, "europe"],
@@ -223,93 +130,6 @@ const STATE_PATTERN = new RegExp(
 );
 const PROVINCE_SET = set(PROVINCES);
 
-const CITIES: Record<string, string> = {
-  US:
-    "alabama|alaska|arizona|arkansas|connecticut|delaware|hawaii|idaho|indiana|iowa|kansas|kentucky|" +
-    "louisiana|maine|maryland|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|" +
-    "new hampshire|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|" +
-    "south carolina|south dakota|tennessee|utah|vermont|virginia|west virginia|wisconsin|wyoming|" +
-    "district of columbia|washington dc|washington, d.c.|atlanta|miami|dallas|houston|phoenix|" +
-    "philadelphia|pittsburgh|portland|san diego|salt lake city|minneapolis|detroit|nashville|raleigh|" +
-    "baltimore|palo alto|mountain view|menlo park|sunnyvale|santa clara|redwood city|oakland|" +
-    "sacramento|brooklyn|manhattan|indianapolis|kansas city|st. louis|saint louis|las vegas|orlando|" +
-    "tampa|irvine|san mateo|boulder|ann arbor|cincinnati|cleveland|milwaukee|hartford|new haven|" +
-    "bridgeport|providence|honolulu|albuquerque|tucson|scottsdale|plano|fort worth|san antonio|" +
-    "jacksonville|silicon valley|lehi|bellevue|redmond|santa monica|pasadena|emeryville|stamford|" +
-    "jersey city|hoboken|reston|mclean|herndon|bethesda|des moines|omaha|boise|louisville|" +
-    "new orleans|south san francisco|cupertino|san bruno|foster city|burlingame",
-  CA: "manitoba|saskatchewan|nova scotia|new brunswick|ottawa|calgary|edmonton|winnipeg|halifax|mississauga",
-  IN:
-    "delhi|new delhi|mumbai|bombay|pune|hyderabad|chennai|kolkata|calcutta|gurgaon|gurugram|noida|" +
-    "ahmedabad|jaipur|kochi|cochin|coimbatore|chandigarh|indore|lucknow|bhubaneswar|" +
-    "thiruvananthapuram|trivandrum|visakhapatnam|nagpur|mysore|mysuru|vadodara|surat|mohali|" +
-    "karnataka|maharashtra|telangana|tamil nadu|kerala|haryana|uttar pradesh|west bengal|gujarat|" +
-    "rajasthan|andhra pradesh|odisha|goa",
-  GB: "bristol|glasgow|leeds|liverpool|belfast|cardiff|milton keynes|oxford|nottingham|sheffield",
-  IE: "galway|limerick",
-  FR: "lyon|lille|marseille|toulouse|bordeaux|nantes|cannes|montpellier|grenoble|sophia antipolis",
-  DE: "frankfurt|cologne|köln|stuttgart|düsseldorf|dusseldorf|leipzig|dresden|nuremberg|karlsruhe",
-  NL: "rotterdam|utrecht|eindhoven|the hague",
-  BE: "brussels|bruxelles|brussel|antwerp|ghent",
-  CH: "geneva|lausanne|basel|bern",
-  AT: "vienna|wien|graz",
-  IT: "milan|milano|rome|turin|torino|bologna",
-  ES: "seville|bilbao|malaga|málaga",
-  PT: "porto|braga",
-  CZ: "prague|brno",
-  PL: "krakow|kraków|wroclaw|wrocław|gdansk|gdańsk|poznan|poznań|katowice",
-  DK: "copenhagen|aarhus",
-  NO: "oslo",
-  SE: "gothenburg|malmö|malmo",
-  FI: "helsinki|tampere",
-  HU: "budapest",
-  RO: "bucharest|cluj-napoca|cluj",
-  BG: "sofia",
-  UA: "kyiv|kiev|lviv",
-  LT: "vilnius|kaunas",
-  LV: "riga",
-  EE: "tallinn",
-  HR: "zagreb",
-  RS: "belgrade",
-  SI: "ljubljana",
-  SK: "bratislava",
-  GR: "thessaloniki",
-  TR: "istanbul|ankara|izmir",
-  AM: "yerevan",
-  GE: "tbilisi",
-  AZ: "baku",
-  IL: "tel aviv|tel aviv-yafo|jerusalem|haifa|herzliya",
-  AE: "dubai|abu dhabi",
-  SA: "riyadh|jeddah",
-  QA: "doha",
-  EG: "cairo",
-  MA: "casablanca",
-  NG: "lagos|abuja",
-  KE: "nairobi",
-  GH: "accra",
-  ZA: "johannesburg|cape town|durban|pretoria",
-  MY: "kuala lumpur|penang",
-  ID: "jakarta",
-  PH: "manila|makati|cebu",
-  TH: "bangkok",
-  VN: "ho chi minh city|saigon|hanoi|da nang",
-  KR: "seoul|busan",
-  CN: "shanghai|beijing|shenzhen|guangzhou|hangzhou|chengdu|wuhan|nanjing|suzhou",
-  TW: "taipei",
-  JP: "osaka|kyoto|fukuoka|yokohama",
-  AU: "brisbane|adelaide|canberra",
-  NZ: "auckland|wellington|christchurch",
-  PK: "karachi|lahore|islamabad",
-  BD: "dhaka",
-  LK: "colombo",
-  NP: "kathmandu",
-  AR: "buenos aires",
-  CO: "bogota|bogotá|medellin|medellín",
-  UY: "montevideo",
-  MX: "guadalajara|monterrey",
-  BR: "rio de janeiro|curitiba|belo horizonte|porto alegre|florianopolis|florianópolis|recife|sao jose dos campos|são josé dos campos",
-};
-
 const AMBIGUOUS = new Set(["georgia", "jordan", "chad", "jersey"]);
 const NO_PLACE = ["new scotland", "beth israel", "mount israel"];
 
@@ -326,10 +146,10 @@ function namedPlaces(cities: boolean): NameMatcher {
       codes.set(name.toLowerCase(), code);
     }
   }
-  for (const [name, code] of ALIASES) codes.set(name, code);
+  for (const [name, code] of Object.entries(NAMES.aliases)) codes.set(name, code);
   for (const name of NO_PLACE) codes.set(name, "");
   if (cities)
-    for (const [code, names] of Object.entries(CITIES))
+    for (const [code, names] of Object.entries(NAMES.cities))
       for (const name of names.split("|")) codes.set(name, code);
   const names = [...codes.keys()].sort((a, b) => b.length - a.length).map(escape);
   const matcher = {

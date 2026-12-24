@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { ENABLED_LOCALES } from "@/i18n/config";
+import { ENABLED_LOCALES, type Locale } from "@/i18n/config";
 import { localizedPath } from "@/i18n/pages";
 import type { CompanyPageData } from "@/features/jobs/lib/companies/company-pages";
 import { TEST_ASSETS } from "@/lean/assets";
 import companyRow from "@/lean/fixtures/company.json";
+import { atsGuideIn, renderAtsGuide } from "./ats";
 import { renderCompany } from "./company";
 
 vi.mock("@/content/kept", () => import("@/content/kept-all"));
@@ -29,7 +30,7 @@ describe("a company's page", () => {
           new RegExp(`<a href="?${view}\\?job=${id}"? rel="?nofollow"? data-j=`),
         );
       expect(count(html, new RegExp(`<a href="?${view}"? rel="?nofollow"?>`, "g"))).toBe(1);
-      expect(count(html, new RegExp(`href="?${view}\\?pro=month"? rel="?nofollow`, "g"))).toBe(1);
+      expect(count(html, new RegExp(`href="?${view}\\?pro=week"? rel="?nofollow`, "g"))).toBe(1);
       expect(html).not.toContain("&lt;link>");
     }
   });
@@ -93,6 +94,64 @@ describe("a company's page", () => {
     expect(html).not.toContain("FAQPage");
   });
 
+  const DAY = "<time datetime=2026-12-24>Dec 24, 2026</time>";
+  const bare = async (row: CompanyPageData, locale: Locale = "en") =>
+    (await renderCompany(locale, row, TEST_ASSETS)).replace(/="([^"\s<>]+)"/g, "=$1");
+  const lede = async (row: CompanyPageData, locale: Locale = "en") =>
+    /<h1>[^<]*<\/h1><\/div><p>([\s\S]*?)<\/p>/.exec(await bare(row, locale))![1]!;
+
+  it("answers whether the company is hiring in its first sentence, with the day and our name", async () => {
+    expect(await lede(FULL)).toBe(
+      `Yes, Acme is hiring: 90 open jobs as of ${DAY}, counted by Otto Sensei. They are read every day from the company's own careers page.`,
+    );
+    expect(await lede({ ...FULL, jobs: 1, sources: ["workday", "remoteok"] })).toBe(
+      `Yes, Acme is hiring: 1 open job as of ${DAY}, counted by Otto Sensei. It is read every day from the company's careers page and public job boards.`,
+    );
+    expect(await lede(FULL, "de")).toMatch(
+      /^Ja, Acme stellt ein: 90 offene Stellen, Stand <time datetime=2026-12-24>[^<]+<\/time>, gezählt von Otto Sensei\. /,
+    );
+    expect(await lede(FULL, "pt-BR")).toMatch(
+      /: 90 vagas abertas, contadas pelo Otto Sensei em <time datetime=2026-12-24>[^<]+<\/time>\. /,
+    );
+    expect(descriptionOf(await renderCompany("en", FULL, TEST_ASSETS))).toMatch(
+      /^Yes, Acme is hiring: 90 open jobs, counted by Otto Sensei\. /,
+    );
+  });
+
+  it("says a company without open jobs has none, with the day and our name", async () => {
+    const none = { ...FULL, jobs: 0, remote: 0, hybrid: 0, detail: { ...FULL.detail, jobs: [] } };
+    expect(await lede(none)).toBe(`Acme has no open jobs as of ${DAY}, by Otto Sensei's count.`);
+    const html = await renderCompany("en", none, TEST_ASSETS);
+    expect(descriptionOf(html)).toBe("Acme had no open jobs when Otto Sensei last counted.");
+    expect(html).not.toContain("Is Acme hiring?");
+  });
+
+  it("asks and answers the two questions people put to an assistant, and prints no day it doesn't have", async () => {
+    const html = await bare(FULL);
+    for (const text of [
+      `<summary>Is Acme hiring?</summary><p>Yes, Acme is hiring: 90 open jobs as of ${DAY}, counted by Otto Sensei.</p>`,
+      `<summary>How many open jobs does Acme have?</summary><p>Acme has 90 open jobs as of ${DAY}, counted by Otto Sensei.</p>`,
+    ])
+      expect(html).toContain(text);
+    const undated = await renderCompany("en", acme(9), TEST_ASSETS);
+    expect(await lede(acme(9))).toMatch(
+      /^Yes, PwC is hiring: 9 open jobs, counted by Otto Sensei\. /,
+    );
+    for (const text of ["<time", "{date}", "Is PwC hiring?"]) expect(undated).not.toContain(text);
+  });
+
+  it("links the extension where it fills the company's hiring system, and nowhere else", async () => {
+    const card = async (row: CompanyPageData, locale: "en" | "de" = "en") =>
+      /id=apply-title[\s\S]*?<\/section>/.exec(await bare(row, locale))![0];
+    expect(await card(FULL)).toContain(
+      "On Pro, <a href=/chrome-extension>Otto for Chrome</a> fills in Workday applications from your resume.",
+    );
+    expect(await card(FULL, "de")).toContain("<a href=/de/chrome-extension>Otto für Chrome</a>");
+    const other = await card({ ...FULL, source: "workable", sources: ["workable"] });
+    expect(other).toContain("on Workable");
+    expect(other).not.toContain("chrome-extension");
+  });
+
   it("leaves out each line it has no fact for, as on a row from before they were read", async () => {
     const html = await renderCompany("en", { ...ROW, source: "remoteok" }, TEST_ASSETS);
     for (const id of ["pay-title", "By country", "internships", "new jobs in the 7 days"])
@@ -134,7 +193,7 @@ describe("a company's page", () => {
 
   it("says what the company does, with its website and facts, each only when we know it", async () => {
     const html = await renderCompany("en", FULL, TEST_ASSETS, { about: ABOUT });
-    expect(html).toContain("<b>Irish-American payment technology company.</b> 90 open jobs");
+    expect(html).toContain("<b>Irish-American payment technology company.</b> Yes, Acme is hiring");
     expect(html).toMatch(
       /<a href="?https:\/\/www\.acme\.com\/"? target="?_blank"? rel="noopener noreferrer nofollow"[^>]*>acme\.com<\/a>/,
     );
@@ -215,5 +274,21 @@ describe("a company's page", () => {
       [1, 2].map(() => renderCompany("en", acme(9), TEST_ASSETS)),
     );
     expect(one).toBe(two);
+  });
+});
+
+describe("a hiring system's guide", () => {
+  it("links the extension from the side card of a system it fills, and of no other", async () => {
+    const side = async (id: "workday" | "icims", locale: Locale = "en") =>
+      /side-cta-title[\s\S]*?<\/p>/
+        .exec(await renderAtsGuide(locale, await atsGuideIn(locale, id), TEST_ASSETS))![0]
+        .replace(/="([^"\s<>]+)"/g, "=$1");
+    expect(await side("workday")).toContain(
+      "On Pro, <a href=/chrome-extension>Otto for Chrome</a> fills in Workday applications from your resume.",
+    );
+    expect(await side("workday", "fr")).toContain(
+      "<a href=/fr/chrome-extension>Otto pour Chrome</a>",
+    );
+    expect(await side("icims")).not.toContain("chrome-extension");
   });
 });

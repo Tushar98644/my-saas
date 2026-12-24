@@ -10,7 +10,7 @@ export const FULL_POST_BUDGET_MS = 6_000;
 
 type Stored = Pick<JobDetail, "source" | "board" | "externalId" | "url" | "description" | "closed">;
 
-function targetOf(job: Stored, url: URL): JobTarget | null {
+function targetOf(job: Stored, url: URL): JobTarget {
   const { board, externalId: id } = job;
   switch (job.source) {
     case "greenhouse":
@@ -27,38 +27,9 @@ function targetOf(job: Stored, url: URL): JobTarget | null {
       return { kind: "recruitee", url, company: board, slug: id };
     case "personio":
       return { kind: "personio", url, host: url.hostname, id };
-    case "workday":
-    case "gem":
-    case "pinpoint":
-    case "jobvite":
-    case "teamtailor":
-    case "homerun":
-    case "jazzhr":
-    case "zoho":
-    case "jobscore":
-    case "successfactors":
-    case "phenom":
-    case "hrmos":
-    case "manatal":
-    case "hirehive":
-    case "softgarden":
-    case "pageup":
-    case "easycruit":
-    case "talentsoft":
-    case "jobicy":
-    case "usajobs":
+    // Only a source whose text is read live gets here (liveTarget): its page is read as any other.
+    default:
       return { kind: "page", url, greenhouseId: null, ashbyId: null };
-    case "himalayas":
-    case "remoteok":
-    case "jobtech":
-    case "mpsv":
-    case "teachingvacancies":
-    case "seasonaljobs":
-    case "taiwanjobs":
-    case "nhsjobs":
-    case "trudvsem":
-    case "google":
-      return null;
   }
 }
 

@@ -24,9 +24,6 @@
     "thanksDetail": "Your upgrade can take a minute to appear.",
     "cancelled": "Checkout cancelled",
     "nothingCharged": "Nothing was charged.",
-    "credit": "Thanks! Your credit is on its way.",
-    "creditDetail": "It can take a minute to show here.",
-    "goBack": "Go back",
     "testMode": "Test mode: you're back on Free."
   },
   "tabs": {
@@ -108,54 +105,6 @@
     "hideRest": "Hide other limits",
     "showRest": "Show all limits",
     "basicReader": "Uploads past the AI reads still work, read by the basic reader."
-  },
-  "credit": {
-    "title": "Credit",
-    "neverExpires": "Never expires",
-    "about": {
-      "one": "about {count} tailored version",
-      "other": "about {count} tailored versions"
-    },
-    "none": "No credit yet",
-    "usable": "Used only once this month's allowance runs out.",
-    "waits": "Credit works on {pro}. Your balance waits until your plan is active.",
-    "add": "Add credit",
-    "buys": "{price} = {list}",
-    "or": "{list} or {last}",
-    "from": "{buys}. From {min}, in whole dollars.",
-    "hideHistory": "Hide credit history",
-    "showHistory": "Show credit history",
-    "historyFailed": "Couldn't load your credit history",
-    "nothing": "Nothing yet.",
-    "added": "Credit added",
-    "takenBack": "Credit taken back after a refund",
-    "aiHelp": "AI help",
-    "labels": {
-      "tailor": {
-        "one": "{count} tailored version",
-        "other": "{count} tailored versions"
-      },
-      "letter": {
-        "one": "{count} cover letter",
-        "other": "{count} cover letters"
-      },
-      "answer": {
-        "one": "{count} form answer",
-        "other": "{count} form answers"
-      },
-      "fix": {
-        "one": "{count} line fix",
-        "other": "{count} line fixes"
-      },
-      "import": {
-        "one": "{count} AI resume read",
-        "other": "{count} AI resume reads"
-      },
-      "draft": {
-        "one": "{count} Build with Otto draft",
-        "other": "{count} Build with Otto drafts"
-      }
-    }
   },
   "payment": {
     "title": "Payment method",
@@ -242,7 +191,6 @@
     "cancel": "Cancel",
     "cancelsPlan": "This also cancels your plan",
     "endsNow": "Your paid plan ends right away, and you won't be charged again.",
-    "credit": "Your {credit} of credit is removed with it and can't be used again.",
     "browser": "Resumes saved in this browser are cleared too.",
     "word": "DELETE",
     "type": "Type <b>{word}</b> to confirm"

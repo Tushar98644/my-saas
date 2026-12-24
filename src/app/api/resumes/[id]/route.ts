@@ -10,8 +10,6 @@ import type { PutResumeResult, ResumeAnswer } from "@/features/resume/lib/sync/a
 import { proToolRequired } from "../../pro-tools";
 import { copiesFull, deleteBackup, oneBackup, saveBackup } from "../backups";
 
-export const runtime = "nodejs";
-
 type Context = { params: Promise<{ id: string }> };
 
 const SIGN_IN = "Sign in to sync your resumes.";

@@ -3,6 +3,7 @@
 import { LOGO } from "@/lib/assets/logo";
 import { useEffect, useRef, useState } from "react";
 import { hoverIntent } from "@/features/dashboard/components/hover-intent";
+import { ACCOUNT_CIRCLE } from "@/components/site/account-circle";
 import { IntentLink } from "@/components/site/intent-link";
 import { ROUTES } from "@/components/site/routes";
 import { useMessages } from "@/i18n/client";
@@ -168,6 +169,7 @@ export function SiteNav({
                 <button
                   type="button"
                   className={btn("ink", "md", "max-sm:hidden")}
+                  data-pro
                   onClick={() => openProSheet("nav")}
                 >
                   {t.getPro}
@@ -333,7 +335,7 @@ function AccountMenu({
     <div ref={box} className="relative">
       <button
         type="button"
-        className="grid size-9 cursor-pointer place-items-center rounded-full bg-pen-700 text-[14px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pen-500 pointer-coarse:size-10"
+        className={ACCOUNT_CIRCLE}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={fmt(t.account, { email })}

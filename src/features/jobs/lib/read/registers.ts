@@ -24,6 +24,7 @@ import {
   trudvsemRegion,
 } from "./parsers/trudvsem";
 import type { RegisterSource } from "../types";
+import { DAY_MS } from "@/lib/time";
 
 // Each read is the whole list, saved as a snapshot, so an ad the register drops closes.
 
@@ -142,8 +143,6 @@ export async function readGoogleCareers(get: RegisterFetch): Promise<RawJob[]> {
   if (jobs.length === 0) throw new FeedShapeError("google");
   return jobs;
 }
-
-const DAY_MS = 86_400_000;
 
 // A refusal is final and never asked again.
 async function again<T>(

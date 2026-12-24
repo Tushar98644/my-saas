@@ -3,7 +3,6 @@ import { NO_STORE, ok } from "@/lib/api/respond";
 import type { ResumeList } from "@/features/resume/lib/sync/api-types";
 import { KnownResumesSchema, listBackups } from "./backups";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const SIGN_IN = "Sign in to sync your resumes.";

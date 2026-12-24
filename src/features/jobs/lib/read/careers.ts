@@ -49,6 +49,30 @@ export const SF_HOST =
 
 const SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 
+// "*" stands for the board's token.
+const CAREERS_PAGES: Partial<Record<JobSourceId, string>> = {
+  greenhouse: "https://job-boards.greenhouse.io/*",
+  lever: "https://jobs.lever.co/*",
+  ashby: "https://jobs.ashbyhq.com/*",
+  workable: "https://apply.workable.com/*/",
+  recruitee: "https://*.recruitee.com/",
+  personio: "https://*.jobs.personio.de/",
+  gem: "https://jobs.gem.com/*",
+  pinpoint: "https://*.pinpointhq.com/",
+  teamtailor: "https://*.teamtailor.com/jobs",
+  homerun: "https://*.homerun.co/",
+  jazzhr: "https://*.applytojob.com/apply",
+  jobscore: "https://careers.jobscore.com/careers/*",
+  levereu: "https://jobs.eu.lever.co/*",
+  manatal: "https://*.careers-page.com/",
+  hrmos: "https://hrmos.co/pages/*/jobs",
+  hirehive: "https://*.hirehive.com/",
+  softgarden: "https://*.softgarden.io/",
+  pageup: "https://careers.pageuppeople.com/*/cw/en/listing",
+  talentsoft: "https://*.talent-soft.com/",
+  easycruit: "https://*.easycruit.com/",
+};
+
 export function careersUrl(source: JobSourceId, token: string): string | null {
   if (source === "workday") {
     try {
@@ -73,49 +97,5 @@ export function careersUrl(source: JobSourceId, token: string): string | null {
   }
   if (source === "successfactors") return SF_HOST.test(token) ? `https://${token}/search/` : null;
   if (!SLUG.test(token)) return null;
-  const slug = encodeURIComponent(token);
-  switch (source) {
-    case "greenhouse":
-      return `https://job-boards.greenhouse.io/${slug}`;
-    case "lever":
-      return `https://jobs.lever.co/${slug}`;
-    case "ashby":
-      return `https://jobs.ashbyhq.com/${slug}`;
-    case "workable":
-      return `https://apply.workable.com/${slug}/`;
-    case "recruitee":
-      return `https://${slug}.recruitee.com/`;
-    case "personio":
-      return `https://${slug}.jobs.personio.de/`;
-    case "gem":
-      return `https://jobs.gem.com/${slug}`;
-    case "pinpoint":
-      return `https://${slug}.pinpointhq.com/`;
-    case "teamtailor":
-      return `https://${slug}.teamtailor.com/jobs`;
-    case "homerun":
-      return `https://${slug}.homerun.co/`;
-    case "jazzhr":
-      return `https://${slug}.applytojob.com/apply`;
-    case "jobscore":
-      return `https://careers.jobscore.com/careers/${slug}`;
-    case "levereu":
-      return `https://jobs.eu.lever.co/${slug}`;
-    case "manatal":
-      return `https://${slug}.careers-page.com/`;
-    case "hrmos":
-      return `https://hrmos.co/pages/${slug}/jobs`;
-    case "hirehive":
-      return `https://${slug}.hirehive.com/`;
-    case "softgarden":
-      return `https://${slug}.softgarden.io/`;
-    case "pageup":
-      return `https://careers.pageuppeople.com/${slug}/cw/en/listing`;
-    case "talentsoft":
-      return `https://${slug}.talent-soft.com/`;
-    case "easycruit":
-      return `https://${slug}.easycruit.com/`;
-    default:
-      return null;
-  }
+  return CAREERS_PAGES[source]?.replace("*", encodeURIComponent(token)) ?? null;
 }

@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { limiter } from "@/lib/r2/at-once";
 import { R2Client } from "@/lib/r2/client";
 import { bucketName, type Bucket } from "./layout";
 
@@ -53,20 +54,7 @@ async function noteHeld(bytes: number): Promise<void> {
 // begin() refuses the whole run, before anything is written, when it would pass a limit.
 export function r2Sink(client: R2Client, parallel = 32, maxBytes = R2_MAX_BYTES): FileSink {
   let ready = false;
-  let running = 0;
-  const waiting: (() => void)[] = [];
-  const slot = async () => {
-    if (running < parallel) {
-      running++;
-      return;
-    }
-    await new Promise<void>((resolve) => waiting.push(resolve));
-  };
-  const release = () => {
-    const next = waiting.shift();
-    if (next) next();
-    else running--;
-  };
+  const limited = limiter(parallel);
   return {
     async begin(plannedBytes, plannedFiles) {
       await client.budget?.room(plannedFiles);
@@ -77,12 +65,7 @@ export function r2Sink(client: R2Client, parallel = 32, maxBytes = R2_MAX_BYTES)
     },
     async put(bucket, key, bytes, meta) {
       if (!ready) throw new Error("r2Sink.begin() must run before any upload");
-      await slot();
-      try {
-        await client.put(bucketName(bucket), key, bytes, meta);
-      } finally {
-        release();
-      }
+      await limited(() => client.put(bucketName(bucket), key, bytes, meta));
     },
   };
 }

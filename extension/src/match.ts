@@ -3,7 +3,7 @@ import { REGION_NAMES, WORK_REGIONS, type WorkProfile } from "@/features/eligibi
 import type { EligibilityFinding } from "@/features/eligibility/lib/types";
 import type { ExtensionProfile } from "@/features/extension/lib/types";
 import { jobPlaces } from "@/features/jobs/lib/facts/job-places";
-import { acceptedPlaces, placeFit, placeLabel } from "@/features/jobs/lib/match/looking-for";
+import { acceptedPlaces, placeFit, placeLabel } from "@/features/jobs/lib/match/place-choice";
 import type { PlaceChoice } from "@/features/jobs/lib/types";
 import type { MatchCheck, MatchRow } from "@/features/match-check/lib/check";
 import { matchCheckFromText } from "@/features/match-check/lib/from-text";

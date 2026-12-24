@@ -26,7 +26,7 @@ import { useCompany, useFounders } from "./use-companies";
 import { useFit } from "../search/use-fit";
 import { useViewer } from "../search/use-viewer";
 import { PageLock } from "../search/page-lock";
-import { ListWaiting, useSlow } from "../ui/waiting";
+import { keptRows, ListWaiting, useSlow } from "../ui/waiting";
 import { type BoardWords, useBoardWords } from "../ui/words";
 import { btn, H1, CARD, LIST_CARD, PAGE, BackLink, EmptyState, Facts, LEDE } from "../ui/ui";
 
@@ -381,6 +381,7 @@ function Founders({ company }: { company: CompanyDetail }) {
           <button
             type="button"
             className={btn("light", "md", "mt-4")}
+            data-pro
             onClick={() => openProSheet("founders", c.founders.pro)}
           >
             <LockIcon />
@@ -638,7 +639,9 @@ function CompanyPage({ slug }: { slug: string }) {
   const narrow = useNarrow();
   const { data, openId, applied } = state;
   const jobs = data?.jobs ?? [];
-  const waiting = useSlow(state.loading);
+  const slow = useSlow(state.loading);
+  const kept = slow && jobs.length > 0;
+  const waiting = slow && !kept;
   const fit = useFit(
     data || !state.loading ? jobs.map((job) => job.id) : null,
     viewer.user?.id ?? null,
@@ -790,7 +793,7 @@ function CompanyPage({ slug }: { slug: string }) {
                       </button>
                     </EmptyState>
                   ) : null}
-                  <div>
+                  <div aria-busy={kept || undefined} className={keptRows(kept)}>
                     {board.locked && !waiting ? (
                       <PageLock
                         door={board.locked}

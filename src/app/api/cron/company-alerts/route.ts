@@ -1,7 +1,6 @@
 import { runCompanyAlerts } from "@/features/companies/lib/alerts/run";
 import { runCronRoute } from "@/lib/cron/run";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 

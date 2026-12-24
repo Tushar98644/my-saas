@@ -5,8 +5,6 @@ import { clearSession } from "@/features/auth/lib/session";
 import { log } from "@/lib/log";
 import { withApiLocale } from "@/lib/api/localize";
 
-export const runtime = "nodejs";
-
 // JSON-only: another site's auto-submitted form could still sign people out via Set-Cookie.
 export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {
   const crossSite = rejectCrossSite(req);

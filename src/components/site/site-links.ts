@@ -7,7 +7,7 @@ import { loadMessages } from "@/i18n/messages";
 import { localizer, pageKey, type Localize, type PageKey } from "@/i18n/pages";
 import { publishedPages } from "@/i18n/publish";
 import { BOARD_PATHS, hubAnchor, SEO_PATHS } from "@/content/paths";
-import { boardNav } from "./board-links";
+import { boardNav, type MemberNav } from "./board-links";
 
 // Shared by the App Router frame and the lean pages' shell, so they cannot drift.
 
@@ -32,6 +32,7 @@ export type SiteNavData = {
   menu: string;
   pricing: SiteLink;
   signIn: SiteLink;
+  member: MemberNav;
   dashboard: SiteLink;
   cta: { check: string };
 };

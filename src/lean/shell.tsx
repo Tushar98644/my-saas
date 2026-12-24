@@ -2,6 +2,7 @@
 import { LOGO } from "@/lib/assets/logo";
 import { BRAND } from "@/config/brand";
 import { LANGUAGE_NAMES, type Locale } from "@/i18n/config";
+import { fmt } from "@/i18n/fmt";
 import { loadMessages } from "@/i18n/messages";
 import {
   siteFooterData,
@@ -33,12 +34,16 @@ function Brand({ href }: { href: string }) {
   );
 }
 
+// a.ts splits these for a signed-in reader, and ends the last with the email.
+const memberWords = ({ links, getPro, saved, account }: SiteNavData["member"]) =>
+  [...links, getPro, saved, account].map((link) => fmt(link.label, { email: "" })).join("|");
+
 function Header({ nav }: { nav: SiteNavData }) {
   return (
     <header id="hd">
       <div>
         <Brand href={nav.home} />
-        <div id="mn">
+        <div id="mn" data-m={memberWords(nav.member)}>
           <nav aria-label={nav.navLabel}>
             {nav.links.map((link) => (
               <a href={link.href}>{link.label}</a>

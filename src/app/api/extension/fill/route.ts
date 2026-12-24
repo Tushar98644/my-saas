@@ -6,7 +6,6 @@ import { EXTENSION_LIMITS, type FillProfileResponse } from "@/features/extension
 import { ResumeIdSchema } from "@/features/extension/lib/validation";
 import { HOUR_MS } from "@/lib/time";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const LIMIT = { name: "fill", limit: 240, windowMs: HOUR_MS };

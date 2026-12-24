@@ -5,7 +5,6 @@ import type { EmailUpdates, EmailUpdatesResponse } from "@/features/notification
 import { readEmailUpdates, saveEmailUpdates } from "@/features/notifications/lib/updates";
 import { EmailUpdatesSchema } from "@/features/notifications/lib/validation";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const SIGN_IN = "Sign in to change your emails.";

@@ -51,7 +51,7 @@ import type { BoardData } from "./data";
 import { cityLabel } from "./display";
 import { kindOf } from "./kind-of";
 import { kindCode, OTHER, WORK_KINDS, type WorkKind } from "./kinds";
-import { byPay, currencyCounts, mainCurrency, middleOf, oddPay, PAY_MIN_N, yearlyMid } from "./pay";
+import { byPay, currencyCounts, mainCurrency, middleOf, oddPay, PAY_MIN_N, yearlyOf } from "./pay";
 import {
   BOARD_MAX_PAGE,
   BOARD_PAGE_SIZE,
@@ -659,13 +659,7 @@ const withBothHours = (mask: number) =>
 export const typeBits = (code: number): number =>
   code === FULL_OR_PART ? HOURS.reduce((mask, one) => mask | (1 << one), 0) : 1 << code;
 
-export function failsOf(
-  prep: Prepared,
-  query: Pick<BoardQuery, keyof JobFilters>,
-  now: number,
-): (row: number) => number {
-  const { posted } = prep.data.scan;
-  const { region, country } = prep;
+function failTest(query: Pick<BoardQuery, keyof JobFilters>, now: number) {
   const postedCut = query.posted === "any" ? 0 : toMinutes(now - POSTED_MS[query.posted]);
   const bits = <T>(values: readonly T[] | undefined, bitOf: (value: T) => number) =>
     (values ?? []).reduce((mask, value) => mask | (1 << bitOf(value)), 0);
@@ -680,12 +674,23 @@ export function failsOf(
     visa: query.visa ? 2 : 0,
     startup: query.startup ? 2 : 0,
   };
-  const marks = marksOf(prep);
   const failsAt = new Uint16Array(MARKS);
   for (const dim of Object.keys(masks) as (keyof typeof masks)[])
     if (masks[dim] !== 0)
       for (let mark = 0; mark < MARKS; mark++)
         if ((masks[dim] & (1 << MARK[dim](mark))) === 0) failsAt[mark]! |= DIM[dim];
+  return { failsAt, postedCut, regionMask, countrySet };
+}
+
+export function failsOf(
+  prep: Prepared,
+  query: Pick<BoardQuery, keyof JobFilters>,
+  now: number,
+): (row: number) => number {
+  const { posted } = prep.data.scan;
+  const { region, country } = prep;
+  const { failsAt, postedCut, regionMask, countrySet } = failTest(query, now);
+  const marks = marksOf(prep);
   return (i) => {
     let fails = failsAt[marks[i]!]!;
     if (posted[i]! < postedCut) fails |= DIM.posted;
@@ -784,9 +789,13 @@ function withLogo(prep: Prepared): Uint8Array {
   const index = logoIndex();
   let flags = logoFlags.get(prep);
   if (flags?.index !== index) {
-    const has = Uint8Array.from(prep.slugOf, (slug) =>
-      slug >= 0 && Object.hasOwn(index, prep.slugs[slug]!) ? 1 : 0,
-    );
+    const { slugOf } = prep;
+    const has = new Uint8Array(slugOf.length);
+    let slugs: string[] | null = null;
+    for (let company = 0; company < has.length; company++) {
+      const slug = slugOf[company]!;
+      if (slug >= 0 && Object.hasOwn(index, (slugs ??= prep.slugs)[slug]!)) has[company] = 1;
+    }
     logoFlags.set(prep, (flags = { index, has }));
   }
   return flags.has;
@@ -843,7 +852,11 @@ export function listBoard(prep: Prepared, filters: BoardFilters): BoardListing {
   const marks = marksOf(prep);
   const fresh = oldestShown(prep.data);
   const cuts = (["24h", "7d", "30d"] as const).map((age) => toMinutes(now - POSTED_MS[age]));
-  const failsAt = failsOf(prep, query, now);
+  const { failsAt, postedCut, regionMask, countrySet } = failTest(query, now);
+  const anyCountry = countrySet.size > 0;
+  // By a row's country plus 1, as -1 is none: a set is asked far slower, a million times a list.
+  const asked = new Uint8Array(COUNTRY_CODES.length + 1);
+  for (const at of countrySet) if (at >= 0) asked[at + 1] = 1;
 
   const passed = new Uint32Array(4 * MARKS);
   const ages = new Uint32Array(4);
@@ -857,6 +870,10 @@ export function listBoard(prep: Prepared, filters: BoardFilters): BoardListing {
     pay: new Uint32Array(2),
   };
   const dims = Object.keys(counts) as (keyof typeof counts)[];
+  // A row that fails one filter is counted by its mark here, and told apart after the loop.
+  const missed = new Uint32Array(dims.length * MARKS);
+  const slotOfBit = new Int8Array(32).fill(-1);
+  dims.forEach((dim, slot) => (slotOfBit[31 - Math.clz32(DIM[dim])] = slot));
   const regionSets = new Uint32Array(ALL_REGIONS + 1);
   const countryCounts = new Uint32Array(COUNTRY_CODES.length);
   const perCompany = new Uint32Array(prep.companyList.length);
@@ -890,7 +907,11 @@ export function listBoard(prep: Prepared, filters: BoardFilters): BoardListing {
     if (where !== null && !where(i)) continue;
     const tier = rank ? tierOf(prep, rank, i) : 0;
     if (tier === 2 && rank!.only) continue;
-    const fails = failsAt(i);
+    const mark = marks[i]!;
+    let fails = failsAt[mark]!;
+    if (p < postedCut) fails |= DIM.posted;
+    if (regionMask !== 0 && (regionMask & region[i]!) === 0) fails |= DIM.region;
+    if (anyCountry && asked[country[i]! + 1] !== 1) fails |= DIM.country;
     if ((fails & (fails - 1)) !== 0) continue;
     if (fails === 0) {
       const lead = foldInto(i);
@@ -908,12 +929,21 @@ export function listBoard(prep: Prepared, filters: BoardFilters): BoardListing {
       if (!byPaySort) tiers[tier]!.add(i, p);
       else if (payCode[i] === 0) unpaid.add(i, p);
     }
-    if (fails === 0) passed[age * MARKS + marks[i]!]!++;
+    if (fails === 0) passed[age * MARKS + mark]!++;
     else if (fails === DIM.posted) ages[age]!++;
-    else for (const dim of dims) if (fails === DIM[dim]) counts[dim][MARK[dim](marks[i]!)]!++;
+    else {
+      const slot = slotOfBit[31 - Math.clz32(fails)]!;
+      if (slot >= 0) missed[slot * MARKS + mark]!++;
+    }
     if (fails === 0 || fails === DIM.region) regionSets[region[i]!]!++;
     if ((fails === 0 || fails === DIM.country) && country[i]! >= 0) countryCounts[country[i]!]!++;
   }
+  dims.forEach((dim, slot) => {
+    for (let mark = 0; mark < MARKS; mark++) {
+      const n = missed[slot * MARKS + mark]!;
+      if (n !== 0) counts[dim][MARK[dim](mark)]! += n;
+    }
+  });
   for (let at = 0; at < passed.length; at++) {
     const n = passed[at]!;
     if (n === 0) continue;
@@ -1008,15 +1038,21 @@ export function roleFacet(counts: ArrayLike<number>): Partial<Record<WorkKind, n
 }
 
 function payByLevelOf(prep: Prepared, paidRows: readonly number[], world: boolean): PayByLevel {
+  if (paidRows.length === 0) return {};
   const { scan } = prep.data;
-  const counted = paidRows.filter((row) => prep.payOdd[row] !== 1);
+  const { payOdd } = prep;
+  const counted = paidRows.filter((row) => payOdd[row] !== 1);
   const main = mainCurrency(currencyCounts(scan, counted), world);
   if (!main) return {};
   const currency = currencyOfCode(main[0] << 3)!;
   const perLevel: number[][] = Array.from({ length: 8 }, () => []);
-  for (const row of counted)
-    if (currencyPart(scan.payCode[row]!) === main[0])
-      perLevel[prep.level[row]!]!.push(yearlyMid(scan, row));
+  const { level } = prep;
+  const { payCode } = scan;
+  const yearly = yearlyOf(scan);
+  for (let at = 0; at < counted.length; at++) {
+    const row = counted[at]!;
+    if (currencyPart(payCode[row]!) === main[0]) perLevel[level[row]!]!.push(yearly(row));
+  }
   const out: PayByLevel = {};
   SENIORITIES.forEach((level, code) => {
     const list = perLevel[code]!;

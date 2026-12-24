@@ -3,6 +3,7 @@ import { clip, cleanList, oneLine } from "@/lib/ai/text";
 import { bulletText } from "@/features/resume/lib/sections";
 import {
   emptyResume,
+  LIMITS,
   MAX_EXTRA_ITEMS,
   newBullet,
   newId,
@@ -120,14 +121,14 @@ function bulletsFrom(text: string, max: number): Bullet[] {
     .map((raw) => bulletText(raw) ?? raw.trim())
     .filter((value) => value !== "")
     .slice(0, max)
-    .map((value) => newBullet(clip(oneLine(value), 1_000)));
+    .map((value) => newBullet(clip(oneLine(value), LIMITS.bullet)));
 }
 
 function profileLinks(websites: string) {
   const urls = websites.match(/https?:\/\/[^\s,\]]+/gi) ?? [];
   return [...new Set(urls)]
-    .slice(0, 10)
-    .map((url) => ({ id: newId(), label: "Website", url: clip(url, 500) }));
+    .slice(0, LIMITS.links)
+    .map((url) => ({ id: newId(), label: "Website", url: clip(url, LIMITS.url) }));
 }
 
 function primaryValue(records: CsvRecord[], valueKey: string): string {
@@ -151,8 +152,8 @@ function linkedInToResume(csvs: LinkedInCsvs, now = Date.now()): LinkedInImport 
   }
   const skills = cleanList(
     read("skills", ["Name"]).map((r) => field(r, "Name")),
-    100,
-    100,
+    LIMITS.skillItems,
+    LIMITS.item,
   );
   const certifications = read("certifications", ["Name"]);
   const projects = read("projects", ["Title"]);
@@ -170,57 +171,57 @@ function linkedInToResume(csvs: LinkedInCsvs, now = Date.now()): LinkedInImport 
   resume.source = "import";
   resume.title = name ? `${name} (LinkedIn)` : "LinkedIn resume";
   resume.basics = {
-    name: clip(name, 200),
-    headline: profile ? line(field(profile, "Headline"), 200) : "",
-    email: line(primaryValue(read("emails", ["Email Address"]), "Email Address"), 254),
-    phone: line(primaryValue(read("phones", ["Number"]), "Number"), 50),
-    location: profile ? line(field(profile, "Geo Location", "Location"), 200) : "",
+    name: clip(name, LIMITS.text),
+    headline: profile ? line(field(profile, "Headline"), LIMITS.text) : "",
+    email: line(primaryValue(read("emails", ["Email Address"]), "Email Address"), LIMITS.email),
+    phone: line(primaryValue(read("phones", ["Number"]), "Number"), LIMITS.phone),
+    location: profile ? line(field(profile, "Geo Location", "Location"), LIMITS.text) : "",
     links: profile ? profileLinks(field(profile, "Websites")) : [],
   };
-  resume.summary = profile ? clip(field(profile, "Summary"), 3_000) : "";
+  resume.summary = profile ? clip(field(profile, "Summary"), LIMITS.summary) : "";
 
-  resume.experience = positions.slice(0, 40).map((r) => {
-    const startDate = line(field(r, "Started On"), 50);
+  resume.experience = positions.slice(0, LIMITS.experience).map((r) => {
+    const startDate = line(field(r, "Started On"), LIMITS.date);
     return {
       id: newId(),
-      company: line(field(r, "Company Name"), 200),
-      title: line(field(r, "Title"), 200),
-      location: line(field(r, "Location"), 200),
+      company: line(field(r, "Company Name"), LIMITS.text),
+      title: line(field(r, "Title"), LIMITS.text),
+      location: line(field(r, "Location"), LIMITS.text),
       startDate,
-      endDate: line(field(r, "Finished On"), 50) || (startDate ? PRESENT : ""),
-      bullets: bulletsFrom(field(r, "Description"), 40),
+      endDate: line(field(r, "Finished On"), LIMITS.date) || (startDate ? PRESENT : ""),
+      bullets: bulletsFrom(field(r, "Description"), LIMITS.experienceBullets),
     };
   });
 
-  resume.education = education.slice(0, 20).map((r) => {
+  resume.education = education.slice(0, LIMITS.education).map((r) => {
     const activities = field(r, "Activities");
     const notes = bulletsFrom(field(r, "Notes"), 18);
     return {
       id: newId(),
-      school: line(field(r, "School Name"), 200),
-      degree: line(field(r, "Degree Name", "Degree"), 200),
-      field: line(field(r, "Field Of Study", "Field of Study"), 200),
+      school: line(field(r, "School Name"), LIMITS.text),
+      degree: line(field(r, "Degree Name", "Degree"), LIMITS.text),
+      field: line(field(r, "Field Of Study", "Field of Study"), LIMITS.text),
       location: "",
-      startDate: line(field(r, "Start Date", "Started On"), 50),
-      endDate: line(field(r, "End Date", "Finished On"), 50),
+      startDate: line(field(r, "Start Date", "Started On"), LIMITS.date),
+      endDate: line(field(r, "End Date", "Finished On"), LIMITS.date),
       bullets: activities
-        ? [...notes, newBullet(clip(`Activities: ${oneLine(activities)}`, 1_000))]
+        ? [...notes, newBullet(clip(`Activities: ${oneLine(activities)}`, LIMITS.bullet))]
         : notes,
     };
   });
 
-  resume.projects = projects.slice(0, 30).map((r) => ({
+  resume.projects = projects.slice(0, LIMITS.projects).map((r) => ({
     id: newId(),
-    name: line(field(r, "Title"), 200),
-    link: line(field(r, "Url", "URL"), 500),
-    bullets: bulletsFrom(field(r, "Description"), 20),
+    name: line(field(r, "Title"), LIMITS.text),
+    link: line(field(r, "Url", "URL"), LIMITS.url),
+    bullets: bulletsFrom(field(r, "Description"), LIMITS.projectBullets),
   }));
 
-  resume.certifications = certifications.slice(0, 40).map((r) => ({
+  resume.certifications = certifications.slice(0, LIMITS.certifications).map((r) => ({
     id: newId(),
-    name: line(field(r, "Name"), 200),
-    issuer: line(field(r, "Authority"), 200),
-    date: line(field(r, "Started On"), 50),
+    name: line(field(r, "Name"), LIMITS.text),
+    issuer: line(field(r, "Authority"), LIMITS.text),
+    date: line(field(r, "Started On"), LIMITS.date),
   }));
 
   resume.skills = skills.length ? [{ ...newSkillGroup(), items: skills }] : [];

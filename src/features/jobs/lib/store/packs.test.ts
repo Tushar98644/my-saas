@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
 import { jobPacks } from "@/db/schema";
 import { resetDb } from "@/features/auth/lib/test-helpers";
+import { serveJobFiles } from "../match/job-files-testing";
 import { poolOpenings, readStoredCounts, rebuildMatchIndex } from "../match/match-index";
 import {
   boardHashes,
@@ -204,7 +205,9 @@ describe("packed job store", () => {
     expect(detail.jobs.length).toBeGreaterThan(0);
     await startupSlice(db, { kind: "all" }, NOW);
     expect((await hiringReport(db, NOW)).others.total).toBeGreaterThan(0);
+    const stopFiles = await serveJobFiles(db, NOW);
     expect((await companiesHiring(db, { q: "backend" }, NOW)).companies.length).toBeGreaterThan(0);
+    await stopFiles();
     const ids = (await storedJobs(db)).map((job) => publicJobId(job.id));
     expect((await historyFor(db, ids, NOW)).size).toBeGreaterThanOrEqual(0);
     expect((await linkedJob(db, null, "https://jobs.example/own/1"))?.id).toBe(

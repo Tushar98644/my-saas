@@ -1,3 +1,4 @@
+import RELEASES from "@/data/resume/tool-releases.json";
 import { monthIndex } from "./dates";
 
 type ToolRelease = {
@@ -15,108 +16,18 @@ const AI_CONTEXT =
 const FRONT_END_CONTEXT =
   /\b(?:JavaScript|TypeScript|front[- ]?end|components?|SPA|single-page|Nuxt|Vuex|Pinia|React|Angular|HTML|CSS|web app)\b/i;
 
-const TOOL_RELEASES: readonly ToolRelease[] = [
-  { name: "Ansible", year: 2012, month: 2 },
-  { name: "AWS Lambda", year: 2014, month: 11 },
-  { name: "BigQuery", year: 2010, month: 5 },
-  { name: "Canva", year: 2013, month: 8 },
-  { name: "ChatGPT", year: 2022, month: 11 },
-  {
-    name: "Claude",
-    aliases: [
-      "Claude AI",
-      "Claude API",
-      "Claude.ai",
-      "Anthropic Claude",
-      "Claude Instant",
-      "Claude Sonnet",
-      "Claude Opus",
-      "Claude Haiku",
-    ],
-    year: 2023,
-    month: 3,
-    caseSensitive: true,
-    context: AI_CONTEXT,
-  },
-  { name: "Claude Code", year: 2025, month: 2, caseSensitive: true },
-  { name: "DALL-E", aliases: ["DALL·E", "DALLE"], year: 2021, month: 1 },
-  { name: "Deno", year: 2018, month: 5, caseSensitive: true },
-  { name: "Docker", year: 2013, month: 3 },
-  { name: "Elasticsearch", year: 2010, month: 2 },
-  { name: "Figma", year: 2015, month: 12 },
-  { name: "Flutter", year: 2017, month: 5, caseSensitive: true, plainWord: true },
-  { name: "GA4", aliases: ["Google Analytics 4"], year: 2020, month: 10 },
-  { name: "GitHub Actions", year: 2018, month: 10 },
-  { name: "GitHub Copilot", year: 2021, month: 6 },
-  { name: "Golang", year: 2009, month: 11 },
-  { name: "GPT-3", year: 2020, month: 5 },
-  { name: "GPT-4", year: 2023, month: 3 },
-  { name: "GPT-4o", year: 2024, month: 5 },
-  { name: "Grafana", year: 2014, month: 1 },
-  { name: "GraphQL", year: 2015, month: 9 },
-  { name: "Jetpack Compose", year: 2019, month: 5 },
-  {
-    name: "Kafka",
-    aliases: ["Apache Kafka", "Kafka Streams", "Kafka Connect"],
-    year: 2011,
-    month: 1,
-    caseSensitive: true,
-    context:
-      /\b(?:streams?|streaming|topics?|brokers?|consumers?|producers?|queues?|events?|messages|messaging|pipelines?|clusters?|ZooKeeper|Spark|Flink|RabbitMQ|microservices?)\b/i,
-  },
-  { name: "Kotlin", year: 2016, month: 2 },
-  { name: "Kubernetes", aliases: ["K8s"], year: 2014, month: 6 },
-  { name: "LangChain", year: 2022, month: 10 },
-  { name: "Microsoft Teams", year: 2016, month: 11 },
-  { name: "Midjourney", year: 2022, month: 2 },
-  { name: "MongoDB", year: 2009, month: 2 },
-  { name: "Next.js", aliases: ["NextJS"], year: 2016, month: 10 },
-  { name: "Node.js", aliases: ["NodeJS"], year: 2009, month: 5 },
-  { name: "OpenAI API", year: 2020, month: 6 },
-  { name: "Power BI", year: 2013, month: 7 },
-  { name: "PyTorch", year: 2016, month: 9 },
-  {
-    name: "React",
-    aliases: ["React.js", "ReactJS"],
-    year: 2013,
-    month: 5,
-    caseSensitive: true,
-    plainWord: true,
-  },
-  { name: "React Native", year: 2015, month: 1, caseSensitive: true },
-  { name: "Redis", year: 2009, month: 5 },
-  { name: "Rust", year: 2015, month: 5, caseSensitive: true, plainWord: true },
-  { name: "Slack", year: 2013, month: 8, caseSensitive: true, plainWord: true },
-  { name: "Snapchat", year: 2011, month: 9 },
-  { name: "Stable Diffusion", year: 2022, month: 8 },
-  { name: "Supabase", year: 2020 },
-  { name: "Svelte", year: 2016, month: 11, caseSensitive: true, plainWord: true },
-  { name: "Swift", year: 2014, month: 6, caseSensitive: true, plainWord: true },
-  { name: "SwiftUI", year: 2019, month: 6 },
-  {
-    name: "Tailwind",
-    aliases: ["Tailwind CSS", "TailwindCSS"],
-    year: 2017,
-    month: 11,
-    caseSensitive: true,
-    context: FRONT_END_CONTEXT,
-  },
-  { name: "TensorFlow", year: 2015, month: 11 },
-  { name: "Terraform", year: 2014, month: 7 },
-  { name: "TikTok", year: 2017 },
-  { name: "TypeScript", year: 2012, month: 10 },
-  { name: "Vercel", year: 2020, month: 4 },
-  { name: "Vite", year: 2020, month: 4, caseSensitive: true },
-  {
-    name: "Vue",
-    aliases: ["Vue.js", "VueJS"],
-    year: 2014,
-    month: 2,
-    caseSensitive: true,
-    context: FRONT_END_CONTEXT,
-  },
-  { name: "YouTube Shorts", year: 2020, month: 9 },
-];
+const CONTEXT: Readonly<Record<string, RegExp>> = {
+  Claude: AI_CONTEXT,
+  Kafka:
+    /\b(?:streams?|streaming|topics?|brokers?|consumers?|producers?|queues?|events?|messages|messaging|pipelines?|clusters?|ZooKeeper|Spark|Flink|RabbitMQ|microservices?)\b/i,
+  Tailwind: FRONT_END_CONTEXT,
+  Vue: FRONT_END_CONTEXT,
+};
+
+const TOOL_RELEASES: readonly ToolRelease[] = RELEASES.map((tool) => {
+  const context = CONTEXT[tool.name];
+  return context ? { ...tool, context } : tool;
+});
 
 export type ToolMention = {
   tool: ToolRelease;

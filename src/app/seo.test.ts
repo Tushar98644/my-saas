@@ -26,7 +26,7 @@ import {
   STUDENTS_PAGE_UPDATED,
   ABOUT_PAGE_UPDATED,
 } from "@/content/paths";
-import { AI_CRAWLERS, BLOCKED_CRAWLERS } from "@/lib/seo/crawlers";
+import { AI_CRAWLERS, BLOCKED_CRAWLERS, KEPT_SMALL_CRAWLERS } from "@/lib/seo/crawlers";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { robotsAllows } from "@/features/jobs/lib/read/robots";
 import { isLeanPath } from "@/lean/paths";
@@ -447,7 +447,30 @@ describe("robots", () => {
     expect(AI_CRAWLERS).not.toContain("GPTBot");
     expect(AI_CRAWLERS).not.toContain("ClaudeBot");
     expect(rules[1]).toEqual({ ...rules[0], userAgent: [...AI_CRAWLERS] });
-    expect(rules).toHaveLength(4);
+    expect(rules).toHaveLength(5);
+  });
+
+  it("keeps the crawler of Meta's assistant to the pages that answer a question", () => {
+    expect([...KEPT_SMALL_CRAWLERS]).toEqual(["meta-webindexer"]);
+    for (const bot of KEPT_SMALL_CRAWLERS) {
+      for (const path of [
+        "/companies/acme",
+        "/company/acme",
+        "/jobs/remote",
+        "/fr/jobs/remote",
+        "/pt-br/companies/acme",
+        "/startup-jobs/yc",
+        "/de/map/berlin",
+        "/salaries/software-engineer",
+        "/api/board",
+        "/?q=design",
+      ])
+        expect(allows(bot, path), path).toBe(false);
+      for (const path of ["/", "/es", "/job-match", "/blog/ats-resume", "/companies", "/pricing"])
+        expect(allows(bot, path), path).toBe(true);
+    }
+    for (const bot of ["Googlebot", "Bingbot", "OAI-SearchBot", "PerplexityBot"])
+      expect(allows(bot, "/companies/acme"), bot).toBe(true);
   });
 
   it("blocks link-index bots and AI training crawlers from every page", () => {

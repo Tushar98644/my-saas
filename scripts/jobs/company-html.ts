@@ -26,12 +26,8 @@ import { bucketName } from "@/features/jobs/lib/files/layout";
 import { localSink, r2Sink, type FileSink } from "@/features/jobs/lib/files/sink";
 import { sponsorLines, SPONSORS_MANIFEST } from "@/features/jobs/lib/files/visa-sponsors";
 import { picturesOnCdn } from "@/lib/assets/pictures-version";
-import { R2Client, r2ConfigFromEnv } from "@/lib/r2/client";
-
-function option(name: string): string | undefined {
-  const at = process.argv.indexOf(name);
-  return at > 0 ? process.argv[at + 1] : undefined;
-}
+import { option } from "./args";
+import { privateBucket } from "./files-target";
 
 async function shardPages(): Promise<ShardPages[]> {
   if (process.argv.includes("--from-files"))
@@ -68,9 +64,7 @@ async function target(): Promise<{
     ]);
     return { sink: localSink(dir), previous, lists, sponsors, facts: localStore(dir) };
   }
-  const config = r2ConfigFromEnv("write");
-  if (!config) throw new Error("set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY");
-  const client = new R2Client(config, { usageBucket: bucketName("private") });
+  const client = privateBucket();
   return {
     sink: r2Sink(client),
     previous: await client.get(bucketName("private"), MANIFEST),

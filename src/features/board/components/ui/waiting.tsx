@@ -18,6 +18,10 @@ export function useSlow(loading: boolean): boolean {
   return loading && slow;
 }
 
+// Rows that are already on screen stay, dimmed, while the next answer loads: the bars are for an empty list.
+export const keptRows = (kept: boolean): string =>
+  cn("transition-opacity duration-150 ease-move", kept && "opacity-50");
+
 const BAR = "block h-3 animate-wait rounded-md bg-[#eceff5]";
 
 export function ListWaiting({

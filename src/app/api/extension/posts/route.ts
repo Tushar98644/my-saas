@@ -12,7 +12,6 @@ import { readJson } from "@/lib/http";
 import { log } from "@/lib/log";
 import { HOUR_MS } from "@/lib/time";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const LIMIT = { name: "save", limit: 120, windowMs: HOUR_MS };

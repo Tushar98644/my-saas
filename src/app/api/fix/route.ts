@@ -5,7 +5,6 @@ import { passSubject } from "@/features/billing/lib/usage/call";
 import { runMetered, type MeteredCopy } from "./metered";
 import { withApiLocale } from "@/lib/api/localize";
 
-export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const COPY: MeteredCopy = {

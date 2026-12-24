@@ -4,6 +4,7 @@ import type { RoleGate } from "@/features/jobs/lib/match/role-gate";
 import { boardOfId } from "@/features/jobs/lib/store/codes";
 import { jobsOfCold, type PackJob } from "@/features/jobs/lib/store/packs";
 import { log } from "@/lib/log";
+import { limiter } from "@/lib/r2/at-once";
 import { R2Client, r2ConfigFromEnv } from "@/lib/r2/client";
 import { httpRead } from "@/lib/r2/http";
 import {
@@ -119,20 +120,7 @@ const onGitHub = () => process.env.GITHUB_ACTIONS === "true";
 let source: FileSource | null = null;
 const src = () => (source ??= sourceFromEnv());
 
-const PARALLEL = 32;
-let running = 0;
-const waiting: (() => void)[] = [];
-export async function limited<T>(run: () => Promise<T>): Promise<T> {
-  if (running < PARALLEL) running++;
-  else await new Promise<void>((resolve) => waiting.push(resolve));
-  try {
-    return await run();
-  } finally {
-    const next = waiting.shift();
-    if (next) next();
-    else running--;
-  }
-}
+export const limited = limiter(32);
 
 export class Lru<V> {
   private readonly map = new Map<string, Promise<V>>();

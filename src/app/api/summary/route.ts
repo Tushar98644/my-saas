@@ -5,7 +5,6 @@ import { log } from "@/lib/log";
 import { runMetered, type MeteredCopy } from "../fix/metered";
 import { withApiLocale } from "@/lib/api/localize";
 
-export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const COPY: MeteredCopy = {

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { Db } from "@/db/client";
 import type { City } from "@/features/jobs/lib/geo/cities";
 import { worthAPage } from "@/content/kept";
+import { eachAtOnce } from "@/lib/r2/at-once";
 import { SHARDS, shardOf } from "./company-page-files";
 import {
   loadShards,
@@ -127,18 +128,6 @@ export function relatedCompanies(
       return [entry.slug, [...picked.values()]];
     }),
   );
-}
-
-async function eachAtOnce<T>(
-  items: readonly T[],
-  limit: number,
-  run: (item: T) => Promise<void>,
-): Promise<void> {
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) await run(items[next++]!);
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
 }
 
 export type CompanyPagesBuild = {
@@ -275,7 +264,7 @@ export async function buildCompanyPages(
   const groups = Array.from({ length: Math.ceil(order.length / GROUP) }, (_, i) =>
     order.slice(i * GROUP, (i + 1) * GROUP),
   );
-  await eachAtOnce(groups, AT_ONCE, async (group) => {
+  const readGroup = async (group: (typeof groups)[number]) => {
     if (Date.now() >= deadline) {
       for (const { entry } of group) {
         waiting += 1;
@@ -296,7 +285,8 @@ export async function buildCompanyPages(
     ).catch(() => null);
     for (const [i, item] of group.entries())
       await write(item, async () => details?.[i] ?? companyDetail(db, item.entry, now));
-  });
+  };
+  await eachAtOnce(groups, readGroup, AT_ONCE);
   const shards = Array.from({ length: SHARDS }, (_, shard) => ({
     shard,
     pages: {} as ShardPages,

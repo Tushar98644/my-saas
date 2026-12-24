@@ -12,8 +12,11 @@ import {
 import { IntentLink } from "@/components/site/intent-link";
 import { PageLink } from "@/components/site/page-link";
 import { ROUTES } from "@/components/site/routes";
-import { useSignedIn } from "@/components/site/use-account-link";
+import { useMe } from "@/features/account/components/use-me";
+import { fmt } from "@/i18n/fmt";
 import { cn } from "@/lib/utils";
+import { ACCOUNT_CIRCLE } from "./account-circle";
+import type { MemberNav } from "./board-links";
 import type { SiteLink } from "./brand";
 
 export type SiteNavCopy = {
@@ -21,11 +24,11 @@ export type SiteNavCopy = {
   menu: string;
   pricing: SiteLink;
   signIn: SiteLink;
-  dashboard: SiteLink;
+  member: MemberNav;
   cta: { check: string };
 };
 
-export type SiteNavIcons = { menu: ReactNode; close: ReactNode; chev: ReactNode; arrow: ReactNode };
+export type SiteNavIcons = Record<"menu" | "close" | "chev" | "arrow" | "saved", ReactNode>;
 
 export type SiteNavClasses = { wrap: string; barCta: string; menuCta: string };
 
@@ -46,7 +49,10 @@ export function SiteNavMenu({
 }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const signedIn = useSignedIn();
+  const { user } = useMe();
+  const { member } = copy;
+  const free = user?.plan === "free";
+  const pages = user ? [...links.slice(0, 1), ...member.links, ...links.slice(1)] : links;
   const panelId = useId();
   const rootRef = useRef<HTMLElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -105,17 +111,38 @@ export function SiteNavMenu({
           aria-label={copy.navLabel}
           className="flex gap-1 text-[14.5px] text-(--ink-2) max-wide:hidden [&_a]:rounded-full [&_a]:px-3.25 [&_a]:py-1.75 [&_a]:whitespace-nowrap [&_a]:transition-[color,background-color] [&_a]:duration-150 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-(--accent) [&_a:hover]:bg-[#eaecf5] [&_a:hover]:text-neutral-950 in-[.site-v2:has([data-tool-back])]:[&_a:last-child]:font-medium in-[.site-v2:has([data-tool-back])]:[&_a:last-child]:text-neutral-950"
         >
-          {links.map((link) => (
+          {pages.map((link) => (
             <PageLink key={link.href} href={link.href} prefetch={false}>
               {link.label}
             </PageLink>
           ))}
         </nav>
         <div className="flex items-center gap-4.5 justify-self-end max-wide:gap-2">
-          {signedIn ? (
-            <PageLink href={copy.dashboard.href} className={barCta}>
-              {copy.dashboard.label}
-            </PageLink>
+          {user ? (
+            <>
+              {free ? (
+                <PageLink href={member.getPro.href} prefetch={false} className={classes.barCta}>
+                  {member.getPro.label}
+                </PageLink>
+              ) : (
+                <PageLink
+                  href={member.saved.href}
+                  prefetch={false}
+                  className="inline-flex min-h-9 items-center gap-1.5 text-[14.5px] whitespace-nowrap text-(--ink-2) hover:text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) max-sm:hidden [&_svg]:size-4"
+                >
+                  {icons.saved}
+                  {member.saved.label}
+                </PageLink>
+              )}
+              <PageLink
+                href={member.account.href}
+                prefetch={false}
+                aria-label={fmt(member.account.label, { email: user.email })}
+                className={ACCOUNT_CIRCLE}
+              >
+                {user.email[0]?.toUpperCase()}
+              </PageLink>
+            </>
           ) : (
             <>
               {[copy.pricing, copy.signIn].map((link) => (
@@ -153,7 +180,7 @@ export function SiteNavMenu({
         className="border-t border-b border-(--line) bg-(--bg) shadow-[var(--sh-2)] wide:hidden! [&[hidden]]:hidden"
       >
         <nav aria-label={copy.navLabel} className={cn(classes.wrap, "flex flex-col pt-2 pb-6")}>
-          {[...links, copy.pricing].map((link) => (
+          {[...pages, ...(user ? [] : [copy.pricing])].map((link) => (
             <PageLink
               key={link.href}
               href={link.href}
@@ -164,11 +191,13 @@ export function SiteNavMenu({
               {icons.chev}
             </PageLink>
           ))}
-          {signedIn ? (
-            <PageLink href={copy.dashboard.href} className={classes.menuCta}>
-              {copy.dashboard.label}
-              {icons.arrow}
-            </PageLink>
+          {user ? (
+            free ? (
+              <PageLink href={member.getPro.href} prefetch={false} className={classes.menuCta}>
+                {member.getPro.label}
+                {icons.arrow}
+              </PageLink>
+            ) : null
           ) : (
             <>
               <IntentLink href={ROUTES.studio} className={classes.menuCta}>

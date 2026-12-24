@@ -1,0 +1,73 @@
+{
+  "sections": {
+    "es": {
+      "summary": "Perfil",
+      "experience": "Experiencia",
+      "projects": "Proyectos",
+      "education": "Educación",
+      "skills": "Habilidades",
+      "certifications": "Certificaciones"
+    },
+    "pt": {
+      "summary": "Resumo",
+      "experience": "Experiência",
+      "projects": "Projetos",
+      "education": "Formação",
+      "skills": "Habilidades",
+      "certifications": "Certificações"
+    },
+    "fr": {
+      "summary": "Profil",
+      "experience": "Expérience",
+      "projects": "Projets",
+      "education": "Formation",
+      "skills": "Compétences",
+      "certifications": "Certifications"
+    },
+    "de": {
+      "summary": "Profil",
+      "experience": "Berufserfahrung",
+      "projects": "Projekte",
+      "education": "Ausbildung",
+      "skills": "Kenntnisse",
+      "certifications": "Zertifikate"
+    }
+  },
+  "extras": {
+    "es": {
+      "languages": "Idiomas",
+      "awards": "Premios",
+      "volunteering": "Voluntariado",
+      "publications": "Publicaciones",
+      "custom": "Información adicional"
+    },
+    "pt": {
+      "languages": "Idiomas",
+      "awards": "Prêmios",
+      "volunteering": "Voluntariado",
+      "publications": "Publicações",
+      "custom": "Informações adicionais"
+    },
+    "fr": {
+      "languages": "Langues",
+      "awards": "Distinctions",
+      "volunteering": "Bénévolat",
+      "publications": "Publications",
+      "custom": "Informations complémentaires"
+    },
+    "de": {
+      "languages": "Sprachen",
+      "awards": "Auszeichnungen",
+      "volunteering": "Ehrenamt",
+      "publications": "Publikationen",
+      "custom": "Weitere Informationen"
+    }
+  },
+  "titles": {
+    "en": { "resume": "Resume", "letter": "Cover letter" },
+    "es": { "resume": "Currículum", "letter": "Carta de presentación" },
+    "pt": { "resume": "Currículo", "letter": "Carta de apresentação" },
+    "fr": { "resume": "CV", "letter": "Lettre de motivation" },
+    "de": { "resume": "Lebenslauf", "letter": "Anschreiben" }
+  }
+}

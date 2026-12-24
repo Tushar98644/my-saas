@@ -18,7 +18,6 @@ import { unsubscribeCopy, unsubscribePage } from "@/features/notifications/lib/u
 import { isUserId } from "@/features/auth/lib/users";
 import { withApiLocale } from "@/lib/api/localize";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Link = { userId: string; token: string; list: EmailList };

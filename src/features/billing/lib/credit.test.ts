@@ -1,10 +1,9 @@
 import { and, eq } from "drizzle-orm";
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AI_TOKEN_BUDGET, PLANS } from "@/config/plans";
 import { creditCents } from "@/config/topup";
 import { getDb } from "@/db/client";
 import { billingLog, usage, users } from "@/db/schema";
-import { together } from "@/db/together";
 import { mePayload } from "@/app/api/me/payload";
 import { buildDataExport } from "@/features/account/lib/data-export";
 import type { SessionUser } from "@/features/auth/lib/types";
@@ -13,17 +12,7 @@ import { resetEnvForTests } from "@/lib/env";
 import { AI_TOKENS, resolvePeriod } from "@/features/billing/lib/usage/usage";
 import { takeUnitOrCredit } from "@/features/billing/lib/usage/testing";
 import { deleteUserData } from "@/features/auth/lib/users";
-import {
-  activityOf,
-  activityReads,
-  chargedRef,
-  creditTopup,
-  creditUsable,
-  MAX_BALANCE_CENTS,
-  mockTopup,
-  startTopup,
-  takeBackTopup,
-} from "./credit";
+import { creditUsable } from "./credit";
 import { creditOffered } from "./intervals";
 
 const NOW = Date.UTC(2026, 10, 23, 12);
@@ -65,21 +54,13 @@ async function spendAllowance(user: SessionUser, feature: string, count: number)
 }
 
 async function paidTopup(user: SessionUser, usd: number, paymentId: string) {
-  const started = await startTopup(user.id, usd * 100, NOW);
-  if (!started.ok) throw new Error("not started");
-  return {
-    checkoutId: started.id,
-    result: await creditTopup(
-      {
-        checkoutId: started.id,
-        userId: user.id,
-        paymentId,
-        cents: usd * 100,
-        charged: chargedRef(usd * 100 + 50, "USD"),
-      },
-      NOW,
-    ),
-  };
+  const cents = usd * 100;
+  await (
+    await getDb()
+  )
+    .insert(billingLog)
+    .values({ kind: "topup", key: paymentId, userId: user.id, ref: "", cents, at: NOW });
+  await setBalance(user.id, cents);
 }
 
 beforeEach(async () => {
@@ -108,120 +89,6 @@ describe("who can use credit", () => {
     const max = await paidUser("max@example.com", "max");
     expect(creditUsable(free)).toBe(false);
     expect(creditUsable(max)).toBe(true);
-  });
-});
-
-describe("buying credit", () => {
-  it("credits a paid top-up once per payment, and a checkout only once", async () => {
-    const pro = await paidUser("pro@example.com");
-    const first = await paidTopup(pro, 10, "pay_TopupPayment00000001");
-    expect(first.result).toEqual({ outcome: "credited", balanceCents: 1000 });
-    const again = await creditTopup(
-      {
-        checkoutId: first.checkoutId,
-        userId: pro.id,
-        paymentId: "pay_TopupPayment00000001",
-        cents: 1000,
-        charged: chargedRef(1050, "USD"),
-      },
-      NOW,
-    );
-    expect(again).toEqual({ outcome: "duplicate" });
-    const second = await creditTopup(
-      {
-        checkoutId: first.checkoutId,
-        userId: pro.id,
-        paymentId: "pay_TopupPayment00000002",
-        cents: 1000,
-        charged: chargedRef(1050, "USD"),
-      },
-      NOW,
-    );
-    expect(second).toEqual({ outcome: "already_paid" });
-    expect(await balanceOf(pro.id)).toBe(1000);
-    vi.spyOn(Date, "now").mockReturnValue(NOW);
-    onTestFinished(() => void vi.restoreAllMocks());
-    expect((await mePayload(pro)).billing.credit?.monthCents).toBe(1000);
-  });
-
-  it("keeps the balance under the cap, counting checkouts still open", async () => {
-    const pro = await paidUser("pro@example.com");
-    await setBalance(pro.id, MAX_BALANCE_CENTS - 6000);
-    expect(await startTopup(pro.id, 5000, NOW)).toMatchObject({ ok: true });
-    expect(await startTopup(pro.id, 2000, NOW)).toEqual({
-      ok: false,
-      reason: "over_cap",
-      roomCents: 1000,
-    });
-    // Dodo keeps a checkout payable for 24 hours, so it holds its room that long.
-    expect(await startTopup(pro.id, 2000, NOW + 2 * 3_600_000)).toMatchObject({ ok: false });
-    expect(await startTopup(pro.id, 2000, NOW + 25 * 3_600_000)).toMatchObject({ ok: true });
-  });
-
-  it("credits mock billing right away through the same records", async () => {
-    const pro = await paidUser("pro@example.com");
-    expect(await mockTopup(pro, 20, NOW)).toEqual({ outcome: "credited", balanceCents: 2000 });
-    const rows = await (
-      await getDb()
-    )
-      .select({ kind: billingLog.kind, doneAt: billingLog.doneAt })
-      .from(billingLog)
-      .where(eq(billingLog.userId, pro.id));
-    expect(rows.map((row) => row.kind).sort()).toEqual(["topup", "topup_checkout"]);
-  });
-});
-
-describe("taking credit back", () => {
-  it("takes a full refund's credit back once, never below zero", async () => {
-    const pro = await paidUser("pro@example.com");
-    await paidTopup(pro, 10, "pay_TopupPayment00000001");
-    await setBalance(pro.id, 300);
-    const taken = await takeBackTopup(
-      { paymentId: "pay_TopupPayment00000001", key: "refund:ref_1", share: "all" },
-      NOW,
-    );
-    expect(taken).toEqual({
-      outcome: "taken",
-      userId: pro.id,
-      wantedCents: 1000,
-      removedCents: 300,
-      balanceCents: 0,
-    });
-    expect(
-      await takeBackTopup(
-        { paymentId: "pay_TopupPayment00000001", key: "refund:ref_1", share: "all" },
-        NOW,
-      ),
-    ).toEqual({ outcome: "duplicate" });
-    expect(await balanceOf(pro.id)).toBe(0);
-  });
-
-  it("takes a partial refund's share, and never more than was credited", async () => {
-    const pro = await paidUser("pro@example.com");
-    await paidTopup(pro, 10, "pay_TopupPayment00000001");
-    const half = await takeBackTopup(
-      {
-        paymentId: "pay_TopupPayment00000001",
-        key: "refund:ref_1",
-        share: { amount: 525, currency: "USD" },
-      },
-      NOW,
-    );
-    expect(half).toMatchObject({ outcome: "taken", wantedCents: 500, balanceCents: 500 });
-    const rest = await takeBackTopup(
-      { paymentId: "pay_TopupPayment00000001", key: "dispute:dsp_1", share: "all" },
-      NOW,
-    );
-    expect(rest).toMatchObject({ outcome: "taken", wantedCents: 500, balanceCents: 0 });
-  });
-
-  it("leaves payments that weren't top-ups alone", async () => {
-    expect(
-      await takeBackTopup(
-        { paymentId: "pay_Subscription0000001", key: "refund:ref_2", share: "all" },
-        NOW,
-      ),
-    ).toEqual({ outcome: "not_topup" });
   });
 });
 
@@ -286,33 +153,6 @@ describe("spending credit", () => {
       .from(billingLog)
       .where(and(eq(billingLog.userId, pro.id), eq(billingLog.kind, "credit_spend")));
     expect(spends).toHaveLength(1);
-  });
-
-  it("lists the history newest first, adding up a day's spends of one feature", async () => {
-    const pro = await paidUser("pro@example.com");
-    await paidTopup(pro, 5, "pay_TopupPayment00000001");
-    await spendAllowance(pro, "fix", PLANS.pro.limits.fix);
-    await spendAllowance(pro, "tailor", PLANS.pro.limits.tailor);
-    for (const [feature, at] of [
-      ["fix", NOW + 1_000],
-      ["tailor", NOW + 1_001],
-      ["fix", NOW + 1_002],
-      ["fix", NOW + 1_003],
-    ] as const) {
-      await takeUnitOrCredit(pro, feature, at);
-    }
-    const { activity } = await together(await getDb(), activityReads(pro.id));
-    expect(activityOf(activity)).toEqual([
-      {
-        at: NOW + 1_003,
-        kind: "spent",
-        cents: 3 * (creditCents("fix") ?? 0),
-        feature: "fix",
-        count: 3,
-      },
-      { at: NOW + 1_001, kind: "spent", cents: TAILOR, feature: "tailor", count: 1 },
-      { at: NOW, kind: "added", cents: 500, feature: null, count: 1 },
-    ]);
   });
 });
 

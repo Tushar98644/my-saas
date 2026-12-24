@@ -26,11 +26,11 @@ import { fmt } from "@/i18n/fmt";
 import type { Messages } from "@/i18n/messages";
 import { perDayUsd } from "@/features/billing/lib/prices";
 import { track } from "@/lib/analytics/client";
+import type { OfferReason } from "@/lib/analytics/events";
 import { cn } from "@/lib/utils";
 import { APP_PATHS, BOARD_PATHS, useBoardHref } from "../ui/links";
-import { closeProSheet, notePressed, PRO_FIRST, PRO_PARAM, PRO_PERIODS } from "./pro-sheet";
+import { notePressed, PRO_FIRST, PRO_PARAM, PRO_PERIODS } from "./pro-sheet";
 import { Check } from "../ui/check";
-import { CloseIcon } from "../ui/sheet";
 import { ToolDrawing } from "../tools/tool-drawing";
 import type { TOOL_SETS } from "../tools/tool-sets";
 import { btn } from "../ui/ui";
@@ -41,7 +41,7 @@ function here(back?: BillingInterval | typeof PRO_FIRST): string {
   return `${url.pathname}${url.search}`;
 }
 
-export function useGetPro(start: BillingInterval, promo = false) {
+export function useGetPro(start: BillingInterval, promo = false, from: OfferReason = "pricing") {
   const router = useRouter();
   const linkTo = useBoardHref();
   const { me, user, loading } = useMe();
@@ -66,7 +66,7 @@ export function useGetPro(start: BillingInterval, promo = false) {
         const now = meSnapshot().me;
         if (!now?.user) {
           const back = firstMonth ? PRO_FIRST : period;
-          track("upgrade_clicked", { signed_in: false });
+          track("upgrade_clicked", { signed_in: false, interval: period });
           notePressed(back);
           router.push(linkTo(BOARD_PATHS.signIn, { next: here(back) }));
         } else if (now.user.plan === "free" && now.billing.mode !== "disabled") {
@@ -84,7 +84,10 @@ export function useGetPro(start: BillingInterval, promo = false) {
     first,
     periods,
     chosen: chosen.id,
-    pick,
+    pick: (period: BillingInterval) => {
+      pick(period);
+      track("pro_period_picked", { interval: period, reason: from });
+    },
     buy,
     pending,
     closed: me?.billing.mode === "disabled",
@@ -93,7 +96,7 @@ export function useGetPro(start: BillingInterval, promo = false) {
 }
 
 export function ProPanel({
-  pro: { start, first, periods, chosen, pick, buy, pending, closed, who },
+  pro: { first, periods, chosen, pick, buy, pending, closed, who },
   note,
   plain = false,
 }: {
@@ -151,7 +154,7 @@ export function ProPanel({
                 ? t.first.tag
                 : saved > 0
                   ? fmt(t.save, { amount: dollars(format, saved) })
-                  : id === DEFAULT_INTERVAL && start === id
+                  : id === DEFAULT_INTERVAL
                     ? t.popular
                     : null;
               return (
@@ -285,16 +288,16 @@ export function ProGets({ all = false }: { all?: boolean }) {
 
 // buyNow: Get Pro was pressed before signing in, so the checkout opens by itself, once.
 export function ProOffer({
-  reason,
+  from,
   start,
   buyNow,
 }: {
-  reason?: string;
+  from: OfferReason;
   start: BillingInterval;
   buyNow?: { firstMonth: boolean };
 }) {
-  const { pro: t, close } = useMessages("boardFrame");
-  const pro = useGetPro(start);
+  const { pro: t } = useMessages("boardFrame");
+  const pro = useGetPro(start, false, from);
   const { buy } = pro;
   const begun = useRef(false);
   useEffect(() => {
@@ -303,25 +306,12 @@ export function ProOffer({
     void buy(start, buyNow.firstMonth, true);
   }, [buy, buyNow, start]);
   return (
-    <div className="h-full overflow-y-auto overscroll-contain p-6">
-      <div className="flex items-start gap-3">
-        <h2 className="mr-auto font-title text-[21px] leading-[1.3] font-normal text-balance">
-          {reason ?? t.why}
-        </h2>
-        <button
-          type="button"
-          className="-mt-1.25 -mr-2 grid size-9 flex-none cursor-pointer place-items-center rounded-full text-neutral-600 hover:bg-[#eef0f7] pointer-coarse:size-10"
-          onClick={closeProSheet}
-          aria-label={close}
-        >
-          <CloseIcon />
-        </button>
-      </div>
+    <>
       <ProPanel plain pro={pro} />
       <div className="mt-5 border-t border-rule pt-4.5">
         <h3 className="mb-3 text-[14px] leading-[1.45] font-semibold">{t.adds}</h3>
         <ProGets />
       </div>
-    </div>
+    </>
   );
 }

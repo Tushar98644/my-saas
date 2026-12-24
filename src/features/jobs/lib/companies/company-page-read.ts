@@ -10,7 +10,7 @@ import {
 } from "./company-directory";
 import { deployedCompanyPage, deployedDirectory, type DirectoryRow } from "./company-page-files";
 import type { CompanyPageData } from "./company-pages";
-import { isSlug } from "./public-pages";
+import { isSlug } from "./public-slugs";
 
 // A failed read throws, so the CDN never keeps an empty page or a 404 from it.
 async function filesRead<T>(event: string, read: () => Promise<T>): Promise<T> {

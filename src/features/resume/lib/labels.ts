@@ -1,3 +1,4 @@
+import LABELS from "@/data/resume/labels.json";
 import type { ContentLang } from "@/i18n/languages";
 import {
   EXTRA_KIND_LABELS,
@@ -12,79 +13,15 @@ const ADDITIONAL = "Additional information";
 
 const SECTION_HEADINGS: Record<ContentLang, Record<SectionKey, string>> = {
   en: SECTION_LABELS,
-  es: {
-    summary: "Perfil",
-    experience: "Experiencia",
-    projects: "Proyectos",
-    education: "Educación",
-    skills: "Habilidades",
-    certifications: "Certificaciones",
-  },
-  pt: {
-    summary: "Resumo",
-    experience: "Experiência",
-    projects: "Projetos",
-    education: "Formação",
-    skills: "Habilidades",
-    certifications: "Certificações",
-  },
-  fr: {
-    summary: "Profil",
-    experience: "Expérience",
-    projects: "Projets",
-    education: "Formation",
-    skills: "Compétences",
-    certifications: "Certifications",
-  },
-  de: {
-    summary: "Profil",
-    experience: "Berufserfahrung",
-    projects: "Projekte",
-    education: "Ausbildung",
-    skills: "Kenntnisse",
-    certifications: "Zertifikate",
-  },
+  ...LABELS.sections,
 };
 
 const EXTRA_HEADINGS: Record<ContentLang, Record<ExtraKind, string>> = {
   en: { ...EXTRA_KIND_LABELS, custom: ADDITIONAL },
-  es: {
-    languages: "Idiomas",
-    awards: "Premios",
-    volunteering: "Voluntariado",
-    publications: "Publicaciones",
-    custom: "Información adicional",
-  },
-  pt: {
-    languages: "Idiomas",
-    awards: "Prêmios",
-    volunteering: "Voluntariado",
-    publications: "Publicações",
-    custom: "Informações adicionais",
-  },
-  fr: {
-    languages: "Langues",
-    awards: "Distinctions",
-    volunteering: "Bénévolat",
-    publications: "Publications",
-    custom: "Informations complémentaires",
-  },
-  de: {
-    languages: "Sprachen",
-    awards: "Auszeichnungen",
-    volunteering: "Ehrenamt",
-    publications: "Publikationen",
-    custom: "Weitere Informationen",
-  },
+  ...LABELS.extras,
 };
 
-const DOCUMENT_TITLES: Record<ContentLang, { resume: string; letter: string }> = {
-  en: { resume: "Resume", letter: "Cover letter" },
-  es: { resume: "Currículum", letter: "Carta de presentación" },
-  pt: { resume: "Currículo", letter: "Carta de apresentação" },
-  fr: { resume: "CV", letter: "Lettre de motivation" },
-  de: { resume: "Lebenslauf", letter: "Anschreiben" },
-};
+const DOCUMENT_TITLES: Record<ContentLang, { resume: string; letter: string }> = LABELS.titles;
 
 export function sectionHeadingIn(key: SectionKey, lang: ContentLang): string {
   return SECTION_HEADINGS[lang][key];

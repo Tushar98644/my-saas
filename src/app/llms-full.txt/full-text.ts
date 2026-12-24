@@ -84,12 +84,24 @@ import { COMMON, TEMPLATES_FAQ } from "../[lang]/(marketing)/resume-templates/co
 // No live job count here: the file is built once, so it makes no claim a count could outdate.
 const NO_COUNT = { open: 0, matchable: 0 };
 
-function faqLines(items: readonly FaqItem[]): string[] {
-  return items.flatMap((item) => [`### ${item.question}`, "", nodeText(item.answer), ""]);
+function titled(title: string, body: readonly string[], level = 3): string[] {
+  return [`${"#".repeat(level)} ${title}`, "", ...body, ""];
 }
 
-function pageHeader(title: string, path: string, base: string): string[] {
-  return [`## ${title}`, "", `Page: ${absoluteUrl(path, base)}`, ""];
+function faqLines(items: readonly FaqItem[], level = 3): string[] {
+  return items.flatMap((item) => titled(item.question, [nodeText(item.answer)], level));
+}
+
+function pageHeader(title: string, path: string, base: string, level = 2): string[] {
+  return titled(title, [`Page: ${absoluteUrl(path, base)}`], level);
+}
+
+function sourceLines(sources: readonly { label: string; url: string }[]): string[] {
+  return titled(
+    "Sources",
+    sources.map((source) => `- ${source.label}: ${source.url}`),
+    4,
+  );
 }
 
 function pricingLines(offer: BillingOffer, base: string): string[] {
@@ -101,17 +113,14 @@ function pricingLines(offer: BillingOffer, base: string): string[] {
     const prices = isPaidPlan(plan)
       ? offer[plan].map((interval) => priceSentence(plan, interval))
       : ["Free, with no card and no time limit."];
-    return [
-      `### ${PLANS[plan].name}`,
-      "",
+    return titled(PLANS[plan].name, [
       copy.summary,
       ...prices,
       "",
       ...(copy.lead ? [copy.lead, ""] : []),
       ...copy.features.map((feature) => `- ${feature}`),
       `- ${copy.quota}`,
-      "",
-    ];
+    ]);
   });
   return [
     ...pageHeader("Pricing", ROUTES.pricing, base),
@@ -120,8 +129,9 @@ function pricingLines(offer: BillingOffer, base: string): string[] {
     ...plansText,
     "### Billing questions",
     "",
-    ...faqLines(billingFaq(pricing, format, (path) => path)).map((line) =>
-      line.replace(/^### /, "#### "),
+    ...faqLines(
+      billingFaq(pricing, format, (path) => path),
+      4,
     ),
   ];
 }
@@ -154,18 +164,9 @@ function extensionLines(base: string): string[] {
     ...pageHeader("Otto for Chrome", BOARD_PATHS.extension, base),
     `${t.lede} ${t.needs}`,
     "",
-    `### ${t.how}`,
-    "",
-    ...notes(Object.values(t.steps)),
-    "",
-    `### ${t.pro}`,
-    "",
-    ...notes([fill, draft]),
-    "",
-    `### ${t.free}`,
-    "",
-    ...notes([match, rights, save, secret]),
-    "",
+    ...titled(t.how, notes(Object.values(t.steps))),
+    ...titled(t.pro, notes([fill, draft])),
+    ...titled(t.free, notes([match, rights, save, secret])),
     ...(CHROME_STORE_URL ? [`Install it from the Chrome Web Store: ${CHROME_STORE_URL}`, ""] : []),
   ];
 }
@@ -177,18 +178,9 @@ function builderLines(base: string): string[] {
     ...pageHeader("Resume builder", RESUME_BUILDER_PAGE.path, base),
     RESUME_BUILDER_PAGE.description,
     "",
-    "### How it builds and checks a resume",
-    "",
-    ...noteLines(content.steps),
-    "",
-    "### Who it's for",
-    "",
-    ...noteLines(content.audiences),
-    "",
-    "### Resumes for jobs in India",
-    "",
-    ...noteLines(content.india),
-    "",
+    ...titled("How it builds and checks a resume", noteLines(content.steps)),
+    ...titled("Who it's for", noteLines(content.audiences)),
+    ...titled("Resumes for jobs in India", noteLines(content.india)),
     ...faqLines(content.faq),
   ];
 }
@@ -209,14 +201,8 @@ function toolLines(base: string): string[] {
     ...pageHeader(title, page.path, base),
     content.intro,
     "",
-    `### ${content.featuresTitle}`,
-    "",
-    ...noteLines(content.features),
-    "",
-    "### How it works",
-    "",
-    ...noteLines(content.steps),
-    "",
+    ...titled(content.featuresTitle, noteLines(content.features)),
+    ...titled("How it works", noteLines(content.steps)),
     ...faqLines(content.faq),
   ]);
 }
@@ -229,22 +215,16 @@ function aboutLines(base: string): string[] {
     ...pageHeader("About Otto Sensei", ABOUT_PAGE.path, base),
     t.intro,
     "",
-    `### ${t.does.title}`,
-    "",
-    ...Object.values(t.does.items).map((item) => `- ${fmt(item, plans)}`),
-    "",
-    `### ${t.doesnt.title}`,
-    "",
-    ...Object.values(t.doesnt.items).map((item) => `- ${item}`),
-    "",
-    `### ${t.free.title}`,
-    "",
-    t.free.text,
-    "",
-    `### ${t.paid.title}`,
-    "",
-    fmt(plain(t.paid.text), plans),
-    "",
+    ...titled(
+      t.does.title,
+      Object.values(t.does.items).map((item) => `- ${fmt(item, plans)}`),
+    ),
+    ...titled(
+      t.doesnt.title,
+      Object.values(t.doesnt.items).map((item) => `- ${item}`),
+    ),
+    ...titled(t.free.title, [t.free.text]),
+    ...titled(t.paid.title, [fmt(plain(t.paid.text), plans)]),
     `Contact: ${BRAND.supportEmail}`,
     "",
   ];
@@ -262,14 +242,11 @@ function studentsLines(base: string): string[] {
     ...pageHeader("For students and new grads", STUDENTS_PAGE.path, base),
     t.intro,
     "",
-    `### ${t.toolsTitle}`,
-    "",
-    ...Object.values(t.tools).map((tool) => `- ${tool.title}: ${fmt(tool.text, values)}`),
-    "",
-    `### ${t.centres.title}`,
-    "",
-    fmt(t.centres.intro, { brand: BRAND.name }),
-    "",
+    ...titled(
+      t.toolsTitle,
+      Object.values(t.tools).map((tool) => `- ${tool.title}: ${fmt(tool.text, values)}`),
+    ),
+    ...titled(t.centres.title, [fmt(t.centres.intro, { brand: BRAND.name })]),
     `${t.centres.blurbTitle}: ${blurb}`,
     "",
     `Contact: ${BRAND.supportEmail}`,
@@ -287,15 +264,8 @@ function freeToolsLines(base: string): string[] {
     ...pageHeader("Free tools (no account)", FREE_TOOLS_PAGE.path, base),
     freeToolsCopy(t).intro,
     "",
-    ...tools.flatMap((tool) => [
-      `### ${tool.title}`,
-      "",
-      `Page: ${absoluteUrl(tool.path, base)}`,
-      "",
-      tool.note,
-      "",
-    ]),
-    ...faqLines(faqItems(t.faq, t.faq, PLAN_NAMES)).map((line) => line.replace(/^### /, "#### ")),
+    ...tools.flatMap((tool) => [...pageHeader(tool.title, tool.path, base, 3), tool.note, ""]),
+    ...faqLines(faqItems(t.faq, t.faq, PLAN_NAMES), 4),
     ...extensionLines(base),
     ...pageHeader("Otto Jobs MCP", hubAnchor("mcp"), base),
     mcpNote(base),
@@ -305,30 +275,25 @@ function freeToolsLines(base: string): string[] {
 
 function exampleLines(example: RoleExample, base: string): string[] {
   return [
-    `### ${exampleHeadline(example)}`,
-    "",
-    `Page: ${absoluteUrl(examplePage(example).path, base)}`,
-    "",
+    ...pageHeader(exampleHeadline(example), examplePage(example).path, base, 3),
     example.intro,
     "",
-    "#### Lines that turn duties into results",
-    "",
-    ...example.lines.flatMap((line) => [`- Before: ${line.weak}`, `  After: ${line.strong}`]),
-    "",
-    "#### Skills to show",
-    "",
-    ...example.skills.map((group) => `- ${group.label}: ${group.items.join(", ")}`),
-    `- Job titles to search: ${example.titles.join(", ")}`,
-    "",
-    "#### What to show",
-    "",
-    ...noteLines(example.tips),
-    "",
-    "#### Mistakes to skip",
-    "",
-    ...noteLines(example.mistakes),
-    "",
-    ...faqLines(example.faq).map((line) => line.replace(/^### /, "#### ")),
+    ...titled(
+      "Lines that turn duties into results",
+      example.lines.flatMap((line) => [`- Before: ${line.weak}`, `  After: ${line.strong}`]),
+      4,
+    ),
+    ...titled(
+      "Skills to show",
+      [
+        ...example.skills.map((group) => `- ${group.label}: ${group.items.join(", ")}`),
+        `- Job titles to search: ${example.titles.join(", ")}`,
+      ],
+      4,
+    ),
+    ...titled("What to show", noteLines(example.tips), 4),
+    ...titled("Mistakes to skip", noteLines(example.mistakes), 4),
+    ...faqLines(example.faq, 4),
   ];
 }
 
@@ -346,45 +311,38 @@ function templateLines(base: string): string[] {
     ...pageHeader("Resume templates", RESUME_TEMPLATES_PAGE.path, base),
     RESUME_TEMPLATES_PAGE.description,
     "",
-    ...TEMPLATE_LIST.flatMap((info) => [
-      `### ${info.name} (${isProTemplate(info.id) ? PLANS.pro.name : PLANS.free.name})`,
-      "",
-      `Best for: ${info.bestFor}`,
-      info.description,
-      "",
-    ]),
-    "### What every format has in common",
-    "",
-    ...COMMON.map(({ title, text }) => `- ${title}: ${text}`),
-    "",
+    ...TEMPLATE_LIST.flatMap((info) =>
+      titled(`${info.name} (${isProTemplate(info.id) ? PLANS.pro.name : PLANS.free.name})`, [
+        `Best for: ${info.bestFor}`,
+        info.description,
+      ]),
+    ),
+    ...titled(
+      "What every format has in common",
+      COMMON.map(({ title, text }) => `- ${title}: ${text}`),
+    ),
     ...faqLines(TEMPLATES_FAQ),
   ];
 }
 
 function guideLines(guide: AtsGuide, base: string): string[] {
-  const page = atsGuidePage(guide);
   return [
-    `### ${guideHeadline(guide)}`,
-    "",
-    `Page: ${absoluteUrl(page.path, base)}`,
-    "",
+    ...pageHeader(guideHeadline(guide), atsGuidePage(guide).path, base, 3),
     guide.what,
     `How to tell a job uses ${guide.name}: ${guide.spot}`,
     "",
-    ...guide.sections.flatMap((section) => [
-      `#### ${section.title}`,
-      "",
-      ...section.notes.flatMap((note) => [
-        `- ${note.fact}${note.optIn ? " (Only if the employer turns it on.)" : ""}`,
-        `  What to do: ${note.todo}`,
-        `  Source: ${note.source.label}, ${note.source.url}`,
-      ]),
-      "",
-    ]),
-    "#### Sources",
-    "",
-    ...guideSources(guide).map((source) => `- ${source.label}: ${source.url}`),
-    "",
+    ...guide.sections.flatMap((section) =>
+      titled(
+        section.title,
+        section.notes.flatMap((note) => [
+          `- ${note.fact}${note.optIn ? " (Only if the employer turns it on.)" : ""}`,
+          `  What to do: ${note.todo}`,
+          `  Source: ${note.source.label}, ${note.source.url}`,
+        ]),
+        4,
+      ),
+    ),
+    ...sourceLines(guideSources(guide)),
   ];
 }
 
@@ -393,25 +351,18 @@ function atsLines(base: string): string[] {
     ...pageHeader("ATS guides", ATS_INDEX_PAGE.path, base),
     `${ATS_INDEX_PAGE.description} Updated ${calendarDate(SEO_PAGES_UPDATED)}.`,
     "",
-    "### Advice for any hiring system",
-    "",
-    ...GENERAL_ADVICE.map((tip) => `- ${tip.title}: ${tip.text}`),
-    "",
+    ...titled(
+      "Advice for any hiring system",
+      GENERAL_ADVICE.map((tip) => `- ${tip.title}: ${tip.text}`),
+    ),
     ...INDEXED_ATS_GUIDES.flatMap((guide) => guideLines(guide, base)),
   ];
 }
 
 function worthLines({ worth }: Competitor): string[] {
   if (!worth) return [];
-  return [
-    `#### ${worth.title}`,
-    "",
-    worth.lead,
-    worth.rival,
-    "",
-    ...worth.notes.map((note) => `- ${note.title} ${note.text}`),
-    "",
-  ];
+  const notes = worth.notes.map((note) => `- ${note.title} ${note.text}`);
+  return titled(worth.title, [worth.lead, worth.rival, "", ...notes], 4);
 }
 
 function comparisonLines(competitor: Competitor, base: string): string[] {
@@ -423,22 +374,21 @@ function comparisonLines(competitor: Competitor, base: string): string[] {
     `${competitor.asListed ? `As listed in ${calendarMonth(competitor.checked)}` : `Checked on ${calendarDate(competitor.checked)}`}.${competitor.pricedByCountry ? ` ${competitor.name} shows each country its own prices; any here are the ones it showed in India.` : ""}`,
     "",
     ...worthLines(competitor),
-    `#### Why pick ${BRAND.name}`,
-    "",
-    ...ottoReasons(competitor).map((note) => `- ${note.title}: ${note.text}`),
-    "",
-    `#### ${BRAND.shortName} and ${competitor.name}, side by side`,
-    "",
-    ...competitor.rows.flatMap((row) => [
-      `- ${row.label}`,
-      `  ${BRAND.name}: ${[row.otto.answer, row.otto.detail].filter(Boolean).join(". ")}`,
-      `  ${competitor.name}: ${[row.them.answer, row.them.detail].filter(Boolean).join(". ")}`,
-    ]),
-    "",
-    "#### Sources",
-    "",
-    ...compareSources(competitor).map((source) => `- ${source.label}: ${source.url}`),
-    "",
+    ...titled(
+      `Why pick ${BRAND.name}`,
+      ottoReasons(competitor).map((note) => `- ${note.title}: ${note.text}`),
+      4,
+    ),
+    ...titled(
+      `${BRAND.shortName} and ${competitor.name}, side by side`,
+      competitor.rows.flatMap((row) => [
+        `- ${row.label}`,
+        `  ${BRAND.name}: ${[row.otto.answer, row.otto.detail].filter(Boolean).join(". ")}`,
+        `  ${competitor.name}: ${[row.them.answer, row.them.detail].filter(Boolean).join(". ")}`,
+      ]),
+      4,
+    ),
+    ...sourceLines(compareSources(competitor)),
   ];
 }
 
@@ -503,10 +453,7 @@ function payAmountLines(base: string): string[] {
       (period) => `${t.tool.result.rows[period]} ${money(pay[period], "en", period === "hour")}`,
     ).join(", ");
     return [
-      `### ${page.title}`,
-      "",
-      `Page: ${absoluteUrl(page.path, base)}`,
-      "",
+      ...pageHeader(page.title, page.path, base, 3),
       `${amountMeta(t.amount, item, "en").answer} ${periods}. ${t.amount.basis}`,
       "",
     ];

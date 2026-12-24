@@ -196,9 +196,9 @@ test.describe("finding a job", () => {
 
     const sheet = page.getByRole("dialog", { name: "Get Pro" });
     await expect(
-      sheet.getByText("Get the apply link for this job at Harbour Clinic"),
+      sheet.getByText("Apply at Harbour Clinic: the direct link and a resume tailored to this job"),
     ).toBeVisible();
-    await expect(sheet.getByRole("radio", { name: /^1 month/ })).toBeChecked();
+    await expect(sheet.getByRole("radio", { name: /^1 week/ })).toBeChecked();
     await expect(sheet.getByRole("button", { name: /^Get Pro for \$\d+$/ })).toBeVisible();
     await sheet.getByRole("button", { name: "Close" }).click();
     await expect(sheet).toBeHidden();
@@ -214,7 +214,9 @@ test.describe("finding a job", () => {
     await pages.getByRole("button", { name: "Next", exact: true }).click();
     await expect(number(2)).toHaveAttribute("aria-current", "page");
     await expect.poll(() => params(page)).toEqual({ page: "2" });
-    await expect(page.getByText("Pages 2 to 120 are free with an account")).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Keep going with a free account" }),
+    ).toBeVisible();
     await expect(page.getByRole("link", { name: "Create a free account" })).toBeVisible();
     await signIn(page);
     await page.reload();

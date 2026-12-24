@@ -1,19 +1,14 @@
-import { and, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { jobBoards, packedJobs } from "@/db/schema";
-import { jobFilesOn } from "@/features/jobs/lib/files/layout";
 import { DAY_MS } from "@/lib/time";
 import { FLAG, toMinutes } from "../store/codes";
-import { boardOfId, jobsByIds, searchDocs } from "../store/packs";
-import { OPENINGS, PUBLIC_SEARCH_LIMITS, remoteOnly } from "./public-search";
-import { SHOWN_FOR_MS, queryWords, rowsOf, shownConditions } from "../read/records";
+import { searchDocs } from "../store/packs";
+import { SHOWN_FOR_MS, queryWords } from "../read/records";
 import type { BoardSource } from "../types";
 
 export const HIRING_SIGNALS_LIMITS = {
   companies: 15,
   titles: 3,
   days: 30,
-  timeout: PUBLIC_SEARCH_LIMITS.timeout,
   packedMatches: 20_000,
 } as const;
 
@@ -40,20 +35,6 @@ export type HiringCompany = {
 
 export type HiringSignals = { companies: HiringCompany[]; totalCompanies: number };
 
-type Row = {
-  company: string;
-  roles: number;
-  total: number;
-  source: BoardSource;
-  ids: number[] | string;
-};
-
-// A driver may hand json back as text.
-function idList(value: number[] | string): number[] {
-  const list: unknown = typeof value === "string" ? JSON.parse(value) : value;
-  return Array.isArray(list) ? list.map(Number).filter(Number.isFinite) : [];
-}
-
 export async function companiesHiring(
   db: Db,
   filters: { q: string; remote?: boolean },
@@ -70,79 +51,6 @@ export async function companiesHiring(
         ).ids
       : null;
   if (packed?.length === 0) return { companies: [], totalCompanies: 0 };
-  if (jobFilesOn()) return fileCompaniesHiring(packed, filters, now);
-  const name = sql`coalesce(nullif(${packedJobs.company}, ''), ${jobBoards.company})`;
-  return db.transaction(async (tx) => {
-    await tx.execute(
-      sql`set local statement_timeout = ${sql.raw(`'${HIRING_SIGNALS_LIMITS.timeout}'`)}`,
-    );
-    const conditions = [
-      shownConditions(now),
-      sql`${packedJobs.posted} >= ${toMinutes(now - HIRING_SIGNALS_LIMITS.days * DAY_MS)}`,
-      OPENINGS,
-      inArray(jobBoards.source, [...HIRING_SIGNAL_SOURCES]),
-      sql`${name} <> ''`,
-      ...(packed
-        ? [
-            sql`${packedJobs.board} = any(${`{${[...new Set(packed.map(boardOfId))].join(",")}}`}::int[])`,
-            sql`${packedJobs.id} = any(${`{${packed.join(",")}}`}::bigint[])`,
-          ]
-        : []),
-    ];
-    if (filters.remote) conditions.push(remoteOnly());
-    const rows = rowsOf<Row>(
-      await tx.execute(sql`
-        with matched as materialized (
-          select ${packedJobs.board} as board, ${name} as company, lower(${name}) as key,
-            ${packedJobs.id} as id, ${packedJobs.posted} as at
-          from ${packedJobs}
-          join ${jobBoards} on ${jobBoards.id} = ${packedJobs.board}
-          where ${and(...conditions)}
-        ), top as (
-          select key, board, mode() within group (order by company) as company,
-            count(*)::int as roles, max(at) as newest, (count(*) over ())::int as total
-          from matched
-          group by key, board
-          order by roles desc, newest desc, key, board
-          limit ${HIRING_SIGNALS_LIMITS.companies}::int
-        )
-        select top.company, top.roles, top.total, b.source,
-          -- Titles are in cold: the newest few jobs' ids, read below, so repeats of one title still leave enough.
-          (select coalesce(json_agg(x.id order by x.at desc, x.id), '[]'::json) from (
-            select m.id, m.at from matched m where m.key = top.key and m.board = top.board
-            order by m.at desc, m.id
-            limit ${HIRING_SIGNALS_LIMITS.titles * 4}::int
-          ) x) as ids
-        from top
-        join ${jobBoards} b on b.id = top.board
-        order by top.roles desc, top.newest desc, top.key, top.board
-      `),
-    );
-    const titleOf = new Map(
-      (
-        await jobsByIds(
-          tx,
-          rows.flatMap((row) => idList(row.ids)),
-        )
-      ).map((job) => [job.id, job.title]),
-    );
-    const companies = rows.map((row) => ({
-      company: row.company,
-      roles: Number(row.roles),
-      titles: [
-        ...new Set(idList(row.ids).flatMap((id) => (titleOf.get(id) ? [titleOf.get(id)!] : []))),
-      ].slice(0, HIRING_SIGNALS_LIMITS.titles),
-      source: row.source,
-    }));
-    return { companies, totalCompanies: Number(rows[0]?.total ?? 0) };
-  });
-}
-
-async function fileCompaniesHiring(
-  packed: number[] | null,
-  filters: { remote?: boolean },
-  now: number,
-): Promise<HiringSignals> {
   const { fileJobsByIds, jobFiles } = await import("@/features/jobs/lib/files/read");
   const run = await jobFiles();
   const { scan } = run;

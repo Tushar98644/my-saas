@@ -4,15 +4,15 @@
     "description": "The language these messages are in, for plurals and names."
   },
   "extName": {
-    "message": "Otto: Resume Match for Job Posts",
-    "description": "The extension's name in the store and the toolbar: Otto, then what it does with free features only. At most 45 characters."
+    "message": "Otto: Resume Match & Job Application Autofill",
+    "description": "The extension's name in the store and the toolbar: Otto, then the free match and the autofill of Otto Pro, which the summary says is Pro. At most 45 characters."
   },
   "panelLabel": {
     "message": "Otto",
     "description": "The badge's name for screen readers."
   },
   "extDescription": {
-    "message": "See how your resume matches a job post and whether you can take the job. Save jobs, and fill applications with Otto Pro.",
+    "message": "See how your resume matches a job post and whether you can take the job. Save jobs, and autofill job applications with Otto Pro.",
     "description": "At most 132 characters."
   },
   "actionTitle": {

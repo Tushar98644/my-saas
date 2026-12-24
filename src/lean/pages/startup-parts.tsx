@@ -1,5 +1,6 @@
 /** @jsxImportSource @/lean */
-import { DEFAULT_INTERVAL, PRO_FROM_USD } from "@/config/plans";
+import { ROUTES } from "@/components/site/routes";
+import { DEFAULT_INTERVAL } from "@/config/plans";
 import { picture } from "@/lib/assets/pictures";
 import { shortDay } from "@/features/board/components/ui/format";
 import { logoLetter } from "@/features/board/components/ui/logo-letter";
@@ -8,18 +9,15 @@ import { fmt } from "@/i18n/fmt";
 import type { Localize } from "@/i18n/pages";
 import { logoOf } from "@/features/companies/lib/facts/logos";
 import { linkRequired } from "@/features/jobs/lib/match/paywall";
-import {
-  companySlug,
-  type ListedJob,
-  type StartupSlice,
-} from "@/features/jobs/lib/companies/public-pages";
+import type { ListedJob, StartupSlice } from "@/features/jobs/lib/companies/public-pages";
+import { companySlug } from "@/features/jobs/lib/companies/public-slugs";
 import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
-import { companyPath, companyViewPath } from "@/content/paths";
+import { companyPath, companyViewPath, SEO_PATHS } from "@/content/paths";
 import type { Child, Html } from "../jsx-runtime";
-import { NEW_TAB_NOTE, type JobWords } from "./job-rows";
+import type { GuideContext } from "./guide-parts";
+import { NEW_TAB_NOTE, UnlockLine, type JobWords } from "./job-rows";
 
-export function Mark({ company, slug }: { company: string; slug: string }): Html {
-  const logo = logoOf(slug);
+export function Logo({ logo, company }: { logo: string | null; company: string }): Html {
   return logo ? (
     <img class="lo" src={logo} alt="" width={40} height={40} loading="lazy" decoding="async" />
   ) : (
@@ -28,6 +26,10 @@ export function Mark({ company, slug }: { company: string; slug: string }): Html
     </i>
   );
 }
+
+export const Mark = ({ company, slug }: { company: string; slug: string }): Html => (
+  <Logo logo={logoOf(slug)} company={company} />
+);
 
 export function Head({
   title,
@@ -202,21 +204,13 @@ export function JobTable({
       {more.label}
     </a>
   );
-  const price = format.currency(PRO_FROM_USD, "USD", { trailingZeroDisplay: "stripIfInteger" });
   const rest = rows.slice(FIRST_ROWS);
   return (
     <section aria-labelledby="newest-title" class="sl">
       <h2 id="newest-title">{title}</h2>
       {rest.length > 0 ? <p class="al">{all}</p> : null}
       <ul role="list">{rows.slice(0, FIRST_ROWS)}</ul>
-      {pro ? (
-        <p class="jp">
-          <span>{t.card.unlockNote}</span>
-          <a class="b p" href={pro} rel="nofollow">
-            {fmt(t.card.unlock, { price })}
-          </a>
-        </p>
-      ) : null}
+      {pro ? <UnlockLine t={t} format={format} href={pro} /> : null}
       {rest.length > 0 ? <ul role="list">{rest}</ul> : null}
       <p>{all}</p>
     </section>
@@ -404,3 +398,12 @@ export function ResumeCard({
     </section>
   );
 }
+
+export const CheckCard = ({ ctx }: { ctx: GuideContext }): Html => (
+  <ResumeCard
+    title={ctx.seo.checkCta.title}
+    text={ctx.seo.checkCta.text}
+    match={{ href: ctx.href(SEO_PATHS.jobMatch), label: ctx.product.common.checkButtons.match }}
+    check={{ href: ctx.href(ROUTES.studio), label: ctx.product.common.checkButtons.check }}
+  />
+);

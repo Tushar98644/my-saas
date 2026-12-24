@@ -21,56 +21,7 @@ export const PER_YEAR: Record<PayPeriod, number> = {
 };
 
 // Append only: the job scan keeps a currency as its place here (payCodeOf).
-export const PAY_CURRENCIES = [
-  "USD",
-  "EUR",
-  "GBP",
-  "CAD",
-  "AUD",
-  "NZD",
-  "CHF",
-  "SEK",
-  "NOK",
-  "DKK",
-  "PLN",
-  "CZK",
-  "HUF",
-  "RON",
-  "BGN",
-  "INR",
-  "JPY",
-  "KRW",
-  "SGD",
-  "HKD",
-  "CNY",
-  "BRL",
-  "MXN",
-  "ZAR",
-  "ILS",
-  "AED",
-  "TRY",
-  "PHP",
-  "IDR",
-  "MYR",
-  "THB",
-  "VND",
-  "NGN",
-  "KES",
-  "EGP",
-  "CLP",
-  "COP",
-  "PEN",
-  "TWD",
-  "SAR",
-  "UAH",
-  "ISK",
-  "RUB",
-] as const;
-const CURRENCY_INDEX = new Map<string, number>(PAY_CURRENCIES.map((code, i) => [code, i]));
-export const isPayCurrency = (code: string) => CURRENCY_INDEX.has(code);
-
-export const PAY_RATES_AS_OF = "2026";
-const PER_USD: Record<string, number> = {
+const RATES = {
   USD: 1,
   EUR: 0.92,
   GBP: 0.79,
@@ -114,7 +65,13 @@ const PER_USD: Record<string, number> = {
   UAH: 41,
   ISK: 138,
   RUB: 80,
-};
+} as const;
+export const PAY_RATES_AS_OF = "2026";
+type PayCurrency = keyof typeof RATES;
+const PER_USD: Record<string, number> = RATES;
+export const PAY_CURRENCIES = Object.keys(RATES) as [PayCurrency, ...PayCurrency[]];
+const CURRENCY_INDEX = new Map<string, number>(PAY_CURRENCIES.map((code, i) => [code, i]));
+export const isPayCurrency = (code: string) => CURRENCY_INDEX.has(code);
 
 export function convertPay(value: number, from: string, to: string): number | null {
   const a = PER_USD[from];

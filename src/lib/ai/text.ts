@@ -27,6 +27,11 @@ export function oneLine(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
+export function quoted(value: string): string {
+  const line = oneLine(value);
+  return `“${line.length > 80 ? `${line.slice(0, 77).trimEnd()}…` : line}”`;
+}
+
 export function cleanList(values: readonly string[], limit: number, maxChars: number): string[] {
   const seen = new Set<string>();
   const out: string[] = [];

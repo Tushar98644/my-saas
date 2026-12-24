@@ -1,5 +1,6 @@
 // Stop `bun dev` first (only one process may open .pglite/), or set OTTO_PGLITE_DIR.
 import { readFileSync } from "node:fs";
+import { option } from "./args";
 
 type Builder = {
   onLoad: (options: { filter: RegExp }, load: () => { contents: string; loader: "js" }) => void;
@@ -28,11 +29,6 @@ const { runJobsIngest } = await import("@/features/jobs/lib/read/ingest");
 await import("@/features/jobs/lib/job-titles/kind-model-file");
 const { jobStats } = await import("@/features/jobs/lib/read/records");
 
-function flag(name: string): string | null {
-  const index = process.argv.indexOf(name);
-  return index === -1 ? null : (process.argv[index + 1] ?? null);
-}
-
 async function devServerRunning(): Promise<boolean> {
   try {
     await fetch("http://localhost:3000/api/health", { signal: AbortSignal.timeout(1_000) });
@@ -43,9 +39,9 @@ async function devServerRunning(): Promise<boolean> {
 }
 
 async function main() {
-  const limit = Number(flag("--limit") ?? 10);
-  const minutes = Number(flag("--minutes") ?? 10);
-  const workers = Number(flag("--workers") ?? 4);
+  const limit = Number(option("--limit") ?? 10);
+  const minutes = Number(option("--minutes") ?? 10);
+  const workers = Number(option("--workers") ?? 4);
   if (
     !Number.isInteger(limit) ||
     limit < 0 ||

@@ -49,7 +49,9 @@ import {
   FEED_SOURCES,
   REGISTER_SOURCES,
   type BoardSeed,
+  type FeedSource,
   type JobSourceId,
+  type RegisterSource,
 } from "../types";
 
 // Here the limit is R2's: 2 archives and 2 runs of job files under the 5 GB guard (sink.ts).
@@ -83,37 +85,12 @@ export const STORE_LIMITS = {
   ...(IN_CI_JOB_DB ? CI_JOB_DB_LIMITS : {}),
 };
 
-const SOURCE_PRIORITY: Record<JobSourceId, number> = {
-  greenhouse: 0,
-  lever: 0,
-  ashby: 0,
-  workable: 0,
-  recruitee: 0,
-  personio: 0,
-  workday: 0,
-  gem: 0,
-  pinpoint: 0,
-  jobvite: 0,
-  teamtailor: 0,
-  homerun: 0,
-  jazzhr: 0,
-  zoho: 0,
-  jobscore: 0,
-  levereu: 0,
-  successfactors: 0,
-  phenom: 0,
-  hrmos: 0,
-  manatal: 0,
-  hirehive: 0,
-  softgarden: 0,
-  pageup: 0,
-  easycruit: 0,
-  talentsoft: 0,
+// Feeds and registers repeat posts employers also put on their own boards: the board's copy wins.
+const SOURCE_PRIORITY: Record<FeedSource | RegisterSource, number> = {
   himalayas: 1,
   jobicy: 1,
   remoteok: 2,
   usajobs: 0,
-  // Registers repeat posts employers also put on their own boards: the board's copy wins.
   jobtech: 1,
   mpsv: 1,
   teachingvacancies: 1,
@@ -123,6 +100,8 @@ const SOURCE_PRIORITY: Record<JobSourceId, number> = {
   trudvsem: 1,
   google: 0,
 };
+const priorityOf = (source: JobSourceId): number =>
+  (SOURCE_PRIORITY as Partial<Record<JobSourceId, number>>)[source] ?? 0;
 
 export const FEED_TOKEN = "feed";
 const RUSSIAN_REGIONS = Array.from({ length: 100 }, (_, i) => String(i).padStart(2, "0"));
@@ -312,8 +291,7 @@ export async function openDedupeKeys(db: Db, keys?: readonly number[]): Promise<
       .from(packedJobs)
       .innerJoin(jobBoards, eq(jobBoards.id, packedJobs.board))
       .where(where);
-    for (const row of rows)
-      out.set(row.dedupe, { id: row.id, priority: SOURCE_PRIORITY[row.source] });
+    for (const row of rows) out.set(row.dedupe, { id: row.id, priority: priorityOf(row.source) });
   };
   for (const part of chunks(keys, 500)) await read(inArray(packedJobs.dedupe, part));
   return out;
@@ -342,8 +320,7 @@ async function allDedupeKeys(db: Db): Promise<DedupeKeys> {
   for (let at = 0; at + 16 <= bytes.length; at += 16) {
     const id = Number(bytes.readBigInt64BE(at + 8));
     const source = sources.get(boardOfId(id));
-    if (source)
-      out.set(Number(bytes.readBigInt64BE(at)), { id, priority: SOURCE_PRIORITY[source] });
+    if (source) out.set(Number(bytes.readBigInt64BE(at)), { id, priority: priorityOf(source) });
   }
   return out;
 }
@@ -645,7 +622,7 @@ export async function saveJobs(
 
   const keys =
     dedupe ?? (await openDedupeKeys(db, [...new Set(additions.map(({ job }) => job.dedupeKey))]));
-  const mine = SOURCE_PRIORITY[scope.source];
+  const mine = priorityOf(scope.source);
   const inserts: { job: PackJob; postBr: Buffer }[] = [];
   const displaced: number[] = [];
   for (const { id, ext, job } of additions) {

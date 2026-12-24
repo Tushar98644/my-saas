@@ -1,18 +1,9 @@
-import { decodeEntities, htmlToText } from "@/features/jobs/lib/posting/html";
+import { htmlToText } from "@/features/jobs/lib/posting/html";
 import { toTime } from "@/features/jobs/lib/posting/posting";
 import { FeedShapeError, httpsLink, joinLocation, placed, type RawJob } from "./shared";
+import { xmlField, xmlText } from "./xml";
 
 // Links may point at the employer's own careers domain.
-
-function xmlText(raw: string): string {
-  const cdata = /^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/.exec(raw);
-  return cdata ? cdata[1]! : decodeEntities(raw);
-}
-
-function xmlField(block: string, tag: string): string | null {
-  const match = new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(block);
-  return match ? xmlText(match[1]!).trim() : null;
-}
 
 export function parseTeamtailor(xml: string, company: string): RawJob[] {
   if (!/<rss[\s>]/.test(xml) || !/<channel>/.test(xml)) throw new FeedShapeError("teamtailor");

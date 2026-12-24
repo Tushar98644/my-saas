@@ -213,8 +213,8 @@
     "moreNone": "No more matches today. New jobs come in every day.",
     "morePro": "{line} Pro shows them all.",
     "lockFree": {
-      "title": "Pages 2 to 120 are free with an account",
-      "line": "It takes a minute and costs nothing. You can also read the full job descriptions.",
+      "title": "Keep going with a free account",
+      "line": "Pages 2 to 120 and 20 full job descriptions a day. No card needed.",
       "button": "Create a free account"
     },
     "lockTitle": "Pages after 120 are on Pro",
@@ -293,7 +293,7 @@
     "places": "{place} and {count} more",
     "applyOn": "Apply on {company}'s site",
     "applyFailed": "The apply link didn't load.",
-    "applyPro": "Get the apply link for this job at {company}",
+    "applyPro": "Apply at {company}: the direct link and a resume tailored to this job",
     "getLink": "Get the apply link",
     "save": "Save",
     "saved": "Saved",

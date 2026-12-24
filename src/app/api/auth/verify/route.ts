@@ -9,8 +9,6 @@ import { rateLimitsInTurn, retryAfterHeader, waitText } from "@/lib/limits/rate-
 import { HOUR_MS } from "@/lib/time";
 import { withApiLocale } from "@/lib/api/localize";
 
-export const runtime = "nodejs";
-
 // Supabase doesn't lock a code after wrong tries, so these limits do (per IP and per address).
 const VERIFY_PER_IP_PER_HOUR = 30;
 const VERIFY_PER_EMAIL_PER_HOUR = 10;

@@ -3,13 +3,13 @@
     "message": "es"
   },
   "extName": {
-    "message": "Otto: compara tu currículum con cada oferta"
+    "message": "Otto: compara tu CV, autocompleta solicitudes"
   },
   "panelLabel": {
     "message": "Otto"
   },
   "extDescription": {
-    "message": "Mira cómo tu currículum coincide con una oferta y si puedes tomar el puesto. Guarda empleos y rellena solicitudes con Otto Pro."
+    "message": "Mira cómo tu currículum coincide con una oferta y si puedes tomar el puesto. Guarda empleos y autocompleta solicitudes con Otto Pro."
   },
   "actionTitle": {
     "message": "Otto: revisar esta oferta"

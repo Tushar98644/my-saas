@@ -213,7 +213,7 @@ test.describe("Pro on the job board", () => {
     const panel = page.getByRole("complementary", { name: NURSE_BERLIN.title });
     await panel.getByRole("button", { name: "Get the apply link" }).click();
     await proSheet(page)
-      .getByRole("button", { name: `Get Pro for ${price("month")}`, exact: true })
+      .getByRole("button", { name: `Get Pro for ${price("week")}`, exact: true })
       .click();
     await expect(page).toHaveURL((url) => url.pathname === "/login");
     await signInHere(page, uniqueEmail("apply"));
@@ -229,7 +229,7 @@ test.describe("Pro on the job board", () => {
         !url.searchParams.has("pro"),
     );
     expect(checkouts).toHaveLength(1);
-    expect(checkouts[0]).toMatchObject({ plan: "pro", interval: "month" });
+    expect(checkouts[0]).toMatchObject({ plan: "pro", interval: "week" });
 
     const save = page.waitForResponse(
       (response) =>

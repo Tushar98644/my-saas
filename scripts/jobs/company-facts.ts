@@ -1,11 +1,8 @@
 import type { FactsRecord } from "@/features/companies/lib/facts/types";
+import { option } from "./args";
 
-const arg = (name: string) => {
-  const at = process.argv.indexOf(name);
-  return at >= 0 ? process.argv[at + 1] : undefined;
-};
 const number = (name: string, fallback: number) => {
-  const value = Number(arg(name) ?? fallback);
+  const value = Number(option(name) ?? fallback);
   if (!Number.isFinite(value) || value <= 0) throw new Error(`${name} needs a number above 0`);
   return value;
 };
@@ -42,7 +39,7 @@ async function main() {
   const started = Date.now();
   const limit = number("--limit", 1_500);
   const minutes = number("--minutes", 60);
-  const dir = arg("--dir");
+  const dir = option("--dir");
   let store;
   if (dir) store = localStore(dir);
   else {
@@ -85,7 +82,7 @@ async function main() {
     `industry ${having((r) => r.about.industry)}, size ${having((r) => r.about.size)}, ` +
     `logo ${having((r) => r.logo)}, founders ${having((r) => r.founders.length)}`;
   const ask = wikidataAsk(fetcher);
-  const file = arg("--first-pass");
+  const file = option("--first-pass");
   if (file) {
     console.log(`first pass, before: ${counts()}`);
     const pdl = await readPdl(file, companies);

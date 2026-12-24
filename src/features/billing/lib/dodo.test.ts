@@ -696,6 +696,16 @@ describe("createCheckout", () => {
     expect(fetched()).toEqual([]);
   });
 
+  it("opens the checkout whatever session id comes with the link", async () => {
+    const link = "https://test.checkout.dodopayments.com/session/cks_odd";
+    for (const odd of [42, "x".repeat(500), null, { id: 1 }]) {
+      vi.mocked(fetch).mockResolvedValueOnce(
+        new Response(JSON.stringify({ session_id: odd, checkout_url: link })),
+      );
+      expect(await checkoutFor()).toEqual({ url: link });
+    }
+  });
+
   it.each<string | null>([null, "", "http://checkout.example/session/cks_1", "not a url"])(
     "reports a session whose checkout link is %j as a provider error",
     async (link) => {

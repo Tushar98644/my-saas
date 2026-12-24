@@ -1,0 +1,36 @@
+{
+  "tokens": {
+    "ai": "artificial intelligence",
+    "aws": "amazon web service",
+    "cicd": "ci cd",
+    "css3": "css",
+    "dotnet": ".net",
+    "gcp": "google cloud",
+    "html5": "html",
+    "js": "javascript",
+    "k8s": "kubernetes",
+    "kubernetes": "kubernetes",
+    "ml": "machine learning",
+    "postgre": "postgresql",
+    "postgres": "postgresql",
+    "reactjs": "react",
+    "ts": "typescript",
+    "ux": "user experience",
+    "vuejs": "vue"
+  },
+  "phrases": {
+    "express js": "expressjs",
+    "go lang": "golang",
+    "google cloud platform": "google cloud",
+    "java script": "javascript",
+    "nest js": "nestjs",
+    "next js": "nextjs",
+    "node js": "nodejs",
+    "react js": "react",
+    "vue js": "vue"
+  },
+  "ambiguous": {
+    "go": { "canonical": "golang", "spelling": "Go" },
+    "node": { "canonical": "nodejs", "spelling": "Node" }
+  }
+}

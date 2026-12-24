@@ -8,20 +8,16 @@ import {
   type PaidPlanId,
   type PlanId,
 } from "@/config/plans";
-import type { BillingKind } from "@/lib/analytics/events";
-import { captureServerEvent } from "@/lib/analytics/server";
 import { isProduction } from "@/lib/env";
 import { log } from "@/lib/log";
 import { isUserId } from "@/features/auth/lib/users";
 import {
-  cartProducts,
   DodoDisputeSchema,
   DodoPaymentSchema,
   DodoRefundSchema,
   readEnvelope,
   signedUserId,
   toState,
-  TopupPaymentSchema,
   verifyWebhook,
   webhookKey,
   type DodoEvent,
@@ -37,17 +33,6 @@ import {
   planForStatus,
   type ApplyResult,
 } from "./entitlements";
-import { verifyBillingId } from "./billing-sign";
-import {
-  chargedRef,
-  creditTopup,
-  findTopupCheckout,
-  MAX_BALANCE_CENTS,
-  takeBackTopup,
-  topupBuyer,
-  type TakeBack,
-} from "./credit";
-import { TOPUP_METADATA_KEY } from "./credit-types";
 import { parsePromoCode, PROMO_METADATA_KEY } from "./promo-code";
 import { isOrphan, refundOrphan, settleOrphan, type OrphanOutcome } from "./orphans";
 import {
@@ -70,8 +55,6 @@ export type WebhookConfig = {
   signingSecret: string | undefined;
   productIds: readonly string[];
   planForProduct: (productId: string) => ProductPlan | null | undefined;
-  topupProductId?: string | null;
-  isTopupPayment?: (paymentId: string) => Promise<boolean>;
   customerEmail?: (customerId: string) => Promise<string | null>;
 };
 
@@ -125,7 +108,7 @@ export async function processWebhook(
       return recordPaymentFailure(event.data, context, ready, now);
     case "refund":
     case "dispute":
-      return recordAdjustment(event, context, ready, now);
+      return recordAdjustment(event, context, now);
     default:
       log.info("billing.webhook_ignored", { ...context, reason: "event_type" });
       return { status: 200, message: "ignored" };
@@ -203,10 +186,7 @@ async function recordPayment(
     return { status: 200, message: "ignored" };
   };
   const subscriptionId = payment.subscription_id;
-  if (!subscriptionId) {
-    if (isTopup(object, payment, config)) return recordTopup(object, context, config, now);
-    return ignore("no_subscription");
-  }
+  if (!subscriptionId) return ignore("no_subscription");
   // A charge can succeed after a deleted account's subscription was cancelled.
   try {
     if (await isOrphan(subscriptionId)) {
@@ -244,96 +224,6 @@ async function recordPayment(
   return { status: 200, message: "applied" };
 }
 
-function isTopup(object: unknown, payment: DodoPayment, config: ReadyConfig): boolean {
-  const product = config.topupProductId;
-  if (payment.metadata?.[TOPUP_METADATA_KEY] != null) return true;
-  return Boolean(product) && cartProducts(object).includes(product ?? "");
-}
-
-// Credits only what our own record of the checkout holds, once per payment.
-async function recordTopup(
-  object: unknown,
-  context: Context,
-  config: ReadyConfig,
-  now: number,
-): Promise<WebhookResult> {
-  const parsed = TopupPaymentSchema.safeParse(object);
-  const fields = { ...context, paymentId: parsed.success ? parsed.data.payment_id : "unreadable" };
-  const refuse = (reason: string, extra: Record<string, string | number | null> = {}) => {
-    log.error("billing.topup_mismatch", `top-up not credited: ${reason}`, { ...fields, ...extra });
-    return { status: 200, message: "ignored" };
-  };
-  if (!parsed.success) {
-    return refuse("malformed", { path: parsed.error.issues[0]?.path.map(String).join(".") ?? "" });
-  }
-  const payment = parsed.data;
-  const [item, ...more] = payment.product_cart;
-  const product = config.topupProductId;
-  if (!item || more.length > 0 || (product && item.product_id !== product)) {
-    return refuse("cart", { items: payment.product_cart.length });
-  }
-  const topupId = payment.metadata?.[TOPUP_METADATA_KEY];
-  if (
-    typeof topupId !== "string" ||
-    !verifyBillingId(topupId, payment.metadata?.topup_sig, config.signingSecret)
-  ) {
-    return refuse("unsigned");
-  }
-  const signedId = signedUserId(payment.metadata, config.signingSecret, fields);
-  let checkout: Awaited<ReturnType<typeof findTopupCheckout>>;
-  try {
-    checkout = await findTopupCheckout(topupId);
-  } catch (error) {
-    log.error("billing.webhook_failed", error, context);
-    return { status: 500, message: "retry" };
-  }
-  if (!checkout) return refuse("no_checkout");
-  if (checkout.userId !== signedId) return refuse("account");
-  if (checkout.cents !== item.quantity * 100) {
-    return refuse("quantity", { quantity: item.quantity, cents: checkout.cents });
-  }
-  const session = payment.checkout_session_id;
-  if (checkout.sessionId && session && checkout.sessionId !== session) return refuse("session");
-  const currency = payment.currency.toUpperCase();
-  const total = payment.total_amount;
-  const preTax = total - (payment.tax ?? 0);
-  if (currency === "USD" && preTax !== checkout.cents) {
-    return refuse("amount", { preTax, cents: checkout.cents });
-  }
-  if (currency !== "USD") log.warn("billing.topup_currency", { ...fields, currency });
-  try {
-    const result = await creditTopup(
-      {
-        checkoutId: checkout.id,
-        userId: checkout.userId,
-        paymentId: payment.payment_id,
-        cents: checkout.cents,
-        charged: chargedRef(total, currency),
-      },
-      now,
-    );
-    if (result.outcome !== "credited") {
-      if (result.outcome === "already_paid") return refuse("checkout_already_paid");
-      if (result.outcome === "duplicate") {
-        log.info("billing.webhook_duplicate", fields);
-        return { status: 200, message: "duplicate" };
-      }
-      log.warn("billing.webhook_ignored", { ...fields, reason: "no_user" });
-      return { status: 200, message: "ignored" };
-    }
-    const credited = { ...fields, userId: checkout.userId, cents: checkout.cents };
-    log.info("billing.topup_credited", { ...credited, balanceCents: result.balanceCents });
-    captureServerEvent(checkout.userId, "credit_added", { usd: checkout.cents / 100 });
-    if (result.balanceCents > MAX_BALANCE_CENTS) {
-      log.warn("billing.topup_over_cap", { ...credited, balanceCents: result.balanceCents });
-    }
-  } catch (error) {
-    log.error("billing.webhook_failed", error, context);
-    return { status: 500, message: "retry" };
-  }
-  return { status: 200, message: "applied" };
-}
-
 async function recordPaymentFailure(
   object: unknown,
   context: Context,
@@ -348,10 +238,7 @@ async function recordPaymentFailure(
     return { status: 200, message: "ignored" };
   };
   const subscriptionId = payment.subscription_id ?? undefined;
-  let kind: BillingKind | null = null;
-  if (subscriptionId || payment.charge_type) kind = "subscription";
-  else if (isTopup(object, payment, config)) kind = "credit";
-  if (!kind) return ignore("not_billing");
+  if (!subscriptionId && !payment.charge_type) return ignore("not_billing");
   const planChange = payment.charge_type === "plan_change";
   const signedId = signedUserId(payment.metadata, config.signingSecret, {
     ...context,
@@ -382,8 +269,8 @@ async function recordPaymentFailure(
     });
   }
   if (payer) {
-    const plan = kind === "credit" ? null : failedPlan(payment, payer.plan);
-    trackPaymentFailure(payer.id, kind, plan, payment, object);
+    const plan = failedPlan(payment, payer.plan);
+    trackPaymentFailure(payer.id, "subscription", plan, payment, object);
   }
   return { status: 200, message: "applied" };
 }
@@ -399,31 +286,17 @@ const DISPUTE_LOSSES: ReadonlySet<string> = new Set(["dispute.lost", "dispute.ac
 async function recordAdjustment(
   event: DodoEvent,
   context: Context,
-  config: ReadyConfig,
   now: number,
 ): Promise<WebhookResult> {
   let fields: Record<string, string | number | boolean | null>;
-  let takeBack: TakeBack | null = null;
-  let paymentId: string;
-  let track: ((owner: AdjustmentOwner) => void) | null = null;
+  let track: ((userId: string | null) => void) | null = null;
   let lossKey: string | null = null;
   if (event.kind === "refund") {
     const parsed = DodoRefundSchema.safeParse(event.data);
     if (!parsed.success) return malformed(parsed.error, context);
     const refund = parsed.data;
-    paymentId = refund.payment_id;
     if (event.type === "refund.succeeded") {
-      track = (owner) => trackRefund(owner.userId, owner.kind, refund);
-      // A partial refund whose amount can't be read takes the whole credit back.
-      const amount = refund.amount == null ? Number.NaN : Number(refund.amount);
-      takeBack = {
-        paymentId: refund.payment_id,
-        key: `refund:${refund.refund_id}`,
-        share:
-          refund.is_partial && Number.isFinite(amount)
-            ? { amount, currency: refund.currency ?? null }
-            : "all",
-      };
+      track = (userId) => trackRefund(userId, "subscription", refund);
     }
     fields = {
       kind: "refund",
@@ -438,18 +311,12 @@ async function recordAdjustment(
     const parsed = DodoDisputeSchema.safeParse(event.data);
     if (!parsed.success) return malformed(parsed.error, context);
     const dispute = parsed.data;
-    paymentId = dispute.payment_id;
     if (event.type === "dispute.opened") {
-      track = (owner) => trackDispute("dispute_opened", owner.userId, owner.kind, dispute);
+      track = (userId) => trackDispute("dispute_opened", userId, "subscription", dispute);
     }
     if (DISPUTE_LOSSES.has(event.type)) {
-      track = (owner) => trackDispute("dispute_lost", owner.userId, owner.kind, dispute);
+      track = (userId) => trackDispute("dispute_lost", userId, "subscription", dispute);
       lossKey = `dispute_lost:${dispute.dispute_id}`;
-      takeBack = {
-        paymentId: dispute.payment_id,
-        key: `dispute:${dispute.dispute_id}`,
-        share: "all",
-      };
     }
     fields = {
       kind: "dispute",
@@ -462,55 +329,23 @@ async function recordAdjustment(
       rdr: dispute.is_resolved_by_rdr ?? null,
     };
   }
-  let owner: AdjustmentOwner | null;
+  let userId: string | null = null;
   try {
-    // Runs before the event's own claim, keyed by the refund or dispute, so a retry repeats nothing.
-    if (takeBack) {
-      const taken = await takeBackTopup(takeBack, now);
-      // A top-up refunded before its credit landed: Dodo's retry takes it back later.
-      if (
-        taken.outcome === "not_topup" &&
-        config.isTopupPayment &&
-        (await config.isTopupPayment(takeBack.paymentId))
-      ) {
-        log.warn("billing.topup_takeback_early", { ...context, paymentId: takeBack.paymentId });
-        return { status: 500, message: "retry" };
-      }
-      if (taken.outcome === "taken") {
-        log.warn("billing.topup_taken_back", {
-          ...context,
-          paymentId: takeBack.paymentId,
-          userId: taken.userId,
-          cents: taken.wantedCents,
-          removedCents: taken.removedCents,
-          balanceCents: taken.balanceCents,
-        });
-      }
-    }
-    owner = track ? await adjustmentOwner(paymentId, event.data) : null;
+    const customerId = track ? customerIdOf(event.data) : null;
+    userId = customerId ? await findBillingUserId({ customerId }) : null;
     if (!(await claimBillingEvent(context.eventId, context.eventType, now))) {
       log.info("billing.webhook_duplicate", context);
       return { status: 200, message: "duplicate" };
     }
     // Lost and accepted may both come for one dispute; it counts once.
-    if (lossKey && !(await claimBillingEvent(lossKey, context.eventType, now))) owner = null;
+    if (lossKey && !(await claimBillingEvent(lossKey, context.eventType, now))) track = null;
   } catch (error) {
     log.error("billing.webhook_failed", error, context);
     return { status: 500, message: "retry" };
   }
   log.warn("billing.adjustment", { ...context, ...fields });
-  if (track && owner) track(owner);
+  track?.(userId);
   return { status: 200, message: "applied" };
-}
-
-type AdjustmentOwner = { userId: string | null; kind: BillingKind };
-
-async function adjustmentOwner(paymentId: string, data: unknown): Promise<AdjustmentOwner> {
-  const buyer = await topupBuyer(paymentId);
-  if (buyer) return { userId: buyer, kind: "credit" };
-  const customerId = customerIdOf(data);
-  const userId = customerId ? await findBillingUserId({ customerId }) : null;
-  return { userId, kind: "subscription" };
 }
 
 async function cancelOrphan(

@@ -4426,7 +4426,7 @@
           },
           {
             "type": "p",
-            "text": "Ou laisse Otto s'en charger. Le [suivi des candidatures](/job-application-tracker) suit jusqu'à {freeTracker} candidatures avec un rappel de relance sur un compte gratuit. {pro} active Remplir avec Otto dans Otto pour Chrome, qui remplit les formulaires Workday et Greenhouse à partir de ton CV ; c'est toi qui vérifies et envoies ([voir les offres](/pricing))."
+            "text": "Ou laisse Otto s'en charger. Le [suivi des candidatures](/job-application-tracker) suit jusqu'à {freeTracker} candidatures avec un rappel de relance sur un compte gratuit. {pro} active Remplir avec Otto dans [Otto pour Chrome](/chrome-extension), qui remplit les formulaires Workday et Greenhouse à partir de ton CV ; c'est toi qui vérifies et envoies ([voir les offres](/pricing))."
           }
         ]
       },

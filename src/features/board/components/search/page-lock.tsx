@@ -1,10 +1,10 @@
 import { useMessages } from "@/i18n/client";
 import type { ReactNode } from "react";
 import type { PageDoor } from "@/features/board/lib/page-door";
+import { useLimitReached } from "@/lib/analytics/free-limit";
 import type { BoardJob } from "../data/types";
 import { JobRow } from "../job/job-row";
 import { openProSheet } from "../pro/pro-sheet";
-import { LockIcon } from "../ui/icons";
 import { useSignInLink } from "../ui/links";
 import { btn } from "../ui/ui";
 import { useBoardWords } from "../ui/words";
@@ -60,20 +60,25 @@ export function ListLock({
   const nav = useMessages("boardFrame").nav;
   const signIn = useSignInLink();
   const free = door === "account";
+  useLimitReached(free ? "pages_signed_out" : "pages_free");
   const line = free ? t.jobs.lockFree.line : proLine;
   return (
-    <div className="relative min-h-90">
-      <div aria-hidden inert className="pointer-events-none blur-[5px] select-none">
+    <div className="relative min-h-72">
+      <div
+        aria-hidden
+        inert
+        className="pointer-events-none max-h-110 overflow-hidden mask-b-from-60% blur-[5px] select-none"
+      >
         {children}
       </div>
-      <div className="absolute inset-x-3 top-8 mx-auto max-w-110 rounded-2xl border border-rule bg-white px-6 pt-5 pb-6 text-center">
-        <span className="mx-auto mb-2.5 grid size-9 place-items-center rounded-full bg-[#f7f8fc]">
-          <LockIcon />
-        </span>
-        <p className="text-[16px] font-semibold text-neutral-950">
+      <section
+        aria-labelledby="page-lock"
+        className="absolute inset-x-3 top-9 mx-auto max-w-105 rounded-2xl bg-white px-6 pt-5 pb-6 text-center shadow-lift max-sm:px-5"
+      >
+        <h2 id="page-lock" className="text-[17px] leading-snug font-semibold text-neutral-950">
           {free ? t.jobs.lockFree.title : t.jobs.lockTitle}
-        </p>
-        <p className="mt-1 text-[14px] text-neutral-600">{line}</p>
+        </h2>
+        <p className="mt-1 text-[14px] leading-normal text-balance text-neutral-600">{line}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2.5">
           {free ? (
             <a className={btn("ink", "md", "max-sm:h-11")} {...signIn}>
@@ -83,18 +88,19 @@ export function ListLock({
             <button
               type="button"
               className={btn("ink", "md", "max-sm:h-11")}
+              data-pro
               onClick={() => openProSheet("pages", line)}
             >
               {nav.getPro}
             </button>
           )}
-          {free || signedIn ? null : (
+          {signedIn ? null : (
             <a className={btn("light", "md", "max-sm:h-11")} {...signIn}>
               {nav.signIn}
             </a>
           )}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

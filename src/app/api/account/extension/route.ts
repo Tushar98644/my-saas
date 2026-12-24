@@ -14,7 +14,6 @@ import { log } from "@/lib/log";
 import { retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { HOUR_MS } from "@/lib/time";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const SIGN_IN = "Sign in to connect the Otto extension.";

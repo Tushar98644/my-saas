@@ -8,7 +8,6 @@ import { bucketName, jobFilesOn } from "@/features/jobs/lib/files/layout";
 import { log } from "@/lib/log";
 import { R2Client, r2ConfigFromEnv } from "@/lib/r2/client";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 

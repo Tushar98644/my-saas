@@ -12,6 +12,7 @@ import type { MeResponse } from "@/lib/api/types";
 import {
   clearSessionHint,
   hasSessionHint,
+  KEPT_ME_KEY,
   sessionHint,
   sessionHintOf,
   setSessionHint,
@@ -55,8 +56,7 @@ let answered = -1;
 let answeredAt = 0;
 const RETRY_MS = 1_000;
 const PLAN_MS = 5 * 60_000;
-// Used only while the hint cookie names the same person. A new shape of `Me` needs a new key.
-const KEPT_KEY = "otto.me.1";
+// What is kept is used only while the hint cookie names the same person.
 const KEPT_MS = 5 * 60_000;
 // Signing in must not trust an ended session, and people return here from Dodo with a new plan.
 const NEVER_KEPT: ReadonlySet<string> = new Set([
@@ -84,9 +84,9 @@ function setState(next: MeState) {
     const id = next.me.user?.id ?? null;
     if (id === null) clearSessionHint();
     else if (id !== was) setSessionHint(id);
-    if (id === null) removeItem(KEPT_KEY);
+    if (id === null) removeItem(KEPT_ME_KEY);
     else if (sessionHint() === sessionHintOf(id))
-      writeJsonItem(KEPT_KEY, { at: answeredAt, me: next.me });
+      writeJsonItem(KEPT_ME_KEY, { at: answeredAt, me: next.me });
   }
   for (const listener of listeners) listener();
 }
@@ -157,14 +157,14 @@ function askAgain(): Promise<void> | undefined {
 }
 
 function keptMe(): { at: number; me: Me } | null {
-  const kept = readJsonItem(KEPT_KEY) as { at?: unknown; me?: Me } | null;
+  const kept = readJsonItem(KEPT_ME_KEY) as { at?: unknown; me?: Me } | null;
   if (!kept || typeof kept.at !== "number" || !kept.me?.user) return null;
   return sessionHintOf(kept.me.user.id) === sessionHint() ? { at: kept.at, me: kept.me } : null;
 }
 
 export function forgetKeptMe(): void {
   clearSessionHint();
-  removeItem(KEPT_KEY);
+  removeItem(KEPT_ME_KEY);
 }
 
 export function loadMeFor(pathname: string): void {

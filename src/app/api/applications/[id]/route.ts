@@ -16,7 +16,6 @@ import { INVALID, NOT_FOUND, SIGN_IN } from "../messages";
 import { deleteApplication, updateApplication } from "../records";
 import { threadOf, threadReads } from "../thread";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Context = { params: Promise<{ id: string }> };

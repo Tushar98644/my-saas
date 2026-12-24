@@ -1,5 +1,9 @@
 import { loginHref } from "@/features/account/components/sign-in/next-path";
-import { SESSION_HINT_COOKIE } from "@/features/account/components/sign-in/session-hint";
+import {
+  KEPT_ME_KEY,
+  SESSION_HINT_COOKIE,
+  sessionHintOf,
+} from "@/features/account/components/sign-in/session-hint";
 import { ROUTES } from "@/components/site/routes";
 import { DEFAULT_LOCALE, matchLocale } from "@/i18n/config";
 import { analyticsEnabled, setPageRoute, track, trackPageView } from "@/lib/analytics/client";
@@ -65,8 +69,44 @@ function menu(): void {
   window.addEventListener("scroll", onScroll, { passive: true });
 }
 
+type Reader = { id: string; email: string; plan: string };
+
+function keptReader(hint: string): Reader | null {
+  const kept = localStorage.getItem(KEPT_ME_KEY);
+  const user = kept ? (JSON.parse(kept) as { me?: { user?: Reader } }).me?.user : undefined;
+  return user?.email && sessionHintOf(user.id) === hint ? user : null;
+}
+
+function link(href: string, text: string, className = ""): HTMLAnchorElement {
+  const a = document.createElement("a");
+  a.href = href;
+  a.textContent = text;
+  a.className = className;
+  return a;
+}
+
+// The same bar as on the job pages.
+function memberBar({ email, plan }: Reader): boolean {
+  const bar = document.getElementById("mn");
+  const [myJobs, resumes, getPro, saved, account] = bar?.dataset.m?.split("|") ?? [];
+  const jobs = bar?.querySelector<HTMLAnchorElement>("nav a");
+  const pricing = bar?.querySelector<HTMLAnchorElement>(":scope > div > a");
+  if (!myJobs || !resumes || !getPro || !saved || !account || !jobs || !pricing) return false;
+  const me = link(ROUTES.dashboardAccount, email.charAt(0).toUpperCase(), "ac");
+  me.setAttribute("aria-label", account + email);
+  pricing.parentElement?.replaceChildren(
+    plan === "free" ? link(pricing.href, getPro, "b p") : link(`${jobs.href}?saved=1`, saved, "sd"),
+    me,
+  );
+  jobs.after(link(ROUTES.dashboardApplications, myJobs), link(ROUTES.dashboardResumes, resumes));
+  return true;
+}
+
 function signedInSwap(): void {
-  if (readCookie(SESSION_HINT_COOKIE) === null) return;
+  const hint = readCookie(SESSION_HINT_COOKIE);
+  if (hint === null) return;
+  const reader = keptReader(hint);
+  if (reader && memberBar(reader)) return;
   for (const link of document.querySelectorAll<HTMLAnchorElement>("#mn > div > a")) {
     const dashboard = link.dataset.d;
     if (dashboard === undefined) {

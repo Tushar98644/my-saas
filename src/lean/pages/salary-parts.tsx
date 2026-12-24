@@ -1,5 +1,4 @@
 /** @jsxImportSource @/lean */
-import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
 import { toolFrame } from "@/components/site/tool-frame";
 import { breadcrumbJsonLd } from "@/content/json-ld";
@@ -29,13 +28,12 @@ import { localizedPath } from "@/i18n/pages";
 import { publishedPages } from "@/i18n/publish";
 import { appUrl } from "@/lib/env";
 import type { LeanAssets } from "../assets";
-import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Child, type Html } from "../jsx-runtime";
 import { sizeOf } from "../client/answer";
-import { Document, shellWords } from "../shell";
 import { currencySign } from "@/features/salaries/lib/currency-sign";
 import { MoreTools, ToolClosing, ToolHead } from "../tool-parts";
 import { FaqList } from "./guide-parts";
+import { renderPage } from "./page";
 
 export function payPageFile(locale: Locale, slug: string): string {
   return `_l/p/${localeSegment(locale)}/salary/${slug}.html`;
@@ -80,12 +78,10 @@ export async function renderPayPage({
   questions: QuestionList;
   main: (href: PayHref) => readonly (Html | null)[];
 }): Promise<string> {
-  const [t, words, published, frame, metadata] = await Promise.all([
+  const [t, published, frame] = await Promise.all([
     loadMessages(locale, "salaryCalculator"),
-    shellWords(locale),
     publishedPages(locale),
     toolFrame(locale, tool),
-    withRootMetadata(locale, pageMetadata({ ...meta, path, locale, locales })),
   ]);
   const href = keptLinks(locale, published);
   const { closing } = t;
@@ -124,18 +120,15 @@ export async function renderPayPage({
       </div>
     </Fragment>
   );
-  return Document({
+  return renderPage({
     locale,
-    head: headTags({
-      meta: metadata,
-      assets,
-      scripts,
-      jsonLd: [breadcrumbJsonLd(crumbs, appUrl(), locale), ...jsonLd],
-    }),
-    route: locale === "en" ? route : `/[lang]${route}`,
-    words,
-    languages: locales.map((other) => ({ locale: other, href: localizedPath(other, path) })),
-    children: page,
+    locales,
+    meta: { ...meta, path },
+    route,
+    assets,
+    scripts,
+    jsonLd: [breadcrumbJsonLd(crumbs, appUrl(), locale), ...jsonLd],
+    main: page,
   });
 }
 

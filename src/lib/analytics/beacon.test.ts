@@ -7,6 +7,7 @@ import {
   track,
   trackPageView,
 } from "./client";
+import { limitReached } from "./free-limit";
 import { NOTES_KEY } from "./keys";
 import { captureBatch } from "./server";
 
@@ -145,7 +146,7 @@ describe("what the browser sends", () => {
   it("is no call more for a job opened, a lock met or Get Pro pressed signed out", async () => {
     trackPageView("/", "/");
     for (let opened = 0; opened < 40; opened += 1) track("job_opened");
-    track("upgrade_clicked", { signed_in: false });
+    track("upgrade_clicked", { signed_in: false, interval: "month" });
     await vi.advanceTimersByTimeAsync(MINUTE);
     expect(sent).toEqual([]);
     hide();
@@ -161,6 +162,29 @@ describe("what the browser sends", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(types(1)).toEqual(["event", "view", "leave"]);
     expect(sent).toHaveLength(2);
+  });
+
+  it("is no call more for a wall met or a period picked, and each says which", async () => {
+    trackPageView("/", "/");
+    limitReached("pages_signed_out");
+    limitReached("pages_signed_out");
+    limitReached("fix");
+    track("pro_period_picked", { interval: "3month", reason: "pages" });
+    track("upgrade_clicked", { signed_in: false, interval: "3month" });
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(sent).toEqual([]);
+    hide();
+    await vi.advanceTimersByTimeAsync(0);
+    const { items } = BeaconSchema.parse(sent[0]!.body);
+    const events = items.flatMap((item) =>
+      item.type === "event" ? [[item.event, item.props]] : [],
+    );
+    expect(events).toEqual([
+      ["free_limit_reached", { limit: "pages_signed_out" }],
+      ["free_limit_reached", { limit: "fix" }],
+      ["pro_period_picked", { interval: "3month", reason: "pages" }],
+      ["upgrade_clicked", { signed_in: false, interval: "3month" }],
+    ]);
   });
 
   it("keeps a page read for longer than a visit's pause in the visit it began in", async () => {

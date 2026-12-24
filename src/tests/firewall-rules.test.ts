@@ -9,21 +9,26 @@ type Rule = {
   has?: { type: string; key: string; value?: string }[];
   mitigate: { action: string };
 };
-type Ask = { method?: string; headers?: Record<string, string> };
+type Ask = { method?: string; headers?: Record<string, string>; query?: Record<string, string> };
 
 const CHROME =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36";
 
-function meets(action: string, path: string, { method = "GET", headers = {} }: Ask = {}): boolean {
+function meets(
+  action: string,
+  path: string,
+  { method = "GET", headers = {}, query = {} }: Ask = {},
+): boolean {
   const sent: Record<string, string> = { "user-agent": CHROME, ...headers };
   return (vercel.routes as Rule[]).some(
     ({ src, methods, has = [], mitigate }) =>
       mitigate.action === action &&
       new RegExp(`^${src}$`).test(path) &&
       (!methods || methods.includes(method)) &&
-      has.every(({ key, value }) =>
-        value === undefined ? key in sent : new RegExp(`^${value}$`).test(sent[key] ?? ""),
-      ),
+      has.every(({ type, key, value }) => {
+        const from = type === "query" ? query : sent;
+        return value === undefined ? key in from : new RegExp(`^${value}$`).test(from[key] ?? "");
+      }),
   );
 }
 
@@ -56,6 +61,36 @@ describe("the firewall rules in vercel.json", () => {
       expect(denied("/", { headers: { "user-agent": `Mozilla/5.0 (compatible; ${agent})` } })).toBe(
         false,
       );
+  });
+
+  it("keep the crawler of Meta's assistant off the page kinds with thousands of pages", () => {
+    const meta = {
+      headers: { "user-agent": "meta-webindexer/1.1 (+https://example.com/crawler)" },
+    };
+    for (const path of [
+      "/companies/acme",
+      "/company/acme",
+      "/jobs/remote",
+      "/fr/jobs/remote",
+      "/pt-br/companies/acme",
+      "/startup-jobs/yc",
+      "/de/map/berlin",
+      "/salaries/software-engineer",
+    ]) {
+      expect(denied(path, meta), path).toBe(true);
+      expect(denied(path), path).toBe(false);
+      expect(
+        denied(path, { headers: { "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1)" } }),
+        path,
+      ).toBe(false);
+    }
+    for (const path of ["/", "/es", "/job-match", "/blog/ats-resume", "/companies", "/pricing"])
+      expect(denied(path, meta), path).toBe(false);
+    for (const path of ["/login", "/fr/login"]) expect(denied(path, meta), path).toBe(true);
+    for (const path of ["/", "/de", "/company/acme"]) {
+      expect(denied(path, { ...meta, query: { job: "abc" } }), path).toBe(true);
+      expect(denied(path, { query: { job: "abc" } }), path).toBe(false);
+    }
   });
 
   it("stop what no real visitor sends", () => {

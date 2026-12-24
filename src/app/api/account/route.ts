@@ -11,8 +11,6 @@ import {
 import { log } from "@/lib/log";
 import { deleteUserData } from "@/features/auth/lib/users";
 
-export const runtime = "nodejs";
-
 const CANCEL_FAILED_MESSAGE =
   "We couldn't cancel your subscription, so your account wasn't deleted. Try again, or email us.";
 const CANCEL_UNAVAILABLE_MESSAGE =

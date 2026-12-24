@@ -86,6 +86,7 @@ export type BoardJob = {
   places?: number;
   history?: BoardHistory;
   usual?: UsualPay;
+  // Empty and not cut: it has no description. Absent: ask for them.
   first?: [text: string, cut: boolean];
 };
 
@@ -499,7 +500,7 @@ export async function boardJobAlone(
 
 async function dataOfOne(id: number): Promise<BoardData | null> {
   const { fileJobsByIds, jobRun } = await import("@/features/jobs/lib/files/read");
-  const { scanOf } = await import("@/features/jobs/lib/files/export");
+  const { scanOf } = await import("@/features/jobs/lib/files/scan-of");
   const [run, [job]] = await Promise.all([
     jobRun(),
     fileJobsByIds([id], { withLinks: false }),

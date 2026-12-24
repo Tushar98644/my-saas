@@ -11,6 +11,7 @@ import { toast } from "@/components/ui/toast";
 import { SAVED_JOB_LIMITS } from "@/config/plans";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
+import { limitReached } from "@/lib/analytics/free-limit";
 import { isApiError } from "@/lib/api/account";
 import { api } from "@/lib/api/client";
 import type {
@@ -31,6 +32,11 @@ import { logJobApplied } from "./job-actions";
 import type { SavedMark } from "./use-job-matches";
 import { answerAppliedPrompt, rememberOpenedJob } from "./use-opened-jobs";
 import { readsLink, tailoredFor } from "./view";
+
+function savedFull(): void {
+  limitReached("saved_jobs");
+  openUpgradePrompt("saved");
+}
 
 type JobActionsInput = {
   data: JobMatchesResponse | null;
@@ -172,7 +178,7 @@ export function useJobActions({
   // Clicks on one job queue up so a quick save-unsave reaches the server in order.
   function toggleSave(job: MatchedJob) {
     if (free && !job.saved && savedCount.current >= SAVED_JOB_LIMITS.free) {
-      openUpgradePrompt("saved");
+      savedFull();
       return;
     }
     const save = !job.saved;
@@ -202,7 +208,7 @@ export function useJobActions({
         // Only this job goes back: others may have been saved since.
         const counted = countAnswers.current === answersBefore;
         show(job.saved, savedCount.current - (counted ? step : 0));
-        if (isApiError(error, "upgrade_required")) openUpgradePrompt("saved");
+        if (isApiError(error, "upgrade_required")) savedFull();
         else failToast(save ? t.cantSave : t.cantRemove, error);
       } finally {
         forgetSavedJobs();

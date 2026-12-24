@@ -3,13 +3,13 @@
     "message": "nl"
   },
   "extName": {
-    "message": "Otto: cv vergelijken met vacatures"
+    "message": "Otto: cv-match en automatisch invullen"
   },
   "panelLabel": {
     "message": "Otto"
   },
   "extDescription": {
-    "message": "Zie hoe je cv bij een vacature past en of je de baan kunt aannemen. Bewaar vacatures en vul sollicitaties in met Otto Pro."
+    "message": "Zie hoe je cv bij een vacature past en of je de baan kunt aannemen. Bewaar vacatures, vul sollicitaties automatisch in met Otto Pro."
   },
   "actionTitle": {
     "message": "Otto: deze vacature checken"

@@ -12,47 +12,6 @@ import type {
 import type { JobPosting } from "@/lib/api/types";
 import type { PlaceGroup } from "@/features/eligibility/lib/places";
 
-export const JOB_SOURCES = [
-  "greenhouse",
-  "lever",
-  "ashby",
-  "workable",
-  "recruitee",
-  "personio",
-  "workday",
-  "gem",
-  "pinpoint",
-  "jobvite",
-  "teamtailor",
-  "homerun",
-  "jazzhr",
-  "zoho",
-  "jobscore",
-  "levereu",
-  "successfactors",
-  "phenom",
-  "hrmos",
-  "manatal",
-  "hirehive",
-  "softgarden",
-  "pageup",
-  "easycruit",
-  "talentsoft",
-  "himalayas",
-  "remoteok",
-  "jobicy",
-  "usajobs",
-  "jobtech",
-  "mpsv",
-  "teachingvacancies",
-  "seasonaljobs",
-  "taiwanjobs",
-  "nhsjobs",
-  "trudvsem",
-  "google",
-] as const;
-export type JobSourceId = (typeof JOB_SOURCES)[number];
-
 export const BOARD_SOURCES = [
   "greenhouse",
   "lever",
@@ -97,6 +56,9 @@ export const REGISTER_SOURCES = [
   "google",
 ] as const;
 export type RegisterSource = (typeof REGISTER_SOURCES)[number];
+
+export const JOB_SOURCES = [...BOARD_SOURCES, ...FEED_SOURCES, ...REGISTER_SOURCES] as const;
+export type JobSourceId = (typeof JOB_SOURCES)[number];
 
 export type BoardSeed = {
   ats: BoardSource;

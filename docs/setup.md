@@ -549,39 +549,11 @@ without it no code shows and every checkout opens without one.
 - At checkout the app looks the code up again and sends it as `discount_codes` only when it covers
   that checkout's product, and adds `promo` to the metadata. `allow_discount_code` stays off, so
   the buyer still can't type or remove a code, and one code at most goes on a checkout: nothing
-  stacks (invite bonuses are usage, not money off). Top-ups never take a code.
+  stacks (invite bonuses are usage, not money off).
 - If Dodo refuses the checkout with the code (a cart below its minimum, say), the app logs
   `billing.promo_refused` and opens the same checkout without it.
 - PostHog gets `promo_applied` (code, plan, period) when a checkout opens with the code, and
   `checkout_completed` carries `promo` once it is paid, so each launch's paid users can be counted.
-
-**Prepaid credit (off until the owner turns it on).** The script also makes `Otto Sensei credit`:
-a one-time $1.00 unit product (the checkout shows it as "Otto Sensei credit × 10", never a $1 option) in USD, tax on top, tax category SaaS, pay what you want off, tagged
-`otto_topup`, and writes its id as `DODO_TOPUP_PRODUCT_ID`. Credit stays hidden everywhere (account
-page, limit dialogs, pricing, FAQ, terms) until that variable is in Vercel; leave it out until the
-owner says yes. Unsetting it later stops new sales and spending, but a checkout already paid is
-still credited.
-
-- A paid Pro plan adds credit in whole dollars, from `TOPUP_LIMITS.minUsd`
-  ($5) to $100 at a time, up to a $300 balance (`src/config/topup.ts`). The checkout buys the $1
-  product with **quantity = dollars**, so the amount is set on our server and the payment's
-  `product_cart` shows it. Before Dodo hears of the checkout, the app stores its own record
-  (`billing_log` kind `topup_checkout`: the account and the cents) and signs that record's id into
-  the metadata (`topup_id`, `topup_sig`).
-- `payment.succeeded` credits the record's cents once per payment id, and only when the product,
-  the quantity, the signed record, the signed account, the checkout session and (in USD) the pre-tax
-  total all match it. Anything else is logged as `billing.topup_mismatch` and not credited: refund
-  it from the dashboard. Subscription payments never reach this path.
-- `refund.succeeded` takes the refund's share of the credit back (a partial refund by its share of
-  the total charged; one whose amount can't be read takes all of it), and `dispute.lost` or
-  `dispute.accepted` takes all of it, never below a zero balance; each is logged as
-  `billing.topup_taken_back`. A refund or lost dispute that arrives before its top-up's credit
-  (the app asks Dodo for the payment, which needs Payments read) is answered 500, so Dodo's retry
-  takes it back once the credit is in. No new webhook events or key permissions are needed.
-- A checkout link stays payable for 24 hours, so an unpaid top-up holds its room under the $300
-  cap that long; one paid even later is still credited and logged as `billing.topup_over_cap`.
-- Prices per action come from Pro: $1 buys what a fifteenth of Pro buys in that feature
-  (`creditCents`, `src/config/topup.ts`). They follow `PLANS.pro` by themselves, so nothing in Dodo changes with them.
 
 **5. The webhook endpoint** (made by step 4; **Developer** → **Webhooks** shows it):
 
@@ -633,7 +605,6 @@ vercel env add DODO_PRO_3MONTH_PRODUCT_ID production
 | `DODO_WEBHOOK_SECRET`                         | The endpoint's `whsec_...` secret (step 5)                                                                                                                   |
 | `BILLING_SIGNING_SECRET`                      | Step 6                                                                                                                                                       |
 | `DODO_PRO_MONTH_PRODUCT_ID` and the other two | The `pdt_...` ids the setup script wrote (step 4); test and live ids differ                                                                                  |
-| `DODO_TOPUP_PRODUCT_ID`                       | Optional: the credit product's id (step 4). Set it only once the owner wants credit on sale                                                                  |
 
 They take effect with the next deploy (step 10). Billing turns on (`/api/me` answers
 `billing.mode: "dodo"`) only when `DODO_API_KEY`, `DODO_WEBHOOK_SECRET`, `BILLING_SIGNING_SECRET`
@@ -999,7 +970,10 @@ vercel env add NEXT_PUBLIC_POSTHOG_HOST production   # only for EU: https://eu.i
   `checkout_completed`, plus `application_logged`. On the way to Pro: `job_opened` (its description
   was readable), `apply_link_wanted` (`place`: job, company or list), `description_limit_reached` (Free's
   descriptions of the day are used up), `pro_sheet_opened` (`reason`: which button) and
-  `upgrade_clicked` (`signed_in`), counted once when the press goes on through sign-in. From the server: `signed_up`, `signed_in`,
+  `upgrade_clicked` (`signed_in`, `interval`), counted once when the press goes on through sign-in.
+  `free_limit_reached` (`limit`: which wall was shown; once a page load for each), listed as `FreeLimit` in `src/lib/analytics/events.ts`.
+  `pro_period_picked` (`interval`: the period chosen; `reason`: what opened the sheet, the pricing page or the app's dialog).
+  From the server: `signed_up`, `signed_in`,
   `checkout_started`, `checkout_completed`, `line_fixed`, `tailor_run`, `letter_written`,
   `application_logged` and `ai_call` (task, model, latency, outcome). The Dodo webhook adds the
   billing events (renewals, cancels, ends, failed payments, refunds, disputes; listed

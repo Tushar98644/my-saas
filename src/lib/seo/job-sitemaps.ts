@@ -123,6 +123,9 @@ const escapeXml = (text: string) =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
 
+// Only search engines read a stored sitemap: an hour in each cache has new pages found the day they are written.
+export const SITEMAP_CACHE = "public, max-age=3600, s-maxage=3600";
+
 export function urlsetXml(entries: readonly SitemapEntry[]): string {
   const urls = entries.map((entry) => {
     const links = Object.entries(entry.languages ?? {}).map(

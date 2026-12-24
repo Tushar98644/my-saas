@@ -1,6 +1,6 @@
 // Props are names, counts and flags only: never resume text, emails, names or file names.
 
-import type { BillingInterval, PaidPlanId, PlanId } from "@/config/plans";
+import type { BillingInterval, Feature, PaidPlanId, PlanId, ProTool } from "@/config/plans";
 import type { ApplicationStatus } from "@/features/applications/lib/status";
 import type { ResumeSource } from "@/features/resume/lib/schema";
 import type { DashboardSection, EmailCampaign } from "./landing";
@@ -21,6 +21,19 @@ export type ProReason =
   | "company_page"
   | "sign_in";
 
+// What opened the offer a period was picked in: the board's sheet, its pricing page or the app's dialog.
+export type OfferReason = ProReason | "pricing" | ProTool | Feature | "account";
+
+// A feature's name is its allowance of the month, "fix" being the rewrites.
+export type FreeLimit =
+  | "pages_signed_out"
+  | "pages_free"
+  | "saved_jobs"
+  | "fit"
+  | "founders"
+  | "description_signed_out"
+  | Feature;
+
 type NoProps = Record<string, never>;
 
 export type ClientEventProps = {
@@ -30,11 +43,13 @@ export type ClientEventProps = {
   screener_viewed: { must: number; must_proven: number; nice: number; nice_proven: number };
   pdf_downloaded: { page_size: "LETTER" | "A4" };
   docx_downloaded: NoProps;
-  upgrade_clicked: { signed_in: boolean };
+  upgrade_clicked: { signed_in: boolean; interval: BillingInterval };
   job_opened: NoProps;
   apply_link_wanted: { place: "job" | "company" | "list" };
   pro_sheet_opened: { reason: ProReason };
+  pro_period_picked: { interval: BillingInterval; reason: OfferReason };
   description_limit_reached: NoProps;
+  free_limit_reached: { limit: FreeLimit };
   signup_started: { method: "email" | "google" };
   guest_save_clicked: { problems: number };
   guest_jobs_shown: { count: number };

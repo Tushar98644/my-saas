@@ -1,6 +1,7 @@
 import { clip, oneLine } from "@/lib/ai/text";
 import {
   EXTRA_KIND_LABELS,
+  LIMITS,
   newId,
   type ExtraItem,
   type ExtraSection,
@@ -14,10 +15,10 @@ export function extraItem(
 ): ExtraItem {
   return {
     id: newId(),
-    title: clip(oneLine(title), 200),
-    subtitle: clip(oneLine(subtitle), 200),
-    date: clip(oneLine(date), 50),
-    detail: clip(oneLine(detail), 500),
+    title: clip(oneLine(title), LIMITS.text),
+    subtitle: clip(oneLine(subtitle), LIMITS.text),
+    date: clip(oneLine(date), LIMITS.date),
+    detail: clip(oneLine(detail), LIMITS.extraDetail),
     bullets: [],
   };
 }

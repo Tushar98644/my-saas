@@ -4,7 +4,6 @@ import { undoApplication } from "@/features/extension/lib/applied";
 import { extensionPreflight, extensionRoute, fillRequired } from "@/features/extension/lib/route";
 import { HOUR_MS } from "@/lib/time";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Context = { params: Promise<{ id: string }> };

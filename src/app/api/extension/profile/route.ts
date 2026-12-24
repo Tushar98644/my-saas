@@ -5,7 +5,6 @@ import { extensionPreflight, extensionRoute } from "@/features/extension/lib/rou
 import type { ExtensionProfileBody } from "@/features/extension/lib/types";
 import { HOUR_MS } from "@/lib/time";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const LIMIT = { name: "profile", limit: 240, windowMs: HOUR_MS };

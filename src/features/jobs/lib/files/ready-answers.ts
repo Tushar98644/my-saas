@@ -49,6 +49,7 @@ import { preparedFor } from "@/features/board/lib/search";
 import { countNames, suggestFileOf, type NameCounts } from "@/features/board/lib/suggest";
 import type { SuggestFile } from "@/features/board/lib/suggest-match";
 import { listAt } from "@/features/jobs/lib/lists/lists";
+import { eachAtOnce } from "@/lib/r2/at-once";
 import { brotliAside, jsonFile } from "./format";
 import { LISTS_MANIFEST, openLists } from "./job-lists";
 import { jobRun, privateObject } from "./read";
@@ -61,7 +62,6 @@ const NEWEST_CACHE = "public, max-age=300";
 const ROLES = 250;
 const PLACES = 200;
 const TOP_COUNTRIES = 12;
-const AT_ONCE = 16;
 const QUALITY = 9;
 
 export type ReadyStats = { answers: number; companies: number; bytes: number };
@@ -357,15 +357,6 @@ async function listPages(): Promise<Filters[]> {
 }
 
 export const filtersOf = (page: string): Filters | null => listAt(page)?.params ?? null;
-
-async function eachAtOnce<T>(items: readonly T[], run: (item: T) => Promise<void>): Promise<void> {
-  const left = items.values();
-  await Promise.all(
-    Array.from({ length: AT_ONCE }, async () => {
-      for (const item of left) await run(item);
-    }),
-  );
-}
 
 function plainBoard() {
   const parsed = parseBoardQuery(new URLSearchParams());

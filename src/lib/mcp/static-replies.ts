@@ -13,6 +13,11 @@ export const LEGACY_PROTOCOL_VERSIONS: readonly string[] = [
 
 export const MODERN_PROTOCOL_VERSION = "2026-07-28";
 
+const VERSION_KEY = "io.modelcontextprotocol/protocolVersion";
+const CLIENT_INFO_KEY = "io.modelcontextprotocol/clientInfo";
+const CLIENT_CAPABILITIES_KEY = "io.modelcontextprotocol/clientCapabilities";
+const RELATED_TASK_KEY = "io.modelcontextprotocol/related-task";
+
 const SSE_HEADERS = {
   "Content-Type": "text/event-stream",
   "Cache-Control": "no-cache, no-transform",
@@ -32,8 +37,14 @@ function isClientInfo(value: unknown): boolean {
   return isObject(value) && typeof value.name === "string" && typeof value.version === "string";
 }
 
-function isEmpty(params: Params): boolean {
-  return params === undefined || Object.keys(params).length === 0;
+// The 2026 revision asks for the capabilities and leaves the client's name optional.
+function isEnvelope(meta: Record<string, unknown>): boolean {
+  const client = meta[CLIENT_INFO_KEY];
+  return isObject(meta[CLIENT_CAPABILITIES_KEY]) && (client === undefined || isClientInfo(client));
+}
+
+function onlyMeta(params: Params): boolean {
+  return params === undefined || Object.keys(params).every((key) => key === "_meta");
 }
 
 function speaksJson(req: Request): boolean {
@@ -48,12 +59,39 @@ function speaksJson(req: Request): boolean {
 
 function plainLegacyPost(req: Request): boolean {
   const version = req.headers.get("mcp-protocol-version");
+  return speaksJson(req) && (version === null || LEGACY_PROTOCOL_VERSIONS.includes(version));
+}
+
+// The SDK checks these two keys of any message's _meta and passes the rest through.
+function plainMeta(meta: unknown): meta is Record<string, unknown> {
+  if (!isObject(meta) || RELATED_TASK_KEY in meta) return false;
+  const token = meta.progressToken;
+  return token === undefined || typeof token === "string" || Number.isSafeInteger(token);
+}
+
+// The SDK refuses an envelope that names an older version, so a client had to send each message twice.
+function olderEnvelope(
+  req: Request,
+  method: string,
+  meta: Record<string, unknown>,
+  complete: boolean,
+): boolean {
+  const version = meta[VERSION_KEY];
+  const header = req.headers.get("mcp-protocol-version");
+  const named = req.headers.get("mcp-method");
   return (
-    speaksJson(req) &&
-    (version === null || LEGACY_PROTOCOL_VERSIONS.includes(version)) &&
-    !req.headers.has("mcp-method") &&
-    !req.headers.has("mcp-name")
+    typeof version === "string" &&
+    LEGACY_PROTOCOL_VERSIONS.includes(version) &&
+    (header === null || header === version) &&
+    (named === null || named === method) &&
+    (!complete || isEnvelope(meta))
   );
+}
+
+function legacyMeta(req: Request, method: string, params: Params, complete: boolean): boolean {
+  if (params === undefined || !("_meta" in params)) return true;
+  const meta = params._meta;
+  return plainMeta(meta) && (!(VERSION_KEY in meta) || olderEnvelope(req, method, meta, complete));
 }
 
 function sse(id: string | number, resultJson: string): Response {
@@ -85,13 +123,11 @@ function plainModernPost(req: Request, method: string, params: Params): boolean 
     speaksJson(req) &&
     req.headers.get("mcp-protocol-version") === MODERN_PROTOCOL_VERSION &&
     req.headers.get("mcp-method") === method &&
-    !req.headers.has("mcp-name") &&
     isObject(params) &&
     Object.keys(params).length === 1 &&
-    isObject(meta) &&
-    meta["io.modelcontextprotocol/protocolVersion"] === MODERN_PROTOCOL_VERSION &&
-    isClientInfo(meta["io.modelcontextprotocol/clientInfo"]) &&
-    isObject(meta["io.modelcontextprotocol/clientCapabilities"])
+    plainMeta(meta) &&
+    meta[VERSION_KEY] === MODERN_PROTOCOL_VERSION &&
+    isEnvelope(meta)
   );
 }
 
@@ -124,15 +160,17 @@ export function staticReply(req: Request, message: unknown): Response | null {
   if (params !== undefined && !isObject(params)) return null;
   const replyId = typeof id === "string" || Number.isInteger(id) ? (id as string | number) : null;
   if (replyId !== null && plainModernPost(req, method, params)) return modernReply(method, replyId);
-  if (!plainLegacyPost(req) || (params !== undefined && "_meta" in params)) return null;
-  if (!("id" in message))
+  const asks = "id" in message;
+  if (!plainLegacyPost(req) || !legacyMeta(req, method, params, asks && method !== "initialize"))
+    return null;
+  if (!asks)
     return method.startsWith("notifications/") ? new Response(null, { status: 202 }) : null;
   if (replyId === null) return null;
   if (method === "initialize") {
     const result = initializeResult(params);
     return result === null ? null : sse(replyId, result);
   }
-  if (!isEmpty(params)) return null;
+  if (!onlyMeta(params)) return null;
   if (method === "tools/list") return sse(replyId, TOOLS_LIST);
   if (method === "ping") return sse(replyId, "{}");
   return null;

@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMessages } from "@/i18n/client";
 import { isApiError } from "@/lib/api/account";
 import { track } from "@/lib/analytics/client";
+import { useLimitReached } from "@/lib/analytics/free-limit";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { LockIcon } from "../ui/icons";
 import { postBlocks } from "./post-blocks";
@@ -57,12 +58,14 @@ export function FullPost({
   useEffect(() => {
     if (usedUp) track("description_limit_reached");
   }, [job.id, usedUp]);
+  useLimitReached(!!post?.text && !!post.cut && !user && !loading && "description_signed_out");
   const failed = usedUp ? (
     <div className="grid justify-items-start gap-3">
       <p className={TEXT}>{error.message}</p>
       <button
         type="button"
         className={btn("light", "sm")}
+        data-pro
         onClick={() => openProSheet("descriptions", t.postsPro)}
       >
         {getPro}

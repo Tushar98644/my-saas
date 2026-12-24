@@ -19,7 +19,6 @@ export type AccountArrival = {
   interval: BillingInterval | null;
   first: boolean;
   checkout: "success" | "cancelled" | null;
-  topup: "success" | "cancelled" | null;
   portalMock: boolean;
   next: string | null;
 };
@@ -30,7 +29,6 @@ const ARRIVAL_PARAMS = [
   "interval",
   "first",
   "checkout",
-  "topup",
   "portal",
   "next",
 ] as const;
@@ -41,14 +39,12 @@ function oneOf<T extends string>(value: string | null, options: readonly T[]): T
 
 function readArrival(searchParams: Pick<URLSearchParams, "get">): AccountArrival {
   const checkout = searchParams.get("checkout");
-  const topup = searchParams.get("topup");
   return {
     upgrade: searchParams.get("upgrade") === "1",
     plan: oneOf(searchParams.get("plan"), PAID_PLANS),
     interval: oneOf(searchParams.get("interval"), BILLING_INTERVALS),
     first: searchParams.get("first") === "1",
     checkout: checkout === "success" || checkout === "cancelled" ? checkout : null,
-    topup: topup === "success" || topup === "cancelled" ? topup : null,
     portalMock: searchParams.get("portal") === "mock",
     next: upgradeReturnPath(searchParams.get("next")),
   };
@@ -69,20 +65,6 @@ export function useAccountArrival(words: Messages["account"]["arrival"]): Accoun
       }
       void refreshMe();
     } else if (arrival.checkout === "cancelled") {
-      toast({ title: words.cancelled, description: words.nothingCharged });
-    }
-    if (arrival.topup === "success") {
-      const next = arrival.next;
-      toast({
-        title: words.credit,
-        description: words.creditDetail,
-        variant: "success",
-        ...(next
-          ? { action: { label: words.goBack, onAction: () => window.location.assign(next) } }
-          : {}),
-      });
-      void refreshMe();
-    } else if (arrival.topup === "cancelled") {
       toast({ title: words.cancelled, description: words.nothingCharged });
     }
     if (arrival.portalMock) toast({ title: words.testMode });

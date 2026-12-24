@@ -9,7 +9,8 @@ export type JobPage = {
 
 export type PageLimits = { perBoard: number; readMs: number; saveMarginMs: number };
 
-const isStop = (error: unknown) =>
+// A 429 or a challenge stops the read: the jobs listed so far are kept, nothing is closed.
+export const isStop = (error: unknown) =>
   error instanceof JobReadError &&
   (error.reason === "blocked" || error.reason === "timeout" || error.reason === "unreachable");
 

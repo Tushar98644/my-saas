@@ -27,6 +27,7 @@ import { useFormat, useLocale, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
 import { track } from "@/lib/analytics/client";
+import { useLimitReached } from "@/lib/analytics/free-limit";
 import { deviceTimeZone } from "@/features/eligibility/lib/options";
 import { countryOfTimeZone } from "@/features/onboarding/lib/guess";
 import { cn } from "@/lib/utils";
@@ -217,6 +218,7 @@ export function JobsPage() {
     if (state.status === "ready" && page > pages) setPageNumber(pages);
   }, [state.status, page, pages]);
   const locked = data?.locked === true;
+  useLimitReached(data?.locked === true && data.matching > data.jobs.length && "fit");
   const free = pro === false || locked;
   const wider = (!free && state.status === "ready" && state.data.anywhere) || 0;
   const pageJobIds = useMemo(() => data?.jobs.map((job) => job.id) ?? null, [data]);

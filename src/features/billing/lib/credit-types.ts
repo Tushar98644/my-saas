@@ -7,5 +7,3 @@ export type CreditEntry = {
   feature: Feature | null;
   count: number;
 };
-
-export const TOPUP_METADATA_KEY = "topup_id";

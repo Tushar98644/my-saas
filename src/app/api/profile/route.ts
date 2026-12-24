@@ -6,7 +6,6 @@ import { readWorkProfile, saveWorkProfile } from "@/features/eligibility/lib/rec
 import { log } from "@/lib/log";
 import { requireProTool } from "../pro-tools";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const SIGN_IN = "Sign in to save your work profile.";

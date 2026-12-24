@@ -440,8 +440,10 @@ test.describe("navigation", () => {
     const problems = watchForProblems(page, { navigates: true });
     await page.goto(TEMPLATES.path);
     await expect(pageHeading(page, TEMPLATES)).toBeVisible();
-    await expect(header(page).getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
-    await expect(mainNav(page).getByRole("link")).toHaveText(NAV_LINKS);
+    const theirs = ["Jobs", "My jobs", "Resumes", ...NAV_LINKS.slice(1)];
+    await expect(mainNav(page).getByRole("link")).toHaveText(theirs);
+    await expect(header(page).getByRole("link", { name: "Get Pro", exact: true })).toBeVisible();
+    await expect(header(page).getByRole("link", { name: `Account, ${user.email}` })).toBeVisible();
     await expect(header(page).getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
     await expect(header(page).getByRole("link", { name: "Add my resume" })).toHaveCount(0);
 
@@ -451,12 +453,7 @@ test.describe("navigation", () => {
     ).toBeVisible();
     await expect(page).toHaveURL((url) => url.pathname === "/");
     await expect(header(page).getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
-    await expect(mainNav(page).getByRole("link")).toHaveText([
-      "Jobs",
-      "My jobs",
-      "Resumes",
-      ...NAV_LINKS.slice(1),
-    ]);
+    await expect(mainNav(page).getByRole("link")).toHaveText(theirs);
     await mainNav(page).getByRole("link", { name: "Resumes", exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === "/dashboard/resumes");
     expect(problems).toEqual([]);

@@ -23,6 +23,7 @@ import type { JobMatchesRequestBody } from "@/features/jobs/lib/types";
 import { freezeClock } from "@/lib/timing-testing";
 import { GET as getProfile } from "../profile/route";
 import type { LookingForResponse, WorkProfileResponse } from "@/lib/api/types";
+import { serveJobFiles } from "@/features/jobs/lib/match/job-files-testing";
 import { rebuildMatchIndex } from "@/features/jobs/lib/match/match-index";
 import { GET as company } from "./company/route";
 import { POST as event } from "./events/route";
@@ -692,7 +693,9 @@ describe("POST /api/jobs/matches", () => {
     expect((await save(saving, context(one!.id))).status).toBe(200);
     expect(await used()).toBe(23);
     await rebuildMatchIndex(db, Date.now());
+    const stopFiles = await serveJobFiles(db, Date.now());
     const panel = await company(new Request("http://localhost/api/jobs/company?name=Acme"));
+    await stopFiles();
     const shown = ((await panel.json()) as { jobs: unknown[] }).jobs.length;
     expect(shown).toBeGreaterThan(1);
     expect(await used()).toBe(23 + shown);

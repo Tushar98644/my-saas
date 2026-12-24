@@ -4,8 +4,6 @@ export type BillingErrorCode =
   | "already_subscribed"
   | "refused"
   | "offer_unavailable"
-  | "credit_not_on_plan"
-  | "credit_full"
   | "provider_error";
 
 export type BillingRefusalReason =
@@ -22,7 +20,6 @@ export type BillingErrorDetails = {
   providerStatus?: number;
   providerCode?: string;
   reason?: BillingRefusalReason;
-  roomCents?: number;
 };
 
 export class BillingError extends Error {

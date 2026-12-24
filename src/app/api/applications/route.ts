@@ -16,7 +16,6 @@ import { proToolRequired } from "../pro-tools";
 import { INVALID, SIGN_IN } from "./messages";
 import { createApplication, listApplications, parseCursor, setStatusMany } from "./records";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const GET = userRoute(

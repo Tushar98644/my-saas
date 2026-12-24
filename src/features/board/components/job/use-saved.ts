@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
 import { SAVED_JOB_LIMITS } from "@/config/plans";
 import { fmt } from "@/i18n/fmt";
+import { limitReached } from "@/lib/analytics/free-limit";
 import { api, isApiError } from "@/lib/api/client";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { JOB_MATCHES, queryKeys } from "@/lib/queries/keys";
@@ -78,7 +79,10 @@ export function useSavedJob(jobId: string): { saved: boolean; toggle: () => void
       return next;
     });
   }
-  const offerPro = () => openProSheet("saved_jobs", fmt(t.jobs.saveFull, SAVED_JOB_LIMITS));
+  const offerPro = () => {
+    limitReached("saved_jobs");
+    openProSheet("saved_jobs", fmt(t.jobs.saveFull, SAVED_JOB_LIMITS));
+  };
   const toggle = () => {
     const held = client.getQueryData(queryKey)?.size ?? 0;
     if (!saved && !pro && held >= SAVED_JOB_LIMITS.free) offerPro();

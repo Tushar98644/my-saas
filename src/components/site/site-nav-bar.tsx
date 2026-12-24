@@ -14,7 +14,7 @@ export function SiteNavBar({ nav }: { nav: SiteNavData }) {
         menu: nav.menu,
         pricing: nav.pricing,
         signIn: nav.signIn,
-        dashboard: nav.dashboard,
+        member: nav.member,
         cta: nav.cta,
       }}
       icons={{
@@ -22,6 +22,7 @@ export function SiteNavBar({ nav }: { nav: SiteNavData }) {
         close: <Icon name="x" />,
         chev: <Icon name="chev" />,
         arrow: <Icon name="arrow" />,
+        saved: <Icon name="bookmark" />,
       }}
       classes={{
         wrap: "container-page",

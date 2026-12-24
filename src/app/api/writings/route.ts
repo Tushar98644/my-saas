@@ -12,7 +12,6 @@ import { BeforeSchema, CreateWritingSchema } from "@/features/letters/lib/valida
 import { requirePlanFeature } from "../metered-free";
 import { INVALID, NOT_FOUND, SIGN_IN, tooMany, WRITES } from "./shared";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const count = new Intl.NumberFormat("en-US");

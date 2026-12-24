@@ -2,9 +2,9 @@
 
 The text for the store's **Italiano** listing (tu). The name and summary come from `extension/_locales/it/messages.json`, so the store shows them on its own; paste the description by hand. Category, links and images are the same as the [English listing](extension-store-listing.md). Not yet reviewed by a native speaker.
 
-**Name:** Otto: confronta il tuo CV con gli annunci
+**Name:** Otto: match del CV e compilazione automatica
 
-**Summary** (132 characters at most): Scopri quanto il tuo CV corrisponde a un annuncio e se puoi accettare il lavoro. Salva offerte e compila candidature con Otto Pro.
+**Summary** (132 characters at most): Vedi quanto il tuo CV corrisponde a un annuncio e se puoi accettare il lavoro. Salva offerte; compilazione automatica con Otto Pro.
 
 **Language:** Italiano.
 

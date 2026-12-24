@@ -15,25 +15,22 @@ import { roleFamily } from "@/features/jobs/lib/match/roles";
 import { USER_AGENT } from "@/features/jobs/lib/posting/fetch";
 import { decodeEntities } from "@/features/jobs/lib/posting/html";
 import { careersUrl, workdayBoard } from "@/features/jobs/lib/read/careers";
-import { boardUrl, HOST_SPACING_MS, pacer, workdayShard } from "@/features/jobs/lib/read/ingest";
-import * as parsers from "@/features/jobs/lib/read/parsers";
-import { parseEasycruit } from "@/features/jobs/lib/read/parsers/easycruit";
-import { parseHirehive } from "@/features/jobs/lib/read/parsers/hirehive";
-import { parseHrmos } from "@/features/jobs/lib/read/parsers/hrmos";
-import { jazzhrCompanyName, parseJazzhr } from "@/features/jobs/lib/read/parsers/jazzhr";
-import { jobscoreCompanyName, parseJobscore } from "@/features/jobs/lib/read/parsers/jobscore";
-import { parseManatal } from "@/features/jobs/lib/read/parsers/manatal";
-import { parsePageup } from "@/features/jobs/lib/read/parsers/pageup";
 import {
-  parseSoftgarden,
-  softgardenCompanyName,
-} from "@/features/jobs/lib/read/parsers/softgarden";
+  boardUrl,
+  HOST_SPACING_MS,
+  LIST_READERS,
+  pacer,
+  workdayShard,
+  type ListReader,
+} from "@/features/jobs/lib/read/ingest";
+import type { RawJob } from "@/features/jobs/lib/read/parsers";
+import { parseHrmos } from "@/features/jobs/lib/read/parsers/hrmos";
+import { softgardenCompanyName } from "@/features/jobs/lib/read/parsers/softgarden";
 import {
   countryFacet,
   parseWorkdayList,
   workdayListBody,
 } from "@/features/jobs/lib/read/parsers/workday";
-import { parseZoho, zohoCompanyName } from "@/features/jobs/lib/read/parsers/zoho";
 import { robotsAllows } from "@/features/jobs/lib/read/robots";
 import {
   BOARD_SEEDS,
@@ -45,11 +42,13 @@ import {
 import { STAPPLY_SOURCES, stapplyBoards } from "@/features/jobs/lib/read/stapply";
 import type { BoardSeed, BoardSource } from "@/features/jobs/lib/types";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
+import { option } from "../jobs/args";
 
+// read: for a system whose list the daily read has no one-page parser for.
 type System = {
   crawl: string[];
   address: RegExp;
-  read: (data: never, company: string, token: string) => parsers.RawJob[];
+  read?: (data: never, company: string) => RawJob[];
   name?: (data: never) => string | null | undefined;
 };
 
@@ -68,26 +67,18 @@ const onHost = (domain: string) => ({
 type Named = { name?: string; company_name?: string };
 const tagged = (pattern: RegExp) => (body: string) => decodeEntities(pattern.exec(body)?.[1] ?? "");
 
+const READERS: Partial<Record<BoardSource, ListReader>> = LIST_READERS;
 const SYSTEMS: Partial<Record<BoardSource, System>> = {
   greenhouse: {
     ...onPath("boards.greenhouse.io", "job-boards.greenhouse.io"),
-    read: parsers.parseGreenhouse,
     name: (data: { jobs: Named[] }) => data.jobs[0]?.company_name,
   },
-  ashby: { ...onPath("jobs.ashbyhq.com"), read: parsers.parseAshby },
-  lever: { ...onPath("jobs.lever.co"), read: parsers.parseLever },
-  levereu: { ...onPath("jobs.eu.lever.co"), read: parsers.parseLever },
-  gem: { ...onPath("jobs.gem.com"), read: parsers.parseGem },
-  workable: {
-    ...onPath("apply.workable.com"),
-    read: parsers.parseWorkable,
-    name: (data: Named) => data.name,
-  },
-  jobscore: {
-    ...onPath("careers.jobscore.com/careers"),
-    read: parseJobscore,
-    name: jobscoreCompanyName,
-  },
+  ashby: onPath("jobs.ashbyhq.com"),
+  lever: onPath("jobs.lever.co"),
+  levereu: onPath("jobs.eu.lever.co"),
+  gem: onPath("jobs.gem.com"),
+  workable: { ...onPath("apply.workable.com"), name: (data: Named) => data.name },
+  jobscore: onPath("careers.jobscore.com/careers"),
   hrmos: {
     ...onPath("hrmos.co/pages"),
     read: (html: string, company) => parseHrmos(html, company).jobs,
@@ -95,56 +86,29 @@ const SYSTEMS: Partial<Record<BoardSource, System>> = {
   },
   recruitee: {
     ...onHost("recruitee.com"),
-    read: parsers.parseRecruitee,
     name: (data: { offers: Named[] }) => data.offers[0]?.company_name,
   },
-  manatal: { ...onHost("careers-page.com"), read: parseManatal },
-  teamtailor: {
-    ...onHost("teamtailor.com"),
-    read: parsers.parseTeamtailor,
-    name: tagged(/<channel>\s*<title>([^<]*)</),
-  },
+  manatal: onHost("careers-page.com"),
+  teamtailor: { ...onHost("teamtailor.com"), name: tagged(/<channel>\s*<title>([^<]*)</) },
   homerun: {
     ...onHost("homerun.co"),
-    read: parsers.parseHomerun,
     name: tagged(/<author>\s*<name>(?:(?:Werken bij|Careers at|Jobs at|Work at) )?([^<]*)</i),
   },
-  jazzhr: { ...onHost("applytojob.com"), read: parseJazzhr, name: jazzhrCompanyName },
-  personio: {
-    ...onHost("jobs.personio.de"),
-    read: (xml: string, company, token) =>
-      parsers.parsePersonio(xml, company, `${token}.jobs.personio.de`),
-  },
-  pinpoint: {
-    ...onHost("pinpointhq.com"),
-    read: (data, company, token) => parsers.parsePinpoint(data, company, `${token}.pinpointhq.com`),
-  },
-  hirehive: {
-    ...onHost("hirehive.com"),
-    read: (data, company, token) => parseHirehive(data, company, `${token}.hirehive.com`),
-  },
+  jazzhr: onHost("applytojob.com"),
+  personio: onHost("jobs.personio.de"),
+  pinpoint: onHost("pinpointhq.com"),
+  hirehive: onHost("hirehive.com"),
   zoho: {
     crawl: ["com,zohorecruit,", "in,zohorecruit,", "eu,zohorecruit,", "au,com,zohorecruit,"],
     address: /\b([a-z0-9-]+\.zohorecruit\.(?:com\.au|com|in|eu))\/jobs\/([\w-]{1,60})/gi,
-    read: parseZoho,
-    name: zohoCompanyName,
   },
-  softgarden: {
-    ...onHost("softgarden.io"),
-    read: (html: string, company, token) =>
-      parseSoftgarden(html, company, `${token}.softgarden.io`),
-    name: softgardenCompanyName,
-  },
-  easycruit: {
-    ...onHost("easycruit.com"),
-    read: (xml: string, company, token) => parseEasycruit(xml, company, `${token}.easycruit.com`),
-  },
-  pageup: { ...onPath("careers.pageuppeople.com"), read: parsePageup },
+  softgarden: { ...onHost("softgarden.io"), name: softgardenCompanyName },
+  easycruit: onHost("easycruit.com"),
+  pageup: onPath("careers.pageuppeople.com"),
   workday: {
     crawl: ["com,myworkdayjobs,", "com,myworkdaysite,"],
     address:
       /\b([a-z0-9-]+\.wd\d+)\.myworkdayjobs\.com\/(?:[a-z]{2}(?:-[a-z]{2,4})?\/)?(?!(?:wday|jobs?|login|robots|sitemap|favicon)(?![\w-]))([\w-]+)/gi,
-    read: () => [],
   },
 };
 
@@ -160,9 +124,7 @@ const NOT_TOKENS = new Set(
 );
 
 const has = (flag: string) => process.argv.includes(flag);
-const argOf = (flag: string) =>
-  has(flag) ? process.argv[process.argv.indexOf(flag) + 1] : undefined;
-const listOf = (flag: string) => argOf(flag)?.split(",");
+const listOf = (flag: string) => option(flag)?.split(",");
 const headers = { "User-Agent": USER_AGENT };
 const keyOf = (ats: string, token: string) => `${ats}:${token.toLowerCase()}`;
 const most = (counts: Record<string, number>) => Object.entries(counts).sort((a, b) => b[1] - a[1]);
@@ -392,6 +354,7 @@ async function probe({ ats, token }: Candidate): Promise<Probe | null> {
   };
   try {
     const { read, name } = SYSTEMS[ats]!;
+    const reader = READERS[ats];
     const data = (/^\s*[[{]/.test(text) ? JSON.parse(text) : text) as never;
     if (ats === "workday") {
       const page = parseWorkdayList(data);
@@ -400,14 +363,15 @@ async function probe({ ats, token }: Candidate): Promise<Probe | null> {
       result.name = workdayName(token);
       return result;
     }
-    const jobs = read(data, "", token);
+    const jobs =
+      read?.(data, "") ?? reader?.parse(data, "", reader.host ? url.hostname : token) ?? [];
     result.jobs = jobs.length;
     result.fresh = jobs.filter(
       ({ postedAt }) => !postedAt || result.at - postedAt <= FRESH_MS,
     ).length;
     result.builders = jobs.filter((job) => BUILDERS.has(roleFamily(job.title))).length;
     for (const job of jobs) for (const place of jobPlaceTokens(job.location)) count(place);
-    result.name = name?.(data) ?? "";
+    result.name = (name ?? reader?.name)?.(data) ?? "";
   } catch {
     return result;
   }
@@ -423,7 +387,7 @@ const probes = new Map<string, Probe>();
 const noteProbe = (probed: Probe) => probes.set(keyOf(probed.ats, probed.token), probed);
 
 async function probeAll(candidates: Candidate[]) {
-  const stopAt = Date.now() + Number(argOf("--hours") ?? 3) * HOUR_MS;
+  const stopAt = Date.now() + Number(option("--hours") ?? 3) * HOUR_MS;
   const queues = Map.groupBy(candidates, ({ ats, token }) =>
     ats === "workday" ? workdayShard(workdayBoard(token).host) : ats,
   );
@@ -525,7 +489,7 @@ async function main() {
   );
   for (const crawl of listOf("--crawls") ?? []) await readCrawl(crawl, systems);
   const found = new Map<string, Candidate>();
-  const list = argOf("--list");
+  const list = option("--list");
   for (const ats of systems)
     for (const file of [
       ...globSync(path.join(CACHE, `CC-*/${ats}.*.txt`)),

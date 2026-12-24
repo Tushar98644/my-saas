@@ -4,7 +4,6 @@ import { TailorRequestSchema } from "@/lib/api/types";
 import { runMetered, type MeteredCopy } from "../fix/metered";
 import { withApiLocale } from "@/lib/api/localize";
 
-export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const COPY: MeteredCopy = {

@@ -30,7 +30,6 @@ import { appUrl } from "@/lib/env";
 import { readJson } from "@/lib/http";
 import { log } from "@/lib/log";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // None of it is needed for an answer, so a part that doesn't fit counts as not said.

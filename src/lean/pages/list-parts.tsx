@@ -10,9 +10,11 @@ import type { JobWords } from "./job-rows";
 
 export type Stat = { label: string; value: string };
 
-export function Stats({ label, stats }: { label: string; stats: readonly Stat[] }): Html {
+type StatList = { label: string; stats: readonly Stat[] };
+
+export function Stats({ label, stats, look = "st" }: StatList & { look?: "st" | "nu" }): Html {
   return (
-    <dl aria-label={label} class="st">
+    <dl aria-label={label} class={look}>
       {stats.map((stat) => (
         <div>
           <dt>{stat.label}</dt>
@@ -23,18 +25,7 @@ export function Stats({ label, stats }: { label: string; stats: readonly Stat[] 
   );
 }
 
-export function Numbers({ label, stats }: { label: string; stats: readonly Stat[] }): Html {
-  return (
-    <dl aria-label={label} class="nu">
-      {stats.map((stat) => (
-        <div>
-          <dt>{stat.label}</dt>
-          <dd>{stat.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
+export const Numbers = (props: StatList): Html => <Stats {...props} look="nu" />;
 
 export function Card({
   id,

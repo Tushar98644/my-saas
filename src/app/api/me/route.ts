@@ -6,7 +6,6 @@ import { log } from "@/lib/log";
 import { mePayload } from "./payload";
 import { withApiLocale } from "@/lib/api/localize";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const GET = withApiLocale(async function GET(): Promise<Response> {

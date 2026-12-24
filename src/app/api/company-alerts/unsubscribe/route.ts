@@ -5,7 +5,6 @@ import { alertByToken, stopAlerts } from "@/features/companies/lib/alerts/record
 import { withApiLocale } from "@/lib/api/localize";
 import { log } from "@/lib/log";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // RFC 8058 posts come with no cookies: the token is the proof. GET only asks: scanners open links.

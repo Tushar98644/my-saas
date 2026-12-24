@@ -1,12 +1,11 @@
 /** @jsxImportSource @/lean */
-import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
-import { isEnabledLocale, localeFromSegment, type Locale } from "@/i18n/config";
+import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { formatFor, type Format } from "@/i18n/intl";
 import { loadMessages } from "@/i18n/messages";
-import { localizedPath, type Localize } from "@/i18n/pages";
-import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
+import type { Localize } from "@/i18n/pages";
+import { publishedPages } from "@/i18n/publish";
 import { keptLinks } from "@/content/kept";
 import { picture } from "@/lib/assets/pictures";
 import { appUrl } from "@/lib/env";
@@ -29,27 +28,18 @@ import {
   systemCompaniesPath,
 } from "@/content/paths";
 import type { LeanAssets } from "../assets";
-import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Html } from "../jsx-runtime";
-import { Document, shellWords } from "../shell";
 import type { LeanPageResult } from "./company";
 import { Crumbs } from "./guide-parts";
 import type { JobWords } from "./job-rows";
 import { jobRelated, NextPages } from "./list-parts";
-import { renderNotFound } from "./not-found";
+import { notFoundPage, pageLocale, renderPage } from "./page";
 import { Group, Head } from "./startup-parts";
 
 const IMAGE = picture("/board/companies.avif");
 
-function letterRoute(locale: Locale): string {
-  const route = "/companies/a-z/[letter]";
-  return locale === "en" ? route : `/[lang]${route}`;
-}
-
-function systemRoute(locale: Locale): string {
-  const route = "/companies/ats/[system]";
-  return locale === "en" ? route : `/[lang]${route}`;
-}
+const LETTER_ROUTE = "/companies/a-z/[letter]";
+const SYSTEM_ROUTE = "/companies/ats/[system]";
 
 const letterLabel = (letter: string, t: JobWords): string =>
   letter === DIGITS ? t.directory.digits : letter.toUpperCase();
@@ -113,44 +103,27 @@ type PageParts = {
   main: (parts: { t: JobWords; format: Format; href: Localize; crumbs: Html }) => Html;
 };
 
-async function renderPage(parts: PageParts, assets: LeanAssets): Promise<string> {
-  const { locale, path } = parts;
-  const [t, product, words, locales, published] = await Promise.all([
+async function renderDirectory(parts: PageParts, assets: LeanAssets): Promise<string> {
+  const { locale, path, title, description, noindex } = parts;
+  const [t, product, published] = await Promise.all([
     loadMessages(locale, "jobPages"),
     loadMessages(locale, "product"),
-    shellWords(locale),
-    publishedLocales(path),
     publishedPages(locale),
   ]);
   const href = keptLinks(locale, published);
   const format = formatFor(locale);
-  const metadata = await withRootMetadata(
-    locale,
-    pageMetadata({
-      title: parts.title,
-      description: parts.description,
-      path,
-      locale,
-      locales,
-      noindex: parts.noindex,
-    }),
-  );
   const crumbs = [
     { name: product.common.home, path: href(ROUTES.home) },
     { name: t.companiesCrumb, path: href(SEO_PATHS.companies) },
     { name: parts.crumb, path: href(path) },
   ];
-  return Document({
+  return renderPage({
     locale,
-    head: headTags({
-      meta: metadata,
-      assets,
-      jsonLd: [breadcrumbJsonLd(crumbs, appUrl(), locale)],
-    }),
+    meta: { title, description, path, noindex },
     route: parts.route,
-    words,
-    languages: locales.map((other) => ({ locale: other, href: localizedPath(other, path) })),
-    children: (
+    assets,
+    jsonLd: [breadcrumbJsonLd(crumbs, appUrl(), locale)],
+    main: (
       <div class="co sj">
         {parts.main({
           t,
@@ -177,11 +150,11 @@ async function renderLetter(
   const t = await loadMessages(locale, "jobPages");
   const format = formatFor(locale);
   const label = letterLabel(letter, t);
-  return renderPage(
+  return renderDirectory(
     {
       locale,
       path: companyLetterPath(letter),
-      route: letterRoute(locale),
+      route: LETTER_ROUTE,
       title: fmt(t.meta.directoryTitle, { letter: label }),
       description: format.plural(t.meta.directoryDescription, companies.length, { letter: label }),
       noindex: companies.length === 0,
@@ -226,11 +199,11 @@ async function renderSystemCompanies(
   const format = formatFor(locale);
   const name = SOURCE_INFO[system].name;
   const { companies, total } = list;
-  return renderPage(
+  return renderDirectory(
     {
       locale,
       path: systemCompaniesPath(system),
-      route: systemRoute(locale),
+      route: SYSTEM_ROUTE,
       title: fmt(t.meta.systemCompaniesTitle, { system: name }),
       description: format.plural(t.meta.systemCompaniesDescription, total, { system: name }),
       noindex: companies.length === 0,
@@ -272,21 +245,6 @@ async function renderSystemCompanies(
   );
 }
 
-async function pageLocale(segment: string, path: string): Promise<Locale | null> {
-  const found = localeFromSegment(segment);
-  return isEnabledLocale(found) && (await isPublished(found, path)) ? found : null;
-}
-
-async function missing(segment: string, route: (locale: Locale) => string, assets: LeanAssets) {
-  const found = localeFromSegment(segment);
-  const locale = isEnabledLocale(found) ? found : "en";
-  return {
-    status: 404 as const,
-    html: await renderNotFound(locale, route(locale), assets),
-    noindex: true,
-  };
-}
-
 // Route handlers get no layouts, so the language is checked here; a failed read throws.
 export async function letterPageFor(
   segment: string,
@@ -295,7 +253,7 @@ export async function letterPageFor(
   assets: LeanAssets,
 ): Promise<LeanPageResult> {
   const locale = await pageLocale(segment, companyLetterPath(letter));
-  if (!locale || !isLetter(letter)) return missing(segment, letterRoute, assets);
+  if (!locale || !isLetter(letter)) return notFoundPage(segment, LETTER_ROUTE, assets);
   const companies = await read(letter);
   return {
     status: 200,
@@ -311,7 +269,7 @@ export async function systemCompaniesFor(
   assets: LeanAssets,
 ): Promise<LeanPageResult> {
   const locale = await pageLocale(segment, systemCompaniesPath(system));
-  if (!locale || !isListedSystem(system)) return missing(segment, systemRoute, assets);
+  if (!locale || !isListedSystem(system)) return notFoundPage(segment, SYSTEM_ROUTE, assets);
   const list = await read(system);
   return {
     status: 200,

@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { brotliDecompressSync } from "node:zlib";
-import { eq, inArray, sql } from "drizzle-orm";
+import { eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import { jobPacks, jobPosts } from "@/db/schema";
 import { DAY_MS } from "@/lib/time";
@@ -458,88 +458,80 @@ function intersect(a: readonly number[], b: readonly number[]): number[] {
 // C collation compares bytes, and no code point is above this one.
 const LAST = String.fromCodePoint(0x10ffff);
 
+// The word lists: in the job files, or in job_words when the files are off.
+type WordLists = {
+  lists(word: string): Promise<Uint8Array[]>;
+  remote(): Promise<Uint8Array | null | undefined>;
+  total(): Promise<number>;
+  maps(chunks: readonly number[]): Promise<(readonly [number, number[]])[]>;
+};
+
+export function dbWords(db: Db): WordLists {
+  const docsOf = async (where: SQL) =>
+    rowsOf<{ docs: Uint8Array }>(
+      await db.execute(sql`select docs from public.job_words where ${where}`),
+    ).map((row) => row.docs);
+  return {
+    lists: (word) => docsOf(sql`word >= ${word} and word < ${word + LAST}`),
+    remote: async () => (await docsOf(sql`word = '#r'`))[0],
+    async total() {
+      const [docs] = await docsOf(sql`word = '#n'`);
+      return docs ? new DataView(docs.buffer, docs.byteOffset, 4).getInt32(0, false) : 0;
+    },
+    async maps(chunks) {
+      const rows = rowsOf<{ word: string; docs: Uint8Array }>(
+        await db.execute(
+          sql`select word, docs from public.job_words where word in (${sql.join(
+            chunks.map((k) => sql`${`#m${k}`}`),
+            sql`, `,
+          )})`,
+        ),
+      );
+      return rows.map((row) => [Number(row.word.slice(2)), readIds(row.docs)] as const);
+    },
+  };
+}
+
+async function fileWords(): Promise<WordLists> {
+  const { jobRun, postingsFor, specialDocs } = await import("@/features/jobs/lib/files/read");
+  const run = await jobRun();
+  return {
+    lists: (word) => postingsFor(run, word),
+    remote: () => specialDocs(run, "_r"),
+    total: async () => run.meta.docs,
+    maps: (chunks) =>
+      Promise.all(
+        chunks.map(async (k) => {
+          const bytes = await specialDocs(run, `_m${k}`);
+          return [k, bytes ? readIds(bytes) : []] as const;
+        }),
+      ),
+  };
+}
+
 export async function searchDocs(
   db: Db,
   words: readonly string[],
   remote: boolean,
   page: { limit: number; offset: number },
 ): Promise<{ ids: number[]; total: number }> {
-  if (jobFilesOn()) return fileSearchDocs(words, remote, page);
+  const from = jobFilesOn() ? await fileWords() : dbWords(db);
   let docs: number[] | null = null;
   for (const word of words) {
-    const rows = rowsOf<{ docs: Uint8Array }>(
-      await db.execute(
-        sql`select docs from public.job_words where word >= ${word} and word < ${word + LAST}`,
-      ),
-    );
-    const found = [...new Set(rows.flatMap((row) => readDocs(row.docs)))].sort((a, b) => a - b);
-    docs = docs === null ? found : intersect(docs, found);
-    if (docs.length === 0) return { ids: [], total: 0 };
-  }
-  if (remote) {
-    const [row] = rowsOf<{ docs: Uint8Array }>(
-      await db.execute(sql`select docs from public.job_words where word = '#r'`),
-    );
-    const list = row ? readDocs(row.docs) : [];
-    docs = docs === null ? list : intersect(docs, list);
-  }
-  let total: number;
-  let pageDocs: number[];
-  if (docs === null) {
-    const [row] = rowsOf<{ docs: Uint8Array }>(
-      await db.execute(sql`select docs from public.job_words where word = '#n'`),
-    );
-    total = row ? new DataView(row.docs.buffer, row.docs.byteOffset, 4).getInt32(0, false) : 0;
-    pageDocs = Array.from(
-      { length: Math.max(0, Math.min(page.limit, total - page.offset)) },
-      (_, i) => page.offset + i,
-    );
-  } else {
-    total = docs.length;
-    pageDocs = docs.slice(page.offset, page.offset + page.limit);
-  }
-  if (pageDocs.length === 0) return { ids: [], total };
-  const chunks = [...new Set(pageDocs.map((doc) => Math.floor(doc / MAP_DOCS)))];
-  const maps = new Map(
-    rowsOf<{ word: string; docs: Uint8Array }>(
-      await db.execute(
-        sql`select word, docs from public.job_words where word in (${sql.join(
-          chunks.map((k) => sql`${`#m${k}`}`),
-          sql`, `,
-        )})`,
-      ),
-    ).map((row) => [row.word, readIds(row.docs)]),
-  );
-  const ids = pageDocs.flatMap((doc) => {
-    const id = maps.get(`#m${Math.floor(doc / MAP_DOCS)}`)?.[doc % MAP_DOCS];
-    return id === undefined ? [] : [id];
-  });
-  return { ids, total };
-}
-
-async function fileSearchDocs(
-  words: readonly string[],
-  remote: boolean,
-  page: { limit: number; offset: number },
-): Promise<{ ids: number[]; total: number }> {
-  const { jobRun, postingsFor, specialDocs } = await import("@/features/jobs/lib/files/read");
-  const run = await jobRun();
-  let docs: number[] | null = null;
-  for (const word of words) {
-    const lists = await postingsFor(run, word);
+    const lists = await from.lists(word);
     const found = [...new Set(lists.flatMap((list) => readDocs(list)))].sort((a, b) => a - b);
     docs = docs === null ? found : intersect(docs, found);
     if (docs.length === 0) return { ids: [], total: 0 };
   }
   if (remote) {
-    const bytes = await specialDocs(run, "_r");
+    const bytes = await from.remote();
     const list = bytes ? readDocs(bytes) : [];
     docs = docs === null ? list : intersect(docs, list);
   }
   let total: number;
   let pageDocs: number[];
   if (docs === null) {
-    total = run.meta.docs;
+    total = await from.total();
     pageDocs = Array.from(
       { length: Math.max(0, Math.min(page.limit, total - page.offset)) },
       (_, i) => page.offset + i,
@@ -550,14 +542,7 @@ async function fileSearchDocs(
   }
   if (pageDocs.length === 0) return { ids: [], total };
   const chunks = [...new Set(pageDocs.map((doc) => Math.floor(doc / MAP_DOCS)))];
-  const maps = new Map(
-    await Promise.all(
-      chunks.map(async (k) => {
-        const bytes = await specialDocs(run, `_m${k}`);
-        return [k, bytes ? readIds(bytes) : []] as const;
-      }),
-    ),
-  );
+  const maps = new Map(await from.maps(chunks));
   const ids = pageDocs.flatMap((doc) => {
     const id = maps.get(Math.floor(doc / MAP_DOCS))?.[doc % MAP_DOCS];
     return id === undefined ? [] : [id];

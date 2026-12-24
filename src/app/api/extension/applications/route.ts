@@ -23,7 +23,6 @@ import { HOUR_MS } from "@/lib/time";
 import { createApplication } from "../../applications/records";
 import { PRO_TOOL_MESSAGES } from "../../pro-tools";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const LIMIT = { name: "applied", limit: 60, windowMs: HOUR_MS };

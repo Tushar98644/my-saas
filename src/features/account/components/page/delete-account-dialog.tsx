@@ -2,15 +2,13 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { failToast } from "@/features/account/components/fail-toast";
-import { forgetKeptMe, useMe } from "@/features/account/components/use-me";
+import { forgetKeptMe } from "@/features/account/components/use-me";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { centsIn } from "@/features/account/components/upgrade/local-prices";
 import { useFormat, useMessages } from "@/i18n/client";
-import { fmt } from "@/i18n/format";
 import { rich } from "@/i18n/rich";
 import { api } from "@/lib/api/client";
 import { forgetMatches } from "@/lib/queries/matches-memory";
@@ -29,7 +27,6 @@ export function DeleteAccountDialog({ open, onOpenChange, isPro }: DeleteAccount
   const [typed, setTyped] = useState("");
   const [deleting, setDeleting] = useState(false);
   const confirmed = typed.trim().toLocaleUpperCase(format.locale) === words.word;
-  const credit = useMe().me?.billing.credit?.balanceCents ?? 0;
 
   function handleOpenChange(next: boolean) {
     if (deleting) return;
@@ -84,11 +81,6 @@ export function DeleteAccountDialog({ open, onOpenChange, isPro }: DeleteAccount
           <Alert variant="warn" title={words.cancelsPlan}>
             {words.endsNow}
           </Alert>
-        ) : null}
-        {credit > 0 ? (
-          <p className="text-sm text-muted">
-            {fmt(words.credit, { credit: centsIn(format, credit) })}
-          </p>
         ) : null}
         <p className="text-sm text-muted">{words.browser}</p>
         <Field

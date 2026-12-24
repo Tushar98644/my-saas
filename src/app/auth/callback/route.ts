@@ -8,7 +8,6 @@ import { burstAllowed } from "@/lib/limits/burst-limit";
 import { log } from "@/lib/log";
 import { HOUR_MS } from "@/lib/time";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // A class signing in together comes from one address.

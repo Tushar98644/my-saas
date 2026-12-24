@@ -153,31 +153,6 @@ export const DodoPaymentSchema = z.object({
   customer: z.object({ customer_id: IdSchema }),
 });
 
-export const TopupPaymentSchema = DodoPaymentSchema.extend({
-  product_cart: z
-    .array(z.object({ product_id: IdSchema, quantity: z.number().int().min(1) }))
-    .min(1)
-    .max(20),
-  total_amount: z.number().int().nonnegative(),
-  tax: z.number().int().nonnegative().nullish(),
-  currency: z.string().min(3).max(10),
-  checkout_session_id: IdSchema.nullish(),
-});
-
-const CartProducts = z
-  .object({
-    product_cart: z
-      .array(z.object({ product_id: z.string() }).catch({ product_id: "" }))
-      .nullish()
-      .catch(null),
-  })
-  .catch({ product_cart: null });
-
-export function cartProducts(data: unknown): string[] {
-  const cart = CartProducts.parse(data).product_cart ?? [];
-  return cart.map((item) => item.product_id).filter(Boolean);
-}
-
 export const DodoRefundSchema = z.object({
   refund_id: IdSchema,
   payment_id: IdSchema,

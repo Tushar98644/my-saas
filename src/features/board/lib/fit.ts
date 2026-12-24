@@ -52,6 +52,7 @@ import { defaultResumeOf, defaultResumePart } from "@/features/notifications/lib
 import { DAY_MS } from "@/lib/time";
 import { boardJobById, jobsOfRows, type BoardJob } from "./board";
 import { qRowsFor } from "./postings";
+import type { ScanData } from "@/features/jobs/lib/files/format";
 import type { BoardPart } from "./board-file";
 import { boardData } from "./data";
 import { displayTitle } from "./display";
@@ -160,24 +161,27 @@ function jobOfRow(prep: Prepared, row: number, id: string, title: string) {
 }
 
 export const FIT_RANKED = 400;
+const SKILL_IDS = 1 << 16;
 
 // From the scan's own codes, so only the small lift for a title that says the role is missing.
 function quickFit(prep: Prepared, person: MatchPerson, weight: (skill: string) => number) {
   const { scan, skillNames } = prep.data;
-  const skills = new Map<number, { weight: number; has: boolean }>();
-  const skillOf = (id: number) => {
-    let known = skills.get(id);
-    if (!known) {
-      const name = skillNames.get(id);
-      known = { weight: name ? weight(name) : 0, has: !!name && person.skills.has(name) };
-      skills.set(id, known);
-    }
-    return known;
+  // A skill's id fits the scan's 16 bits, so what is known of a skill lies at its id.
+  const read = new Uint8Array(SKILL_IDS);
+  const has = new Uint8Array(SKILL_IDS);
+  const weights = new Float64Array(SKILL_IDS);
+  const readSkill = (id: number) => {
+    const name = skillNames.get(id);
+    weights[id] = name ? weight(name) : 0;
+    has[id] = name && person.skills.has(name) ? 1 : 0;
+    read[id] = 1;
   };
-  const roles = new Map<number, { kind: number; zone: number }>();
+  type Role = { kind: number; zone: number };
+  const roles = new Map<number, (Role | undefined)[]>();
   const roleOf = (occ: number, family: number) => {
-    const key = occ * 32 + family;
-    let known = roles.get(key);
+    let families = roles.get(occ);
+    if (!families) roles.set(occ, (families = []));
+    let known = families[family];
     if (!known) {
       const occupation = occupationOf(unpackOccupation(occ));
       const facts = { title: "", family: familyOf(family), occupation: occupation?.code ?? null };
@@ -185,37 +189,63 @@ function quickFit(prep: Prepared, person: MatchPerson, weight: (skill: string) =
         kind: kindOf(person, facts).weight,
         zone: zoneFactor(person, { ...facts, zone: occupation?.zone ?? null }),
       };
-      roles.set(key, known);
+      families[family] = known;
     }
     return known;
   };
   const levels = SENIORITIES.map((level) => levelFactor(levelGap(person.seniority, level)));
+  // Looked up at the first row: a board from its own files opens each column when it is asked for.
+  let columns: Pick<ScanData, "occ" | "facts" | "skillAt"> | null = null;
+  let ids: Uint16Array | null = null;
+  let levelOf: Uint8Array | null = null;
   return (row: number): number => {
-    const role = roleOf(scan.occ[row]!, (scan.facts[row]! >> FACTS_SHIFT.family) & 31);
+    columns ??= { occ: scan.occ, facts: scan.facts, skillAt: scan.skillAt };
+    const role = roleOf(columns.occ[row]!, (columns.facts[row]! >> FACTS_SHIFT.family) & 31);
+    const { skillAt } = columns;
     let asked = 0;
     let found = 0;
     let count = 0;
-    for (let k = scan.skillAt[row]!; k < scan.skillAt[row + 1]!; k++) {
-      const skill = skillOf(scan.skills[k]!);
-      asked += skill.weight;
-      if (!skill.has) continue;
-      found += skill.weight;
+    for (let k = skillAt[row]!; k < skillAt[row + 1]!; k++) {
+      const id = (ids ??= scan.skills)[k]!;
+      if (read[id] === 0) readSkill(id);
+      asked += weights[id]!;
+      if (has[id] === 0) continue;
+      found += weights[id]!;
       count++;
     }
     if (role.kind < KIND.same && count < 2) found = 0;
     const coverage = asked === 0 ? 0 : found / asked;
     const skillScore = 0.5 * coverage + 0.5 * Math.min(1, found / SCORE_LIMITS.skillsFull);
+    levelOf ??= prep.level;
     return (
       SCORE_WEIGHTS.role * Math.min(1, role.kind) +
       SCORE_WEIGHTS.skills * skillScore +
-      SCORE_WEIGHTS.level * (levels[matchLevel(prep.level[row]!)] ?? 1) * role.zone
+      SCORE_WEIGHTS.level * (levels[matchLevel(levelOf[row]!)] ?? 1) * role.zone
     );
   };
 }
 
+// The order of a whole sort, but only rows that can be among the first k are sorted.
 export function closestRows(rows: readonly number[], score: (row: number) => number, k: number) {
-  const scores = Float64Array.from(rows, score);
-  return Array.from(rows, (_, i) => i)
+  const n = rows.length;
+  const scores = new Float64Array(n);
+  let unsure = k < 1;
+  for (let i = 0; i < n; i++) {
+    scores[i] = score(rows[i]!);
+    if (Number.isNaN(scores[i])) unsure = true;
+  }
+  let near: number[] = [];
+  if (unsure || n <= k) near = Array.from(rows, (_, i) => i);
+  else {
+    const least = scores.slice().sort()[n - k]!;
+    const ties: number[] = [];
+    for (let i = 0; i < n; i++) {
+      if (scores[i]! > least) near.push(i);
+      else if (scores[i] === least && ties.length < k) ties.push(i);
+    }
+    near = near.concat(ties);
+  }
+  return near
     .sort((a, b) => scores[b]! - scores[a]! || a - b)
     .slice(0, k)
     .map((i) => rows[i]!);

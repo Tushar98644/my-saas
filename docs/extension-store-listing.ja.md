@@ -2,9 +2,9 @@
 
 The text for the store's **日本語** listing (polite です/ます). The name and summary come from `extension/_locales/ja/messages.json`, so the store shows them on its own; paste the description by hand. Category, links and images are the same as the [English listing](extension-store-listing.md). Not yet reviewed by a native speaker.
 
-**Name:** Otto: 履歴書と求人のマッチ度をチェック
+**Name:** Otto: 履歴書マッチ度チェックと応募フォーム自動入力
 
-**Summary** (132 characters at most): 履歴書が求人にどれだけ合うか、その仕事に応募できるかがわかります。求人を保存でき、Otto Proなら応募フォームも入力できます。
+**Summary** (132 characters at most): 履歴書が求人にどれだけ合うか、その仕事に応募できるかがわかります。求人を保存でき、Otto Proなら応募フォームも自動入力できます。
 
 **Language:** 日本語.
 

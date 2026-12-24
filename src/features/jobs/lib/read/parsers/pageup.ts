@@ -1,15 +1,12 @@
-import { decodeEntities, htmlToText } from "@/features/jobs/lib/posting/html";
+import { htmlToText } from "@/features/jobs/lib/posting/html";
 import { toTime } from "@/features/jobs/lib/posting/posting";
 import { FeedShapeError, joinLocation, REMOTE_WORDS, typeFrom, type RawJob } from "./shared";
+import { xmlField } from "./xml";
 
 export const pageupFeedUrl = (client: string) =>
   `https://careers.pageuppeople.com/${client}/cw/en/rss`;
 
-function field(block: string, tag: string): string {
-  const raw = new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(block)?.[1] ?? "";
-  const cdata = /^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/.exec(raw);
-  return (cdata ? cdata[1]! : decodeEntities(raw)).trim();
-}
+const field = (block: string, tag: string) => xmlField(block, tag) ?? "";
 
 // "WA" is Western Australia on a board that also hires in New South Wales, else Washington.
 const ONLY_AUSTRALIA =

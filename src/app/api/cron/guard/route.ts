@@ -4,7 +4,6 @@ import { MIN_CRON_SECRET_LENGTH } from "@/lib/cron/auth";
 import { readGuardNumbers } from "@/lib/cron/guard";
 import { log } from "@/lib/log";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const digest = (value: string) => createHash("sha256").update(value).digest();

@@ -6,6 +6,7 @@ import {
   parseWorkable,
   recruiteeJob,
 } from "@/features/jobs/lib/read/parsers";
+import { httpsLink, joinLocation } from "@/features/jobs/lib/read/parsers/shared";
 import { JobReadError } from "./errors";
 import { safeFetch } from "./fetch";
 import { decodeEntities, htmlToText, scanPage } from "./html";
@@ -69,21 +70,8 @@ function parseJson(body: string, board: string): unknown {
   }
 }
 
-function linkOr(value: string | null | undefined, fallback: URL): string {
-  try {
-    const url = new URL(value ?? "");
-    return url.protocol === "https:" || url.protocol === "http:"
-      ? url.toString()
-      : fallback.toString();
-  } catch {
-    return fallback.toString();
-  }
-}
-
-function joinLocation(parts: readonly (string | null | undefined)[]): string {
-  const clean = parts.map((part) => part?.trim()).filter((part): part is string => Boolean(part));
-  return [...new Set(clean)].join(" · ");
-}
+const linkOr = (value: string | null | undefined, fallback: URL) =>
+  httpsLink(value) ?? fallback.toString();
 
 function workplace(type: string | null | undefined): string | null {
   const value = type?.toLowerCase();

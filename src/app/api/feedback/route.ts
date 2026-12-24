@@ -10,8 +10,6 @@ import { rateLimitsInTurn, retryAfterHeader, waitLong } from "@/lib/limits/rate-
 import { DAY_MS } from "@/lib/time";
 import { withApiLocale } from "@/lib/api/localize";
 
-export const runtime = "nodejs";
-
 const USER_LIMIT: AccountLimit = { key: "feedback:user:", max: 20, windowMs: DAY_MS };
 const EVERYONE = { key: "feedback:everyone", max: 100, windowMs: DAY_MS };
 

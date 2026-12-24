@@ -14,7 +14,7 @@ import { letterWords } from "./letter-words";
 import { ANSWER_SYSTEM_PROMPT, LETTER_SYSTEM_PROMPT } from "./prompts";
 import { redactResume, redactorFor, type Redactor } from "./redact";
 import type { JobLike, JobLikeKind } from "@/lib/api/types";
-import { clip, MAX_RESUME_CHARS, oneLine, tag, type DataTag } from "./text";
+import { clip, MAX_RESUME_CHARS, oneLine, quoted, tag, type DataTag } from "./text";
 import { AIError, type AnswerResult, type CoverLetterResult, type WritingInput } from "./types";
 import { demoAnswer, demoLetter } from "./writing-demo";
 import {
@@ -187,11 +187,6 @@ async function draft<T>(request: DraftRequest<T>, prepared: Prepared): Promise<D
     log.warn(`${request.task}.retry_failed`, { code: error.code });
     return firstDraft;
   }
-}
-
-function quoted(text: string): string {
-  const line = oneLine(text);
-  return `“${line.length > 80 ? `${line.slice(0, 77).trimEnd()}…` : line}”`;
 }
 
 function warningsFor(text: string, prepared: Prepared, blankHint: string): string[] {

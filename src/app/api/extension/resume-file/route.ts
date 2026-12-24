@@ -10,7 +10,6 @@ import { templateOf } from "@/features/resume/lib/pdf/templates";
 import { suggestedFileName } from "@/features/resume/lib/ops";
 import { HOUR_MS } from "@/lib/time";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 

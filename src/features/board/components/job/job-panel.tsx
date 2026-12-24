@@ -6,6 +6,7 @@ import { PLANS, PRO_FROM_USD } from "@/config/plans";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
 import { track } from "@/lib/analytics/client";
+import { useLimitReached } from "@/lib/analytics/free-limit";
 import { cn } from "@/lib/utils";
 import { titleText } from "../ui/format";
 import { FullPost } from "./full-post";
@@ -129,6 +130,7 @@ function JobTab({
   const { pro } = useMessages("boardFrame").nav;
   const linkTo = useBoardHref();
   const marked = sample || !!own;
+  useLimitReached(fitLocked && !own && "fit");
   const { history } = job;
   const facts = [
     [t.pay, job.pay ? words.pay(job.pay, true) : t.noPay],
@@ -232,6 +234,7 @@ function JobTab({
         <button
           type="button"
           className="flex min-h-11.5 w-full cursor-pointer items-center gap-2.25 rounded-xl bg-[#f7f8fc] px-3.5 text-left text-[14px] font-medium text-neutral-950 shadow-[inset_0_0_0_1px_var(--color-neutral-200)] hover:shadow-[inset_0_0_0_1px_#a3a3a3] [&_span]:ml-auto [&_span]:text-[13px] [&_span]:text-pen-600 [&_svg]:flex-none"
+          data-pro
           onClick={() => openProSheet("fit", t.fitLocked)}
         >
           <LockIcon />
@@ -419,11 +422,12 @@ export function JobPanel({
           ) : (
             <button
               id="panel-pro"
+              data-pro
               type="button"
               className={MAIN_BUTTON}
               onClick={() => {
                 track("apply_link_wanted", { place: "job" });
-                openProSheet("apply_link", fmt(t.applyPro, { company: job.company }));
+                openProSheet("apply_link", fmt(t.applyPro, { company: job.company }), "week");
               }}
             >
               <LockIcon />

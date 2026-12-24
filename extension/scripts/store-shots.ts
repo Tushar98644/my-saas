@@ -26,6 +26,7 @@ const BROWSER =
   process.env.SHOTS_BROWSER ?? "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser";
 const EMAIL = "jordan.ellis@example.com";
 const LONG = { timeout: 180_000 };
+const DEV_OUT = path.join(REPO, E2E_DIST_DIR, "dev");
 
 const PAGE_STYLE = `<style>
 body{font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#1f2328;background:#fff;max-width:720px;margin:40px 0 40px 72px;padding:0}
@@ -101,6 +102,16 @@ function run(cmd: string, args: string[], env: Record<string, string | undefined
     stdio: "inherit",
   });
   if (result.status !== 0) throw new Error(`${cmd} ${args.join(" ")} failed`);
+}
+
+function devServerAlive(): boolean {
+  try {
+    const { pid } = JSON.parse(readFileSync(path.join(DEV_OUT, "lock"), "utf8")) as { pid: number };
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function waitForServer(): Promise<void> {
@@ -224,6 +235,9 @@ async function main(): Promise<void> {
   const nextEnvFile = path.join(REPO, "next-env.d.ts");
   const nextEnv = existsSync(nextEnvFile) ? readFileSync(nextEnvFile, "utf8") : null;
 
+  // A dev cache kept from earlier runs can make the dev server reload every page without end.
+  if (!devServerAlive())
+    rmSync(path.join(DEV_OUT, "cache", "turbopack"), { recursive: true, force: true });
   const env = serverEnv(REPO, path.join(scratch, "db"));
   env.NEXT_PUBLIC_APP_URL = BASE;
   const offline = pathToFileURL(path.join(REPO, "e2e/offline.ts")).href;

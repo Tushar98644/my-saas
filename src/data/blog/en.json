@@ -4144,7 +4144,7 @@
           },
           {
             "type": "p",
-            "text": "Or let Otto keep it. The [job application tracker](/job-application-tracker) tracks up to {freeTracker} applications with a follow-up reminder for each, on a free account. {pro} turns on Fill with Otto in Otto for Chrome, which fills Workday and Greenhouse forms from your resume for you to check and submit yourself ([see plans](/pricing))."
+            "text": "Or let Otto keep it. The [job application tracker](/job-application-tracker) tracks up to {freeTracker} applications with a follow-up reminder for each, on a free account. {pro} turns on Fill with Otto in [Otto for Chrome](/chrome-extension), which fills Workday and Greenhouse forms from your resume for you to check and submit yourself ([see plans](/pricing))."
           }
         ]
       },

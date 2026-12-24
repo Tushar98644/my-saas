@@ -1,37 +1,22 @@
 # Chrome Web Store listing (draft)
 
-**Name:** Otto: Resume Match for Job Posts
+**Name:** Otto: Resume Match & Job Application Autofill
 
-The name says what Otto does with free features only: no "autofill" (Fill with Otto is Pro), no site names (see the 2026-11-24 rejection below) and no keyword lists. It replaced "Otto for Chrome" in 0.2.4, which named no task, so store search rarely showed it. Keep it: every rename goes back through review. Otto for Chrome stays the product's name on the site.
+The name says the free match first, then "autofill", the word people type into the store and into Google (owner's decision, 2026-12-24, for 0.2.9). Fill with Otto is part of Otto Pro, and the summary says so in the same breath. No site names (see the 2026-11-24 rejection below) and no keyword lists. Every rename goes back through review. Otto for Chrome stays the product's name on the site.
 
-**Summary** (132 characters at most): See how your resume matches a job post and whether you can take the job. Save jobs, and fill applications with Otto Pro.
+**Summary** (132 characters at most): See how your resume matches a job post and whether you can take the job. Save jobs, and autofill job applications with Otto Pro.
 
-The extension has no tailoring of its own (tailoring is on the site; Fill attaches the tailored copy), so the name and summary never promise it. Changed 2026-12-16 for 0.2.8: the summary names Save and Fill, and the description lists every feature, free and Pro.
+The extension has no tailoring of its own (tailoring is on the site; Fill attaches the tailored copy), so the name and summary never promise it. Changed 2026-12-16 for 0.2.8: the summary names Save and Fill, and the description lists every feature, free and Pro. Changed 2026-12-24 for 0.2.9: the name and the summary say "autofill". Not used: "Workday" in the summary, which people also search for, because one refused listing costs days of review; the full list of hiring systems is on /chrome-extension. The store went from 0.2.7 to 0.2.9: 0.2.8 was built but never published, so 0.2.9 also brings its four languages (Italian, Japanese, Korean, Dutch) and every description has to be pasted again. The 0.2.9 package is the 0.2.8 package with only the name, the summary and the version changed, because a build from that day's source had a page script twice the size. That is fixed in the source for 0.2.10: the match no longer imports the role code (job-title lists of eight languages) or the resume schema check.
 
 **Category:** Productivity › Workflow & Planning. **Language:** English. Translated listings: [Spanish](extension-store-listing.es.md), [Portuguese–Brazil](extension-store-listing.pt-BR.md), [French](extension-store-listing.fr.md), [German](extension-store-listing.de.md); the name and summary in each come from `extension/_locales`. The same text fills the Microsoft Edge Add-ons listing.
 
 **Homepage:** https://www.ottosensei.com · **Support:** https://www.ottosensei.com (support email in the footer) · **Privacy policy:** https://www.ottosensei.com/privacy
 
-## Proposed wording for "Workday autofill" (2026-12-24, not in the store)
-
-People search the store and Google for "workday autofill" and "autofill job applications", and neither the name nor the summary says autofill. A proposal for the owner to decide on; the texts above stay until then.
-
-| Field                         | Now                                                                                                                                         | Proposed                                                                                                                                                                    |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name                          | Otto: Resume Match for Job Posts                                                                                                            | Otto: Resume Match & Job Application Autofill                                                                                                                               |
-| Summary (132 at most)         | See how your resume matches a job post and whether you can take the job. Save jobs, and fill applications with Otto Pro.                    | See how your resume matches any job post, free. With Otto Pro, autofill Workday and other job applications from your resume.                                                |
-| First line of the description | Otto checks every job post against your resume, right on the page where you read it, and with Otto Pro it fills in the application for you. | Otto shows how your resume matches a job post while you read it. With Otto Pro it also autofills the application form, Workday included, and you check it and press Submit. |
-
-- True in the code: `extension/src/forms/platforms.ts` has rules for Greenhouse, Lever, Ashby and Workday, and tries any other application form it recognizes. It never presses Submit.
-- The risk: the 2026-11-24 rejection was for a list of hiring systems. The proposal names one, once in the summary and once in the description, and never in the name. If the store refuses it, drop "Workday" and keep "job applications".
-- The name would then mention a Pro feature, which the rule above avoids. The summary says so in the same breath ("With Otto Pro").
-- The full list (Workday, Greenhouse, Lever and Ashby) belongs on /chrome-extension, which has it.
-
 ## Description
 
 No lists of job site or company names: the first version listed hiring systems by name and the store rejected it as keyword spam (2026-11-24).
 
-Otto checks every job post against your resume, right on the page where you read it, and with Otto Pro it fills in the application for you.
+Otto shows how your resume matches a job post while you read it. With Otto Pro it also autofills the application form, and you check it and press Submit.
 
 Open a job post on a job site or a company's careers page. A small Otto badge appears in the corner, with no click:
 

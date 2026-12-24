@@ -14,6 +14,7 @@ import {
   stateOf,
   type SitemapEntry,
 } from "../../src/lib/seo/indexnow";
+import { option } from "./args";
 
 const SITEMAP_INDEX = "/sitemaps/index.xml";
 const FALLBACK = ["/sitemap.xml"];
@@ -21,11 +22,6 @@ const TIMEOUT_MS = 20_000;
 const PAUSE_MS = 1_000;
 // The workflow step ends at 10 minutes; stopping before that saves what was sent.
 const SEND_MS = 7 * 60_000;
-
-function flag(name: string): string | null {
-  const index = process.argv.indexOf(`--${name}`);
-  return index >= 0 ? (process.argv[index + 1] ?? null) : null;
-}
 
 function readState(path: string) {
   try {
@@ -54,8 +50,8 @@ async function sitemapsOf(site: string): Promise<string[]> {
 }
 
 async function main(): Promise<void> {
-  const site = (flag("site") ?? process.env.OTTO_APP_URL ?? "").replace(/\/+$/, "");
-  const statePath = flag("state") ?? ".indexnow/state.json";
+  const site = (option("--site") ?? process.env.OTTO_APP_URL ?? "").replace(/\/+$/, "");
+  const statePath = option("--state") ?? ".indexnow/state.json";
   const dryRun = process.argv.includes("--dry-run");
   if (!/^https:\/\//.test(site)) {
     console.log("IndexNow skipped: no https site address (--site or OTTO_APP_URL).");

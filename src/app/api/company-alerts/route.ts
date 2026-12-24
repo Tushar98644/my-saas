@@ -19,7 +19,6 @@ import { reportShut } from "@/lib/limits/ceiling";
 import { rateLimitsInTurn, retryAfterHeader, waitLong } from "@/lib/limits/rate-limit";
 import { DAY_MS } from "@/lib/time";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // The same answer for any address, so the form never tells whether someone else signed up.

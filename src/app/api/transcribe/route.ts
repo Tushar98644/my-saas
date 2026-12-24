@@ -20,7 +20,6 @@ import { DAY_MS } from "@/lib/time";
 import { TRANSCRIBE_LIMITS } from "./limits";
 import { withApiLocale } from "@/lib/api/localize";
 
-export const runtime = "nodejs";
 export const maxDuration = 60;
 
 // Room for the multipart boundary and part headers around a clip right at the size limit.

@@ -5,7 +5,13 @@ import type { ScanData } from "@/features/jobs/lib/files/format";
 import { loadLogos } from "@/features/companies/lib/facts/logos";
 import { loadCompanyPages } from "@/features/jobs/lib/files/company-pages";
 import { jobFilesOn } from "@/features/jobs/lib/files/layout";
-import { MAP_DOCS, readIds, type PackJob } from "@/features/jobs/lib/store/packs";
+import {
+  dbWords,
+  jobsByIds,
+  MAP_DOCS,
+  readIds,
+  type PackJob,
+} from "@/features/jobs/lib/store/packs";
 import { publicConditions } from "@/features/jobs/lib/companies/public-pages";
 import { rowsOf, skillNames } from "@/features/jobs/lib/read/records";
 import { companyKey, type VisaFacts } from "@/features/jobs/lib/facts/visa";
@@ -154,7 +160,6 @@ function visaMap(version: string, rows: readonly [string, boolean, number | null
 }
 
 const DB_KEPT_MS = HOUR_MS;
-const LAST = String.fromCodePoint(0x10ffff);
 let dbLoad: { at: number; data: Promise<BoardData> } | null = null;
 
 function dbBoardData(db: Db, now = Date.now()): Promise<BoardData> {
@@ -224,7 +229,7 @@ async function loadFromDb(db: Db, now: number): Promise<BoardData> {
         }) as PackJob,
     )
     .sort((a, b) => a.id - b.id);
-  const { scanOf } = await import("@/features/jobs/lib/files/export");
+  const { scanOf } = await import("@/features/jobs/lib/files/scan-of");
   const scan = scanOf(jobs);
   const boards = new Map(
     (
@@ -266,14 +271,7 @@ async function loadFromDb(db: Db, now: number): Promise<BoardData> {
     boardStartup: (board) => boards.get(board)?.startup === true,
     skillNames: names,
     visa,
-    async postings(word) {
-      const found = rowsOf<{ docs: Uint8Array }>(
-        await db.execute(
-          sql`select docs from public.job_words where word >= ${word} and word < ${word + LAST}`,
-        ),
-      );
-      return found.map((row) => row.docs);
-    },
+    postings: dbWords(db).lists,
     docRows: once(async () => {
       const maps: Uint8Array[] = [];
       for (const { word, docs } of rowsOf<{ word: string; docs: Uint8Array }>(
@@ -285,7 +283,6 @@ async function loadFromDb(db: Db, now: number): Promise<BoardData> {
       return rowsOfDocs(Array.from(maps), rowOf);
     }),
     async cards(rows) {
-      const { jobsByIds } = await import("@/features/jobs/lib/store/packs");
       const jobs = await jobsByIds(
         db,
         rows.map((row) => scan.id[row]!),

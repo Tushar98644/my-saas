@@ -1009,8 +1009,8 @@
       "moreNone": "Das war's für heute. Jeden Tag kommen neue Jobs dazu.",
       "morePro": "{line} Pro zeigt sie alle.",
       "lockFree": {
-        "title": "Seite 2 bis 120 sind mit Konto kostenlos",
-        "line": "Das Konto kostet nichts und ist in einer Minute angelegt. Du liest damit auch die ganzen Beschreibungen.",
+        "title": "Mit einem kostenlosen Konto geht es weiter",
+        "line": "Seite 2 bis 120 und 20 ganze Beschreibungen am Tag. Ohne Karte.",
         "button": "Kostenloses Konto erstellen"
       },
       "lockTitle": "Ab Seite 121 geht es mit Pro weiter",
@@ -1089,7 +1089,7 @@
       "places": "{place} und {count} weitere",
       "applyOn": "Auf der Seite von {company} bewerben",
       "applyFailed": "Der Bewerbungslink wurde nicht geladen.",
-      "applyPro": "Hol dir den Bewerbungslink für diesen Job bei {company}",
+      "applyPro": "Bei {company} bewerben: der direkte Link und ein Lebenslauf, zugeschnitten auf diesen Job",
       "getLink": "Bewerbungslink holen",
       "save": "Speichern",
       "saved": "Gespeichert",
@@ -1389,9 +1389,6 @@
       "thanksDetail": "Dein Upgrade kann eine Minute brauchen, bis es erscheint.",
       "cancelled": "Zahlung abgebrochen",
       "nothingCharged": "Es wurde nichts berechnet.",
-      "credit": "Danke! Dein Guthaben ist unterwegs.",
-      "creditDetail": "Es kann eine Minute dauern, bis es hier erscheint.",
-      "goBack": "Zurück",
       "testMode": "Testmodus: Du bist wieder bei Free."
     },
     "tabs": {
@@ -1473,54 +1470,6 @@
       "hideRest": "Andere Limits ausblenden",
       "showRest": "Alle Limits zeigen",
       "basicReader": "Uploads funktionieren auch nach den KI-Analysen weiter, gelesen vom einfachen Leser."
-    },
-    "credit": {
-      "title": "Guthaben",
-      "neverExpires": "Verfällt nie",
-      "about": {
-        "one": "etwa {count} angepasste Version",
-        "other": "etwa {count} angepasste Versionen"
-      },
-      "none": "Noch kein Guthaben",
-      "usable": "Wird nur genutzt, wenn das Kontingent dieses Monats aufgebraucht ist.",
-      "waits": "Guthaben funktioniert mit {pro}. Dein Guthaben wartet, bis dein Tarif aktiv ist.",
-      "add": "Guthaben aufladen",
-      "buys": "{price} = {list}",
-      "or": "{list} oder {last}",
-      "from": "{buys}. Ab {min}, in ganzen Dollar.",
-      "hideHistory": "Guthabenverlauf ausblenden",
-      "showHistory": "Guthabenverlauf zeigen",
-      "historyFailed": "Dein Guthabenverlauf konnte nicht geladen werden",
-      "nothing": "Noch nichts.",
-      "added": "Guthaben aufgeladen",
-      "takenBack": "Guthaben nach einer Erstattung zurückgebucht",
-      "aiHelp": "KI-Hilfe",
-      "labels": {
-        "tailor": {
-          "one": "{count} angepasste Version",
-          "other": "{count} angepasste Versionen"
-        },
-        "letter": {
-          "one": "{count} Anschreiben",
-          "other": "{count} Anschreiben"
-        },
-        "answer": {
-          "one": "{count} Formularantwort",
-          "other": "{count} Formularantworten"
-        },
-        "fix": {
-          "one": "{count} Zeilenkorrektur",
-          "other": "{count} Zeilenkorrekturen"
-        },
-        "import": {
-          "one": "{count} KI-Lebenslaufanalyse",
-          "other": "{count} KI-Lebenslaufanalysen"
-        },
-        "draft": {
-          "one": "{count} Entwurf mit Otto",
-          "other": "{count} Entwürfe mit Otto"
-        }
-      }
     },
     "payment": {
       "title": "Zahlungsmethode",
@@ -1607,7 +1556,6 @@
       "cancel": "Abbrechen",
       "cancelsPlan": "Dein Tarif wird damit auch gekündigt",
       "endsNow": "Dein bezahlter Tarif endet sofort, und dir wird nichts mehr berechnet.",
-      "credit": "Dein Guthaben von {credit} wird mit entfernt und kann nicht mehr genutzt werden.",
       "browser": "In diesem Browser gespeicherte Lebensläufe werden ebenfalls gelöscht.",
       "word": "LÖSCHEN",
       "type": "Gib <b>{word}</b> ein, um zu bestätigen"
@@ -1800,7 +1748,6 @@
       "summary": "Melde dich an, damit Otto dir bei deiner Zusammenfassung hilft.",
       "tailor": "Melde dich an, damit Otto deinen Lebenslauf anpasst.",
       "letter": "Melde dich an, damit Otto ein Anschreiben schreibt.",
-      "credit": "Melde dich an, um Guthaben hinzuzufügen.",
       "language": "Melde dich an, um die Sprache der App zu ändern.",
       "reminder": "Melde dich an, um diese Erinnerung zu ändern.",
       "reminders": "Melde dich an, um deine Erinnerungen zu ändern.",
@@ -1817,7 +1764,6 @@
       "matches": "Melde dich an, um Jobs zu sehen, die zu deinem Lebenslauf passen.",
       "billing": "Melde dich an, um deine Abrechnung zu sehen.",
       "writings": "Melde dich an, um deine Anschreiben zu sehen.",
-      "seeCredit": "Melde dich an, um dein Guthaben zu sehen.",
       "savedJobs": "Melde dich an, um deine gespeicherten Jobs zu sehen.",
       "week": "Melde dich an, um deine Woche mit Otto zu sehen.",
       "sync": "Melde dich an, um deine Lebensläufe zu synchronisieren.",
@@ -1843,7 +1789,6 @@
       "application": "Diese Bewerbung konnte nicht geladen werden. Bitte versuch es noch mal.",
       "account": "Dein Konto konnte nicht geladen werden. Bitte versuch es noch mal.",
       "applications": "Deine Bewerbungen konnten nicht geladen werden. Bitte versuch es noch mal.",
-      "credit": "Dein Guthaben konnte nicht geladen werden. Bitte versuch es noch mal.",
       "writings": "Deine Anschreiben konnten nicht geladen werden. Bitte versuch es noch mal.",
       "payments": "Deine Zahlungen konnten nicht geladen werden. Bitte versuch es noch mal.",
       "savedJobs": "Deine gespeicherten Jobs konnten nicht geladen werden. Bitte versuch es noch mal.",
@@ -1992,11 +1937,8 @@
     },
     "billing": {
       "deletionOff": "Das Löschen des Kontos ist gerade nicht möglich. Schreib uns, dann erledigen wir das.",
-      "creditOff": "Guthaben ist nicht im Verkauf.",
-      "creditRule": "Guthaben funktioniert mit einem bezahlten Pro-Tarif. Zuerst wird das Kontingent deines Tarifs genutzt.",
       "paymentsOff": "Zahlungen sind noch nicht verfügbar. Bitte versuch es später noch mal.",
       "pickPlan": "Wähl einen Tarif und wie oft du zahlen möchtest.",
-      "amount": "Wähl einen vollen Dollarbetrag von ${min} bis ${max}.",
       "cantCancelNow": "Wir können dein Abo gerade nicht kündigen, deshalb wurde dein Konto nicht gelöscht. Schreib uns, dann erledigen wir das.",
       "cantCancel": "Wir konnten dein Abo nicht kündigen, deshalb wurde dein Konto nicht gelöscht. Versuch es noch mal oder schreib uns.",
       "noInvoice": "Wir konnten diese Rechnung nicht finden.",
@@ -2211,6 +2153,7 @@
       "aside": "Nächste Schritte und weitere Ratgeber",
       "sideTitle": "Bewirbst du dich über {name}?",
       "sideText": "Sieh, welche Fähigkeiten aus der Stellenanzeige dein Lebenslauf zeigt. Kostenlos, ohne Anmeldung.",
+      "sideExtension": "Mit Pro füllt <link>Otto für Chrome</link> Bewerbungen bei {name} mit deinem Lebenslauf aus.",
       "moreTitle": "Weitere ATS-Ratgeber",
       "templatesLink": "ATS-freundliche Lebenslauf-Vorlagen",
       "compareLink": "Otto im Vergleich mit anderen Tools",
@@ -3537,9 +3480,10 @@
       },
       "companyTitleNone": "{company} Karriere und offene Stellen",
       "companyDescription": {
-        "one": "{count} offene Stelle bei {company}.",
-        "other": "{count} offene Stellen bei {company}."
+        "one": "Ja, {company} stellt ein: {count} offene Stelle, gezählt von Otto Sensei.",
+        "other": "Ja, {company} stellt ein: {count} offene Stellen, gezählt von Otto Sensei."
       },
+      "companyDescriptionNone": "{company} hatte bei der letzten Zählung von Otto Sensei keine offenen Stellen.",
       "companyDescriptionSystem": "Teams, Orte und wie du dich über {system} bewirbst.",
       "companyTitleSystem": "{title} auf {system}",
       "companyTitlePay": "{title}, Gehalt {pay}",
@@ -3662,22 +3606,28 @@
       "eyebrowStartup": "Startup oder finanzierte Firma",
       "eyebrowYc": "Y Combinator {batch}",
       "title": "Jobs bei {company}",
+      "hiring": {
+        "one": "Ja, {company} stellt ein: {count} offene Stelle, Stand {date}, gezählt von Otto Sensei.",
+        "other": "Ja, {company} stellt ein: {count} offene Stellen, Stand {date}, gezählt von Otto Sensei."
+      },
+      "hiringNone": "{company} hat keine offenen Stellen, Stand {date}, laut Zählung von Otto Sensei.",
       "intro": {
-        "one": "{count} offene Stelle bei {company}, täglich von der eigenen Karriereseite gelesen.",
-        "other": "{count} offene Stellen bei {company}, täglich von der eigenen Karriereseite gelesen."
+        "one": "Sie wird täglich von der eigenen Karriereseite des Unternehmens gelesen.",
+        "other": "Sie werden täglich von der eigenen Karriereseite des Unternehmens gelesen."
       },
       "introMixed": {
-        "one": "{count} offene Stelle bei {company}, täglich von der Karriereseite und öffentlichen Jobbörsen gelesen.",
-        "other": "{count} offene Stellen bei {company}, täglich von der Karriereseite und öffentlichen Jobbörsen gelesen."
+        "one": "Sie wird täglich von der Karriereseite des Unternehmens und öffentlichen Jobbörsen gelesen.",
+        "other": "Sie werden täglich von der Karriereseite des Unternehmens und öffentlichen Jobbörsen gelesen."
       },
       "introBoards": {
-        "one": "{count} offene Stelle bei {company}, täglich von öffentlichen Jobbörsen gelesen.",
-        "other": "{count} offene Stellen bei {company}, täglich von öffentlichen Jobbörsen gelesen."
+        "one": "Sie wird täglich von öffentlichen Jobbörsen gelesen.",
+        "other": "Sie werden täglich von öffentlichen Jobbörsen gelesen."
       },
       "updated": "Aktualisiert am {date}",
       "applyTitle": "So bewirbst du dich bei {company}",
       "applySystem": "{company} nimmt Bewerbungen über {system} an, sein Bewerbersystem.",
       "applySteps": "Öffne oben eine Stelle, um Gehalt, Stufe und die ersten Zeilen zu sehen. Mit einem kostenlosen Konto liest du die ganze Beschreibung, und Pro öffnet den Link zur Bewerbung auf der Seite von {company}. Bevor du deinen Lebenslauf schickst, <link>vergleiche ihn mit der Anzeige</link>, damit die gefragten Fähigkeiten leicht zu finden sind.",
+      "applyExtension": "Mit Pro füllt <link>Otto für Chrome</link> Bewerbungen bei {system} mit deinem Lebenslauf aus.",
       "systemGuide": "Wie {system} deinen Lebenslauf liest",
       "newWeek": {
         "one": "{count} neue Stelle in den 7 Tagen davor",
@@ -3696,6 +3646,12 @@
         "other": "Nach Land: {places} und {count} weitere."
       },
       "questions": "Fragen zu den Stellen bei {company}",
+      "hiringQuestion": "Stellt {company} ein?",
+      "countQuestion": "Wie viele offene Stellen hat {company}?",
+      "countAnswer": {
+        "one": "{company} hat {count} offene Stelle, Stand {date}, gezählt von Otto Sensei.",
+        "other": "{company} hat {count} offene Stellen, Stand {date}, gezählt von Otto Sensei."
+      },
       "remote": "Stellt {company} remote ein?",
       "remoteYes": {
         "one": "Ja. {count} von {total} offenen Stellen ist remote ({share}).",
@@ -8511,12 +8467,8 @@
       "upgradeTo": "Upgrade auf {plan}"
     },
     "resets": "Es wird {when} zurückgesetzt. Brauchst du vorher mehr? Schreib uns.",
-    "resetsCredit": "Es wird {when} zurückgesetzt. Brauchst du vorher mehr? Lade Guthaben auf oder schreib uns.",
-    "creditFrom": "Oder lade Guthaben ab {min} auf: {buys}.",
-    "balance": "Dein Guthaben: {balance}.",
     "replace": "Oder ersetze „{title}“ durch den neuen. Der alte bleibt {days} Tage unter Zuletzt gelöscht, nur in diesem Browser.",
     "buttons": {
-      "addCredit": "Guthaben aufladen",
       "replace": "Ersetzen",
       "notNow": "Nicht jetzt",
       "close": "Schließen",
@@ -8574,32 +8526,6 @@
       "mockPlan": "Keine echte Zahlung. Dein Tarif wechselt sofort.",
       "offTitle": "Zahlungen sind noch nicht aktiv",
       "off": "Du willst jetzt einen bezahlten Tarif? Schreib an <link>{email}</link>, dann richten wir ihn ein."
-    },
-    "credit": {
-      "title": "Guthaben aufladen",
-      "description": "Wird nur genutzt, wenn das Kontingent eines Monats aufgebraucht ist. Es verfällt nie, solange dein Konto besteht.",
-      "amount": "Betrag",
-      "other": "Anderer",
-      "amountLabel": "Betrag in Dollar",
-      "hint": "Ganze Dollar, {min} bis {max}.",
-      "add": "{amount} aufladen",
-      "pick": "Wähl einen Betrag in ganzen Dollar von {min} bis {max}.",
-      "room": "Dein Guthaben fasst bis zu {cap}, du kannst also jetzt bis zu {room} aufladen.",
-      "full": "Dein Guthaben fasst bis zu {cap}. Nutze erst etwas davon, dann lade mehr auf.",
-      "failed": "Guthaben konnte nicht aufgeladen werden",
-      "balanceNow": "Dein Guthaben jetzt: {balance}.",
-      "mock": "Keine echte Zahlung. Das Guthaben wird sofort gutgeschrieben.",
-      "tax": "Zzgl. ggf. Steuern an der Kasse. Im Voraus bezahlt und nach Nutzung nicht erstattbar.",
-      "buys": "{usd} = {list}",
-      "item": "{count} {label}",
-      "labels": {
-        "tailor": "angepasste Versionen",
-        "letter": "Anschreiben",
-        "answer": "Formularantworten",
-        "fix": "Zeilenkorrekturen",
-        "import": "KI-Lebenslauf-Lesungen",
-        "draft": "Entwürfe mit Otto"
-      }
     }
   },
   "workProfile": {

@@ -11,8 +11,6 @@ import { log } from "@/lib/log";
 import { retryAfterHeader } from "@/lib/limits/rate-limit";
 import { withApiLocale } from "@/lib/api/localize";
 
-export const runtime = "nodejs";
-
 async function codeLocale(asked: string | undefined): Promise<Locale> {
   if (isEnabledLocale(asked)) return asked;
   return cookieLocale((await cookies()).get(LOCALE_COOKIE)?.value) ?? DEFAULT_LOCALE;

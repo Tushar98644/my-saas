@@ -1,5 +1,5 @@
 import { asc, gt, inArray, sql } from "drizzle-orm";
-import { foldedIds, repeatGroups } from "./repeats";
+import { foldedIds } from "./repeats";
 import type { Db } from "@/db/client";
 import {
   companies,
@@ -13,20 +13,17 @@ import {
   skills,
   titles,
 } from "@/db/schema";
-import { boardOfId, FLAG, hash32, jobUrlOf, toMinutes } from "@/features/jobs/lib/store/codes";
+import { boardOfId, FLAG, jobUrlOf, toMinutes } from "@/features/jobs/lib/store/codes";
 import { builtByTheseRules, readStoredCounts } from "@/features/jobs/lib/match/match-index";
 import { commonTitles, type SharedTitle } from "@/features/jobs/lib/match/title-vectors";
 import { labelsNow } from "@/features/jobs/lib/store/labels";
 import {
   coldOf,
   SHOWN_FOR_MS,
-  hotFacts,
   OLD_AFTER_MS,
   partJobs,
-  saysHybrid,
   type PackJob,
 } from "@/features/jobs/lib/store/packs";
-import { decodePay, payCodeOf } from "@/features/jobs/lib/facts/pay";
 import { packPost } from "@/features/jobs/lib/store/post-bytes";
 import { rowsOf } from "@/features/jobs/lib/read/records";
 import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
@@ -46,7 +43,6 @@ import {
   type CardShard,
   type LinkShard,
   type MetaFile,
-  type ScanData,
 } from "./format";
 import {
   CARD_SHARDS,
@@ -69,6 +65,7 @@ import {
 } from "./layout";
 import { boardFiles } from "./board-export";
 import { indexOfId } from "./read";
+import { scanOf } from "./scan-of";
 import { splitScan } from "./regions";
 import { splitByWork } from "./work-scans";
 import type { FileSink } from "./sink";
@@ -143,79 +140,6 @@ async function companyShards(db: Db): Promise<{ shard: number; data: Uint8Array 
   } catch {
     return [];
   }
-}
-
-function dictionary() {
-  const index = new Map<string, number>();
-  const list: string[] = [];
-  return {
-    list,
-    of(text: string) {
-      let at = index.get(text);
-      if (at === undefined) {
-        at = list.length;
-        list.push(text);
-        index.set(text, at);
-      }
-      return at;
-    },
-  };
-}
-
-export function scanOf(jobs: readonly PackJob[]): ScanData {
-  const n = jobs.length;
-  const company = dictionary();
-  const places = dictionary();
-  const location = dictionary();
-  company.of("");
-  places.of("");
-  location.of("");
-  const skillCount = jobs.reduce((sum, job) => sum + job.skills.length, 0);
-  const data: ScanData = {
-    n,
-    dicts: { company: company.list, places: places.list, location: location.list },
-    id: new Float64Array(n),
-    board: new Uint16Array(n),
-    posted: new Int32Array(n),
-    facts: new Int32Array(n),
-    occ: new Int32Array(n),
-    city: new Int32Array(n),
-    grp: new Int32Array(n),
-    urlHash: new Int32Array(n),
-    company: new Int32Array(n),
-    places: new Int32Array(n),
-    location: new Int32Array(n),
-    skillAt: new Uint32Array(n + 1),
-    skills: new Uint16Array(skillCount),
-    payMin: new Float32Array(n),
-    payMax: new Float32Array(n),
-    payCode: new Uint16Array(n),
-  };
-  let at = 0;
-  jobs.forEach((job, i) => {
-    data.id[i] = job.id;
-    data.board[i] = boardOfId(job.id);
-    data.posted[i] = Math.min(job.posted, job.seen);
-    data.facts[i] = hotFacts(job);
-    data.occ[i] = job.occ;
-    data.city[i] = job.city;
-    data.grp[i] = job.grp;
-    data.urlHash[i] = job.url ? hash32(job.url) : 0;
-    data.company[i] = company.of(job.company);
-    data.places[i] = places.of(job.oplaces || job.places);
-    data.location[i] = location.of(job.city === 0 || saysHybrid(job.location) ? job.location : "");
-    data.skillAt[i] = at;
-    for (const sid of job.skills) data.skills[at++] = sid;
-    const pay = decodePay(job.pay);
-    if (pay) {
-      data.payMin[i] = pay.min;
-      data.payMax[i] = pay.max;
-      data.payCode[i] = payCodeOf(pay);
-    }
-  });
-  data.skillAt[n] = at;
-  if (jobs.some((job) => job.title)) data.rep = repeatGroups(jobs);
-  return data;
 }
 
 const groupBy = <T>(items: readonly T[], key: (item: T) => number) => {

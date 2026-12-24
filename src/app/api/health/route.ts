@@ -4,7 +4,6 @@ import { withApiLocale } from "@/lib/api/localize";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { log } from "@/lib/log";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // A made-up query string misses the CDN, so this copy keeps the database from being asked.

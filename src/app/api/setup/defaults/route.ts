@@ -7,7 +7,6 @@ import { defaultsPart, saveSetupDefaults } from "@/features/onboarding/lib/recor
 import { type SetupDefaultsResponse } from "@/features/onboarding/lib/types";
 import { SetupDefaultsSchema } from "@/features/onboarding/lib/validation";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const SIGN_IN = "Sign in to keep your setup.";

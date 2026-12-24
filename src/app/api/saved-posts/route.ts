@@ -3,7 +3,6 @@ import { NO_STORE, ok } from "@/lib/api/respond";
 import { listSavedPosts } from "@/features/extension/lib/posts";
 import type { SavedPostsResponse } from "@/features/extension/lib/types";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const GET = userRoute(

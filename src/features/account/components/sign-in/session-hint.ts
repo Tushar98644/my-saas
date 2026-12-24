@@ -1,6 +1,9 @@
 // Not a secret and not the session: a flag scripts can read, since the auth cookies are httpOnly.
 export const SESSION_HINT_COOKIE = "otto_si";
 
+// The last answer about the reader, for this browser. A new shape of `Me` needs a new key.
+export const KEPT_ME_KEY = "otto.me.1";
+
 const SESSION_HINT_MAX_AGE_S = 400 * 24 * 60 * 60;
 
 export function sessionHintHeader(userId: string): string {

@@ -4,7 +4,6 @@ import { normalizeEmail } from "@/features/auth/lib/policy";
 import { appUrl, env, type Env } from "@/lib/env";
 import { log } from "@/lib/log";
 import { signBillingId } from "./billing-sign";
-import { TOPUP_METADATA_KEY } from "./credit-types";
 import {
   DodoSubscriptionSchema,
   internalStatus,
@@ -117,9 +116,6 @@ const SubscriptionCharge = DodoSubscriptionSchema.extend({
 });
 export type DodoSubscriptionCharge = z.infer<typeof SubscriptionCharge>;
 const CheckoutResponse = z.object({ checkout_url: z.string().nullish() });
-const TopupCheckoutResponse = CheckoutResponse.extend({
-  session_id: z.string().min(1).max(200).nullish().catch(undefined),
-});
 const PortalResponse = z.object({ link: z.string().nullish() });
 const DiscountResponse = z.object({
   code: z.string(),
@@ -520,66 +516,6 @@ export async function getDiscountByCode(code: string): Promise<DodoDiscount | nu
   }
 }
 
-export type TopupCheckoutInput = {
-  userId: string;
-  email: string;
-  customerId: string | null;
-  productId: string;
-  usd: number;
-  topupId: string;
-  next?: string | null;
-};
-
-export async function createTopupCheckout(
-  input: TopupCheckoutInput,
-): Promise<{ url: string; sessionId: string | null }> {
-  const secret = env().BILLING_SIGNING_SECRET;
-  if (!secret) throw new BillingError("unavailable", "BILLING_SIGNING_SECRET is not set");
-  assertProductId(input.productId);
-  const query = new URLSearchParams({ topup: "1" });
-  if (input.next) query.set("next", input.next);
-  const session = await request(
-    "checkout",
-    {
-      method: "POST",
-      path: "/checkouts",
-      body: {
-        product_cart: [{ product_id: input.productId, quantity: input.usd }],
-        billing_currency: "USD",
-        customer: isDodoId("cus", input.customerId)
-          ? { customer_id: input.customerId }
-          : { email: normalizeEmail(input.email) },
-        metadata: {
-          user_id: input.userId,
-          user_sig: signBillingId(input.userId, secret),
-          [TOPUP_METADATA_KEY]: input.topupId,
-          topup_sig: signBillingId(input.topupId, secret),
-          topup_usd: String(input.usd),
-        },
-        return_url: `${appUrl()}/api/billing/return?${query}`,
-        cancel_url: `${appUrl()}/account?topup=cancelled`,
-        feature_flags: {
-          allow_customer_editing_email: false,
-          allow_discount_code: false,
-          redirect_immediately: true,
-        },
-        customization: { theme: "light" },
-      },
-    },
-    TopupCheckoutResponse,
-  );
-  const url = httpsUrl(session.checkout_url);
-  if (!url) {
-    log.error("billing.provider_failed", "checkout session without a checkout URL", {
-      operation: "checkout",
-    });
-    throw new BillingError("provider_error", "Dodo returned no checkout URL", {
-      operation: "checkout",
-    });
-  }
-  return { url, sessionId: session.session_id ?? null };
-}
-
 function checkoutReturnUrl(plan: PaidPlanId, next: string | null): string {
   const query = new URLSearchParams({ plan });
   if (next) query.set("next", next);
@@ -684,30 +620,6 @@ export async function customerPayments(customerId: string): Promise<DodoPayment[
     )
     .sort((a, b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0))
     .slice(0, HISTORY_LIMIT);
-}
-
-const PaymentProducts = z.object({
-  metadata: z.record(z.string(), z.unknown()).nullish().catch(null),
-  product_cart: z
-    .array(z.object({ product_id: z.string() }).catch({ product_id: "" }))
-    .nullish()
-    .catch(null),
-});
-
-export async function isTopupPayment(
-  paymentId: string,
-  productId: string | null,
-): Promise<boolean> {
-  if (!isDodoId("pay", paymentId)) return false;
-  const payment = await request(
-    "lookup",
-    { method: "GET", path: `/payments/${segment(paymentId)}` },
-    PaymentProducts,
-  );
-  if (payment.metadata?.[TOPUP_METADATA_KEY] != null) return true;
-  return (
-    productId !== null && (payment.product_cart ?? []).some((item) => item.product_id === productId)
-  );
 }
 
 export async function getPayment(paymentId: string): Promise<DodoPayment> {

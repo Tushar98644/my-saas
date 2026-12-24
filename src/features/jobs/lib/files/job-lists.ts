@@ -1,11 +1,9 @@
-import { createHash } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Db } from "@/db/client";
 import type { LeanAssets } from "@/lean/assets";
 import { renderJobList, renderJobListHub } from "@/lean/pages/job-list";
-import { LEAN_ASSET_DIR, LIVE_SCRIPT } from "@/lean/paths";
-import { cdnKeyOf, filesOnCdn, keepEmails } from "@/lean/served";
+import { LIVE_SCRIPT } from "@/lean/paths";
+import { filesOnCdn, keepEmails } from "@/lean/served";
 import { sheetInside } from "@/lean/sheet";
 import { boardPage, type BoardJob, type BoardResponse } from "@/features/board/lib/board";
 import { keepEveryRow } from "@/features/board/lib/board-file";
@@ -38,22 +36,19 @@ import {
   type ListFacts,
 } from "@/features/jobs/lib/lists/lists";
 import { SEO_PATHS } from "@/content/paths";
-import { urlsetXml } from "@/lib/seo/job-sitemaps";
+import { SITEMAP_CACHE, urlsetXml } from "@/lib/seo/job-sitemaps";
 import { absoluteUrl } from "@/lib/seo/urls";
-import { contentType } from "@/lib/r2/content-type";
-import { ASSET_PREFIX, movedPage } from "./company-html";
-import { IMMUTABLE } from "./layout";
+import { eachAtOnce } from "@/lib/r2/at-once";
+import { hashOf, itsTurn, movedPage, pageAssets } from "./company-html";
 import type { FileSink } from "./sink";
 
 export const LIST_PREFIX = "pages/jobs";
 export const LISTS_SITEMAP = `${LIST_PREFIX}/sitemap.xml`;
 export const LISTS_MANIFEST = "job-lists/manifest.br";
 const CACHE = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400";
-const AT_ONCE = 16;
 
 const BUSY_LIST = 1_000;
 const REST_DAYS = 4;
-const DAY = 24 * 60 * 60 * 1_000;
 
 // "<hash> <day written>", "<hash>" alone in old runs, or "moved".
 type Manifest = { assets: string[]; pages: Record<string, string> };
@@ -81,9 +76,6 @@ const ALL_OF: Readonly<Record<string, string>> = {
   in: JOB_LISTS_PATH,
   startups: SEO_PATHS.startupJobs,
 };
-const hashOf = (html: string) => createHash("sha256").update(html).digest("base64url").slice(0, 16);
-const itsTurn = (page: string, now: number) =>
-  (createHash("sha256").update(page).digest()[0]! + Math.floor(now / DAY)) % REST_DAYS === 0;
 
 // In files mode nothing here reads a database; a read that tries fails loudly.
 const noDb = new Proxy({} as Db, {
@@ -199,15 +191,6 @@ function factsOf(
   };
 }
 
-async function eachAtOnce<T>(items: readonly T[], run: (item: T) => Promise<void>): Promise<void> {
-  const left = items.values();
-  await Promise.all(
-    Array.from({ length: AT_ONCE }, async () => {
-      for (const item of left) await run(item);
-    }),
-  );
-}
-
 export async function exportJobLists(
   sink: FileSink,
   {
@@ -258,22 +241,10 @@ export async function exportJobLists(
     (page) => !live.has(page),
   );
 
-  const folder = path.join(publicDir, LEAN_ASSET_DIR);
-  const names = (await readdir(folder)).filter(
-    (name) => contentType(name) && `/${LEAN_ASSET_DIR}/${name}` !== LIVE_SCRIPT,
-  );
-  const known = new Set(last.assets);
-  const newNames = names.filter((name) => !known.has(name));
-  await sink.begin(lists.length * 40 * 1024, lists.length + gone.length + newNames.length + 3);
+  const files = await pageAssets(publicDir, last.assets);
+  await sink.begin(lists.length * 40 * 1024, lists.length + gone.length + files.fresh.length + 3);
   // Every file a page links to goes up before the page.
-  await Promise.all(
-    newNames.map(async (name) => {
-      const bytes = await readFile(path.join(folder, name));
-      const about = { type: contentType(name), cache: IMMUTABLE };
-      for (const key of [`${ASSET_PREFIX}/${name}`, cdnKeyOf(name)])
-        await sink.put("public", key, bytes, about);
-    }),
-  );
+  await files.upload(sink);
 
   const stats: JobListStats = {
     lists: lists.length,
@@ -303,7 +274,8 @@ export async function exportJobLists(
     if (
       before &&
       before !== "moved" &&
-      (before.split(" ")[0] === hash || (list.total < BUSY_LIST && !itsTurn(list.path, now)))
+      (before.split(" ")[0] === hash ||
+        (list.total < BUSY_LIST && !itsTurn(list.path, now, REST_DAYS)))
     ) {
       pages[list.path] = before;
       return;
@@ -331,9 +303,9 @@ export async function exportJobLists(
         })),
       ]),
     ),
-    { type: "application/xml; charset=utf-8", cache: CACHE },
+    { type: "application/xml; charset=utf-8", cache: SITEMAP_CACHE },
   );
-  const manifest: Manifest = { assets: [...new Set([...last.assets, ...names])], pages };
+  const manifest: Manifest = { assets: [...new Set([...last.assets, ...files.names])], pages };
   // Last, so a run that stops half way writes those pages again.
   await sink.put("private", LISTS_MANIFEST, encodeJson(manifest, 5));
   return stats;

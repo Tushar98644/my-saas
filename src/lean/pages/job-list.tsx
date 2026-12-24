@@ -8,8 +8,6 @@ import {
   shortDay,
   titleText,
 } from "@/features/board/components/ui/format";
-import { logoLetter } from "@/features/board/components/ui/logo-letter";
-import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
 import { fmt } from "@/i18n/fmt";
 import { formatFor } from "@/i18n/intl";
@@ -36,18 +34,19 @@ import { FIELDS, type Under } from "@/features/jobs/lib/lists/subjects";
 import { breadcrumbJsonLd } from "@/content/json-ld";
 import { companyPath, SEO_PATHS } from "@/content/paths";
 import type { LeanAssets } from "../assets";
-import { headTags, withRootMetadata } from "../head";
 import type { Html } from "../jsx-runtime";
-import { Document, shellWords } from "../shell";
-import { Crumbs, guideContext, rich, textLink, type GuideContext } from "./guide-parts";
+import { Crumbs, guideContext, rich, textLink } from "./guide-parts";
 import { Bars, Card, Numbers } from "./list-parts";
+import { renderPage } from "./page";
 import {
   barsTall,
+  CheckCard,
   Columns,
   companiesTall,
   Group,
   Head,
   JobTable,
+  Logo,
   Pills,
   ResumeCard,
   TopCompanies,
@@ -108,21 +107,7 @@ function Row({
       : undefined;
   return (
     <li>
-      {job.logo ? (
-        <img
-          class="lo"
-          src={job.logo}
-          alt=""
-          width={40}
-          height={40}
-          loading="lazy"
-          decoding="async"
-        />
-      ) : (
-        <i class="lo" aria-hidden="true">
-          {logoLetter(job.company)}
-        </i>
-      )}
+      <Logo logo={job.logo} company={job.company} />
       <h3>
         <a href={boardLink({ ...list.params, job: job.id })} rel="nofollow">
           {titleText(job.title)}
@@ -188,15 +173,6 @@ function Groups({ groups }: { groups: readonly LinkGroup[] }): Html {
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const placeName = (list: JobList) => capital((list.place?.said ?? "").replace(/^the /, ""));
-
-const Resume = ({ ctx }: { ctx: GuideContext }): Html => (
-  <ResumeCard
-    title={ctx.seo.checkCta.title}
-    text={ctx.seo.checkCta.text}
-    match={{ href: ctx.href(SEO_PATHS.jobMatch), label: ctx.product.common.checkButtons.match }}
-    check={{ href: ctx.href(ROUTES.studio), label: ctx.product.common.checkButtons.check }}
-  />
-);
 
 function sentenceOf(names: readonly string[]): string {
   return names.length < 2
@@ -377,40 +353,6 @@ function describe(t: Words["listMeta"], list: JobList, data: BoardResponse, fact
   );
 }
 
-async function page({
-  title,
-  description,
-  path,
-  crumbs,
-  route,
-  assets,
-  children,
-}: {
-  title: string;
-  description: string;
-  path: string;
-  crumbs: { name: string; path: string }[];
-  route: string;
-  assets: LeanAssets;
-  children: Html;
-}): Promise<string> {
-  const [words, meta] = await Promise.all([
-    shellWords(LOCALE),
-    withRootMetadata(
-      LOCALE,
-      pageMetadata({ ...fitTitle(title), description, path, locale: LOCALE }),
-    ),
-  ]);
-  return Document({
-    locale: LOCALE,
-    head: headTags({ meta, assets, jsonLd: [breadcrumbJsonLd(crumbs, appUrl(), LOCALE)] }),
-    route,
-    words,
-    languages: [],
-    children,
-  });
-}
-
 export async function renderJobList(
   list: JobList,
   data: BoardResponse,
@@ -508,14 +450,18 @@ export async function renderJobList(
     },
   ].filter(({ of }) => of.length > 0);
 
-  return page({
-    title: searchTitle(words.listMeta, title, aboutCount(data.total)),
-    description: describe(words.listMeta, list, data, facts),
-    path: jobListPath(list),
-    crumbs,
+  return renderPage({
+    locale: LOCALE,
+    locales: [LOCALE],
+    meta: {
+      ...fitTitle(searchTitle(words.listMeta, title, aboutCount(data.total))),
+      description: describe(words.listMeta, list, data, facts),
+      path: jobListPath(list),
+    },
     route: LIST_ROUTE,
     assets,
-    children: (
+    jsonLd: [breadcrumbJsonLd(crumbs, appUrl(), LOCALE)],
+    main: (
       <div class="co sj">
         <Crumbs label={ctx.product.common.breadcrumb} crumbs={crumbs} />
         <Head title={title} image={IMAGE}>
@@ -683,14 +629,18 @@ export async function renderJobListHub(
       label: whatTitle,
     })),
   ].filter(({ of }) => of.length > 0);
-  return page({
-    title: words.hubMeta.title,
-    description: fmt(words.hubMeta.description, { count: count(total) }),
-    path: JOB_LISTS_PATH,
-    crumbs,
+  return renderPage({
+    locale: LOCALE,
+    locales: [LOCALE],
+    meta: {
+      ...fitTitle(words.hubMeta.title),
+      description: fmt(words.hubMeta.description, { count: count(total) }),
+      path: JOB_LISTS_PATH,
+    },
     route: JOB_LISTS_PATH,
     assets,
-    children: (
+    jsonLd: [breadcrumbJsonLd(crumbs, appUrl(), LOCALE)],
+    main: (
       <div class="co sj">
         <Crumbs label={ctx.product.common.breadcrumb} crumbs={crumbs} />
         <Head title={words.crumb} image={IMAGE}>
@@ -708,7 +658,7 @@ export async function renderJobListHub(
           ) : null}
         </Head>
         <Groups groups={groups} />
-        <Resume ctx={ctx} />
+        <CheckCard ctx={ctx} />
       </div>
     ),
   });

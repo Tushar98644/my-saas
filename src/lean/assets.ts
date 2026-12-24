@@ -53,11 +53,15 @@ export const TEST_ASSETS: LeanAssets = {
 export const LEAN_ASSET_MANIFEST = "_l/assets.json";
 
 // Missing only when the lean build hasn't run: the page fails, so no broken copy is kept.
-export function builtAssets(): LeanAssets {
+export function builtAssetNames(): string {
   const names = process.env.LEAN_ASSETS;
   if (!names)
     throw new Error(
       "lean assets missing: run `bun scripts/site-build/lean-build.ts` before next build or dev",
     );
-  return JSON.parse(names) as LeanAssets;
+  return names;
+}
+
+export function builtAssets(): LeanAssets {
+  return JSON.parse(builtAssetNames()) as LeanAssets;
 }

@@ -18,7 +18,6 @@ import { readJson } from "@/lib/http";
 import { log } from "@/lib/log";
 import { HOUR_MS } from "@/lib/time";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const READ = { name: "answers", limit: 240, windowMs: HOUR_MS };

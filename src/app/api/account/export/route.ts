@@ -5,7 +5,6 @@ import { BRAND } from "@/config/brand";
 import { buildDataExport, zipStream } from "@/features/account/lib/data-export";
 import { log } from "@/lib/log";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const GET = accountRoute<NoParts, [Request]>(

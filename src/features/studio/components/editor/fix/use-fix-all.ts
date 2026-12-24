@@ -9,6 +9,7 @@ import { undoToast } from "@/components/ui/undo-toast";
 import { PLANS, type Feature } from "@/config/plans";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
+import { limitReached } from "@/lib/analytics/free-limit";
 import { EDIT_LABELS, useStudioStore } from "@/features/resume/lib/store/resume-store";
 import { countText } from "@/features/studio/components/count";
 import { askOtto, type Asked } from "./ask-otto";
@@ -150,6 +151,7 @@ export function useFixAll(resumeId: string) {
       const plan = meSnapshot().me?.user?.plan ?? null;
       const left = fixesLeft();
       if (plan === "free" || left === 0) {
+        if (plan === "free" && left === 0) limitReached("fix");
         setUpsell({
           open: true,
           feature: "fix",

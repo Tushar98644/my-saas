@@ -1,6 +1,6 @@
-import { JobReadError } from "@/features/jobs/lib/posting/errors";
 import { parsePhenomSearch, PHENOM_PAGE_SIZE, phenomSearchUrl } from "./parsers/phenom";
 import type { PhenomSite } from "./careers";
+import { isStop } from "./paged";
 import type { RawJob } from "./parsers";
 import { STORE_LIMITS } from "../store/store";
 
@@ -11,10 +11,6 @@ export const PHENOM_LIMITS = {
 } as const;
 
 export type PhenomRead = { raws: RawJob[]; incremental: boolean };
-
-const isStop = (error: unknown) =>
-  error instanceof JobReadError &&
-  (error.reason === "blocked" || error.reason === "timeout" || error.reason === "unreachable");
 
 export async function readPhenom(
   site: PhenomSite,

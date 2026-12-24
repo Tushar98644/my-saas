@@ -1,12 +1,10 @@
 /** @jsxImportSource @/lean */
 import { ROUTES } from "@/components/site/routes";
-import { isEnabledLocale, localeFromSegment, type Locale } from "@/i18n/config";
+import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { formatFor } from "@/i18n/intl";
 import { loadMessages } from "@/i18n/messages";
-import { localizedPath } from "@/i18n/pages";
-import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
-import { pageMetadata } from "@/components/site/page-metadata";
+import { isPublished, publishedPages } from "@/i18n/publish";
 import { loadLogos, logoOf } from "@/features/companies/lib/facts/logos";
 import { DAY_MS } from "@/lib/time";
 import { keptLinks } from "@/content/kept";
@@ -32,15 +30,15 @@ import { breadcrumbJsonLd } from "@/content/json-ld";
 import { blogPath, SEO_PATHS, startupFacetPath } from "@/content/paths";
 import { fitTitle } from "@/content/pages";
 import type { LeanAssets } from "../assets";
-import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Html } from "../jsx-runtime";
-import { Document, shellWords, type PageLanguage } from "../shell";
 import type { LeanPageResult } from "./company";
 import { NewTabNote, type JobWords } from "./job-rows";
-import { Crumbs, External, guideContext, rich, type GuideContext } from "./guide-parts";
+import { Crumbs, External, guideContext, rich } from "./guide-parts";
 import { jobRelated, NextPages, Numbers, shareText } from "./list-parts";
-import { renderNotFound } from "./not-found";
+import { notFoundPage, pageLocale, renderPage } from "./page";
+import { FACET_ROUTE } from "./startup-kept";
 import {
+  CheckCard,
   Columns,
   companiesTall,
   FilterBar,
@@ -49,7 +47,6 @@ import {
   JobCard,
   linksTall,
   Pills,
-  ResumeCard,
   TopCompanies,
   type Block,
   type Choice,
@@ -62,14 +59,6 @@ const ROWS = 15;
 const ROWS_PER_COMPANY = 3;
 const PILLS = 5;
 const HUB_CITIES = 18;
-
-function startupJobsRoute(locale: Locale): string {
-  return locale === "en" ? PATH : `/[lang]${PATH}`;
-}
-
-function startupFacetRoute(locale: Locale): string {
-  return `${startupJobsRoute(locale)}/[facet]`;
-}
 
 function facetTitle(t: JobWords, facet: Facet): string {
   switch (facet.kind) {
@@ -119,20 +108,14 @@ function facetLead(t: JobWords, format: PageWords["format"], facet: Facet, slice
   });
 }
 
-function languagesOf(locales: readonly Locale[], path: string): PageLanguage[] {
-  return locales.map((other) => ({ locale: other, href: localizedPath(other, path) }));
-}
-
-async function pageWords(locale: Locale, path: string) {
-  const [t, board, product, words, locales, published] = await Promise.all([
+async function pageWords(locale: Locale) {
+  const [t, board, product, published] = await Promise.all([
     loadMessages(locale, "jobPages"),
     loadMessages(locale, "board"),
     loadMessages(locale, "product"),
-    shellWords(locale),
-    publishedLocales(path),
     publishedPages(locale),
   ]);
-  return { t, board, product, words, locales, href: keptLinks(locale, published) };
+  return { t, board, product, href: keptLinks(locale, published) };
 }
 
 type PageWords = {
@@ -373,15 +356,6 @@ function Listing({
   );
 }
 
-const Resume = ({ ctx }: { ctx: GuideContext }): Html => (
-  <ResumeCard
-    title={ctx.seo.checkCta.title}
-    text={ctx.seo.checkCta.text}
-    match={{ href: ctx.href(SEO_PATHS.jobMatch), label: ctx.product.common.checkButtons.match }}
-    check={{ href: ctx.href(ROUTES.studio), label: ctx.product.common.checkButtons.check }}
-  />
-);
-
 const newTabNote = (t: JobWords, slice: StartupSlice) =>
   newestRows(slice.jobs).some((job) => linkRequired(job.source)) ? <NewTabNote t={t} /> : null;
 
@@ -390,8 +364,8 @@ async function renderStartupHub(
   hub: StartupSlice | null,
   assets: LeanAssets,
 ): Promise<string> {
-  const [{ t, board, product, words, locales, href }, ctx, report, hasReport] = await Promise.all([
-    pageWords(locale, PATH),
+  const [{ t, board, product, href }, ctx, report, hasReport] = await Promise.all([
+    pageWords(locale),
     guideContext(locale),
     loadMessages(locale, "hiringReport"),
     isPublished(locale, SEO_PATHS.hiringReport),
@@ -399,17 +373,6 @@ async function renderStartupHub(
   const format = formatFor(locale);
   const page: PageWords = { locale, t, board, format, href };
   const total = hub?.total ?? 0;
-  const metadata = await withRootMetadata(
-    locale,
-    pageMetadata({
-      title: t.meta.hubTitle,
-      description:
-        total > 0 ? format.plural(t.meta.hubDescription, total) : t.meta.hubDescriptionNone,
-      path: PATH,
-      locale,
-      locales,
-    }),
-  );
   const crumbs = [
     { name: product.common.home, path: href(ROUTES.home) },
     { name: t.crumb, path: href(PATH) },
@@ -489,7 +452,7 @@ async function renderStartupHub(
           {about}
         </Fragment>
       )}
-      <Resume ctx={ctx} />
+      <CheckCard ctx={ctx} />
       <NextPages
         title={t.related.title}
         links={jobRelated(t, href, ["companies", "ats", "jobMatch"])}
@@ -498,17 +461,18 @@ async function renderStartupHub(
     </div>
   );
 
-  return Document({
+  return renderPage({
     locale,
-    head: headTags({
-      meta: metadata,
-      assets,
-      jsonLd: [breadcrumbJsonLd(crumbs, appUrl(), locale)],
-    }),
-    route: startupJobsRoute(locale),
-    words,
-    languages: languagesOf(locales, PATH),
-    children: main,
+    meta: {
+      title: t.meta.hubTitle,
+      description:
+        total > 0 ? format.plural(t.meta.hubDescription, total) : t.meta.hubDescriptionNone,
+      path: PATH,
+    },
+    route: PATH,
+    assets,
+    jsonLd: [breadcrumbJsonLd(crumbs, appUrl(), locale)],
+    main,
   });
 }
 
@@ -572,24 +536,14 @@ async function renderStartupFacet(
   assets: LeanAssets,
 ): Promise<string> {
   const path = startupFacetPath(facet.slug);
-  const [{ t, board, product, words, locales, href }, ctx] = await Promise.all([
-    pageWords(locale, path),
+  const [{ t, board, product, href }, ctx] = await Promise.all([
+    pageWords(locale),
     guideContext(locale),
   ]);
   const format = formatFor(locale);
   const page: PageWords = { locale, t, board, format, href };
   const title = facetTitle(t, facet);
   const total = slice.total;
-  const metadata = await withRootMetadata(
-    locale,
-    pageMetadata({
-      ...facetMeta(t, format, facet, slice),
-      path,
-      locale,
-      locales,
-      noindex: !indexable(total),
-    }),
-  );
   const crumbs = [
     { name: product.common.home, path: href(ROUTES.home) },
     { name: t.crumb, path: href(PATH) },
@@ -681,7 +635,7 @@ async function renderStartupFacet(
           />
         </div>
       ) : null}
-      <Resume ctx={ctx} />
+      <CheckCard ctx={ctx} />
       <NextPages
         title={t.related.title}
         links={jobRelated(t, href, ["startupJobs", "companies", "jobMatch"])}
@@ -690,38 +644,18 @@ async function renderStartupFacet(
     </div>
   );
 
-  return Document({
+  return renderPage({
     locale,
-    head: headTags({
-      meta: metadata,
-      assets,
-      jsonLd: [breadcrumbJsonLd(crumbs, appUrl(), locale)],
-    }),
-    route: startupFacetRoute(locale),
-    words,
-    languages: languagesOf(locales, path),
-    children: main,
+    meta: { ...facetMeta(t, format, facet, slice), path, noindex: !indexable(total) },
+    route: FACET_ROUTE,
+    assets,
+    jsonLd: [breadcrumbJsonLd(crumbs, appUrl(), locale)],
+    main,
   });
 }
 
 export type HubReader = () => Promise<StartupSlice | null>;
 export type SliceReader = (facet: Facet) => Promise<StartupSlice>;
-
-async function pageLocale(segment: string): Promise<Locale | null> {
-  const found = localeFromSegment(segment);
-  return isEnabledLocale(found) && (await isPublished(found, PATH)) ? found : null;
-}
-
-async function notFound(segment: string, route: (locale: Locale) => string, assets: LeanAssets) {
-  const found = localeFromSegment(segment);
-  const locale = isEnabledLocale(found) ? found : "en";
-  const page: LeanPageResult = {
-    status: 404,
-    html: await renderNotFound(locale, route(locale), assets),
-    noindex: true,
-  };
-  return page;
-}
 
 // A failed read throws (keptRead), so ISR keeps serving the last good page.
 export async function startupHubFor(
@@ -729,8 +663,8 @@ export async function startupHubFor(
   read: HubReader,
   assets: LeanAssets,
 ): Promise<LeanPageResult> {
-  const locale = await pageLocale(segment);
-  if (!locale) return notFound(segment, startupJobsRoute, assets);
+  const locale = await pageLocale(segment, PATH);
+  if (!locale) return notFoundPage(segment, PATH, assets);
   const [hub] = await Promise.all([read(), loadLogos()]);
   return {
     status: 200,
@@ -746,11 +680,11 @@ export async function startupFacetFor(
   read: { hub: () => Promise<StartupSlice>; slice: SliceReader },
   assets: LeanAssets,
 ): Promise<LeanPageResult> {
-  const locale = await pageLocale(segment);
-  if (!locale || !isSlug(slug)) return notFound(segment, startupFacetRoute, assets);
+  const locale = await pageLocale(segment, PATH);
+  if (!locale || !isSlug(slug)) return notFoundPage(segment, FACET_ROUTE, assets);
   const hub = await read.hub();
   const facet = facetBySlug(hub, slug);
-  if (!facet) return notFound(segment, startupFacetRoute, assets);
+  if (!facet) return notFoundPage(segment, FACET_ROUTE, assets);
   const [slice] = await Promise.all([read.slice(facet), loadLogos()]);
   return {
     status: 200,

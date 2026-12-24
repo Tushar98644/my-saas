@@ -1,6 +1,4 @@
 /** @jsxImportSource @/lean */
-import type { Metadata } from "next";
-import { pageMetadata, type PageMetadataOptions } from "@/components/site/page-metadata";
 import { ART_HEIGHT, ART_WIDTH } from "@/components/site/tool-art";
 import { ROUTES } from "@/components/site/routes";
 import { PLANS } from "@/config/plans";
@@ -8,8 +6,8 @@ import { localeSegment, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { formatFor, type Format } from "@/i18n/intl";
 import { loadMessages, type Messages } from "@/i18n/messages";
-import { localizedPath, type Localize } from "@/i18n/pages";
-import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
+import type { Localize } from "@/i18n/pages";
+import { isPublished, publishedPages } from "@/i18n/publish";
 import { RICH_TAGS, type RichTag } from "@/i18n/rich";
 import type { MessageValue } from "@/i18n/types";
 import { keptLinks } from "@/content/kept";
@@ -19,10 +17,8 @@ import { breadcrumbJsonLd, type Crumb } from "@/content/json-ld";
 import { RELATED, type RelatedLink } from "@/content/pages";
 import { SEO_PATHS } from "@/content/paths";
 import { relatedLinks, type ProductMessages } from "@/components/marketing/product-copy";
-import type { LeanAssets } from "../assets";
-import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Child, type Html } from "../jsx-runtime";
-import { Document, shellWords, type PageLanguage } from "../shell";
+import { renderPage } from "./page";
 
 export type GuideContext = {
   locale: Locale;
@@ -39,10 +35,6 @@ export async function guideContext(locale: Locale): Promise<GuideContext> {
     publishedPages(locale),
   ]);
   return { locale, format: formatFor(locale), href: keptLinks(locale, published), product, seo };
-}
-
-function routeIn(locale: Locale, route: string): string {
-  return locale === "en" ? route : `/[lang]${route}`;
 }
 
 export function leanFile(locale: Locale, name: string): string {
@@ -420,39 +412,8 @@ export function External({
   );
 }
 
-export async function renderGuide({
+export const renderGuide = ({
   ctx,
-  meta,
-  route,
-  assets,
-  jsonLd = [],
-  scripts = [],
-  main,
-}: {
-  ctx: GuideContext;
-  meta: Omit<PageMetadataOptions, "locale" | "locales">;
-  route: string;
-  assets: LeanAssets;
-  jsonLd?: readonly object[];
-  scripts?: readonly string[];
-  main: Html;
-}): Promise<string> {
-  const { locale } = ctx;
-  const [locales, words] = await Promise.all([publishedLocales(meta.path), shellWords(locale)]);
-  const metadata: Metadata = await withRootMetadata(
-    locale,
-    pageMetadata({ ...meta, locale, locales }),
-  );
-  const languages: PageLanguage[] = locales.map((other) => ({
-    locale: other,
-    href: localizedPath(other, meta.path),
-  }));
-  return Document({
-    locale,
-    head: headTags({ meta: metadata, assets, scripts, jsonLd }),
-    route: routeIn(locale, route),
-    words,
-    languages,
-    children: main,
-  });
-}
+  ...page
+}: Omit<Parameters<typeof renderPage>[0], "locale" | "locales"> & { ctx: GuideContext }) =>
+  renderPage({ ...page, locale: ctx.locale });

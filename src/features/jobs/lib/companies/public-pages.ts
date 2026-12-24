@@ -16,16 +16,20 @@ import { noteRead } from "../store/egress";
 import { boardOfId, jobsByIds, type PackJob } from "../store/packs";
 import { HIDDEN_SOURCE, OPENINGS, remoteOnly } from "./public-search";
 import { rowsOf, shownConditions } from "../read/records";
-import {
-  ROLE_FAMILIES,
-  SENIORITIES,
-  type JobSourceId,
-  type RoleFamily,
-  type Seniority,
-} from "../types";
+import { SENIORITIES, type JobSourceId, type RoleFamily, type Seniority } from "../types";
 import { decodePay, yearlyOf } from "../facts/pay";
-import { companyKey } from "../facts/visa";
+import { companySlug, plainName } from "./public-slugs";
 import { PAY_MIN_N, quantile } from "@/features/board/lib/pay";
+
+export {
+  companySlug,
+  FAMILY_SLUGS,
+  familyBySlug,
+  indexable,
+  isSlug,
+  plainName,
+  slugify,
+} from "./public-slugs";
 
 // Public pages show a job's title, company, place, level, pay and link, never its post's text.
 export const PUBLIC_PAGE_LIMITS = {
@@ -37,20 +41,6 @@ export const PUBLIC_PAGE_LIMITS = {
   cityFacets: 40,
   timeout: "15s",
 } as const;
-
-export const FAMILY_SLUGS: Record<RoleFamily, string> = {
-  engineering: "engineering",
-  data: "data",
-  design: "design",
-  product: "product",
-  marketing: "marketing",
-  sales: "sales",
-  support: "customer-support",
-  operations: "operations",
-  people: "recruiting",
-  finance: "finance",
-  legal: "legal",
-};
 
 export type FacetKey =
   | { kind: "all" }
@@ -130,47 +120,6 @@ export type CompanyDetail = {
   newWeek: number;
   pay: CompanyPay | null;
 };
-
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-export function companySlug(name: string): string {
-  return companyKey(plainName(name))
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80)
-    .replace(/-+$/, "");
-}
-
-const ENTITIES: Record<string, string> = {
-  amp: "&",
-  quot: '"',
-  apos: "'",
-  lt: "<",
-  gt: ">",
-  nbsp: " ",
-};
-
-// Some feeds send names still HTML-escaped ("hims &#038; hers"); pages show them as written.
-export function plainName(name: string): string {
-  return name
-    .replace(/&#(\d{1,6});/g, (_, code: string) => String.fromCodePoint(Number(code)))
-    .replace(/&#x([0-9a-f]{1,6});/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
-    .replace(/&(amp|quot|apos|lt|gt|nbsp);/g, (_, entity: string) => ENTITIES[entity] ?? "")
-    .trim();
-}
-
-export const isSlug = (value: string): boolean => value.length <= 80 && SLUG.test(value);
-
-export const indexable = (n: number) => n > 0;
-
-export function slugify(text: string): string {
-  return text
-    .normalize("NFKD")
-    .replace(/\p{M}+/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
 
 export const NAME = sql`coalesce(nullif(${packedJobs.company}, ''), ${jobBoards.company})`;
 export const POSTED = sql`least(${packedJobs.posted}, ${packedJobs.seen})`;
@@ -652,9 +601,6 @@ export async function companyDetails(
     }));
   });
 }
-
-export const familyBySlug = (slug: string): RoleFamily | null =>
-  ROLE_FAMILIES.find((family) => FAMILY_SLUGS[family] === slug) ?? null;
 
 export const percent = (part: number, whole: number): number =>
   whole > 0 ? Math.round((part / whole) * 100) : 0;

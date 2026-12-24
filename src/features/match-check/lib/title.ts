@@ -1,3 +1,5 @@
+import { foldCase } from "@/features/tailor/lib/tokens";
+
 const ROLE_NOUN =
   /(?<![\p{L}\p{N}])(?:engineer|developer|programmer|designer|manager|analyst|scientist|specialist|coordinator|assistant|associate|representative|consultant|director|lead|nurse|teacher|tutor|accountant|administrator|architect|officer|technician|writer|editor|marketer|recruiter|intern|executive|agent|advisor|adviser|strategist|producer|owner|head|president|operator|clerk|driver|cashier|researcher|therapist|pharmacist|physician|attorney|lawyer|paralegal|counsel|auditor|controller|bookkeeper|buyer|planner|supervisor|electrician|mechanic|chef|cook|bartender|barista|receptionist|secretary|translator|instructor|professor|lecturer|trainer|coach|artist|animator|illustrator|photographer|copywriter|journalist|tester|devops|sre|cto|ceo|cfo|coo|vp|partner|expert|entwickler\p{L}*|ingenieur\p{L}*|berater\p{L}*|leiter\p{L}*|referent\p{L}*|sachbearbeiter\p{L}*|desarrollador\p{L}*|ingenier[oa]s?|gerente|analista|dise(?:ñ|n)ador\p{L}*|desenvolvedor\p{L}*|engenheir[oa]s?|d[ée]veloppeu\p{L}*|ing[ée]nieur\p{L}*|responsable|consultor\p{L}*|vendedor\p{L}*|enfermeir[oa]|enfermer[oa]|infirmi\p{L}*|pflege\p{L}*|lehrer\p{L}*|profesor\p{L}*|professeur\p{L}*|chef de)s?(?![\p{L}\p{N}])/iu;
 
@@ -24,10 +26,6 @@ const TALKS = /\b(?:we|we['’]re|our|you|your|hiring|join|looking|is|are|seeks?
 // After these a title names the place, team or terms: "Nurse - Surgical Unit", "Designer | Berlin".
 const TAIL = /\s+(?:[-–—|@·•]|at)\s+.*$|\s*[([{].*?[)\]}]/gu;
 
-function fold(text: string): string {
-  return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-}
-
 function stem(word: string): string {
   const short = SHORT[word] ?? word;
   return short.length > 3 && short.endsWith("s") && !short.endsWith("ss")
@@ -36,7 +34,7 @@ function stem(word: string): string {
 }
 
 function titleWords(title: string): string[] {
-  return fold(title)
+  return foldCase(title)
     .split(/[^\p{L}\p{N}+#]+/u)
     .filter((word) => word && !STOP.has(word))
     .map(stem);

@@ -1,135 +1,49 @@
 import type { MeResponse } from "@/lib/api/types";
-import { type KindGroup, namesOfKinds, type WorkKind } from "@/features/board/lib/kinds";
-import type { BoardLevel, EmploymentType, Seniority } from "@/features/jobs/lib/types";
-import type { Region } from "@/features/jobs/lib/files/regions";
+import type { BoardJob, BoardResponse as SentResponse } from "@/features/board/lib/board";
+import type * as Sent from "@/features/board/lib/companies";
+import type * as Fit from "@/features/board/lib/fit";
+import { namesOfKinds, type WorkKind } from "@/features/board/lib/kinds";
+import type { BoardQuery, CompanySize, SuggestField, Workplace } from "@/features/board/lib/query";
+import type { BoardFacets as SentFacets } from "@/features/board/lib/search";
+import type { SuggestItem } from "@/features/board/lib/suggest-match";
+import type {
+  CompanyAbout,
+  LockedFounders,
+  OpenFounders,
+} from "@/features/companies/lib/facts/types";
+import type { EmploymentType, Seniority } from "@/features/jobs/lib/types";
 
-// As GET /api/board returns them. Apply links and whole posts are never here.
-export type Workplace = "remote" | "hybrid" | "onsite";
-export type Posted = "any" | "24h" | "7d" | "30d";
+// As the API returns them. Apply links and whole posts are never here.
+export type { BoardJob } from "@/features/board/lib/board";
+export type { BoardFit } from "@/features/board/lib/fit";
+export type { BoardMore } from "@/features/board/lib/more";
+export type { BoardPay } from "@/features/board/lib/pay";
+export type { PlaceCity, PlaceCountry, PlacesResponse } from "@/features/board/lib/places";
+export type {
+  BoardQuery,
+  CompanySize,
+  Posted,
+  SuggestField,
+  Workplace,
+} from "@/features/board/lib/query";
+export type { SalariesResponse } from "@/features/board/lib/salaries";
+export type { SuggestItem, SuggestKind } from "@/features/board/lib/suggest-match";
 
-// ote: on-target earnings (base plus commission), not a salary.
-export type BoardPay = {
-  min: number;
-  max: number;
-  currency: string;
-  period: string;
-  ote?: boolean;
-  from?: boolean;
-};
-
-export type BoardJob = {
-  id: string;
-  title: string;
-  company: string;
-  companySlug: string | null;
-  companyPage?: true;
-  logo: string | null;
-  place: string;
-  country: string | null;
-  workplace: Workplace | null;
-  level: Seniority | null;
-  type: EmploymentType | null;
-  pay: BoardPay | null;
-  postedAt: string;
-  skills: string[];
-  isNew: boolean;
-  visa: boolean;
-  places?: number;
-  history?: { posts: number; since: string };
-  usual?: { pct: number; role: string; n: number };
-  // Empty and not cut: it has no description. Absent: ask for them.
-  first?: [text: string, cut: boolean];
-};
+// What the server sends now, with K optional: answers cached before K existed lack it.
+type Later<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
 
 export const asksPost = ({ first }: BoardJob, signedIn: boolean) =>
   !first || (signedIn && (first[0] !== "" || first[1]));
 
-export type BoardFit = {
-  id: string;
-  score: number;
-  label: "strong" | "good" | "stretch" | null;
-  reason: string;
-  found: string[];
-  missing: string[];
-  notes: string[];
-};
-// locked (Free): only the day's best matches have a fit; the others' scores are never sent.
-export type BoardFitResponse = {
-  hasResume: boolean;
-  locked: boolean;
-  fits: BoardFit[];
-  saved?: string[];
-  founders?: CompanyFounders;
-};
+export type BoardFitResponse = Fit.BoardFitResponse & { founders?: CompanyFounders };
 export type BoardFitAndMe = { fit: BoardFitResponse | null; me: MeResponse };
-export type BoardBestResponse = BoardFitResponse & {
-  jobs: BoardJob[];
-  page: number;
-  pages: number;
-  more: number;
-  search?: { total: number; ranked: number };
-};
+export type BoardBestResponse = BoardFitResponse & Fit.BoardBestResponse;
 
-export type BoardFacets = {
-  posted: Record<Posted, number>;
-  level: Partial<Record<BoardLevel, number>>;
-  workplace: Record<Workplace, number>;
-  region: Partial<Record<Region, number>>;
-  pay: number;
-  visa: number;
-  // Optional: answers cached before these facets existed lack them.
-  type?: Partial<Record<EmploymentType, number>>;
-  startup?: number;
-  country?: { code: string; n: number }[];
-  role?: Partial<Record<WorkKind, number>>;
-};
-
-type RelaxFilter =
-  | "where"
-  | "posted"
-  | "level"
-  | "workplace"
-  | "region"
-  | "pay"
-  | "visa"
-  | "type"
-  | "startup"
-  | "country"
-  | "role";
-
-export type BoardResponse = {
-  total: number;
-  page: number;
-  pages: number;
-  updatedAt: string;
-  newToday: number;
-  countries: number;
-  companies: number;
+export type BoardFacets = Later<SentFacets, "type" | "startup" | "country" | "role">;
+export type BoardResponse = Omit<Later<SentResponse, "topCompanies" | "payByLevel">, "facets"> & {
   facets: BoardFacets;
-  topCompanies?: {
-    name: string;
-    slug: string | null;
-    page?: true;
-    logo: string | null;
-    count: number;
-  }[];
-  payByLevel?: Partial<Record<Seniority, { median: number; currency: string; n: number }>>;
-  jobs: BoardJob[];
-  related?: { role: string; jobs: BoardJob[] };
-  didYouMean?: string;
-  understood?: { what: string; where: string };
-  relax?: { filter: RelaxFilter; count: number }[];
 };
 
-export type SuggestField = "what" | "where";
-export type SuggestKind = "role" | "company" | "city" | "country" | "remote";
-export type SuggestItem = {
-  kind: SuggestKind;
-  label: string;
-  value: string;
-  count: number;
-  pay?: { median: number; currency: string; n: number };
-};
 export type SuggestResponse = { items: SuggestItem[] };
 const SUGGEST_MAX_Q = 60;
 
@@ -139,28 +53,6 @@ export function suggestUrl(field: SuggestField, q: string): string {
   const params = new URLSearchParams(typed ? { field, q: typed } : { field });
   return `/api/board/suggest?${params}`;
 }
-
-export type BoardMore = { similar: BoardJob[]; company: BoardJob[] };
-
-export type BoardQuery = {
-  q: string;
-  where: string;
-  posted: Posted;
-  level: BoardLevel[];
-  workplace: Workplace[];
-  region: Region[];
-  pay: boolean;
-  visa: boolean;
-  sort: "new" | "pay";
-  page: number;
-  company: string;
-  companies?: boolean;
-  type?: EmploymentType[];
-  startup?: boolean;
-  country?: string[];
-  role?: WorkKind[];
-  job?: string;
-};
 
 export const EMPTY_QUERY: BoardQuery = {
   q: "",
@@ -221,24 +113,9 @@ export function queryParams(query: BoardQuery): string {
   return new URLSearchParams(out).toString();
 }
 
-export type CompanySummary = {
-  slug: string;
-  page?: true;
-  name: string;
-  logo?: string | null;
-  jobs: number;
-  newThisWeek: number;
-  countries: number;
-  topPlaces: string[];
-  levels: Partial<Record<Seniority, number>>;
-  remoteShare: number;
-  latestPostedAt: string;
-  roles?: WorkKind[];
-  pay?: { currency: string; median: number } | null;
-  startup?: boolean;
-};
+export type CompanySummary = Later<Sent.CompanySummary, "logo" | "roles" | "pay" | "startup">;
+export type CompanyFacets = Later<Sent.CompanyFacets, "roleGroup">;
 
-export type CompanySize = "1-10" | "11-50" | "51-200" | "201";
 export type CompaniesQuery = {
   q: string;
   role: WorkKind[];
@@ -252,19 +129,6 @@ export type CompaniesQuery = {
   pay: boolean;
   visa: boolean;
   sort: "jobs" | "new" | "pay" | "name";
-};
-export type CompanyFacets = {
-  role: Partial<Record<WorkKind, number>>;
-  roleGroup?: Record<KindGroup, number>;
-  workplace: Record<Workplace, number>;
-  country: { code: string; n: number }[];
-  level: Partial<Record<Seniority, number>>;
-  type: Partial<Record<EmploymentType, number>>;
-  size: Record<CompanySize, number>;
-  week: number;
-  startup: number;
-  pay: number;
-  visa: number;
 };
 
 export type CompaniesResponse = {
@@ -292,21 +156,8 @@ export type CompanyDetail = {
   placesAre?: "cities" | "countries";
   remoteShare?: number;
   pay?: { currency: string; n: number; median: number; p25: number; p75: number } | null;
-  about?: {
-    summary?: string;
-    website?: string;
-    founded?: number;
-    hq?: string;
-    industry?: string;
-    size?: string;
-  };
-  founders?: { locked: true; count: number };
+  about?: CompanyAbout;
+  founders?: LockedFounders;
 };
 
-export type CompanyFounders =
-  | { locked: true; count: number }
-  | { locked: false; people: { name: string; role: string; profile?: string }[] };
-
-export type { SalariesResponse } from "@/features/board/lib/salaries";
-
-export type { PlaceCity, PlaceCountry, PlacesResponse } from "@/features/board/lib/places";
+export type CompanyFounders = LockedFounders | OpenFounders;

@@ -25,7 +25,8 @@ import {
 } from "./use-companies";
 import { useViewer } from "../search/use-viewer";
 import { refreshMe } from "@/features/account/components/use-me";
-import { ListWaiting, useSlow } from "../ui/waiting";
+import { keptRows, ListWaiting, useSlow } from "../ui/waiting";
+import { cn } from "@/lib/utils";
 import { useBoardWords } from "../ui/words";
 import { btn, PAGE, BADGE, PageHead, EmptyState } from "../ui/ui";
 
@@ -117,7 +118,9 @@ export function CompaniesPage({
   useEffect(() => {
     if (denied) void refreshMe();
   }, [denied]);
-  const waiting = useSlow(loading || holding);
+  const slow = useSlow(loading || holding);
+  const kept = slow && !!data?.companies.length;
+  const waiting = slow && !kept;
   const list = useRef<HTMLElement>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
@@ -252,7 +255,13 @@ export function CompaniesPage({
 
             {waiting || (!data && !failed) ? <ListWaiting label={jobWords.loading} /> : null}
             {data?.companies.length && !waiting ? (
-              <div className="pg-list list-none overflow-hidden rounded-2xl bg-white shadow-line">
+              <div
+                aria-busy={kept || undefined}
+                className={cn(
+                  "pg-list list-none overflow-hidden rounded-2xl bg-white shadow-line",
+                  keptRows(kept),
+                )}
+              >
                 <div
                   className="pg-co-row grid grid-cols-[minmax(0,1fr)_168px_92px_100px_76px_60px] items-center gap-x-3.5 gap-y-1 py-2.75 pr-5.5 pl-4.5 text-right text-[13px] text-[#616161] tabular-nums in-[.pg-list_li]:border-t in-[.pg-list_li]:border-rule in-[.pg-list_li+li]:border-t in-[.pg-list_li+li]:border-rule max-sm:hidden max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-px max-sm:px-4 max-sm:py-3 sm:max-[821px]:grid-cols-[minmax(0,1fr)_92px_100px_60px] [&>:first-child]:text-left max-sm:[.pg-list_li:first-child_&]:border-t-0"
                   aria-hidden
