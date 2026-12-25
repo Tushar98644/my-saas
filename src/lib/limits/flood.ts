@@ -54,15 +54,20 @@ function pastOwn(key: string, network: string, most: { hour: number; day: number
   return Math.max(...waits) || null;
 }
 
-// The CDN keeps these, so a person needs few; a real search engine is held by the minute only.
+// The CDN keeps these, so a person needs few.
 const PAGES = { minute: 30, hour: 60, day: 200 } as const;
+// A 429 slows a search engine's whole crawl, so its count is far above what one address asks for.
+export const ENGINE_PAGES_A_MINUTE = 300;
 
 export async function refusePageFlood(req: Request): Promise<Response | null> {
   const network = clientNetwork(req);
+  const named = saysSearchEngine(req);
+  if (named && (await isSearchEngine(req))) {
+    const engine = burstLimit(`flood:engine:${network}`, ENGINE_PAGES_A_MINUTE, MINUTE_MS);
+    return engine.allowed ? null : busyPage(engine.retryAfterMs);
+  }
   const minute = burstLimit(`flood:page:${network}`, PAGES.minute, MINUTE_MS);
   if (!minute.allowed) return busyPage(minute.retryAfterMs);
-  const named = saysSearchEngine(req);
-  if (named && (await isSearchEngine(req))) return null;
   const own = pastOwn("flood:page", network, PAGES);
   if (own !== null) return (await pastShutDoor(network, { req })) ? null : busyPage(own);
   const wait = await pastCeiling(named ? "crawlers" : "pages", network, { req });

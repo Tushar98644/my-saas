@@ -115,9 +115,29 @@ many requests, and the limits below would refuse people after a page or two.
    Vercel's guide doesn't say in words that a visit under one rule's limit goes on to the next. Check it once: with 7 on Log, its
    count must move for visits 6 let through.
 
+   **Allow list for self-named bots**, one more group in rule 1: refuse when the path does not match `openPaths`, the user agent
+   matches `botWords`, does not match `allow` and does not contain `notPeople`. The four patterns are in
+   `docs/firewall-allow-list.json` and tested in `src/tests/firewall-rules.test.ts`: change the file and the rule together.
+   Only search engines with visitors in our markets, AI assistants' search and question fetchers, link previews and our own tools
+   are on it. The robots file stays open to every name: Google's crawlers share one copy of it, and a refusal reads as "no rules".
+   Since 25 December 2026 it also holds Yandex's search crawlers, Seznam, Naver's Yeti, Mistral's search index and Amazon's
+   search crawler: Vercel knows each by its network, and the daily IndexNow call invites the first three. The IndexNow key file
+   (32 hex characters, `.txt`) is an open path for the same reason. Baidu, Petal, Sogou and ExaUser stay refused on purpose.
+
+   **Icon files skip the bot check.** The bypass rule's path also lists `favicon.ico`, `icon.svg` and `apple-icon`: several
+   icon fetchers (DuckDuckGo's among them) cannot be verified by Vercel and would otherwise get the human check on a picture.
+
 Never let a search engine skip the limits by name: anyone can write "Googlebot", and Microsoft's network number (AS8075) also
 holds GitHub's free runners. Real crawlers have fingerprints of their own, so visitors never use up their number.
 Answer 429, not 403: search engines slow down on the first and drop pages on the second.
+
+**Google's and Bing's own crawler addresses are left out of rule 7** (since 25 December 2026): the limit had answered the
+real Googlebot with 429. The rule has three more conditions, each negated: the address is
+one of Google's ranges (`developers.google.com/static/crawling/ipranges/common-crawlers.json`, 59 after joining
+neighbours), one of Bing's (`bing.com/toolbox/bingbot.json`, 29), or matches one pattern over both, a second net. An
+address can't be copied the way a name can. Read both lists again when Search Console's crawl report shows "Other client
+error (4XX)" rising. Our own limit for pages made on request checks a search engine by its address's name first
+(`src/lib/limits/search-engine.ts`) and gives it 300 pages a minute.
 
 4. **Bot Protection:** Challenge (rule 11 lets the daily run, the webhook, AI apps and IndexNow skip it).
 5. **The project's own `vercel.app` address**: **Settings** → **Domains** → redirect it to `www.ottosensei.com` (308).

@@ -63,7 +63,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "Mozilla/5\\.0 \\([^)]*\\) AppleWebKit/537\\.36 \\(KHTML, like Gecko\\) Chrome/(?:[0-9]{1,2}|1[0-4][0-9])\\.[^ ]* (?:Mobile )?Safari/537\\.36(?!.*(?:compatible|[Bb]ot)).*"
+          "value": "Mozilla/5\\.0 \\([^)]*\\) AppleWebKit/537\\.36 \\(KHTML, like Gecko\\) Chrome/(?:[0-9]{1,2}|1[0-4][0-9])\\.[^ ]* (?:Mobile )?Safari/537\\.36(?!.*(?:compatible|[Bb]ot|Chrome-Lighthouse)).*"
         }
       ],
       "mitigate": { "action": "challenge" }

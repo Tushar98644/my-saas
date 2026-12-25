@@ -230,6 +230,22 @@ describe("a flood", () => {
     expect((await visit(googlebot, LIAR))?.status).toBe(429);
   });
 
+  it("lets a real search engine read more pages in a minute than a person may", async () => {
+    const visit = (ip: string) =>
+      refusePageFlood(
+        new Request("https://otto.test/company/acme", {
+          headers: {
+            "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1)",
+            "x-forwarded-for": ip,
+          },
+        }),
+      );
+    for (let i = 0; i < 31; i++) expect(await visit(GOOGLE), `visit ${i + 1}`).toBeNull();
+    const liar: (number | undefined)[] = [];
+    for (let i = 0; i < 31; i++) liar.push((await visit(LIAR))?.status);
+    expect(liar.at(-1)).toBe(429);
+  });
+
   it("never shuts sign-in, the extension, a health check or a link in our emails", async () => {
     await shut("api", Date.now());
     expect((await call("/api/test", "198.51.100.2")).status).toBe(429);

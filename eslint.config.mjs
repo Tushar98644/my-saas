@@ -309,5 +309,6 @@ export default defineConfig([
     "public/**",
     ".claude/**",
     "extension/dist/**",
+    "generated/**",
   ]),
 ]);

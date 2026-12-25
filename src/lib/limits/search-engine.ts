@@ -1,9 +1,9 @@
 import { clientIp } from "@/lib/http";
 
-const NAMED = /Googlebot|Google-InspectionTool|bingbot/;
+const NAMED = /Googlebot|Google-InspectionTool|bingbot|Applebot/;
 // Never googleusercontent.com or google.com: anybody can send visits from those.
-const HOSTS = /\.(?:googlebot\.com|search\.msn\.com)$/;
-const ANSWER_MS = 500;
+const HOSTS = /\.(?:googlebot\.com|search\.msn\.com|applebot\.apple\.com)$/;
+const ANSWER_MS = 1_000;
 const MAX_KEPT = 5_000;
 const NO_NAME: ReadonlySet<string> = new Set(["ENOTFOUND", "ENODATA"]);
 
@@ -28,7 +28,7 @@ export function isSearchEngine(req: Request): Promise<boolean> {
 
 async function check(address: string): Promise<boolean> {
   const { Resolver } = await import("node:dns/promises");
-  const dns = new Resolver({ timeout: ANSWER_MS, tries: 1 });
+  const dns = new Resolver({ timeout: ANSWER_MS, tries: 2 });
   const name = (await dns.reverse(address)).find((host) => HOSTS.test(host));
   if (!name) return false;
   const back = address.includes(":") ? dns.resolve6(name) : dns.resolve4(name);

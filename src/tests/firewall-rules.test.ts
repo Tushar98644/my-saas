@@ -1,5 +1,6 @@
 import { globSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import allowList from "../../docs/firewall-allow-list.json";
 import vercel from "../../vercel.json";
 
 // vercel.json's rules run in front of the CDN, where no other test sees them stop a real visitor.
@@ -133,6 +134,7 @@ describe("the human check for a Chrome too old for people", () => {
       "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
       "Mozilla/5.0 (compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)",
       "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Googlebot/2.1; +http://www.google.com/bot.html) Chrome/131.0.0.0 Safari/537.36",
+      chrome("136.0.0.0", "Macintosh; Intel Mac OS X 10_15_7", " Chrome-Lighthouse"),
     ])
       expect(checked("/company/acme", agent), agent).toBe(false);
     for (const path of [
@@ -146,6 +148,112 @@ describe("the human check for a Chrome too old for people", () => {
       "/sitemap/3.xml",
     ])
       expect(checked(path, chrome("145.0.0.0")), path).toBe(false);
+  });
+});
+
+// The rule itself lives in Vercel's firewall, which matches without letter case: docs/setup.md.
+describe("the allow list for self-named bots in Vercel's firewall", () => {
+  const { openPaths, botWords, allow, notPeople } = allowList;
+  const refused = (agent: string, path = "/pricing") =>
+    !new RegExp(openPaths, "i").test(path) &&
+    new RegExp(botWords, "i").test(agent) &&
+    !new RegExp(allow, "i").test(agent) &&
+    !agent.toLowerCase().includes(notPeople);
+  const named = (name: string) => `Mozilla/5.0 (compatible; ${name}; +https://example.com/bot)`;
+
+  it("lets through what brings search visitors, AI citations and link previews", () => {
+    for (const agent of [
+      named("Googlebot/2.1"),
+      "Googlebot-Image/1.0",
+      "Mozilla/5.0 (compatible; Google-InspectionTool/1.0)",
+      named("bingbot/2.0"),
+      named("Applebot/0.1"),
+      "DuckDuckBot/1.1; (+http://duckduckgo.com/duckduckbot.html)",
+      "Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)",
+      "Mozilla/5.0 (compatible; YandexComBot/1.0; +http://ya.cc/bots)",
+      "Mozilla/5.0 (compatible; YandexRenderResourcesBot/1.0; +http://yandex.com/bots)",
+      named("SeznamBot/4.0"),
+      "Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)",
+      named("MistralAI-Index/1.0"),
+      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Amzn-SearchBot/0.1) Chrome/141.0.0.0 Safari/537.36",
+      named("OAI-SearchBot/1.4"),
+      named("ChatGPT-User/1.0"),
+      named("Claude-SearchBot/1.0"),
+      named("PerplexityBot/1.0"),
+      named("Gemini-Deep-Research"),
+      "Twitterbot/1.0",
+      "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+      "LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)",
+      named("redditbot/1.0"),
+      "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)",
+      "TelegramBot (like TwitterBot)",
+      "Snap URL Preview Service; bot; snapchat; https://developers.snap.com/robots",
+      "Vercelbot/0.1 (+http://vercel.com)",
+      "SentryUptimeBot/1.0 (+http://docs.sentry.io/product/alerts/uptime-monitoring/)",
+    ])
+      expect(refused(agent), agent).toBe(false);
+  });
+
+  it("never refuses a person, whatever their phone or app is called", () => {
+    for (const agent of [
+      CHROME,
+      "Mozilla/5.0 (Linux; Android 7.0; M bot 54) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/78.0.3904.96 Mobile Safari/537.36",
+      "Mozilla/5.0 (Linux; Android 13; Spider 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+      "Mozilla/5.0 (Linux; Android 13; CUBOT NOTE 21 Build/TP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.0.0 Mobile Safari/537.36",
+      "Mozilla/5.0 (Linux; Android 12; HTC Desire 22 pro; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/105.0.5195.136 Mobile Safari/537.36 Instagram 267.0.0.18.93 Android (31/12; 480dpi; 1080x2132; HTC; HTC Desire 22 pro; htc_botdugls; qcom; de_DE; 440638617)",
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 12_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/16B92 [FBAN/FBIOS;FBCR/OrangeBotswana;FBLC/en_US]",
+      "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.2; Trident/6.0)",
+      "",
+    ])
+      expect(refused(agent), agent).toBe(false);
+  });
+
+  it("refuses every other self-named bot, however it writes its name", () => {
+    for (const agent of [
+      "Mozilla/5.0 (compatible; YandexMetrika/2.0; +http://yandex.com/bots yabs01)",
+      named("Baiduspider/2.0"),
+      named("PetalBot"),
+      named("MistralAI-Training/1.0"),
+      named("ExaUser/1.0"),
+      named("Amazonbot/0.1"),
+      named("adidxbot/2.0; +http://www.bing.com/bingbot.htm"),
+      "AdsBot-Google (+http://www.google.com/adsbot.html)",
+      "GoogleOther",
+      "Mozilla/5.0 (X11; Linux x86_64; Storebot-Google/1.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+      "RankSharkBot/1.0 (+https://rankshark.pro/bot)",
+      "Better Stack Better Uptime Bot Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+      "Mozilla/5.0+(compatible; UptimeRobot/2.0; http://www.uptimerobot.com/)",
+      "SomeProbe/1.0 (+https://some-probe.vercel.app/bot)",
+      "FeedBot/1.0 (+https://mastodon.social/@feedbot)",
+      "acapbot/0.1 (treat like Googlebot)",
+      "scrapy/2.11.0 (+https://scrapy.org)",
+    ])
+      expect(refused(agent), agent).toBe(true);
+  });
+
+  it("leaves the robots file and the paths machines call open to every name", () => {
+    const baidu = named("Baiduspider/2.0");
+    for (const path of [
+      "/robots.txt",
+      "/0123456789abcdef0123456789abcdef.txt",
+      "/api/mcp",
+      "/api/billing/webhook",
+      "/api/cron/guard",
+      "/api/extension/profile",
+      "/api/calendar/abc",
+      "/.well-known/glama.json",
+      "/blog/rss.xml",
+    ])
+      expect(refused(baidu, path), path).toBe(false);
+    for (const path of ["/", "/companies/acme", "/sitemap.xml", "/api/board", "/llms.txt"])
+      expect(refused(baidu, path), path).toBe(true);
+  });
+
+  it("has no pattern that matches nothing at all, which would allow or refuse everybody", () => {
+    for (const pattern of [openPaths, botWords, allow]) {
+      expect(new RegExp(pattern, "i").test("")).toBe(false);
+      expect(pattern).not.toMatch(/\|\||^\||\|$|\(\?[=!<]/);
+    }
   });
 });
 

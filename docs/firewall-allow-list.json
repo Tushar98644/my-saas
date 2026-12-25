@@ -1,0 +1,6 @@
+{
+  "openPaths": "^/(api/(mcp|billing|notifications|company-alerts|cron|extension|health|calendar)(/|$)|\\.well-known/|blog/rss\\.xml$|robots\\.txt$|[0-9a-f]{32}\\.txt$)",
+  "botWords": "\\+https?:|^[^(]*(bot|crawl|spider|scrap)|compatible;[^)]*(bot|crawl|spider|scrap)|(bot|crawl|spider|scrap)[a-z0-9._-]*/[0-9]|https?://[^ )]*(bot|crawl|spider|scrap)|googleother",
+  "allow": "googlebot[/-]|google-inspectiontool|google-site-verification|google-safety|google-read-aloud|chrome-lighthouse|googlemessages|google web preview|google-lens|googleimageproxy|google-cws|google-agent|gemini-deep-research|google-gemininotebook|google-notebooklm|bingbot/|bingpreview|microsoftpreview|applebot|duckduckbot|duckduckgo|duckassistbot|slurp|qwantbot|oai-searchbot|chatgpt-user|claude-searchbot|claude-user|perplexitybot|perplexity-user|mistralai-user|twitterbot|facebookexternalhit|meta-externalfetcher|meta-webindexer|linkedinbot|redditbot|slackbot|slack-imgproxy|discordbot|whatsapp|telegrambot|skypeuripreview|yahoo link preview|snap url preview|cardyb|iframely|embedly|mastodon/|w3c_validator|w3c-checklink|schema-markup-validator|^vercel|sentryuptimebot|yandex(bot|combot|mobilebot|renderresourcesbot|images|favicons|webmaster|pagechecker)/|yandexsitelinks|seznambot|yeti/|mistralai-index|amzn-searchbot",
+  "notPeople": "cubot"
+}

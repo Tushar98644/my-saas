@@ -113,9 +113,11 @@ export function loaded<T>(read: T | null): T {
   return read;
 }
 
-// Null only during the build: with no database yet, every deploy would fail.
+// Null only in a build without the live data; a production build stops, so the last full sitemap stays.
 export function keptRead<T>(read: T | null): T | null {
-  return read === null && process.env.NEXT_PHASE !== PHASE_PRODUCTION_BUILD ? loaded(read) : read;
+  const building = process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD;
+  const strict = !building || process.env.VERCEL_ENV === "production";
+  return read === null && strict ? loaded(read) : read;
 }
 
 export const loadStartupHub = cache(() =>

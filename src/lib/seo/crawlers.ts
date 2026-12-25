@@ -15,6 +15,7 @@ export const LINK_PREVIEWS = [
   "meta-externalfetcher",
   "LinkedInBot",
   "Twitterbot",
+  "redditbot",
   "Slackbot",
   "WhatsApp",
   "Discordbot",
@@ -33,7 +34,7 @@ export const BIG_PAGE_KINDS = [
   "salaries",
 ] as const;
 
-// They send no visitors, and GPTBot and meta-externalagent ignore the Crawl-delay.
+// They send no visitors to our markets, and GPTBot and meta-externalagent ignore the Crawl-delay.
 export const BLOCKED_CRAWLERS = [
   "AhrefsBot",
   "SemrushBot",
@@ -58,4 +59,7 @@ export const BLOCKED_CRAWLERS = [
   "Timpibot",
   "ImagesiftBot",
   "omgili",
+  "GoogleOther",
+  "Baiduspider",
+  "PetalBot",
 ] as const;

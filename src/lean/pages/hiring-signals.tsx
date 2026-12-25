@@ -9,9 +9,10 @@ import { loadMessages, type Messages } from "@/i18n/messages";
 import { localizedPath } from "@/i18n/pages";
 import { publishedPages } from "@/i18n/publish";
 import { keptLinks } from "@/content/kept";
-import { companyViewPath } from "@/content/paths";
+import { companyPath, companyViewPath } from "@/content/paths";
 import { HIRING_SIGNALS_LIMITS } from "@/features/jobs/lib/companies/hiring-signals";
 import { companySlug } from "@/features/jobs/lib/companies/public-pages";
+import { hasCompanyPage, loadCompanyPages } from "@/features/jobs/lib/files/company-pages";
 import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
 import {
   claudeCodeCommand,
@@ -133,7 +134,7 @@ function ExampleTable({
                   </td>
                   <td>{format.list(company.titles, { type: "unit", style: "short" })}</td>
                   <td>
-                    <a href={href(companyViewPath(companySlug(company.company)))}>
+                    <a href={href(pageOf(companySlug(company.company)))}>
                       <span class="sr">{fmt(t.careersLink, { company: company.company })} </span>
                       {fmt(t.via, { source: SOURCE_INFO[company.source].name })}
                     </a>
@@ -314,6 +315,9 @@ async function renderHiringSignals(
 
 export type ExamplesReader = () => Promise<readonly HiringExample[] | null>;
 
+// The page search engines may list, when the company has one.
+const pageOf = (slug: string) => (hasCompanyPage(slug) ? companyPath : companyViewPath)(slug);
+
 export async function hiringSignalsFor(
   segment: string,
   read: ExamplesReader,
@@ -321,6 +325,7 @@ export async function hiringSignalsFor(
 ): Promise<LeanPageResult> {
   const locale = await pageLocale(segment, PATH);
   if (!locale) return notFoundPage(segment, PATH, assets);
+  await loadCompanyPages();
   return {
     status: 200,
     html: await renderHiringSignals(locale, await read(), assets),

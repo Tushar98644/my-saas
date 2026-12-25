@@ -364,15 +364,15 @@ describe("robots", () => {
   const KEPT_OUT = ["/api/", "/dashboard", "/account"];
   const PREVIEWS = words(`
     facebookexternalhit meta-externalfetcher LinkedInBot Twitterbot Slackbot WhatsApp Discordbot
-    TelegramBot
+    TelegramBot redditbot
   `);
   const BLOCKED = words(`
     AhrefsBot SemrushBot MJ12bot DotBot DataForSeoBot BLEXBot Barkrowler SerpstatBot AwarioBot
     ClaudeBot anthropic-ai GPTBot CCBot ShapBot meta-externalagent FacebookBot Bytespider Amazonbot
-    cohere-ai Diffbot Timpibot ImagesiftBot omgili
+    cohere-ai Diffbot Timpibot ImagesiftBot omgili GoogleOther Baiduspider PetalBot
   `);
   const WELCOME = words(`
-    Googlebot Bingbot Applebot DuckDuckBot YandexBot PetalBot OAI-SearchBot ChatGPT-User
+    Googlebot Bingbot Applebot DuckDuckBot YandexBot SeznamBot OAI-SearchBot ChatGPT-User
     Claude-SearchBot Claude-User PerplexityBot Perplexity-User
   `);
 
