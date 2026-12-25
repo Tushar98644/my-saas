@@ -136,8 +136,10 @@ export async function pruneStaticFiles(store: StaticStore, now = Date.now()): Pr
       for (const file of JSON.parse(list.toString("utf8")) as string[]) used.add(file);
     },
   );
-  // A finished company page may be older than any deploy kept here, so its fonts and drawings stay.
-  const paged = (key: string) => key.startsWith(LEAN_ASSET_PREFIX) && !/\.(js|css)$/.test(key);
+  // A finished page may be older than any deploy kept here: its fonts, drawings and pictures stay.
+  const paged = (key: string) =>
+    key.startsWith(PICTURES_PREFIX) ||
+    (key.startsWith(LEAN_ASSET_PREFIX) && !/\.(js|css)$/.test(key));
   const dead = (await listStatic(store)).filter(({ key }) => !used.has(key) && !paged(key));
   await eachAtOnce(dead, ({ key }) => store.delete(key));
   await eachAtOnce(old, (key) => store.delete(key));

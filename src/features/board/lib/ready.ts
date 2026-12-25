@@ -9,7 +9,10 @@ export type ReadyCities<T> = { at: number; cities: Record<string, T[]> };
 export const READY_URL = "https://data.ottosensei.com";
 // Written once all of a run's answers are there; until then the run before's are read.
 export const NEWEST_ANSWERS = "answers.json";
-export type NewestAnswers = { version: string; at: number; sizes?: ReadySizes };
+// packed: the run keeps each kind's files end to end in one, and this names its list of where they lie.
+export type NewestAnswers = { version: string; at: number; sizes?: ReadySizes; packed?: string };
+// By the name a file has in a run that isn't packed: the file that holds it, its first byte, its end.
+export type PackedParts = Record<string, readonly [file: string, from: number, to: number]>;
 export type ReadySizes = { companies: number; jobs: number; board?: number; cities?: number };
 export const ofRun = (version: string, file: string) => `v/${version}/answers/${file}`;
 // R2's free plan counts each file written, so short answers share files; a page waits for a whole one.

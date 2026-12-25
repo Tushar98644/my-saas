@@ -13,6 +13,7 @@ import {
   readyKey,
   stillFresh,
   type NewestAnswers,
+  type PackedParts,
   type ReadyAnswers,
   type ReadyCities,
   type ReadyCompanies,
@@ -49,20 +50,23 @@ export async function apiJsonOrNull<T>(path: string, signal?: AbortSignal): Prom
   }
 }
 
+type Part = PackedParts[string];
 const reading = new Map<string, Promise<unknown>>();
 function publicFile<T>(
   file: string,
   signal: AbortSignal | undefined,
   waitMs: number,
+  part?: Part,
 ): Promise<T | null> {
-  const same = reading.get(file) as Promise<T | null> | undefined;
-  if (same) return same.catch(() => readFile<T>(file, signal, waitMs));
-  const read = readFile<T>(file, signal, waitMs).finally(() => reading.delete(file));
-  reading.set(file, read);
+  const key = part ? file + part[1] : file;
+  const same = reading.get(key) as Promise<T | null> | undefined;
+  if (same) return same.catch(() => readFile<T>(file, signal, waitMs, part));
+  const read = readFile<T>(file, signal, waitMs, part).finally(() => reading.delete(key));
+  reading.set(key, read);
   return read;
 }
 
-const EVERY_RUN_HAS = /^v\/(.+)\/answers\/(?:board\/|company\/|suggest\.json)/;
+const EVERY_RUN_HAS = /^v\/(.+)\/answers\/(?:board\/|company\/|suggest\.json|packed\/)/;
 // A run whose files are gone isn't asked again until the pointer is read anew: one 404, not many.
 let goneRun: string | null = null;
 
@@ -70,14 +74,28 @@ async function readFile<T>(
   file: string,
   signal: AbortSignal | undefined,
   waitMs: number,
+  part?: Part,
 ): Promise<T | null> {
   const stop = new AbortController();
   const onAbort = () => stop.abort();
   signal?.addEventListener("abort", onAbort, { once: true });
   const timer = setTimeout(onAbort, waitMs);
   try {
-    const res = await fetch(`${READY_URL}/${file}`, { signal: stop.signal });
+    const res = await fetch(`${READY_URL}/${file}`, {
+      signal: stop.signal,
+      ...(part && { headers: { range: `bytes=${part[1]}-${part[2] - 1}` } }),
+    });
     if (res.status === 404) goneRun = EVERY_RUN_HAS.exec(file)?.[1] ?? goneRun;
+    if (part) {
+      // Each part is gzip by itself.
+      if (res.status === 206)
+        return (await new Response(
+          res.body!.pipeThrough(new DecompressionStream("gzip")),
+        ).json()) as T;
+      // Any other answer may be the whole file on its way: it is stopped, and the API asked.
+      stop.abort();
+      return null;
+    }
     return res.ok ? ((await res.json()) as T) : null;
   } catch {
     if (signal?.aborted) throw new DOMException("Stopped", "AbortError");
@@ -104,6 +122,18 @@ if (typeof window !== "undefined" && readyOn()) void newestRun();
 
 const after = (ms: number) => new Promise<null>((done) => setTimeout(() => done(null), ms));
 
+// Each writing of a run names its list anew and never changes it, so one read lasts.
+let parts: { of: string; list: Promise<PackedParts | null> } | null = null;
+function partsOf(of: string): Promise<PackedParts | null> {
+  if (parts?.of === of) return parts.list;
+  const list = publicFile<PackedParts>(of, undefined, READY_WAIT_MS).then((read) => {
+    if (!read && parts?.list === list) parts = null;
+    return read;
+  });
+  parts = { of, list };
+  return list;
+}
+
 export async function readyJson<T>(
   file: string | ((sizes: ReadySizes) => string | null),
   signal?: AbortSignal,
@@ -115,7 +145,15 @@ export async function readyJson<T>(
   const left = waitMs - (performance.now() - started);
   if (!run || run.version === goneRun || left <= 0) return null;
   const name = typeof file === "string" ? file : file(run.sizes ?? OLD_SIZES);
-  return name === null ? null : publicFile<T>(ofRun(run.version, name), signal, left);
+  if (name === null) return null;
+  if (!run.packed) return publicFile<T>(ofRun(run.version, name), signal, left);
+  // Safari before 16.4 and Firefox before 113 can't unpack a part: they ask the API.
+  if (typeof DecompressionStream === "undefined") return null;
+  const list = await Promise.race([partsOf(ofRun(run.version, run.packed)), after(left)]);
+  if (signal?.aborted) throw new DOMException("Stopped", "AbortError");
+  const part = list?.[name];
+  const rest = waitMs - (performance.now() - started);
+  return part && rest > 0 ? publicFile<T>(ofRun(run.version, part[0]), signal, rest, part) : null;
 }
 
 export async function askBoard<T>(

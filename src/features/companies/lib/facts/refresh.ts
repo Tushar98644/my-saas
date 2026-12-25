@@ -17,7 +17,6 @@ import { aboutPages, careersPage, isCompanySite, siteFacts, siteFounders } from 
 import {
   applyRemovals,
   companyRemoved,
-  factShard,
   publishLogos,
   putLogo,
   writeState,
@@ -47,7 +46,7 @@ type Posting = {
 };
 export type Fetcher = { page(url: string | URL, request?: PageRequest): Promise<Page> };
 
-// Each save writes all 64 state files, so a normal run saves once, at its end.
+// A normal run saves once, at its end.
 const SAVE_EVERY = 15_000;
 const WORKERS = 12;
 const GROUPS = 4;
@@ -57,6 +56,10 @@ const WIKIDATA_FAILURES = 3;
 const NAMED_JOBS = 20;
 const LOOK_AGAIN = 1;
 const MAX_MISSES = 3;
+// Logo files a run may write: companies' first ones, and others in place of a stored one of this age.
+const LOGOS_A_RUN = { fresh: 500, replaced: 100 };
+const LOGO_KEPT_MS = 30 * 24 * 60 * 60 * 1_000;
+type LeftLogo = { slug: string; since: number };
 // Companies with no open job for this long are forgotten, people included.
 const FORGET_MS = 60 * 24 * 60 * 60 * 1_000;
 
@@ -267,13 +270,12 @@ export function dueCompanies(
   state: ReadonlyMap<string, FactsRecord>,
   limit: number,
 ): Company[] {
+  const turn = ({ slug }: Company) => {
+    const record = state.get(slug);
+    return record?.logoLeft ? LOOK_AGAIN : (record?.at ?? 0);
+  };
   return [...companies]
-    .sort(
-      (a, b) =>
-        (state.get(a.slug)?.at ?? 0) - (state.get(b.slug)?.at ?? 0) ||
-        b.jobs - a.jobs ||
-        (a.slug < b.slug ? -1 : 1),
-    )
+    .sort((a, b) => turn(a) - turn(b) || b.jobs - a.jobs || (a.slug < b.slug ? -1 : 1))
     .slice(0, limit);
 }
 
@@ -287,14 +289,17 @@ export type RefreshOptions = {
   ask?: Ask;
   limit: number;
   withoutLogo?: boolean;
+  logoRoom?: typeof LOGOS_A_RUN;
   deadline?: number;
   now?: () => number;
   log?: (line: string) => void;
 };
 
-export async function refreshCompanies(
-  options: RefreshOptions,
-): Promise<{ done: number; removed: number }> {
+export async function refreshCompanies(options: RefreshOptions): Promise<{
+  done: number;
+  removed: number;
+  logos: { fresh: number; replaced: number; left: number };
+}> {
   const {
     state,
     removals,
@@ -302,6 +307,7 @@ export async function refreshCompanies(
     store,
     now = Date.now,
     deadline = Infinity,
+    logoRoom = LOGOS_A_RUN,
     log = () => {},
   } = options;
   applyRemovals(state, removals);
@@ -315,7 +321,8 @@ export async function refreshCompanies(
   );
   const due = dueCompanies(open, state, options.limit);
   const ask = options.ask ?? wikidataAsk(fetcher);
-  let dirty = new Set<number>();
+  const written = { fresh: 0, replaced: 0 };
+  const left = { fresh: [] as LeftLogo[], replaced: [] as LeftLogo[] };
   let done = 0;
   let unsaved = 0;
   let unanswered = 0;
@@ -406,28 +413,36 @@ export async function refreshCompanies(
       await icon(company, site);
       const before = state.get(company.slug);
       const misses = site.failed ? (before?.misses ?? 0) + 1 : 0;
-      const record =
+      const record: FactsRecord =
         site.failed && before && misses < MAX_MISSES
           ? { ...before, at: now(), misses }
           : {
               ...recordOf(company, site, match, before, matches !== null, now()),
               ...(matches ? {} : { at: LOOK_AGAIN }),
             };
+      delete record.logoLeft;
       const logo = site.logo ? logoVersion(site.logo) : undefined;
-      if (logo && logo !== before?.logo) await putLogo(store, company.slug, site.logo!);
-      const kept = logo ?? (before && before.domain === record.domain ? before.logo : undefined);
-      state.set(company.slug, kept ? { ...record, logo: kept } : record);
-      dirty.add(factShard(company.slug));
+      // Another domain's logo stays only when it is this very picture.
+      const same = before?.domain === record.domain || before?.logo === logo;
+      let kept =
+        before?.logo && same ? { logo: before.logo, logoAt: before.logoAt ?? now() } : undefined;
+      if (logo && logo !== kept?.logo && (!kept || now() - kept.logoAt >= LOGO_KEPT_MS)) {
+        const kind = kept ? "replaced" : "fresh";
+        if (written[kind] < logoRoom[kind]) {
+          written[kind]++;
+          await putLogo(store, company.slug, site.logo!);
+          kept = { logo, logoAt: now() };
+        } else left[kind].push({ slug: company.slug, since: kept?.logoAt ?? 0 });
+      }
+      state.set(company.slug, { ...record, ...kept });
       done++;
     }
     applyRemovals(state, removals);
     unsaved += batch.length;
     if (unsaved >= SAVE_EVERY) {
-      const shards = dirty;
-      dirty = new Set();
       unsaved = 0;
       saving = saving.then(async () => {
-        await writeState(store, state, shards);
+        await writeState(store, state);
         await publishLogos(store, state);
       });
     }
@@ -443,7 +458,11 @@ export async function refreshCompanies(
       }
     }),
   );
-  // Every shard: a removal may have changed one that no company of this run is in.
+  // The next run can write no more than its room: the logos kept longest first, the others at their own turn.
+  for (const kind of ["fresh", "replaced"] as const)
+    for (const { slug } of left[kind].sort((a, b) => a.since - b.since).slice(0, logoRoom[kind]))
+      state.get(slug)!.logoLeft = true;
   await writeState(store, state);
-  return { done, removed: options.companies.length - open.length };
+  const logos = { ...written, left: left.fresh.length + left.replaced.length };
+  return { done, removed: options.companies.length - open.length, logos };
 }

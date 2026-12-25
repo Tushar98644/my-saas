@@ -216,6 +216,25 @@ describe("the daily email", () => {
     }
   });
 
+  it("knows a packed run of ready answers by its list of parts, not by a file a kind", async () => {
+    const row = "Ready answers to common searches | ";
+    const none = () => new Response("", { status: 404 });
+    const packed = () =>
+      Response.json({ version: "2026-12-24/9-1", at: w.now - 18 * HOUR, packed: "packed/x.json" });
+    for (const [file, subject, says] of [
+      ["/answers/suggest.json", "Otto: all fine", "made 18 hours ago | 30 hours | fine"],
+      ["/answers/packed/x.json", "Otto: 1 thing to look at", "The files are gone, so every"],
+    ] as const) {
+      w = world({ sources: [people], mode: "watch" });
+      await w.pass(10 * MINUTE);
+      w.now = EVENING;
+      w.broken.set("com/answers.json", packed).set(file, none);
+      await w.pass(10 * MINUTE);
+      expect(last()?.subject).toBe(subject);
+      expect(last()?.text).toContain(row + says);
+    }
+  });
+
   it("alarms a day before Cloudflare deletes the job files the site reads", async () => {
     for (const [answer, says] of [
       [

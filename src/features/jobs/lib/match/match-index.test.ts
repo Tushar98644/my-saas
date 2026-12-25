@@ -1,7 +1,15 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
-import { companyVisa, jobCountsRow, jobPacks, matchCache, matchEvents, skills } from "@/db/schema";
+import {
+  companyVisa,
+  jobCountsRow,
+  jobPacks,
+  matchCache,
+  matchEvents,
+  skills,
+  titles,
+} from "@/db/schema";
 import { emptyWorkProfile } from "@/features/eligibility/lib/profile";
 import { createUser, resetDb } from "@/features/auth/lib/test-helpers";
 import {
@@ -19,6 +27,7 @@ import { boardJobs, writeBoards } from "../store/packs";
 import { refreshSkillWeights, saveJobs, syncBoards } from "../store/store";
 import { addJobs, dropJobs, storedJobs } from "../test-fixtures";
 import {
+  pruneTitles,
   saveTitleVectors,
   titleVectorKey,
   waitingTitles,
@@ -95,6 +104,23 @@ describe("match index", () => {
     await rebuildMatchIndex(db, NOW + 2 * DAY);
     expect(await labels()).toEqual([false, "senior"]);
     expect(await rules()).toBe(RULES_VERSION);
+  });
+
+  it("drops a title past its keep time, but not one a job part still waits on", async () => {
+    const db = await getDb();
+    const old = Math.floor((NOW - 30 * DAY) / DAY);
+    await db.insert(titles).values([
+      { id: 1, text: "old", seen: old },
+      { id: 2, text: "old, a part waits on it", seen: old },
+      { id: 3, text: "new", seen: Math.floor(NOW / DAY) },
+    ]);
+    await db.execute(sql`
+      insert into job_packs (board, part, lo, n, sig, title_ids, uncoded, cold)
+      values (1, 0, 0, 1, 0, array[2]::bigint[], 1, ''::bytea), (1, 1, 0, 1, 0, array[1]::bigint[], 0, ''::bytea)`);
+
+    expect(await pruneTitles(db, NOW)).toBe(1);
+    const left = await db.select({ id: titles.id }).from(titles).orderBy(titles.id);
+    expect(left.map((row) => row.id)).toEqual([2, 3]);
   });
 
   it("rewrites only the parts that changed, and drops openings that closed", async () => {

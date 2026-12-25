@@ -25,7 +25,7 @@ import { filesOnCdn, keepEmails } from "@/lean/served";
 import { sheetInside } from "@/lean/sheet";
 import { SITEMAP_CACHE, urlsetXml } from "@/lib/seo/job-sitemaps";
 import { absoluteUrl } from "@/lib/seo/urls";
-import { hashOf, itsTurn, movedPage } from "./company-html";
+import { daysFrom, hashOf, movedPage } from "./company-html";
 import type { JobRun } from "./read";
 import type { FileSink } from "./sink";
 
@@ -34,7 +34,7 @@ export const SPONSORS_MANIFEST = "visa-sponsors/manifest.br";
 const CACHE = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400";
 export const JOBS_FOR_A_SPONSOR = 5;
 const NEWEST = 12;
-// A new page is written at once, a changed one on its day of the week: a seventh of them a day.
+// A new page is written at once, a changed one when its page is this many days old.
 const REST_DAYS = 7;
 
 type Written = [hash: string, day: string, said: string];
@@ -190,7 +190,13 @@ export async function exportVisaSponsors(
   const today = new Date(now).toISOString().slice(0, 10);
   const live = new Set(sponsors.map(({ slug }) => slug));
   const gone = Object.keys(last).filter((slug) => !live.has(slug));
-  await sink.begin(sponsors.length * 90 * 1024, sponsors.length + gone.length + 3);
+  const heldOf = (slug: string) => (last[slug] === "moved" ? undefined : last[slug]);
+  const due = ({ slug }: Sponsor) => daysFrom(heldOf(slug)?.[1], today) >= REST_DAYS;
+  // Booked as written: a page in place of an older one adds no bytes, one not due is no write.
+  await sink.begin(
+    sponsors.filter(({ slug }) => !heldOf(slug)).length * 90 * 1024,
+    sponsors.filter(due).length + gone.filter((slug) => last[slug] !== "moved").length + 3,
+  );
 
   const pages: Manifest["pages"] = {};
   const stats = { pages: sponsors.length, written: 0, gone: gone.length, jobs: 0 };
@@ -210,9 +216,9 @@ export async function exportVisaSponsors(
         await renderSponsor(sponsor, assets, { readAt, now, pages: companyPages, lists }),
       );
       const hash = hashOf(html);
-      const before = last[slug];
-      if (before && before !== "moved" && (before[0] === hash || !itsTurn(slug, now, REST_DAYS))) {
-        pages[slug] = before;
+      const kept = heldOf(slug);
+      if (kept && (kept[0] === hash || !due(sponsor))) {
+        pages[slug] = kept;
         return;
       }
       await put(`${slug}.html`, html);

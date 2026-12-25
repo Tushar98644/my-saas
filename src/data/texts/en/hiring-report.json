@@ -101,7 +101,7 @@
   },
   "compare": {
     "title": "Startups and other companies",
-    "intro": "The same counts for every other employer Otto reads: mostly larger companies' own career sites, such as Workday sites, and public job feeds. Shares are of each group's own open jobs.",
+    "intro": "The same counts for every other employer Otto reads: mostly larger companies' own career sites, and public job feeds. Shares are of each group's own open jobs.",
     "jobs": "Open jobs",
     "companies": "Companies hiring",
     "remote": "Remote",
@@ -112,7 +112,7 @@
     "title": "How these numbers are made",
     "source": {
       "title": "Source",
-      "text": "Otto Sensei's job index: open jobs read every day from employers' own job boards (Ashby, Greenhouse, Lever, Workday and other hiring systems) and public job feeds."
+      "text": "Otto Sensei's job index: open jobs read every day from company career sites and public job feeds."
     },
     "startup": {
       "title": "What counts as a startup",

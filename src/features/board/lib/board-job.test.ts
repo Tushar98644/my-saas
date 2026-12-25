@@ -1,18 +1,20 @@
+import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { brotliDecompressSync } from "node:zlib";
+import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
 import { companyVisa } from "@/db/schema";
 import { resetDb } from "@/features/auth/lib/test-helpers";
 import { decodeJson, encodeJson } from "@/features/jobs/lib/companies/company-page-files";
 import { exportJobFiles } from "@/features/jobs/lib/files/export";
+import { jsonFile } from "@/features/jobs/lib/files/format";
 import { LISTS_MANIFEST } from "@/features/jobs/lib/files/job-lists";
 import { versionOf } from "@/features/jobs/lib/files/layout";
 import { resetJobFiles, sourceFromEnv, type FileSource } from "@/features/jobs/lib/files/read";
-import { exportReadyAnswers } from "@/features/jobs/lib/files/ready-answers";
-import { localSink } from "@/features/jobs/lib/files/sink";
+import { exportReadyAnswers, type Blocks } from "@/features/jobs/lib/files/ready-answers";
+import { localSink, type FileSink, type PutMeta } from "@/features/jobs/lib/files/sink";
 import { rebuildMatchIndex } from "@/features/jobs/lib/match/match-index";
 import type { RawJob } from "@/features/jobs/lib/read/parsers";
 import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
@@ -25,10 +27,21 @@ import { BOARD_FILES, type RowBlock } from "./board-file";
 import { resetBoardData } from "./data";
 import { jobFacts } from "./facts";
 import { boardFit } from "./fit";
-import { memberPage } from "./member-pages";
+import { companyJobsFile, MEMBER_PAGES, memberPage } from "./member-pages";
 import { boardMore } from "./more";
 import { parseBoardQuery } from "./query";
-import { ofRun, readyFile, readyKey, type ReadyAnswers } from "./ready";
+import {
+  companyShard,
+  NEWEST_ANSWERS,
+  ofRun,
+  READY_SIZES,
+  readyFile,
+  readyKey,
+  type NewestAnswers,
+  type PackedParts,
+  type ReadyAnswers,
+} from "./ready";
+import type { NameCounts } from "./suggest";
 
 const DAY = 24 * 60 * 60 * 1_000;
 const NOW = Date.now();
@@ -290,5 +303,195 @@ describe("the board from a run's own files", () => {
     }
     for (const asked of ["", "page=3", "country=US&page=2&pay=1", "page=11"])
       expect(await memberPage(asked, NOW)).toBeNull();
+  });
+
+  it("reads a company's first page of jobs from inside the members' pages file of a run that says where they lie", async () => {
+    await exportJobFiles(await getDb(), localSink(dir), { now: NOW, run: "two" });
+    fresh();
+    const of = 2;
+    const counts = Array.from({ length: of }, () => Promise.withResolvers<NameCounts>());
+    const handed = Array.from({ length: of }, () => Promise.withResolvers<Blocks>());
+    const all = <T>(given: PromiseWithResolvers<T>[]) =>
+      Promise.all(given.map(({ promise }) => promise));
+    const helpers: Promise<unknown>[] = [];
+    const run = (at: number) =>
+      exportReadyAnswers(localSink(dir), {
+        now: NOW,
+        held: 5,
+        part: {
+          at,
+          of,
+          exchange(mine) {
+            counts[at]!.resolve(mine);
+            return all(counts);
+          },
+          async blocks(mine) {
+            handed[at]!.resolve(mine);
+            return at ? [] : all(handed);
+          },
+          others: async () => void (await Promise.all(helpers)),
+        },
+      });
+    process.env.COMPANY_JOBS_PACKED = "1";
+    helpers.push(run(1));
+    await run(0).finally(() => delete process.env.COMPANY_JOBS_PACKED);
+    expect((await all(handed)).map((mine) => Object.keys(mine.jobs).length)).toEqual([1, 1]);
+
+    const own = `v/${versionOf(NOW, "two")}`;
+    // What a server from before this layout looks for: without it, the API works the answer out.
+    expect(await sourceFromEnv().priv!(`${own}/${companyJobsFile("acme")}`)).toBeNull();
+    fresh();
+    for (const asked of ["company=acme", "company=beta", "page=2"])
+      expect(await memberPage(asked, NOW)).toEqual(await answer(asked));
+    expect(read.filter((key) => /board\/(pages|company)/.test(key))).toEqual(
+      (["index", "pages", "pages", "pages"] as const).map((file) => `${own}/${MEMBER_PAGES[file]}`),
+    );
+    expect(await memberPage("company=nobody", NOW)).toBeNull();
+
+    await exportReadyAnswers(localSink(dir), { now: NOW, held: 5 });
+    expect(await memberPage("company=beta", NOW)).toBeNull();
+    expect(await memberPage("company=beta", NOW)).toEqual(await answer("company=beta"));
+  });
+
+  it("finds a company's group by the number of groups the run's own list has, not this server's", async () => {
+    await exportJobFiles(await getDb(), localSink(dir), { now: NOW, run: "three" });
+    fresh();
+    const sizes = { ...READY_SIZES, companies: 3 };
+    const groups = [0, 1, 2].map((group) => {
+      const here = ["acme", "beta"].filter((slug) => companyShard(slug, sizes) === group);
+      const companies = Object.fromEntries(here.map((slug) => [slug, { total: group }]));
+      return here.length ? jsonFile({ at: NOW, companies }) : Buffer.alloc(0);
+    });
+    let end = 5;
+    const companies = [end, ...groups.map(({ length }) => (end += length))];
+    const own = `v/${versionOf(NOW, "three")}`;
+    const pages = Buffer.concat([Buffer.alloc(5), ...groups]);
+    await localSink(dir).put("private", `${own}/${MEMBER_PAGES.pages}`, pages);
+    const index = jsonFile({ at: NOW, searches: {}, companies });
+    await localSink(dir).put("private", `${own}/${MEMBER_PAGES.index}`, index);
+    for (const slug of ["acme", "beta"])
+      expect(await memberPage(`company=${slug}`, NOW)).toEqual({
+        total: companyShard(slug, sizes),
+      });
+  });
+
+  it("packs a run's answers into a few files, each part what the file of its name holds today", async () => {
+    fresh();
+    const planned: number[] = [];
+    // By process: the files it planned (none when it never asked for room) and the files it wrote.
+    let plans: (number | undefined)[] = [];
+    let puts: number[] = [];
+    const written = async (of: number) => {
+      plans = [];
+      puts = Array.from({ length: of }, () => 0);
+      const files = new Map<string, { bytes: Buffer; meta?: PutMeta }>();
+      const sinkOf = (at: number): FileSink => ({
+        begin: async (_, count) => {
+          planned.push(count);
+          plans[at] = count;
+        },
+        put: async (bucket, key, bytes, meta) => {
+          puts[at]!++;
+          if (bucket === "public") files.set(key, { bytes: Buffer.from(bytes), meta });
+        },
+      });
+      const counts = Array.from({ length: of }, () => Promise.withResolvers<NameCounts>());
+      const handed = Array.from({ length: of }, () => Promise.withResolvers<Blocks>());
+      const all = <T>(given: PromiseWithResolvers<T>[]) =>
+        Promise.all(given.map(({ promise }) => promise));
+      const helpers: Promise<unknown>[] = [];
+      const run = (at: number) =>
+        exportReadyAnswers(sinkOf(at), {
+          now: NOW,
+          held: 5,
+          part: {
+            at,
+            of,
+            exchange(mine) {
+              counts[at]!.resolve(mine);
+              return all(counts);
+            },
+            async blocks(mine) {
+              handed[at]!.resolve(mine);
+              return at ? [] : all(handed);
+            },
+            others: async () => void (await Promise.all(helpers)),
+          },
+        });
+      for (let at = 1; at < of; at++) helpers.push(run(at));
+      await run(0);
+      return files;
+    };
+    const pointer = (files: Awaited<ReturnType<typeof written>>) =>
+      JSON.parse(files.get(NEWEST_ANSWERS)!.bytes.toString()) as NewestAnswers;
+    const plain = await written(1);
+    // Both switches at once: a helper hands its answers and its companies' jobs over together.
+    Object.assign(process.env, { READY_PACKED: "1", COMPANY_JOBS_PACKED: "1" });
+    const packed = await written(2).finally(() => {
+      delete process.env.READY_PACKED;
+      delete process.env.COMPANY_JOBS_PACKED;
+    });
+
+    expect(pointer(plain)).not.toHaveProperty("packed");
+    // The helper writes nothing, so it asks for no room: the asking alone lists the bucket's notes.
+    expect(planned).toEqual([plain.size + 4, 10]);
+    const { packed: listName, ...same } = pointer(packed);
+    expect(same).toEqual(pointer(plain));
+    const own = ofRun(same.version, "");
+    const names = [...plain.keys()].flatMap((key) =>
+      key === NEWEST_ANSWERS ? [] : key.slice(own.length),
+    );
+    expect(names.length).toBeGreaterThan(10);
+    const list = JSON.parse(
+      brotliDecompressSync(packed.get(own + listName)!.bytes).toString(),
+    ) as PackedParts;
+    expect(Object.keys(list).sort()).toEqual(names.sort());
+    for (const name of names) {
+      const [file, from, to] = list[name]!;
+      const today = plain.get(own + name)!;
+      const big = packed.get(own + file)!;
+      // No content-encoding: with one, a part of the file can't be asked for.
+      expect(big.meta).toEqual({ type: "application/octet-stream", cache: today.meta!.cache });
+      expect(gunzipSync(big.bytes.subarray(from, to)).toString()).toBe(
+        brotliDecompressSync(today.bytes).toString(),
+      );
+    }
+    expect(packed.get(own + listName)!.meta!.cache).toContain("immutable");
+    // Nothing under a name an older script asks for: it gets one "not found", then asks the API.
+    expect([...packed.keys()].filter((key) => plain.has(key))).toEqual([NEWEST_ANSWERS]);
+    expect([...packed.keys()].at(-1)).toBe(NEWEST_ANSWERS);
+    const files = new Set(Object.values(list).map(([file]) => file));
+    expect(files.size).toBeLessThanOrEqual(5);
+    expect(packed.size).toBe(files.size + 2);
+    expect(list["suggest.json"]![0]).toBe(list[readyFile("places", "")]![0]);
+
+    // In each state of the two switches, empty as GitHub passes an unset one, a process plans what it writes.
+    for (const [answers, jobs] of ["", "1"].flatMap((on) => [
+      [on, ""] as const,
+      [on, "1"] as const,
+    ])) {
+      Object.assign(process.env, { READY_PACKED: answers, COMPANY_JOBS_PACKED: jobs });
+      await written(2).finally(() => {
+        delete process.env.READY_PACKED;
+        delete process.env.COMPANY_JOBS_PACKED;
+      });
+      // Never under, which costs a second usage note; at most 4 over, or the month's count runs high.
+      const fits = puts.every(
+        (count, at) => count <= (plans[at] ?? 0) && (plans[at] ?? 0) <= count + 4,
+      );
+      expect([answers, jobs, plans, puts, fits]).toEqual([answers, jobs, plans, puts, true]);
+    }
+  });
+});
+
+describe("the ready answers' two switches", () => {
+  it("reach every workflow step that makes the answers", () => {
+    for (const workflow of ["daily", "company-pages"]) {
+      const steps = readFileSync(`.github/workflows/${workflow}.yml`, "utf8").split("\n      - ");
+      const making = steps.filter((step) => step.includes("scripts/jobs/ready-answers.ts"));
+      expect([workflow, making.length]).toEqual([workflow, 1]);
+      for (const name of ["COMPANY_JOBS_PACKED", "READY_PACKED"])
+        expect(making[0]).toContain(`${name}: \${{ vars.${name} }}`);
+    }
   });
 });

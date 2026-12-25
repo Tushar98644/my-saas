@@ -134,13 +134,18 @@ describe("uploading a build's static files", () => {
     expect(brotliDecompressSync(held.get("_next/static/a.js")!.bytes).toString()).toBe("one");
   });
 
-  it("takes pictures and the search pages' files too, and cleans them up alike", async () => {
+  it("takes pictures and the search pages' files too, and keeps what a stored page may name", async () => {
     const pictures = async (version: string) => [
       ...(await builtFiles(path.join(dir, "js"), STATIC_PREFIX)),
       ...(await builtFiles(path.join(dir, "art"), `${PICTURES_PREFIX}${version}/board/`)),
       ...(await builtFiles(path.join(dir, "lean"), LEAN_ASSET_PREFIX)),
     ];
-    await build({ "js/a.js": "a", "art/map.webp": "one", "lean/s.1.css": "s" });
+    await build({
+      "js/a.js": "a",
+      "art/map.webp": "one",
+      "lean/s.1.css": "s",
+      "lean/t.1.woff2": "f",
+    });
     await uploadStaticFiles(await pictures("v1"), store, NOW - 90 * DAY);
     expect(held.get(`${PICTURES_PREFIX}v1/board/map.webp`)?.type).toBe("image/webp");
     expect(held.has("_next/lean/s.1.css")).toBe(true);
@@ -148,9 +153,11 @@ describe("uploading a build's static files", () => {
     await mkdir(path.join(dir, "lean"));
     for (let day = 10; day > 0; day--)
       await uploadStaticFiles(await pictures("v2"), store, NOW - day * DAY);
-    expect(await pruneStaticFiles(store, NOW)).toBe(2);
-    expect(kept(PICTURES_PREFIX)).toEqual([`${PICTURES_PREFIX}v2/board/map.webp`]);
-    expect(kept(LEAN_ASSET_PREFIX)).toEqual([]);
+    expect(await pruneStaticFiles(store, NOW)).toBe(1);
+    expect(kept(PICTURES_PREFIX)).toEqual(
+      ["v1", "v2"].map((version) => `${PICTURES_PREFIX}${version}/board/map.webp`),
+    );
+    expect(kept(LEAN_ASSET_PREFIX)).toEqual(["_next/lean/t.1.woff2"]);
   });
 
   it("refuses a folder with no build in it", async () => {

@@ -54,7 +54,7 @@ import {
   type RegisterSource,
 } from "../types";
 
-// Here the limit is R2's: 2 archives and 2 runs of job files under the 5 GB guard (sink.ts).
+// Here the limit is R2's: 2 archives and 2 runs of job files under the 8 GB guard (sink.ts).
 const IN_CI_JOB_DB = Boolean(process.env.JOB_DB_DIR?.trim());
 
 const CI_JOB_DB_LIMITS = {

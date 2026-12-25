@@ -1,8 +1,9 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { jsonFile } from "@/features/jobs/lib/files/format";
 import { JobReadError } from "@/features/jobs/lib/posting/errors";
 import { fakeNet } from "@/features/jobs/lib/posting/test-network";
 import { companyDomain, domainFits, nameHints, registrable } from "./domain";
@@ -15,6 +16,7 @@ import { dueCompanies, refreshCompanies, type Company } from "./refresh";
 import { aboutPages, foundersOn, isCompanySite, siteFacts } from "./site";
 import {
   companyAbouts,
+  factKeys,
   founderCounts,
   keptFounders,
   localStore,
@@ -22,6 +24,7 @@ import {
   publishFacts,
   readState,
   REMOVALS_KEY,
+  writeState,
 } from "./store";
 import type { FactsRecord } from "./types";
 import {
@@ -475,6 +478,27 @@ describe("what the finished pages say of a company", () => {
   });
 });
 
+describe("the run's own state", () => {
+  it("is kept in 4 files, and read from the 64 older ones until all 4 are there", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "company-facts-"));
+    try {
+      const store = localStore(dir);
+      const record = (at: number): FactsRecord => ({ at, about: {}, founders: [], sources: {} });
+      const slugs = Array.from({ length: 40 }, (_, at) => `company-${at}`).sort();
+      await store.put("private", factKeys.oldState(63), jsonFile({ acme: record(1) }));
+      expect(await readState(store)).toEqual(new Map([["acme", record(1)]]));
+      await writeState(store, new Map(slugs.map((slug) => [slug, record(2)])));
+      const files = await readdir(path.join(dir, "private/state/company-facts"));
+      expect(files.sort()).toEqual(["63.br", ...[0, 1, 2, 3].map((part) => `part-${part}.br`)]);
+      expect([...(await readState(store)).keys()].sort()).toEqual(slugs);
+      await rm(path.join(dir, "private", factKeys.state(2)));
+      expect([...(await readState(store)).keys()]).toEqual(["acme"]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("the refresh", () => {
   let dir = "";
   beforeEach(async () => {
@@ -687,6 +711,125 @@ describe("the refresh", () => {
     const sources = { website: "People Data Labs 2025-07-28", founders: "https://beta.com/" };
     const state = await run({ state: new Map([["beta", { ...before, sources }]]) });
     expect(state.get("beta")).toMatchObject({ domain: "beta.com", sources });
+  });
+
+  it("writes a first logo at once and another picture after 30 days, and leaves what is past the run's room for the next run", async () => {
+    const DAY = 24 * 60 * 60 * 1_000;
+    const draw = async (slug: string, fill: string) => {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="${fill}"/><circle cx="40" cy="40" r="20" fill="#fff"/></svg>`;
+      fakeNet.html(
+        `https://jobs.ashbyhq.com/${slug}`,
+        `<script>{"logoSquareImageUrl":"https://app.ashbyhq.com/${slug}.png"}</script>`,
+      );
+      fakeNet.route(`https://app.ashbyhq.com/${slug}.png`, {
+        headers: { "content-type": "image/png" },
+        body: [await sharp(Buffer.from(svg)).png().toBuffer()],
+      });
+    };
+    fakeNet.resolve("jobs.ashbyhq.com", PUBLIC_IP);
+    fakeNet.resolve("app.ashbyhq.com", PUBLIC_IP);
+    await draw("acme", "#c00");
+    await draw("beta", "#06c");
+    const files = localStore(dir);
+    const written: string[] = [];
+    const store: typeof files = {
+      get: files.get,
+      put(bucket, key, bytes) {
+        if (key.endsWith(".webp")) written.push(key);
+        return files.put(bucket, key, bytes);
+      },
+    };
+    const state = new Map<string, FactsRecord>();
+    const read = async (at: number, logoRoom = { fresh: 1, replaced: 1 }, list = companies) => {
+      written.length = 0;
+      const { logos } = await refreshCompanies({
+        companies: list,
+        state,
+        removals: { companies: [], people: [] },
+        store,
+        fetcher: new PoliteFetcher(0),
+        limit: 10,
+        logoRoom,
+        now: () => at,
+        postingOf: async ({ slug }) => ({
+          page: null,
+          token: slug,
+          texts: [],
+          hiring: { source: "ashby", token: slug },
+        }),
+      });
+      return { logos, written: [...written] };
+    };
+
+    expect(await read(NOW - DAY, { fresh: 0, replaced: 0 })).toEqual({
+      logos: { fresh: 0, replaced: 0, left: 2 },
+      written: [],
+    });
+    expect([...state.values()].some((record) => record.logo || record.logoLeft)).toBe(false);
+
+    expect(await read(NOW)).toEqual({
+      logos: { fresh: 1, replaced: 0, left: 1 },
+      written: ["company-logos/beta.webp"],
+    });
+    const first = { acme: "", beta: state.get("beta")!.logo! };
+    expect(state.get("beta")).toMatchObject({ logo: expect.any(String), logoAt: NOW });
+    expect(state.get("acme")).toMatchObject({ at: NOW, logoLeft: true });
+    expect(state.get("acme")?.logo).toBeUndefined();
+    state.set("beta", { ...state.get("beta")!, at: 5 });
+    expect(dueCompanies(companies, state, 1).map((c) => c.slug)).toEqual(["acme"]);
+
+    expect(await read(NOW + DAY)).toEqual({
+      logos: { fresh: 1, replaced: 0, left: 0 },
+      written: ["company-logos/acme.webp"],
+    });
+    first.acme = state.get("acme")!.logo!;
+    expect(state.get("acme")).toMatchObject({ logo: expect.any(String), logoAt: NOW + DAY });
+    expect(state.get("acme")?.logoLeft).toBeUndefined();
+
+    await draw("acme", "#a0a");
+    await draw("beta", "#0a0");
+    expect(await read(NOW + 30 * DAY - 1)).toEqual({
+      logos: { fresh: 0, replaced: 0, left: 0 },
+      written: [],
+    });
+    expect(state.get("beta")).toMatchObject({ logo: first.beta, logoAt: NOW });
+
+    expect(await read(NOW + 31 * DAY)).toEqual({
+      logos: { fresh: 0, replaced: 1, left: 1 },
+      written: ["company-logos/beta.webp"],
+    });
+    expect(state.get("beta")).toMatchObject({ logoAt: NOW + 31 * DAY });
+    expect(state.get("beta")?.logo).not.toBe(first.beta);
+    expect(state.get("acme")).toMatchObject({
+      logo: first.acme,
+      logoAt: NOW + DAY,
+      logoLeft: true,
+    });
+
+    expect(await read(NOW + 32 * DAY)).toEqual({
+      logos: { fresh: 0, replaced: 1, left: 0 },
+      written: ["company-logos/acme.webp"],
+    });
+    expect(state.get("acme")?.logoLeft).toBeUndefined();
+
+    const undated = { ...state.get("beta")!, logoAt: undefined };
+    state.set("beta", undated);
+    await draw("beta", "#06c");
+    expect((await read(NOW + 99 * DAY)).written).toEqual([]);
+    expect(state.get("beta")).toMatchObject({ logo: undated.logo, logoAt: NOW + 99 * DAY });
+
+    // Past the room, the logo kept longest is the one read again first, not the one that came first.
+    await draw("gamma", "#333");
+    for (const [slug, days] of Object.entries({ beta: 3, acme: 2, gamma: 1 }))
+      state.set(slug, { ...undated, at: NOW, logo: "old", logoAt: days * DAY });
+    const three = [...companies, { slug: "gamma", name: "Gamma", jobs: 1 }];
+    expect(await read(NOW + 100 * DAY, undefined, three)).toEqual({
+      logos: { fresh: 0, replaced: 1, left: 2 },
+      written: ["company-logos/beta.webp"],
+    });
+    expect(state.get("acme")).toMatchObject({ logo: "old", logoAt: 2 * DAY });
+    expect(state.get("acme")?.logoLeft).toBeUndefined();
+    expect(state.get("gamma")).toMatchObject({ logo: "old", logoAt: DAY, logoLeft: true });
   });
 
   it("can look only at companies without a logo", async () => {

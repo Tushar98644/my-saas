@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { titles } from "@/db/schema";
 import { buildDatabase, MIGRATIONS_TIMEOUT_MS } from "@/db/test-template";
@@ -51,7 +51,10 @@ describe("job database state in R2", () => {
     await save(0, 0, true);
     const first = await readPointer(store);
     expect(first).toMatchObject({ runs: 0, previous: [], bootstrappedAt: NOW });
+    // R2 counts a listing as a write.
+    const list = vi.spyOn(store, "list");
     for (let n = 1; n <= 4; n++) await save(n, n);
+    expect(list).toHaveBeenCalledTimes(4);
     const pointer = (await readPointer(store))!;
     expect(pointer.runs).toBe(4);
     expect(pointer.bootstrappedAt).toBe(NOW);

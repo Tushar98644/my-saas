@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { R2Client } from "@/lib/r2/client";
 import { bucketName } from "../files/layout";
-import { BucketFullError, r2Sink } from "../files/sink";
+import { BucketFullError, PUBLIC_HELD, r2Sink } from "../files/sink";
 import { arriving, dropCollected, endedJobs, sendCollected, type Ended } from "./collect-files";
 
 const PRIVATE = bucketName("private");
@@ -14,20 +14,23 @@ function memoryClient() {
   const put = vi.fn(async (bucket: string, key: string, bytes: Uint8Array) => {
     objects.set(`${bucket}/${key}`, Buffer.from(bytes));
   });
-  const list = async (bucket: string, prefix = "") =>
+  const list = vi.fn(async (bucket: string, prefix = "") =>
     [...objects]
       .filter(([name]) => name.startsWith(`${bucket}/${prefix}`))
-      .map(([name, bytes]) => ({ key: name.slice(bucket.length + 1), size: bytes.length }));
+      .map(([name, bytes]) => ({ key: name.slice(bucket.length + 1), size: bytes.length })),
+  );
+  const held = Buffer.from(JSON.stringify({ bytes: 0, at: Date.now() }));
   const client = {
     budget: null,
     put,
     list,
-    get: async (bucket: string, key: string) => objects.get(`${bucket}/${key}`) ?? null,
+    get: async (bucket: string, key: string) =>
+      key === PUBLIC_HELD ? held : (objects.get(`${bucket}/${key}`) ?? null),
     delete: async (bucket: string, key: string) => void objects.delete(`${bucket}/${key}`),
     bucketBytes: async (bucket: string) =>
       (await list(bucket)).reduce((sum, { size }) => sum + size, 0),
   } as unknown as R2Client;
-  return { client, objects, put };
+  return { client, objects, put, list };
 }
 
 describe("the collectors' files on their way to the merge", () => {
@@ -92,13 +95,14 @@ describe("the collectors' files on their way to the merge", () => {
     });
   });
 
-  it("are each collector's newest of the run's attempts, and no other run's", async () => {
-    const { client } = memoryClient();
+  it("are each collector's newest of the run's attempts, and no other run's, read by name", async () => {
+    const { client, list } = memoryClient();
     await send(client, 70, 1, 1, "first");
     await send(client, 70, 9, 2, "ninth");
     await send(client, 70, 10, 2, "tenth");
     await send(client, 7, 1, 3, "another run");
     await send(client, 701, 1, 3, "another run");
+    list.mockClear();
     expect(await merged(client, 70, [done(1, 2, 3)], { attempt: 10 })).toMatchObject({
       troubles: [],
       texts: [
@@ -106,6 +110,8 @@ describe("the collectors' files on their way to the merge", () => {
         ["collector-2", "tenth"],
       ],
     });
+    // R2 counts a listing as a write.
+    expect(list).not.toHaveBeenCalled();
   });
 
   it("are merged in the collectors' order, each once its job is over", async () => {

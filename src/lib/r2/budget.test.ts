@@ -23,6 +23,22 @@ describe("R2 write budget", () => {
     expect([...store.all]).toEqual(["usage/2026-12-20/run-0_50", "usage/2026-12-20/run-1_250"]);
   });
 
+  it("books a writer's plan in one note, and more only past the plan", async () => {
+    const store = notes();
+    const mine = budget(store, 10_000);
+    await mine.room(700);
+    expect(store.all.size).toBe(0);
+    await Promise.all(Array.from({ length: 700 }, () => mine.spend()));
+    expect([...store.all]).toEqual(["usage/2026-12-20/run-0_700"]);
+    await mine.spend();
+    expect([...store.all]).toEqual(["usage/2026-12-20/run-0_700", "usage/2026-12-20/run-1_250"]);
+    const small = notes();
+    const few = budget(small, 10_000);
+    await few.room(3);
+    for (let n = 0; n < 5; n++) await few.spend();
+    expect([...small.all]).toEqual(["usage/2026-12-20/run-0_50"]);
+  });
+
   it("counts every writer of the last 31 days and drops older notes", async () => {
     const store = notes("usage/2026-12-01/a-0_600", "usage/2026-11-01/b-0_9000");
     await budget(store, 1_000).room(400);

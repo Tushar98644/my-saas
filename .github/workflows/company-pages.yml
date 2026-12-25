@@ -5,8 +5,8 @@ name: Company pages
 # serves them from its own files, copied from the shards at each deploy (scripts/site-build/company-pages-files.ts), so new
 # pages show after the next deploy.
 # With JOB_DB_IN_CI the jobs live in the Daily workflow's own job database, so the shards are built there only, and
-# this writes the finished HTML pages (docs/job-files.md "Finished company pages") from the newest job files instead:
-# every page at once, where Daily writes 6,000 a run.
+# this writes the finished HTML pages (docs/job-files.md "Finished company pages") from the newest job files instead,
+# under the same limit for the day as Daily unless `pages` says more.
 # Secrets: DATABASE_URL (Supabase's Transaction pooler URL), or with JOB_DB_IN_CI the R2 ones, as in daily.yml.
 
 on:
@@ -17,8 +17,8 @@ on:
         type: boolean
         default: false
       pages:
-        description: With JOB_DB_IN_CI, finished pages to write at most (R2's free plan takes 1M writes a month)
-        default: "100000"
+        description: With JOB_DB_IN_CI, finished pages to write at most in the day, with those already written today (R2's free plan takes 1M writes a month)
+        default: "750"
 
 permissions:
   contents: read
@@ -86,6 +86,9 @@ jobs:
         if: ${{ vars.JOB_DB_IN_CI == '1' }}
         timeout-minutes: 20
         env:
+          # Empty: today's layout.
+          COMPANY_JOBS_PACKED: ${{ vars.COMPANY_JOBS_PACKED }}
+          READY_PACKED: ${{ vars.READY_PACKED }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}

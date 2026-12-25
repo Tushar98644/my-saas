@@ -470,7 +470,7 @@ export async function exportJobFiles(
     bytes[kind] = (bytes[kind] ?? 0) + file.bytes.byteLength;
   }
   const total = out.reduce((sum, file) => sum + file.bytes.byteLength, 0);
-  await sink.begin(total, out.length);
+  await sink.begin(total, out.length + 1);
   log(`uploading ${out.length} files, ${(total / 1024 ** 2).toFixed(1)} MB`);
   await Promise.all(
     [...out]

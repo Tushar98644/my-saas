@@ -1,4 +1,4 @@
-import { and, desc, gt, inArray, isNotNull, isNull, lt, notExists, sql } from "drizzle-orm";
+import { and, desc, gt, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db/client";
 import { jobPacks, titles } from "@/db/schema";
@@ -245,21 +245,18 @@ export async function recodeTitles(db: Db, until: number): Promise<number> {
   return recoded;
 }
 
+// Waiting ids are listed once: asking every part for every old title ran past the step's limit.
 export async function pruneTitles(db: Db, now: number): Promise<number> {
-  const gone = await db
-    .delete(titles)
-    .where(
-      and(
-        lt(titles.seen, today(now - TITLE_VECTOR_LIMITS.keepMs)),
-        notExists(
-          db
-            .select({ one: sql`1` })
-            .from(jobPacks)
-            .where(sql`${jobPacks.uncoded} > 0 and ${titles.id} = any(${jobPacks.titleIds})`),
-        ),
-      ),
-    )
-    .returning({ id: titles.id });
+  const gone = resultRows<{ id: number }>(
+    await db.execute(sql`
+      with held as materialized (
+        select distinct h.id from ${jobPacks} p cross join lateral unnest(p.title_ids) as h(id)
+        where p.uncoded > 0)
+      delete from ${titles} t
+      where t.seen < ${today(now - TITLE_VECTOR_LIMITS.keepMs)}::integer
+        and not exists (select 1 from held where held.id = t.id)
+      returning t.id`),
+  );
   return gone.length;
 }
 

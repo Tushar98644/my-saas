@@ -324,12 +324,12 @@ export async function readyAnswers(now: number): Promise<Row[]> {
   const newest = await publicFile(NEWEST_ANSWERS);
   let hours: number | null = null;
   if (newest) {
-    const { version, at } = record(newest.body, "the ready answers' run");
+    const { version, at, packed } = record(newest.body, "the ready answers' run");
     const run = word(version, "the ready answers' run");
+    // A packed run has no file a kind: its list of parts, written last, stands for them.
+    const names = typeof packed === "string" ? [packed] : [SUGGEST_FILE, companyFile(0)];
     const files = await Promise.all(
-      [SUGGEST_FILE, companyFile(0)].map((file) =>
-        publicFile(ofRun(run, file), { method: "HEAD" }),
-      ),
+      names.map((file) => publicFile(ofRun(run, file), { method: "HEAD" })),
     );
     if (!files.includes(null)) hours = hoursSince(at, now);
   }

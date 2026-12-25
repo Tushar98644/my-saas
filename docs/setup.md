@@ -127,6 +127,13 @@ many requests, and the limits below would refuse people after a page or two.
    **Icon files skip the bot check.** The bypass rule's path also lists `favicon.ico`, `icon.svg` and `apple-icon`: several
    icon fetchers (DuckDuckGo's among them) cannot be verified by Vercel and would otherwise get the human check on a picture.
 
+   **Pages we ask other sites to link to skip the bot check.** Since 25 December 2026 the bypass rule's path also lists the
+   home page, `/startup-jobs`, `/visa-sponsors`, `/jobs/visa-sponsorship`, `/free-tools`, `/resume-checker`,
+   `/is-this-job-a-scam`, `/job-post-checker`, `/startup-hiring-report` with its `data.csv`, `/students` and the pictures under
+   `/brand/`. Schools and list keepers test a link with a small program before they add it, and that program got the human
+   check. All of these are stored pages, so the address's filters change nothing in the answer. The per-address limit and the
+   refusals of rule 1 still come first: a checker that names itself as a bot and is not on the allow list is still refused.
+
 Never let a search engine skip the limits by name: anyone can write "Googlebot", and Microsoft's network number (AS8075) also
 holds GitHub's free runners. Real crawlers have fingerprints of their own, so visitors never use up their number.
 Answer 429, not 403: search engines slow down on the first and drop pages on the second.

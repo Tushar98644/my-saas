@@ -213,6 +213,10 @@ export async function rebuildMatchIndex(
     ms: Date.now() - started,
   });
   onDone?.(stats);
+  // Housekeeping last: a slow clean-up must never keep companies and words from being built.
+  const cleanStarted = Date.now();
+  const titlesGone = await pruneTitles(db, now);
+  log.info("jobs.titles_pruned", { titlesGone, ms: Date.now() - cleanStarted });
   return built.matchable;
 }
 
@@ -352,7 +356,6 @@ async function buildMatchIndex(
     .insert(jobCountsRow)
     .values({ id: 1, ...counts })
     .onConflictDoUpdate({ target: jobCountsRow.id, set: counts });
-  await pruneTitles(db, now);
   return { matchable, slots, read: jobsRead + slots.length, written, relabelled };
 }
 

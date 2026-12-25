@@ -129,7 +129,8 @@ export async function saveState(
       ? [before.key, ...before.previous.map((item) => item.key)].slice(0, KEEP_STATES - 1)
       : [],
   );
-  const dropped = (await store.list(STATE_PREFIX))
+  const listed = await store.list(STATE_PREFIX);
+  const dropped = listed
     .filter((item) => item.key !== POINTER_KEY && !stays.has(item.key))
     .reduce((sum, item) => sum + item.size, 0);
   const after = (await store.heldBytes()) - dropped + archive.byteLength;
@@ -153,7 +154,7 @@ export async function saveState(
   await store.put(POINTER_KEY, Buffer.from(JSON.stringify(pointer)), "application/json");
   const keep = new Set([pointer.key, ...pointer.previous.map((item) => item.key), POINTER_KEY]);
   const deleted: string[] = [];
-  for (const item of await store.list(STATE_PREFIX)) {
+  for (const item of listed) {
     if (keep.has(item.key)) continue;
     await store.delete(item.key);
     deleted.push(item.key);

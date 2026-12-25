@@ -2,9 +2,9 @@
 
 export const CARD_SHARDS = 8_192;
 // R2's free plan counts every file written, and one file a shard was 12,000 writes a run.
-export const SHARDS_IN_FILE = 128;
+export const SHARDS_IN_FILE = 512;
 export const OLD_SHARDS_IN_FILE = 32;
-export const WORDS_IN_FILE = 1024 * 1024;
+export const WORDS_IN_FILE = 4 * 1024 * 1024;
 export const LINK_SHARDS = 256;
 export const POST_SHARDS = 256;
 

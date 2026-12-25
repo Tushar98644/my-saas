@@ -48,27 +48,27 @@ export async function sendCollected(
   }
 }
 
-// When only the failed jobs ran again, the others' files are an earlier attempt's.
+// By its known name, never a listing; when only the failed jobs ran again, a file is an earlier attempt's.
 async function fetchCollected(
   store: Store,
-  run: number,
+  { run, attempt }: { run: number; attempt: number },
   name: string,
   dir: string,
 ): Promise<string | null> {
-  const parts = (await partsUnder(store, `${PREFIX}${run}-`)).filter((part) => part.name === name);
-  const newest = parts.sort((a, b) => b.attempt - a.attempt)[0];
-  if (!newest) return null;
-  const file = path.join(dir, name);
-  await mkdir(dir, { recursive: true });
-  try {
-    const bytes = await store.get(bucketName("private"), newest.key);
-    if (!bytes) throw new Error(`${newest.key} is gone`);
-    await pipeline(Readable.from([bytes]), createGunzip(), createWriteStream(file));
-    return file;
-  } catch (error) {
-    await rm(file, { force: true });
-    throw error;
+  for (let tried = attempt; tried >= 1; tried--) {
+    const bytes = await store.get(bucketName("private"), `${PREFIX}${run}-${tried}/${name}.gz`);
+    if (!bytes) continue;
+    const file = path.join(dir, name);
+    await mkdir(dir, { recursive: true });
+    try {
+      await pipeline(Readable.from([bytes]), createGunzip(), createWriteStream(file));
+      return file;
+    } catch (error) {
+      await rm(file, { force: true });
+      throw error;
+    }
   }
+  return null;
 }
 
 export type Ended = ReadonlyMap<number, string>;
@@ -143,7 +143,7 @@ export async function* arriving(
     if (how !== "success") trouble(id, how ? `its job ended with ${how}` : "still reading");
     if (!how) continue;
     try {
-      const file = await fetchCollected(store, run, nameOf(id), dir);
+      const file = await fetchCollected(store, { run, attempt }, nameOf(id), dir);
       if (file) yield file;
     } catch (error) {
       trouble(id, `its file could not be fetched (${String(error)})`);

@@ -1,5 +1,4 @@
 import { existsSync, readdirSync } from "node:fs";
-import { bucketName } from "@/features/jobs/lib/files/layout";
 import { heldBytes, r2Sink } from "@/features/jobs/lib/files/sink";
 import { dropCollected, sendCollected } from "@/features/jobs/lib/read/collect-files";
 import { R2Client, r2ConfigFromEnv } from "@/lib/r2/client";
@@ -8,7 +7,8 @@ async function main() {
   const [command, target] = process.argv.slice(2);
   const config = r2ConfigFromEnv("write");
   if (!config) throw new Error("set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY.");
-  const client = new R2Client(config, { usageBucket: bucketName("private") });
+  // No write counter: a collector sends one file, and the day's reads are never refused for it.
+  const client = new R2Client(config);
   if (command === "held") return console.log(await heldBytes(client));
 
   const run = Number(process.env.GITHUB_RUN_ID);

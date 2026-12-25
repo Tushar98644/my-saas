@@ -35,7 +35,8 @@ async function main() {
   });
   console.log(
     `job lists: ${stats.lists} lists over ${stats.jobs} jobs, ${stats.written} pages written ` +
-      `(${(stats.bytes / 1024 ** 2).toFixed(1)} MB), ${stats.gone} moved, ${stats.repeats} left out as repeats, in ${Math.round((Date.now() - started) / 1000)}s.`,
+      `(${(stats.bytes / 1024 ** 2).toFixed(1)} MB), ${stats.files} page files written, ` +
+      `${stats.gone} moved, ${stats.repeats} left out as repeats, in ${Math.round((Date.now() - started) / 1000)}s.`,
   );
   process.exit(0);
 }

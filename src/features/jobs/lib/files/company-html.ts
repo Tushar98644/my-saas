@@ -8,12 +8,13 @@ import { publishedPages } from "@/i18n/publish";
 import type { LeanAssets } from "@/lean/assets";
 import { companyRoute, renderCompany } from "@/lean/pages/company";
 import { renderNotFound } from "@/lean/pages/not-found";
-import { LEAN_ASSET_DIR, LIVE_SCRIPT } from "@/lean/paths";
+import { LEAN_ASSET_DIR, LEAN_ASSET_PREFIX, LIVE_SCRIPT } from "@/lean/paths";
 import { cdnKeyOf, filesOnCdn, keepEmails } from "@/lean/served";
 import { sheetInside } from "@/lean/sheet";
 import type { CompanyAbout } from "@/features/companies/lib/facts/types";
 import { decodeJson, encodeJson } from "@/features/jobs/lib/companies/company-page-files";
 import type { CompanyPageData } from "@/features/jobs/lib/companies/company-pages";
+import { PICTURES_PREFIX } from "@/lib/assets/pictures-version";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { keptCompanySlugs, keptIn, movedCompanySlugs, worthAPage } from "@/content/kept";
 import { companyPath, companyViewPath, SEO_PATHS } from "@/content/paths";
@@ -28,7 +29,9 @@ export const ASSET_PREFIX = "pages/assets";
 export const MANIFEST = "company-html/manifest.br";
 export const PAGE_CACHE = "public, max-age=3600, s-maxage=259200, stale-while-revalidate=86400";
 // Nearly every company gains or loses a job most days, so a changed page rests between writes.
-export const PAGES_A_DAY = 1_500;
+export const PAGES_A_DAY = 750;
+// Of the changed pages a day has room for, the share kept for those Google has shown.
+const SHOWN_SHARE = 2 / 3;
 const REST_DAYS = 7;
 const BUSY_REST_DAYS = 3;
 const BUSY_JOBS = 50;
@@ -50,6 +53,8 @@ export type CompanyHtmlStats = {
   waiting: number;
   gone: number;
   bytes: number;
+  files: number;
+  taken: number;
 };
 
 const DAY = 24 * 60 * 60 * 1_000;
@@ -58,9 +63,24 @@ const withoutDay = (html: string) =>
   html.replace(/<time datetime="?\d{4}-\d{2}-\d{2}"?>[^<]*<\/time>/gi, "<time></time>");
 export const hashOf = (html: string) =>
   createHash("sha256").update(html).digest("base64url").slice(0, 16);
-// One day in every `rest`, its own for each page, is the page's turn to be written again.
-export const itsTurn = (page: string, now: number, rest: number) =>
-  (createHash("sha256").update(page).digest()[0]! + Math.floor(now / DAY)) % rest === 0;
+// A push changes the styles, the built files' names and the pictures folder; no company does.
+const BUILT_NAME = new RegExp(
+  `((?:${LEAN_ASSET_DIR}/|${LEAN_ASSET_PREFIX})[\\w-]+)\\.\\w{8}(?=\\.)`,
+  "g",
+);
+const PICTURES = new RegExp(`${PICTURES_PREFIX}\\w+/`, "g");
+// Starts with "~", as no fingerprint of an older run does: those took in what a push changes.
+const markOf = (html: string) =>
+  `~${hashOf(
+    withoutDay(html)
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, "")
+      .replace(BUILT_NAME, "$1")
+      .replace(PICTURES, PICTURES_PREFIX),
+  )}`;
+const NO_JOBS = "~";
+// Whole days from one "YYYY-MM-DD" to another: a page with no day noted is always old enough.
+export const daysFrom = (written: string | undefined, today: string) =>
+  written ? Math.round((Date.parse(today) - Date.parse(written)) / DAY) : Infinity;
 export const pageKey = (locale: Locale, slug: string) => `${localeSegment(locale)}/${slug}`;
 export const pageFile = (key: string) => `${PAGE_PREFIX}/${key}.html`;
 
@@ -84,11 +104,11 @@ export function movedPage(locale: Locale, name: string, path: string): string {
   );
 }
 
-// The build's files that pages link to; those `had` doesn't name are new.
+// Fonts and drawings: a finished page holds its styles and loads the deploy's one script.
 export async function pageAssets(publicDir: string, had: readonly string[]) {
   const folder = path.join(publicDir, LEAN_ASSET_DIR);
   const names = (await readdir(folder)).filter(
-    (name) => contentType(name) && `/${LEAN_ASSET_DIR}/${name}` !== LIVE_SCRIPT,
+    (name) => contentType(name) && !/\.(js|css)$/.test(name),
   );
   const known = new Set(had);
   const fresh = await Promise.all(
@@ -175,6 +195,7 @@ export async function exportCompanyHtml(
     const html = await renderNotFound(locale, companyRoute(locale), assets, { ...t.noJobs, link });
     missing.set(locale, keepEmails(inside(html)));
   }
+  const noJobs = new Set(missing.values());
   const draw = async (key: string): Promise<string | null> => {
     const cut = key.indexOf("/");
     const locale = bySegment.get(key.slice(0, cut));
@@ -211,40 +232,61 @@ export async function exportCompanyHtml(
   const back: string[] = [];
   const leaving: string[] = [];
   const changed: [key: string, turns: number][] = [];
+  // Only the "no jobs" page is one file for many companies: an old fingerprint many share is its.
+  const once = new Set<string>();
+  const shared = new Set<string>();
+  for (const [hash] of Object.values(last.pages)) (once.has(hash) ? shared : once).add(hash);
+  const kindOf = (html: string) => (noJobs.has(html) ? NO_JOBS : markOf(html));
+  const pages = { ...last.pages };
+  let taken = 0;
   for (const key of [...keys, ...dropped, ...closed]) {
     const html = await draw(key);
     if (html === null) continue;
     const before = last.pages[key];
+    const kind = kindOf(html);
+    // A push alone sends no new look out: raising LOOK does, to the pages that are on.
+    const older = current.has(key) && (before?.[2] ?? 0) < LOOK;
     if (!before) fresh.push(key);
-    else if (before[0] === hashOf(withoutDay(html))) continue;
-    else {
+    // An older run's fingerprint is of the whole file, and stays until the page's next write.
+    else if (!older && (before[0] === kind || before[0] === hashOf(withoutDay(html)))) continue;
+    // A company that left gets no new file for a new look: its page still says "no jobs".
+    else if (kind === NO_JOBS && shared.has(before[0])) {
+      pages[key] = [kind, before[1]];
+      taken++;
+    } else {
       const slug = key.slice(key.indexOf("/") + 1);
       if (!current.has(key)) leaving.push(key);
       else if (!onBefore.has(slug)) back.push(key);
       else {
         const rest = companies.get(slug)!.jobs >= BUSY_JOBS ? BUSY_REST_DAYS : REST_DAYS;
-        const older = (before[2] ?? 0) < LOOK && people.has(key);
-        const turns = older ? 1_000 : (day - before[1]) / rest;
+        const turns = older && people.has(key) ? 1_000 : (day - before[1]) / rest;
         if (turns >= 1) changed.push([key, turns]);
       }
     }
   }
   changed.sort((a, b) => b[1] - a[1]);
+  // The limit is for the day: what an earlier run wrote today comes off it.
+  const today = Object.values(last.pages).filter(([, written]) => written === day).length;
+  const room = Math.max(0, limit - today);
   // Nothing links to a page that left, so these take at most a third of the day's writes.
-  const first = leaving.splice(0, Math.ceil(limit / 3));
-  const due = [...fresh, ...back, ...first, ...changed.map(([key]) => key), ...leaving];
-  const chosen = due.slice(0, limit);
+  const first = leaving.splice(0, Math.ceil(room / 3));
+  const sure = [...fresh, ...back, ...first];
+  const seen = changed.flatMap(([key]) => (people.has(key) ? [key] : []));
+  const unseen = changed.flatMap(([key]) => (people.has(key) ? [] : [key]));
+  const share = Math.ceil(Math.max(0, room - sure.length) * SHOWN_SHARE);
+  const due = [...sure, ...seen.slice(0, share), ...unseen, ...seen.slice(share), ...leaving];
+  const chosen = due.slice(0, room);
 
   // Files go up before the pages: a deploy drops the names its own build didn't make.
   const files = await pageAssets(publicDir, last.assets);
   const average = 14 * 1024;
   await sink.begin(
-    files.fresh.reduce((sum, [, bytes]) => sum + bytes.length, 0) + fresh.length * average,
-    files.fresh.length + chosen.length,
+    files.fresh.reduce((sum, [, bytes]) => sum + bytes.length, 0) +
+      chosen.filter((key) => !last.pages[key]).length * average,
+    files.fresh.length * 2 + chosen.length + 2,
   );
-  await files.upload(sink);
+  const sent = (await files.upload(sink)).length;
 
-  const pages = { ...last.pages };
   let bytes = 0;
   for (let start = 0; start < chosen.length; start += 256)
     await Promise.all(
@@ -256,7 +298,7 @@ export async function exportCompanyHtml(
           cache: PAGE_CACHE,
         });
         bytes += body.length;
-        pages[key] = [hashOf(withoutDay(html)), day, LOOK];
+        pages[key] = [kindOf(html), day, LOOK];
       }),
     );
   const written = new Set(chosen);
@@ -280,5 +322,7 @@ export async function exportCompanyHtml(
     waiting: due.length - chosen.length,
     gone: dropped.length + closed.length,
     bytes,
+    files: sent,
+    taken,
   };
 }

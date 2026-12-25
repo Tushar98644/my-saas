@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { jsonFile, readJsonFile } from "@/features/jobs/lib/files/format";
+import { jsonFile, jsonFileAside, readJsonFile } from "@/features/jobs/lib/files/format";
 import { bucketName, type Bucket } from "@/features/jobs/lib/files/layout";
 import type { R2Client } from "@/lib/r2/client";
 import { compact } from "./names";
@@ -10,11 +10,14 @@ import type { CompanyAbout, FactsRecord, Founder, Removals } from "./types";
 // Outside v/, which is deleted after 3 days. removals.json is edited by hand, never in the repo.
 
 const FACT_SHARDS = 64;
+const STATE_FILES = 4;
 export const REMOVALS_KEY = "company-facts/removals.json";
 export const factKeys = {
   about: (shard: number) => `company-facts/${shard}.br`,
   founders: (shard: number) => `company-founders/${shard}.br`,
-  state: (shard: number) => `state/company-facts/${shard}.br`,
+  state: (part: number) => `state/company-facts/part-${part}.br`,
+  // The 64 files the state was kept in before: read until the first run has written the 4.
+  oldState: (shard: number) => `state/company-facts/${shard}.br`,
 };
 export const LOGO_INDEX = "company-logos/index.br";
 export const logoKey = (slug: string) => `company-logos/${slug}.webp`;
@@ -93,18 +96,18 @@ export function keptFounders(
   return founders.filter((founder) => !out.has(compact(founder.name)));
 }
 
-async function everyShard<T>(
+const readFiles = (
   store: FactStore,
   bucket: Bucket,
-  key: (shard: number) => string,
-): Promise<[slug: string, value: T][]> {
-  const shards = await Promise.all(
-    Array.from({ length: FACT_SHARDS }, (_, shard) => store.get(bucket, key(shard))),
-  );
-  return shards.flatMap((bytes) =>
-    bytes ? Object.entries(readJsonFile<Record<string, T>>(bytes)) : [],
-  );
-}
+  key: (at: number) => string,
+  count = FACT_SHARDS,
+) => Promise.all(Array.from({ length: count }, (_, at) => store.get(bucket, key(at))));
+
+const rowsOf = <T>(files: readonly (Uint8Array | null)[]): [slug: string, value: T][] =>
+  files.flatMap((bytes) => (bytes ? Object.entries(readJsonFile<Record<string, T>>(bytes)) : []));
+
+const everyShard = async <T>(store: FactStore, bucket: Bucket, key: (shard: number) => string) =>
+  rowsOf<T>(await readFiles(store, bucket, key));
 
 const readRemovals = async (store: FactStore) =>
   parseRemovals(await store.get("private", REMOVALS_KEY));
@@ -130,8 +133,15 @@ export async function founderCounts(store: FactStore): Promise<Map<string, numbe
   );
 }
 
-export const readState = async (store: FactStore): Promise<Map<string, FactsRecord>> =>
-  new Map(await everyShard<FactsRecord>(store, "private", factKeys.state));
+// All 4 or the old 64: a first save that stopped half way must not hide the other companies.
+export async function readState(store: FactStore): Promise<Map<string, FactsRecord>> {
+  const files = await readFiles(store, "private", factKeys.state, STATE_FILES);
+  return new Map(
+    files.every(Boolean)
+      ? rowsOf<FactsRecord>(files)
+      : await everyShard<FactsRecord>(store, "private", factKeys.oldState),
+  );
+}
 
 // Their sources go too, so a removal also leaves the private state.
 export function applyRemovals(state: Map<string, FactsRecord>, removals: Removals): void {
@@ -154,23 +164,18 @@ export function applyRemovals(state: Map<string, FactsRecord>, removals: Removal
   }
 }
 
-const sharded = (state: ReadonlyMap<string, FactsRecord>) => {
-  const shards: [string, FactsRecord][][] = Array.from({ length: FACT_SHARDS }, () => []);
-  for (const entry of state) shards[factShard(entry[0])]!.push(entry);
+const sharded = (state: ReadonlyMap<string, FactsRecord>, files = FACT_SHARDS) => {
+  const shards: [string, FactsRecord][][] = Array.from({ length: files }, () => []);
+  for (const entry of state) shards[factShard(entry[0]) % files]!.push(entry);
   return shards;
 };
 
-export async function writeState(
-  store: FactStore,
-  state: ReadonlyMap<string, FactsRecord>,
-  only?: ReadonlySet<number>,
-) {
+export async function writeState(store: FactStore, state: ReadonlyMap<string, FactsRecord>) {
   let bytes = 0;
-  for (const [shard, rows] of sharded(state).entries()) {
-    if (only && !only.has(shard)) continue;
-    const file = jsonFile(Object.fromEntries(rows));
+  for (const [part, rows] of sharded(state, STATE_FILES).entries()) {
+    const file = await jsonFileAside(Object.fromEntries(rows));
     bytes += file.byteLength;
-    await store.put("private", factKeys.state(shard), file);
+    await store.put("private", factKeys.state(part), file);
   }
   return bytes;
 }

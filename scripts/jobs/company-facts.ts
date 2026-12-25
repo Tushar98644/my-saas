@@ -33,7 +33,8 @@ const { R2Client, r2ConfigFromEnv } = await import("@/lib/r2/client");
 // Jobs from shared job boards link to the board, whose pages are not ours to read for this.
 const SHARED_BOARDS = new Set<string>([...FEED_SOURCES, ...REGISTER_SOURCES]);
 const PLANNED_BYTES = 20 * 1024 ** 2;
-const PLANNED_FILES = 5_000;
+// The first usage note books this whole: 600 logos, 133 fact and state files, and room for saves on the way.
+const PLANNED_FILES = 800;
 
 async function main() {
   const started = Date.now();
@@ -135,6 +136,10 @@ async function main() {
       };
     },
   });
+  const { logos } = result;
+  console.log(
+    `logos: ${logos.fresh} new, ${logos.replaced} replaced, ${logos.left} left for later`,
+  );
   const bytes = await publishFacts(store, state);
   console.log(
     `company facts: ${result.done} read (${fetcher.requests} requests), ${state.size} of ${companies.length} companies known; ` +

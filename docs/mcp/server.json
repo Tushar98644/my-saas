@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.ottosensei/jobs",
   "title": "Otto Jobs",
-  "description": "Search open jobs and see which companies are hiring for a role or skill, with links to postings.",
-  "version": "1.1.0",
+  "description": "Search open jobs listed on Otto Sensei and see which companies are hiring for a role or skill.",
+  "version": "1.1.1",
   "websiteUrl": "https://www.ottosensei.com/free-tools#mcp",
   "repository": {
     "url": "https://github.com/Tushar98644/otto-sensei",

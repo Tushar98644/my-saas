@@ -9,6 +9,7 @@ import { toMinutes } from "@/features/jobs/lib/store/codes";
 import { FACTS_SHIFT } from "@/features/jobs/lib/store/packs";
 import { TEST_ASSETS } from "@/lean/assets";
 import type { Sponsor } from "@/lean/pages/visa-sponsors";
+import { LIVE_SCRIPT } from "@/lean/paths";
 import { resetEnvForTests } from "@/lib/env";
 import { DAY_MS } from "@/lib/time";
 import type { BoardInfo } from "./read";
@@ -212,6 +213,7 @@ describe("finished visa sponsor pages", () => {
   let dir = "";
   let publicDir = "";
   let puts: string[] = [];
+  let booked = 0;
   let sink: FileSink;
 
   beforeAll(async () => {
@@ -226,7 +228,7 @@ describe("finished visa sponsor pages", () => {
     dir = await mkdtemp(path.join(tmpdir(), "otto-visa-"));
     const local = localSink(dir);
     sink = {
-      begin: (...args) => local.begin(...args),
+      begin: async (_bytes, files) => void (booked = files),
       put: (bucket, key, bytes, meta) => {
         puts.push(key);
         return local.put(bucket, key, bytes, meta);
@@ -298,21 +300,33 @@ describe("finished visa sponsor pages", () => {
     expect(sitemap).toContain("<loc>https://www.ottosensei.com/visa-sponsors/northwind</loc>");
   });
 
-  it("writes a changed page once a week, and sends people on from one that went", async () => {
+  it("writes a changed page when it is a week old, and sends people on from one that went", async () => {
     await run([northwind(), harbour]);
     const days: number[] = [];
-    for (let day = 1; day <= 14; day++) {
+    for (const day of [1, 2, 3, 4, 5, 6, 8, 8, 9, 10, 11, 12, 13, 14, 15]) {
       puts = [];
-      await run([northwind(40 + day), harbour], NOW + day * DAY_MS);
+      await run([northwind(40 + day + days.length), harbour], NOW + day * DAY_MS);
       if (puts.some((key) => key.endsWith("/northwind.html"))) days.push(day);
     }
-    expect(days).toHaveLength(2);
+    expect(days).toEqual([8, 15]);
+    for (const page of ["northwind", "harbour", "index"]) {
+      const named = [...(await html(page)).matchAll(/\/_l\/a\/[\w.-]+\.(?:js|css)/g)];
+      expect(named.map(([file]) => file)).toEqual([LIVE_SCRIPT]);
+    }
     puts = [];
     await run([northwind()], NOW);
     expect(await html("harbour")).toContain('url=https://www.ottosensei.com/visa-sponsors"');
     puts = [];
     await run([northwind()], NOW);
     expect(puts.some((key) => key.includes("harbour"))).toBe(false);
+  });
+
+  it("books the writes it makes: three for a second run the same day", async () => {
+    await run([northwind(), harbour]);
+    expect([booked, puts.length]).toEqual([5, 5]);
+    puts = [];
+    await run([northwind(41), harbour]);
+    expect([booked, puts.length]).toEqual([3, 3]);
   });
 
   it("tells a company's own page where its visa page is, and writes nothing from a half-read run", async () => {

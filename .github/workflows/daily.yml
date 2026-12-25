@@ -73,8 +73,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # What the buckets hold, listed once for the 5 GB guard of all seven collectors: a listing costs R2 about 45 writes.
-  # Without it each collector lists them itself.
+  # What the buckets hold, read once for the 8 GB guard of all seven collectors (files/sink.ts heldBytes: the private
+  # bucket listed, the public one's size kept for 7 days). Without it each collector reads it itself.
   room:
     name: Room in R2
     if: ${{ vars.JOB_DB_IN_CI == '1' && !inputs.bootstrap_job_db }}
@@ -348,8 +348,7 @@ jobs:
       - name: Match index
         id: match_index
         continue-on-error: true
-        # JOB_DB_IN_CI: 4 minutes for 551,000 jobs read (2026-12-21), so a full build (the 1st of the month) of 2.5M is
-        # about 20.
+        # JOB_DB_IN_CI: 4 to 14 minutes for 0.55M to 2.4M jobs read (21 to 24 Dec 2026).
         timeout-minutes: ${{ vars.JOB_DB_IN_CI == '1' && 35 || 15 }}
         env:
           # Empty with JOB_DB_IN_CI: these steps then reach only JOB_DB_DIR, never Supabase.
@@ -559,6 +558,9 @@ jobs:
         timeout-minutes: 27
         env:
           ANSWERS: ${{ vars.READY_ANSWERS }}
+          # Empty: today's layout.
+          COMPANY_JOBS_PACKED: ${{ vars.COMPANY_JOBS_PACKED }}
+          READY_PACKED: ${{ vars.READY_PACKED }}
           MISSING: ${{ steps.files.outputs.job_files != 'success' && '--missing' || '' }}
           DATABASE_URL: ""
           NEXT_PUBLIC_APP_URL: ${{ vars.OTTO_APP_URL }}

@@ -26,6 +26,9 @@ export type FactsRecord = {
   about: CompanyAbout;
   founders: Founder[];
   logo?: string;
+  logoAt?: number;
+  // A logo was read and a cap kept it from being written: the company is read again on the next run.
+  logoLeft?: true;
   sources: Record<string, string>;
   misses?: number;
 };

@@ -1,5 +1,5 @@
 import { fork, type ChildProcess } from "node:child_process";
-import type { AnswersPart } from "@/features/jobs/lib/files/ready-answers";
+import type { AnswersPart, Blocks } from "@/features/jobs/lib/files/ready-answers";
 import type { NameCounts } from "@/features/board/lib/suggest";
 import { option } from "./args";
 
@@ -17,7 +17,7 @@ function target() {
 }
 
 type Done = { answers: number; companies: number; bytes: number };
-type FromHelper = { counts: NameCounts } | { done: Done };
+type FromHelper = { counts: NameCounts } | { blocks: Blocks } | { done: Done };
 
 function next<K extends string>(from: ChildProcess | NodeJS.Process, kind: K): Promise<unknown> {
   return new Promise((resolve, reject) => {
@@ -51,8 +51,10 @@ async function together(of: number, now: number): Promise<Done> {
   );
   // Listened for from the start: a helper may be done before this process asks.
   const counted = Promise.all(helpers.map((helper) => next(helper, "counts")));
+  const handed = Promise.all(helpers.map((helper) => next(helper, "blocks")));
   const finished = Promise.all(helpers.map((helper) => next(helper, "done")));
   counted.catch(() => undefined);
+  handed.catch(() => undefined);
   finished.catch(() => undefined);
   try {
     const total = await exportReadyAnswers(target(), {
@@ -67,6 +69,7 @@ async function together(of: number, now: number): Promise<Done> {
           return all;
         },
         others: async () => void (await finished),
+        blocks: async (mine) => [mine, ...((await handed) as Blocks[])],
       },
     });
     for (const done of (await finished) as Done[])
@@ -90,6 +93,10 @@ async function help(at: number, of: number, now: number): Promise<void> {
       return names;
     },
     others: async () => {},
+    async blocks(mine) {
+      await send({ blocks: mine });
+      return [];
+    },
   };
   await send({ done: await exportReadyAnswers(target(), { now, part }) });
 }

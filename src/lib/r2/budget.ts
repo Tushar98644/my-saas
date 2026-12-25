@@ -28,6 +28,7 @@ const dayOf = (at: number) => new Date(at).toISOString().slice(0, 10);
 
 export class R2Budget {
   private used: Promise<number> | null = null;
+  private planned = 0;
   private left = 0;
   private blocks = 0;
   private reserving: Promise<void> | null = null;
@@ -51,18 +52,21 @@ export class R2Budget {
     return sum;
   }
 
+  // A note is a write too: the plan is booked whole in the first one, and only a writer past its plan books more.
   async room(planned: number): Promise<void> {
     const used = (await (this.used ??= this.read())) + planned;
     if (used > this.limit) throw new R2BudgetError(used, this.limit);
+    this.planned += planned;
   }
 
   private async reserve(essential: boolean): Promise<void> {
-    const size = BLOCKS[Math.min(this.blocks, BLOCKS.length - 1)]!;
+    const size = Math.max(this.planned, BLOCKS[Math.min(this.blocks, BLOCKS.length - 1)]!);
     const used = (await (this.used ??= this.read())) + size;
     if (used > this.limit && !essential) throw new R2BudgetError(used, this.limit);
     const at = dayOf(this.now());
     await this.notes.note(`${USAGE_PREFIX}${at}/${this.writer}-${this.blocks}_${size}`);
     this.blocks += 1;
+    this.planned = 0;
     this.used = Promise.resolve(used);
     this.left += size;
   }

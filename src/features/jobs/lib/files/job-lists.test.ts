@@ -11,6 +11,7 @@ import { exportJobLists, LISTS_MANIFEST, type ListSource } from "./job-lists";
 import { localSink, type FileSink } from "./sink";
 
 const NOW = Date.UTC(2026, 11, 21, 6);
+const DAY = 24 * 60 * 60 * 1_000;
 
 const job = (at: number): BoardJob => ({
   id: `job-${at}`,
@@ -99,6 +100,7 @@ describe("finished job list pages", () => {
   let dir = "";
   let publicDir = "";
   let puts: string[] = [];
+  let booked = 0;
   let sink: FileSink;
 
   beforeAll(async () => {
@@ -107,13 +109,15 @@ describe("finished job list pages", () => {
     publicDir = await mkdtemp(path.join(tmpdir(), "otto-lists-public-"));
     await mkdir(path.join(publicDir, "_l/a"), { recursive: true });
     await writeFile(path.join(publicDir, "_l/a/s.00000000.css"), "a{}");
+    await writeFile(path.join(publicDir, "_l/a/t.00000000.woff2"), "f");
+    await writeFile(path.join(publicDir, "_l/a/c.00000000.js"), "1");
   });
   beforeEach(async () => {
     puts = [];
     dir = await mkdtemp(path.join(tmpdir(), "otto-lists-"));
     const local = localSink(dir);
     sink = {
-      begin: (...args) => local.begin(...args),
+      begin: async (_bytes, files) => void (booked = files),
       put: (bucket, key, bytes, meta) => {
         puts.push(key);
         return local.put(bucket, key, bytes, meta);
@@ -216,21 +220,53 @@ describe("finished job list pages", () => {
     expect(puts.filter((key) => key.includes("chef"))).toEqual([]);
   });
 
-  it("writes a small list's changed page every fourth day, and says when it was written", async () => {
+  it("sends up fonts and drawings only: no page names another script or a style file", async () => {
+    expect((await run(source())).files).toBe(2);
+    expect(puts.filter((key) => !key.startsWith("pages/jobs/")).slice(0, 2)).toEqual([
+      "pages/assets/t.00000000.woff2",
+      "_next/lean/t.00000000.woff2",
+    ]);
+    expect(puts.filter((key) => /\.(js|css)$/.test(key))).toEqual([]);
+    for (const page of ["registered-nurse/canada", "index"]) {
+      const named = [...(await html(page)).matchAll(/\/_l\/a\/[\w.-]+\.(?:js|css)/g)];
+      expect(named.map(([file]) => file)).toEqual([LIVE_SCRIPT]);
+    }
+    expect((await run(source())).files).toBe(0);
+  });
+
+  it("writes a small list's changed page when it is a week old, a missed day the day after", async () => {
     await run(source());
     const days: number[] = [];
-    for (let day = 1; day <= 8; day++) {
+    for (const day of [1, 2, 3, 4, 5, 6, 8, 8, 9, 10, 11, 12, 13, 14, 15]) {
       puts = [];
-      await run(source(120 + day), NOW + day * 24 * 60 * 60 * 1_000);
+      await run(source(120 + day + days.length), NOW + day * DAY);
       if (puts.some((key) => key.endsWith("registered-nurse/canada.html"))) days.push(day);
     }
-    expect(days).toHaveLength(2);
-    expect(days[1]! - days[0]!).toBe(4);
-    const written = new Date(NOW + days[1]! * 24 * 60 * 60 * 1_000).toISOString().slice(0, 10);
+    expect(days).toEqual([8, 15]);
+    const written = new Date(NOW + 15 * DAY).toISOString().slice(0, 10);
     const sitemap = await readFile(path.join(dir, "public/pages/jobs/sitemap.xml"), "utf8");
     expect(sitemap.replace(/\s/g, "")).toContain(
       `/jobs/registered-nurse/canada</loc><lastmod>${written}</lastmod>`,
     );
+  });
+
+  it("writes a list of 1,000 jobs or more every day, once", async () => {
+    const list = (key: string) => key.endsWith("registered-nurse/canada.html");
+    await run(source(1_200, true, 1_800));
+    puts = [];
+    await run(source(1_500, true, 1_800));
+    expect(puts.filter(list)).toEqual([]);
+    await run(source(1_800, true, 1_800), NOW + DAY);
+    await run(source(2_100, true, 1_800), NOW + DAY);
+    expect(puts.filter(list)).toHaveLength(1);
+  });
+
+  it("books the writes it makes: three for a second run the same day", async () => {
+    await run(source());
+    expect(booked).toBe(puts.length);
+    puts = [];
+    await run(source(150));
+    expect([booked, puts.length]).toEqual([3, 3]);
   });
 
   it("writes nothing when most of the jobs went missing", async () => {

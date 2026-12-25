@@ -22,8 +22,8 @@ export function localSink(dir: string): FileSink {
   };
 }
 
-// R2's free plan is 10 GB: this is for both buckets together, with room.
-export const R2_MAX_BYTES = 5 * 1024 ** 3;
+// R2's free plan is 10 GB: this is for both buckets together, with room for a second run beside the live one.
+export const R2_MAX_BYTES = 8 * 1024 ** 3;
 
 export class BucketFullError extends Error {
   constructor(readonly bytes: number) {
@@ -34,6 +34,27 @@ export class BucketFullError extends Error {
   }
 }
 
+// The public bucket takes many listing calls and grows slowly: its size is kept and listed again after 7 days.
+export const PUBLIC_HELD = "state/public-held.json";
+const PUBLIC_HELD_MS = 7 * 24 * 60 * 60 * 1_000;
+async function publicBytes(client: R2Client): Promise<number> {
+  const bucket = bucketName("private");
+  const kept = await client
+    .get(bucket, PUBLIC_HELD)
+    .then((raw) => JSON.parse(String(raw)) as { bytes?: unknown; at?: unknown } | null)
+    .catch(() => null);
+  const age = Math.abs(Date.now() - Number(kept?.at));
+  if (typeof kept?.bytes === "number" && kept.bytes >= 0 && age < PUBLIC_HELD_MS) return kept.bytes;
+  const bytes = await client.bucketBytes(bucketName("public"));
+  const note = Buffer.from(JSON.stringify({ bytes, at: Date.now() }));
+  // In the writer's plan, so an exact plan still books one usage note on this day.
+  await client.budget?.room(1).catch(() => undefined);
+  await client
+    .put(bucket, PUBLIC_HELD, note, { type: "application/json", essential: true })
+    .catch(() => undefined);
+  return bytes;
+}
+
 // R2 counts a listing as a write for every thousand files, so the daily run lists only once.
 const heldFile = () => process.env.R2_HELD_FILE?.trim() || null;
 export async function heldBytes(client: R2Client): Promise<number> {
@@ -41,7 +62,7 @@ export async function heldBytes(client: R2Client): Promise<number> {
   const noted = file ? Number((await readFile(file, "utf8").catch(() => "")) || NaN) : NaN;
   if (noted > 0) return noted;
   const [open, closed] = await Promise.all([
-    client.bucketBytes(bucketName("public")),
+    publicBytes(client),
     client.bucketBytes(bucketName("private")),
   ]);
   return open + closed;

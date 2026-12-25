@@ -4,7 +4,7 @@ import path from "node:path";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ENABLED_LOCALES } from "@/i18n/config";
-import { TEST_ASSETS } from "@/lean/assets";
+import { TEST_ASSETS, type LeanAssets } from "@/lean/assets";
 import companyRow from "@/lean/fixtures/company.json";
 import { renderCompany } from "@/lean/pages/company";
 import { LIVE_SCRIPT } from "@/lean/paths";
@@ -30,10 +30,11 @@ describe("finished company pages", () => {
   let dir = "";
   let publicDir = "";
   let puts: string[] = [];
+  let booked = 0;
   const sink = (): FileSink => {
     const local = localSink(dir);
     return {
-      begin: local.begin,
+      begin: async (_bytes, files) => void (booked = files),
       put: async (bucket, key, bytes, meta) => {
         puts.push(key);
         await local.put(bucket, key, bytes, meta);
@@ -49,6 +50,7 @@ describe("finished company pages", () => {
       founders?: Map<string, number>;
       abouts?: Map<string, CompanyAbout>;
       lists?: Set<string>;
+      assets?: LeanAssets;
     } = {},
   ) => {
     puts = [];
@@ -64,6 +66,14 @@ describe("finished company pages", () => {
   };
   const page = (key: string) => readFile(path.join(dir, "public", pageFile(key)), "utf8");
   const written = () => puts.filter((key) => key.startsWith("pages/company/"));
+  const slugs = () => written().map((key) => path.basename(key, ".html"));
+  const fingerprints = async (change: (key: string, held: unknown[]) => unknown[]) => {
+    const file = path.join(dir, "private", MANIFEST);
+    const manifest = decodeJson<{ pages: Record<string, unknown[]> }>(await readFile(file));
+    for (const [key, held] of Object.entries(manifest.pages))
+      manifest.pages[key] = change(key, held);
+    await writeFile(file, encodeJson(manifest, 5));
+  };
 
   beforeAll(() => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://www.ottosensei.com");
@@ -78,6 +88,8 @@ describe("finished company pages", () => {
     publicDir = path.join(dir, "site");
     await mkdir(path.join(publicDir, "_l/a"), { recursive: true });
     await writeFile(path.join(publicDir, "_l/a/s.00000000.css"), "body{}");
+    await writeFile(path.join(publicDir, "_l/a/t.00000000.woff2"), "f");
+    await writeFile(path.join(publicDir, "_l/a/c.00000000.js"), "1");
     await writeFile(path.join(publicDir, LIVE_SCRIPT), "0");
     return () => rm(dir, { recursive: true, force: true });
   });
@@ -102,8 +114,23 @@ describe("finished company pages", () => {
       expect((await page(`${segment}/acme`)).replace(/<!--\/?email_off-->/g, "")).toBe(
         inside(await renderCompany(locale, company("acme"), FILE_ASSETS, { alerts: true })),
       );
-    expect(puts[0]).toBe("pages/assets/s.00000000.css");
+    expect(puts.slice(0, 2)).toEqual([
+      "pages/assets/t.00000000.woff2",
+      "_next/lean/t.00000000.woff2",
+    ]);
     expect(puts.at(-1)).toBe(MANIFEST);
+  });
+
+  it("sends up fonts and drawings only: no page names another script or a style file", async () => {
+    expect((await run(set(company("acme"), company("globex")))).files).toBe(2);
+    expect((await run(set(company("acme")))).files).toBe(0);
+    expect(puts.filter((key) => /\.(js|css)$/.test(key))).toEqual([]);
+    for (const key of ["en/acme", "de/acme", "en/globex"]) {
+      const named = [...(await page(key)).matchAll(/\/_l\/a\/[\w.-]+\.(?:js|css)/g)].map(
+        ([file]) => file,
+      );
+      expect(named).toEqual([LIVE_SCRIPT]);
+    }
   });
 
   it("says how many founders we know, with the way to them, and nothing when we know none", async () => {
@@ -199,14 +226,108 @@ describe("finished company pages", () => {
   it("writes the pages Google shows again at once when the page itself has changed", async () => {
     const all = set(company("acme"), company("zeta"));
     await run(all);
-    const file = path.join(dir, "private", MANIFEST);
-    const manifest = decodeJson<{ pages: Record<string, unknown[]> }>(await readFile(file));
-    for (const [key, [, day]] of Object.entries(manifest.pages)) manifest.pages[key] = ["old", day];
-    await writeFile(file, encodeJson(manifest, 5));
+    await fingerprints((_, [, day]) => ["old", day]);
     await run(all, { shown: ["en/zeta"] });
     expect(written()).toEqual([pageFile("en/zeta")]);
     await run(all, { shown: ["en/zeta"] });
     expect(written()).toEqual([]);
+  });
+
+  it("writes no page for a push that changes styles, built files' names or the pictures folder", async () => {
+    vi.stubEnv("STATIC_FILES_URL", "https://data.example");
+    vi.stubEnv("PICTURES_URL", "https://data.example/_next/pictures/aaaaaaaaaaaa");
+    try {
+      await run(set(company("acme"), company("globex"), company("initech")));
+      await run(set(company("acme"), company("globex")));
+      expect(await page("en/acme")).toContain("_next/pictures/aaaaaaaaaaaa/");
+      vi.stubEnv("PICTURES_URL", "https://data.example/_next/pictures/bbbbbbbbbbbb");
+      await writeFile(path.join(publicDir, "_l/a/s.11111111.css"), "body{margin:0}");
+      const pushed = {
+        ...TEST_ASSETS,
+        css: "/_l/a/s.11111111.css",
+        font: "/_l/a/t.11111111.woff2",
+        title: "/_l/a/n.11111111.woff2",
+        otto: { ...TEST_ASSETS.otto, worried: "/_l/a/o-worried.11111111.svg" },
+      };
+      const later = { assets: pushed, now: NOW + 30 * DAY };
+      expect(await run(set(company("acme"), company("globex")), later)).toMatchObject({
+        written: 0,
+        waiting: 0,
+      });
+      await run(set(company("acme", 13), company("globex")), later);
+      expect(new Set(slugs())).toEqual(new Set(["acme"]));
+      const html = await page("en/acme");
+      expect(html).toContain("_next/pictures/bbbbbbbbbbbb/");
+      expect(html).toContain("_next/lean/t.11111111.woff2");
+      expect(html).toContain("margin:0");
+    } finally {
+      vi.stubEnv("STATIC_FILES_URL", undefined);
+      vi.stubEnv("PICTURES_URL", undefined);
+    }
+  });
+
+  it("sends a new look out when LOOK is raised: shown pages at once, the others at their turn", async () => {
+    await run(set(company("acme"), company("zeta"), company("left")));
+    const all = set(company("acme"), company("zeta"));
+    await run(all);
+    await fingerprints((_, [mark, day]) => [mark, day, 1]);
+    expect(await run(all, { shown: ["en/zeta"] })).toMatchObject({ written: 1, waiting: 0 });
+    expect(written()).toEqual([pageFile("en/zeta")]);
+    await run(all, { shown: ["en/zeta"], now: NOW + 7 * DAY });
+    expect(slugs().sort()).toEqual([...Array(5).fill("acme"), ...Array(4).fill("zeta")]);
+    expect((await run(all, { now: NOW + 14 * DAY })).written).toBe(0);
+  });
+
+  it("books every write it makes, the files under both names and its two own files", async () => {
+    await run(set(company("acme"), company("globex")));
+    expect([booked, puts.length]).toEqual([14, 14]);
+    await run(set(company("acme")));
+    expect([booked, puts.length]).toEqual([7, 7]);
+  });
+
+  it("counts the limit by the day: a second run writes what the first left, and no more", async () => {
+    const all = set(company("a"), company("b"), company("c"));
+    expect(await run(all, { limit: 10 })).toMatchObject({ written: 10, waiting: 5 });
+    expect(await run(all, { limit: 10 })).toMatchObject({ written: 0, waiting: 5 });
+    expect(await run(all, { limit: 12 })).toMatchObject({ written: 2, waiting: 3 });
+    expect(await run(all, { limit: 10, now: NOW + DAY })).toMatchObject({ written: 3, waiting: 0 });
+  });
+
+  it("writes the changed pages Google has shown first, and keeps a third of the room for the others", async () => {
+    await run(set(company("a"), company("b"), company("c")), { now: NOW - 8 * DAY });
+    const all = set(company("a", 13), company("b", 13), company("c", 13));
+    const shown = ENABLED_LOCALES.map((locale) => `${locale.toLowerCase()}/c`);
+    expect(await run(all, { limit: 6, shown })).toMatchObject({ written: 6, waiting: 9 });
+    expect(slugs().filter((slug) => slug === "c")).toHaveLength(4);
+    expect(await run(all, { limit: 6, shown })).toMatchObject({ written: 0, waiting: 9 });
+    await run(all, { limit: 6, shown, now: NOW + DAY });
+    expect(slugs().filter((slug) => slug === "c")).toHaveLength(1);
+    expect(written()).toHaveLength(6);
+  });
+
+  it("takes over a left company's page of an older look unwritten, never one that still shows it", async () => {
+    const day = Math.floor(NOW / DAY);
+    await run(
+      set(...["acme", "globex", "hooli", "initech", "umbrella"].map((slug) => company(slug))),
+    );
+    await run(set(company("acme"), company("globex"), company("hooli")));
+    // As a run before this change left it: the "no jobs" page has one fingerprint a language.
+    await fingerprints((key, held) => {
+      const [language, slug] = key.split("/");
+      if (slug === "initech" || slug === "umbrella") return [`look-${language}`, day - 9];
+      return slug === "acme" ? held : [`own-${key}`, day - 9];
+    });
+    expect(await run(set(company("acme"), company("globex")))).toMatchObject({
+      written: 10,
+      taken: 10,
+    });
+    expect(new Set(slugs())).toEqual(new Set(["globex", "hooli"]));
+    expect(await page("en/hooli")).toContain("No open jobs here right now");
+    expect(await run(set(company("acme"), company("globex")))).toMatchObject({ written: 0 });
+    expect(await run(set(company("acme"), company("globex"), company("initech")))).toMatchObject({
+      written: 5,
+    });
+    expect(await page("en/initech")).toContain("initech");
   });
 
   it("turns a gone company's page into one that says it has no jobs, once, and back when it returns", async () => {

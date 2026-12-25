@@ -1,7 +1,7 @@
 export const OTTO_JOBS_SERVER = {
   name: "otto-jobs",
   title: "Otto Jobs",
-  version: "1.1.0",
+  version: "1.1.1",
   description:
     "Search open jobs listed on Otto Sensei and see which companies are hiring for a role or skill.",
 };

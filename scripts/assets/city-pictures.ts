@@ -1,12 +1,12 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
+import { readyJson } from "@/features/board/components/data/ask";
 
 // Commons limits downloads: one photo a minute, and twelve refusals in a row end the run.
 
 const LIST = "src/data/places/city-photos.json";
 const OUT = "public/board/cities";
 const AGENT = { "User-Agent": "city-photos/1.0" };
-const SITE = "https://data.ottosensei.com";
 const only = process.argv.slice(2);
 
 const pause = (seconds: number) => new Promise((done) => setTimeout(done, seconds * 1000));
@@ -15,13 +15,12 @@ type Photos = { source: string; columns: string; saved?: string; rows: string };
 const photos = JSON.parse(readFileSync(LIST, "utf8")) as Photos;
 const rows = new Map(photos.rows.split("\n").map((row) => [row.split("|")[0]!, row.split("|")]));
 
+// The site's own reader: it knows both layouts of a run's answers.
 async function onMap(): Promise<string[]> {
-  const { version } = (await (await fetch(`${SITE}/answers.json`)).json()) as { version: string };
-  const res = await fetch(`${SITE}/v/${version}/answers/places/agng9c7u9n.json`);
-  const { answers } = (await res.json()) as {
-    answers: Record<string, { cities: { id: number }[] }>;
-  };
-  return answers["places?"]!.cities.map(({ id }) => String(id));
+  type Places = { answers: Record<string, { cities: { id: number }[] }> };
+  const read = await readyJson<Places>("places/agng9c7u9n.json");
+  if (!read) throw new Error("The newest run's answer for the map could not be read.");
+  return read.answers["places?"]!.cities.map(({ id }) => String(id));
 }
 
 function save() {

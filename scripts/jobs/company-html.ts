@@ -107,7 +107,8 @@ async function main() {
   });
   console.log(
     `company html: ${stats.written} of ${stats.pages} pages written (${(stats.bytes / 1024 ** 2).toFixed(1)} MB), ` +
-      `${stats.waiting} changed ones wait for the next run, ${stats.on} of ${stats.companies} companies have one, ${stats.gone} gone pages, ` +
+      `${stats.files} page files written, ${stats.taken} pages of companies that left kept unwritten, ` +
+      `${stats.waiting} changed ones wait for a later day, ${stats.on} of ${stats.companies} companies have one, ${stats.gone} gone pages, ` +
       `facts known for ${abouts.size} companies, founders for ${founders.size}, logos for ${logos}, ` +
       `in ${Math.round((Date.now() - started) / 1000)}s; ${egressLine()}.`,
   );

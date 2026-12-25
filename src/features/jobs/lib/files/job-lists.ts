@@ -39,7 +39,7 @@ import { SEO_PATHS } from "@/content/paths";
 import { SITEMAP_CACHE, urlsetXml } from "@/lib/seo/job-sitemaps";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { eachAtOnce } from "@/lib/r2/at-once";
-import { hashOf, itsTurn, movedPage, pageAssets } from "./company-html";
+import { daysFrom, hashOf, movedPage, pageAssets } from "./company-html";
 import type { FileSink } from "./sink";
 
 export const LIST_PREFIX = "pages/jobs";
@@ -47,8 +47,9 @@ export const LISTS_SITEMAP = `${LIST_PREFIX}/sitemap.xml`;
 export const LISTS_MANIFEST = "job-lists/manifest.br";
 const CACHE = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400";
 
+// A list is written again when its page is this many days old: a day for a big one.
 const BUSY_LIST = 1_000;
-const REST_DAYS = 4;
+const REST_DAYS = 7;
 
 // "<hash> <day written>", "<hash>" alone in old runs, or "moved".
 type Manifest = { assets: string[]; pages: Record<string, string> };
@@ -63,6 +64,7 @@ export type JobListStats = {
   repeats: number;
   jobs: number;
   bytes: number;
+  files: number;
 };
 export type ListSource = {
   countOf: CountOf;
@@ -241,10 +243,20 @@ export async function exportJobLists(
     (page) => !live.has(page),
   );
 
+  const today = new Date(now).toISOString().slice(0, 10);
+  const due = (list: (typeof lists)[number]) => {
+    const [, written] = last.pages[list.path]?.split(" ") ?? [];
+    return daysFrom(written, today) >= (list.total < BUSY_LIST ? REST_DAYS : 1);
+  };
+  const moving = gone.filter((page) => last.pages[page] !== "moved");
   const files = await pageAssets(publicDir, last.assets);
-  await sink.begin(lists.length * 40 * 1024, lists.length + gone.length + files.fresh.length + 3);
+  // Booked as written: a page in place of an older one adds no bytes, one not due is no write.
+  await sink.begin(
+    lists.filter(({ path: page }) => !had.has(page)).length * 40 * 1024,
+    lists.filter(due).length + moving.length + files.fresh.length * 2 + 3,
+  );
   // Every file a page links to goes up before the page.
-  await files.upload(sink);
+  const sent = (await files.upload(sink)).length;
 
   const stats: JobListStats = {
     lists: lists.length,
@@ -253,8 +265,8 @@ export async function exportJobLists(
     repeats: instead.size,
     jobs,
     bytes: 0,
+    files: sent,
   };
-  const today = new Date(now).toISOString().slice(0, 10);
   const pages: Record<string, string> = {};
   const put = async (file: string, html: string) => {
     const body = Buffer.from(keepEmails(html));
@@ -271,12 +283,7 @@ export async function exportJobLists(
     const html = inside(drawn);
     const before = last.pages[list.path];
     const hash = hashOf(html);
-    if (
-      before &&
-      before !== "moved" &&
-      (before.split(" ")[0] === hash ||
-        (list.total < BUSY_LIST && !itsTurn(list.path, now, REST_DAYS)))
-    ) {
+    if (before && (!due(list) || before.split(" ")[0] === hash)) {
       pages[list.path] = before;
       return;
     }

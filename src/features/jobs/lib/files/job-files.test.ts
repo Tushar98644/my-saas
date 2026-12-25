@@ -40,7 +40,7 @@ import { exportJobFiles } from "./export";
 import { exportReadyAnswers } from "./ready-answers";
 import { decodeScan, encodeScan, packEntries, unpackEntries, type MetaFile } from "./format";
 import { scanOf } from "./scan-of";
-import { localSink, r2Sink, BucketFullError, type FileSink } from "./sink";
+import { localSink, r2Sink, heldBytes, BucketFullError, PUBLIC_HELD, type FileSink } from "./sink";
 import { jobFiles, matchingFiles, regionFiles, resetJobFiles, sourceFromEnv } from "./read";
 import { CARD_SHARDS, OLD_SHARDS_IN_FILE, SHARDS_IN_FILE, versionOf, wordFile } from "./layout";
 
@@ -86,6 +86,7 @@ describe("formats", () => {
 function fakeS3(secret: string) {
   const objects = new Map<string, Buffer>();
   const puts: string[] = [];
+  const lists: string[] = [];
   const server = http.createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -127,6 +128,7 @@ function fakeS3(secret: string) {
         objects.delete(`${bucket}/${key}`);
         res.writeHead(204).end();
       } else if (url.searchParams.get("list-type") === "2") {
+        lists.push(bucket!);
         const items = [...objects]
           .filter(([name]) => name.startsWith(`${bucket}/`))
           .map(
@@ -145,7 +147,7 @@ function fakeS3(secret: string) {
       }
     });
   });
-  return { server, objects, puts };
+  return { server, objects, puts, lists };
 }
 
 describe("R2 client and upload guard", () => {
@@ -176,6 +178,7 @@ describe("R2 client and upload guard", () => {
   it("uploads nothing when the buckets would pass the limit", async () => {
     const client = new R2Client({ endpoint, accessKeyId: "key", secretAccessKey: "secret" });
     const sink = r2Sink(client, 4, 100);
+    await heldBytes(client);
     const before = s3.puts.length;
     await expect(sink.begin(96, 1)).rejects.toBeInstanceOf(BucketFullError);
     await expect(sink.put("public", "x", Buffer.from("x"))).rejects.toThrow(/begin/);
@@ -184,6 +187,60 @@ describe("R2 client and upload guard", () => {
     await roomy.begin(10, 1);
     await roomy.put("private", "v/x/links/1.br", Buffer.from("x"));
     expect(s3.objects.has("otto-jobs-private/v/x/links/1.br")).toBe(true);
+  });
+
+  it("lists the public bucket for its size once in 7 days, or when the kept size can't be read", async () => {
+    const client = new R2Client({ endpoint, accessKeyId: "key", secretAccessKey: "secret" });
+    const note = `otto-jobs-private/${PUBLIC_HELD}`;
+    const sizeOf = (bucket: string) =>
+      [...s3.objects].reduce((sum, [name, bytes]) => {
+        return name.startsWith(`${bucket}/`) ? sum + bytes.length : sum;
+      }, 0);
+    const kept = () => JSON.parse(String(s3.objects.get(note))) as { bytes: number; at: number };
+    const held = async () => {
+      s3.lists.length = 0;
+      const bytes = await heldBytes(client);
+      return { bytes, lists: [...s3.lists].sort() };
+    };
+    s3.objects.delete(note);
+    expect((await held()).lists).toEqual(["otto-jobs", "otto-jobs-private"]);
+    const first = sizeOf("otto-jobs");
+    expect(kept().bytes).toBe(first);
+
+    await client.put("otto-jobs", "company/new.html", Buffer.from("a page"));
+    expect(await held()).toEqual({
+      bytes: first + sizeOf("otto-jobs-private"),
+      lists: ["otto-jobs-private"],
+    });
+
+    const old = { bytes: first, at: Date.now() - 8 * DAY };
+    for (const stale of [JSON.stringify(old), "not json", JSON.stringify({ at: Date.now() })]) {
+      s3.objects.set(note, Buffer.from(stale));
+      expect((await held()).lists).toEqual(["otto-jobs", "otto-jobs-private"]);
+      expect(kept().bytes).toBe(first + 6);
+      expect(Date.now() - kept().at).toBeLessThan(DAY);
+    }
+    s3.objects.delete("otto-jobs/company/new.html");
+  });
+
+  it("books a writer's whole plan in one usage note, also on the day it lists the public bucket again", async () => {
+    const client = new R2Client(
+      { endpoint, accessKeyId: "key", secretAccessKey: "secret" },
+      { usageBucket: "otto-jobs-private" },
+    );
+    s3.objects.delete(`otto-jobs-private/${PUBLIC_HELD}`);
+    const sink = r2Sink(client, 4, 1_000_000);
+    const before = s3.puts.length;
+    await sink.begin(10, 60);
+    await Promise.all(
+      Array.from({ length: 60 }, (_, n) =>
+        sink.put("private", `v/x/planned/${n}`, Buffer.from("x")),
+      ),
+    );
+    const notes = s3.puts.slice(before).filter((key) => key.includes("/usage/"));
+    // 60 planned files and the kept size's own file.
+    expect(notes.map((key) => key.replace(/^.*_/, ""))).toEqual(["61"]);
+    expect(s3.objects.has(`otto-jobs-private/${PUBLIC_HELD}`)).toBe(true);
   });
 });
 
@@ -556,10 +613,11 @@ describe("job files match the database", () => {
     dir = await mkdtemp(path.join(os.tmpdir(), "job-files-"));
     const written: { bucket: string; key: string; bytes: Uint8Array }[] = [];
     const sink = localSink(dir);
+    let planned = 0;
     await exportJobFiles(
       db,
       {
-        begin: sink.begin,
+        begin: async (_bytes, files) => void (planned = files),
         put: async (bucket, key, bytes, meta) => {
           written.push({ bucket, key, bytes });
           await sink.put(bucket, key, bytes, meta);
@@ -567,6 +625,8 @@ describe("job files match the database", () => {
       },
       { now: NOW, run: "test" },
     );
+    // Past its plan a writer books a second usage note, which is one more write.
+    expect(planned).toBe(written.length);
     const { readJsonFile, unbrotli } = await import("./format");
     const fileAt = (end: string) => written.find(({ key }) => key.endsWith(end))!;
     const { bundles } = readJsonFile<MetaFile>(fileAt("/meta.br").bytes);
@@ -581,7 +641,7 @@ describe("job files match the database", () => {
     }
     for (const kind of ["links", "posts", "company-pages"] as const) {
       const files = written.filter(({ key }) => key.includes(`/${kind}/`));
-      expect(files).toHaveLength(256 / SHARDS_IN_FILE);
+      expect(files).toHaveLength(Math.ceil(256 / SHARDS_IN_FILE));
       expect(bundles![kind]).toHaveLength(256);
     }
     for (const [file, from, length] of Object.values(bundles!.words)) {
@@ -590,7 +650,7 @@ describe("job files match the database", () => {
     }
     expect(parts.some(({ bytes }) => unbrotli(bytes).includes("Backend Engineer"))).toBe(true);
     // R2's free plan counts every file written.
-    expect(written.length).toBeLessThan(120);
+    expect(written.length).toBeLessThan(40);
     // The whole job list would be one download for a scraper: only the pointer is public.
     const open = written.filter(({ bucket }) => bucket === "public");
     expect(open.map(({ key }) => key)).toEqual(["latest.json"]);
@@ -709,6 +769,7 @@ describe("job files match the database", () => {
       ({ version, meta: { bundles } }) as unknown as Parameters<typeof privateShard>[0];
     for (const [per, said] of [
       [SHARDS_IN_FILE, { per: SHARDS_IN_FILE }],
+      [128, { per: 128 }],
       [OLD_SHARDS_IN_FILE, {}],
     ] as const) {
       const links = Array.from({ length: per + 1 }, () => 0);

@@ -1,3 +1,5 @@
+import { promisify } from "node:util";
+import { gzip } from "node:zlib";
 import type { Db } from "@/db/client";
 import { boardPage, type BoardResponse } from "@/features/board/lib/board";
 import {
@@ -39,6 +41,7 @@ import {
   READY_SIZES,
   SUGGEST_FILE,
   type NewestAnswers,
+  type PackedParts,
   type ReadyAnswers,
   type ReadyCities,
   type ReadyCompanies,
@@ -50,7 +53,7 @@ import { countNames, suggestFileOf, type NameCounts } from "@/features/board/lib
 import type { SuggestFile } from "@/features/board/lib/suggest-match";
 import { listAt } from "@/features/jobs/lib/lists/lists";
 import { eachAtOnce } from "@/lib/r2/at-once";
-import { brotliAside, jsonFile } from "./format";
+import { brotliAside, jsonFile, jsonFileAside } from "./format";
 import { LISTS_MANIFEST, openLists } from "./job-lists";
 import { jobRun, privateObject } from "./read";
 import type { FileSink } from "./sink";
@@ -59,6 +62,12 @@ import type { FileSink } from "./sink";
 const CACHE = "public, max-age=3600, s-maxage=86400, no-transform";
 // As long as a browser goes by it, so a Cloudflare place reads the bucket 288 times a day at most.
 const NEWEST_CACHE = "public, max-age=300";
+// A packed run's list: each writing of a run names its own, so it never changes.
+const LIST_CACHE = "public, max-age=31536000, immutable, no-transform";
+const gzipAside = promisify(gzip);
+// The four kinds with many files have one each, the small ones share one, and their list.
+const PACKED_KINDS = /^(board|company|city|salaries)\//;
+const PACKED_FILES = 6;
 const ROLES = 250;
 const PLACES = 200;
 const TOP_COUNTRIES = 12;
@@ -173,17 +182,27 @@ export function commonQuestions(
   return lists;
 }
 
+// Packed, as base64 so they pass between processes.
+export type Blocks = {
+  // By group: its companies' first pages of jobs.
+  jobs: Record<number, string>;
+  // By file name: the answers of a run that keeps each kind's files in one.
+  answers: Record<string, string>;
+};
 export type AnswersPart = {
   at: number;
   of: number;
   exchange: (mine: NameCounts) => Promise<readonly NameCounts[]>;
   others: () => Promise<void>;
+  // A helper hands its blocks over; the first process gets every process's.
+  blocks?: (mine: Blocks) => Promise<readonly Blocks[]>;
 };
 const ALONE: AnswersPart = {
   at: 0,
   of: 1,
   exchange: async (mine) => [mine],
   others: async () => {},
+  blocks: async (mine) => [mine],
 };
 
 export async function exportReadyAnswers(
@@ -219,15 +238,23 @@ export async function exportReadyAnswers(
   log(`${questions.board.length} board questions, ${lists.length} job lists among them`);
 
   const stats: ReadyStats = { answers: 0, companies: 0, bytes: 0 };
+  // Switched on, the companies' first pages of jobs go inside the members' pages file, not a file a group.
+  const inside = part.blocks && process.env.COMPANY_JOBS_PACKED === "1";
+  // Switched on, a kind's answers go end to end in one file, each gzip by itself: a browser unpacks no part of Brotli.
+  const packed = part.blocks && process.env.READY_PACKED === "1";
+  const handOver = inside || packed ? part.blocks : undefined;
+  const blocks: Blocks = { jobs: {}, answers: {} };
   let waiting: Promise<void>[] = [];
   const send = async (file: string, text: string) => {
-    const bytes = await brotliAside(text, QUALITY, true);
+    const bytes = await (packed ? gzipAside(text, { level: 9 }) : brotliAside(text, QUALITY, true));
     stats.bytes += bytes.length;
-    await sink.put("public", ofRun(version, file), bytes, {
-      type: "application/json",
-      cache: CACHE,
-      encoding: "br",
-    });
+    if (packed) blocks.answers[file] = bytes.toString("base64");
+    else
+      await sink.put("public", ofRun(version, file), bytes, {
+        type: "application/json",
+        cache: CACHE,
+        encoding: "br",
+      });
   };
   const put = async (file: string, value: unknown) => {
     waiting.push(send(file, JSON.stringify(value)));
@@ -265,8 +292,16 @@ export async function exportReadyAnswers(
   const { cities } = (await ANSWER.places(new URLSearchParams(), now)) as { cities: PlaceCity[] };
   for (const city of cities) want("board", cityJobs(city.where)).cities.push(city);
   const answering = [...tasks.values()].filter((_, i) => i % part.of === part.at);
-  const files = answering.length + answering.filter((task) => task.companies.length).length + 4;
-  await sink.begin(files * 20_000, files);
+  const jobFiles = answering.filter((task) => task.companies.length).length;
+  // Packed, the first process alone writes them: a file a kind and their list.
+  const answerFiles = packed ? (part.at ? 0 : PACKED_FILES) : answering.length;
+  // Both switched on, a helper writes nothing: it asks for no room, and the first process plans its bytes.
+  const handsAll = packed && inside;
+  if (!(handsAll && part.at))
+    await sink.begin(
+      (answering.length + jobFiles + 4) * 20_000 * (handsAll ? part.of : 1),
+      answerFiles + (inside ? 0 : jobFiles) + 4,
+    );
   if (part.at === 0) await put(SUGGEST_FILE, names);
   await eachAtOnce(answering, async ({ file, name, asked: list, companies, cities: here }) => {
     const made: ReadyAnswers<unknown> &
@@ -297,7 +332,8 @@ export async function exportReadyAnswers(
         )) as BoardResponse;
       const bytes = await brotliAside(JSON.stringify(jobs), QUALITY, true);
       stats.bytes += bytes.length;
-      await sink.put("private", `v/${version}/${companyJobsFile(companies[0]!)}`, bytes);
+      if (inside) blocks.jobs[companyShard(companies[0]!)] = bytes.toString("base64");
+      else await sink.put("private", `v/${version}/${companyJobsFile(companies[0]!)}`, bytes);
     }
     for (const detail of await Promise.all(companies.map((one) => boardCompany(noDb, one, now))))
       if (detail) made.companies![detail.slug] = detail;
@@ -305,25 +341,73 @@ export async function exportReadyAnswers(
     stats.answers += list.length + companies.length;
     await put(file, made);
   });
+  await Promise.all(waiting);
+  let packedList: string | undefined;
   if (part.at === 0) {
     const { index, pages } = await memberPages(questions.board.filter(hasMemberPages), now);
-    await sink.put("private", `v/${version}/${MEMBER_PAGES.pages}`, pages);
+    const parts = [pages];
+    const handed = (await handOver?.(blocks)) ?? [];
+    if (packed) {
+      packedList = await putPacked(sink, version, now, handed);
+      log(`the answers' files packed, their list ${packedList}`);
+    }
+    if (inside) {
+      const all: Blocks["jobs"] = Object.assign({}, ...handed.map(({ jobs }) => jobs));
+      for (let group = 0; group < READY_SIZES.companies; group++)
+        parts.push(Buffer.from(all[group] ?? "", "base64"));
+      let end = 0;
+      index.companies = parts.map(({ length }) => (end += length));
+      log(`${end - pages.length} bytes of companies' jobs inside the members' pages file`);
+    }
+    await sink.put("private", `v/${version}/${MEMBER_PAGES.pages}`, Buffer.concat(parts));
     await sink.put("private", `v/${version}/${MEMBER_PAGES.index}`, jsonFile(index));
     done(`${pages.length} bytes of members' pages`);
-  }
-  await Promise.all(waiting);
+  } else await handOver?.(blocks);
   done(`${stats.answers} answers and ${stats.companies} companies in ${answering.length} files`);
 
   // Last, so the browser never looks for an answer that isn't there yet.
   if (part.at === 0) {
     await part.others();
-    const newest: NewestAnswers = { version, at: now, sizes: READY_SIZES };
+    const newest: NewestAnswers = { version, at: now, sizes: READY_SIZES, packed: packedList };
     await sink.put("public", NEWEST_ANSWERS, Buffer.from(JSON.stringify(newest)), {
       type: "application/json",
       cache: NEWEST_CACHE,
     });
   }
   return stats;
+}
+
+// Returns the list's name: with the time in it, a run written again never changes a file a browser holds.
+async function putPacked(
+  sink: FileSink,
+  version: string,
+  now: number,
+  handed: readonly Blocks[],
+): Promise<string> {
+  const all: Blocks["answers"] = Object.assign({}, ...handed.map(({ answers }) => answers));
+  const at = `packed/${now.toString(36)}`;
+  const files = new Map<string, { parts: Buffer[]; end: number }>();
+  const list: PackedParts = {};
+  for (const name of Object.keys(all).sort()) {
+    const file = `${at}.${PACKED_KINDS.exec(name)?.[1] ?? "more"}.bin`;
+    const bytes = Buffer.from(all[name]!, "base64");
+    const held = files.get(file) ?? { parts: [], end: 0 };
+    files.set(file, held);
+    held.parts.push(bytes);
+    list[name] = [file, held.end, (held.end += bytes.length)];
+  }
+  // No content-encoding: with one, the CDN gives the whole file to a reader who asks for a part.
+  for (const [file, { parts }] of files)
+    await sink.put("public", ofRun(version, file), Buffer.concat(parts), {
+      type: "application/octet-stream",
+      cache: CACHE,
+    });
+  await sink.put("public", ofRun(version, `${at}.json`), await jsonFileAside(list, QUALITY), {
+    type: "application/json",
+    cache: LIST_CACHE,
+    encoding: "br",
+  });
+  return `${at}.json`;
 }
 
 export async function memberPages(searches: readonly string[], now: number) {
