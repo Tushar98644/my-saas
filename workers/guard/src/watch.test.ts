@@ -4,6 +4,9 @@ import { run } from "./index";
 import { blocks, EXEMPT } from "./rules";
 import { manyAddresses, START, world, type Source, type World } from "./testing";
 
+// Hours of traffic are played minute by minute: 27 to 40 seconds a test on GitHub, by machine.
+vi.setConfig({ testTimeout: 120_000 });
+
 const CHROME = "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";
 const PAGES = Array.from({ length: 60 }, (_, i) => `/companies/employer-${i}`);
 

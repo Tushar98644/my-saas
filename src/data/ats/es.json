@@ -33,7 +33,7 @@
       "spot": "El empleo suele estar en jobs.smartrecruiters.com o careers.smartrecruiters.com."
     },
     "workable": {
-      "what": "Workable es un software de selección (un sistema de seguimiento de candidatos, o ATS) que los empleadores usan para publicar empleos y filtrar candidatos. Acepta currículums de hasta 5 MB, y una respuesta eliminatoria te descalifica sin avisarte. Si el empleador usa su agente de IA, este te puntúa según los requisitos del puesto.",
+      "what": "Workable es un software de selección (un sistema de seguimiento de candidatos, o ATS) que los empleadores usan para publicar empleos y filtrar candidatos. Acepta currículums de hasta 5 MB, y una respuesta eliminatoria te descalifica sin avisarte. Si el empleador usa su agente de IA, este te puntúa según los requisitos del puesto y puede descalificarte si no cumples uno que el empleador marcó como obligatorio.",
       "spot": "El formulario suele estar en apply.workable.com."
     },
     "bamboohr": {
@@ -114,10 +114,10 @@
         }
       },
       {
-        "fact": "Lever dice que los currículums los siguen valorando personas: los reclutadores saltan, avanzan o archivan a cada candidato.",
+        "fact": "La IA de Lever puede mostrar primero a los reclutadores sus mejores candidatos. Lever dice que los reclutadores siguen teniendo la última palabra.",
         "todo": "Pon cerca del principio lo que mejor encaje con el puesto.",
         "source": {
-          "label": "Blog de Lever"
+          "label": "Lever"
         }
       }
     ],
@@ -338,7 +338,7 @@
         }
       },
       {
-        "fact": "Cuando un empleador usa el Workable Agent, este te puntúa según los requisitos del equipo, y los indispensables cuentan el doble.",
+        "fact": "Cuando un empleador usa el Workable Agent, este te puntúa según los requisitos del equipo, y los indispensables cuentan el doble. El empleador también puede hacer que descalifique a los candidatos que no cumplan un requisito marcado como “Disqualify if not met”.",
         "todo": "Muestra con palabras claras cada requisito indispensable que cumples.",
         "source": {
           "label": "Centro de ayuda de Workable"

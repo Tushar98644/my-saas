@@ -175,7 +175,7 @@ export const VerifyCodeSchema = z.object({
   email: z.email().max(254),
   code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code."),
 });
-export type VerifyCodeResponse = { ok: true; user: SessionUser };
+export type VerifyCodeResponse = { ok: true; user: SessionUser; me?: Omit<MeResponse, "ok"> };
 
 export type MeResponse = {
   ok: true;

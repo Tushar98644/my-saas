@@ -13,6 +13,7 @@ import { useOwnCounts } from "../search/use-own-counts";
 import { sampleFit } from "../tour/sample-resume";
 import { useNarrow } from "../ui/sheet";
 import type { BoardJob, BoardQuery, BoardResponse } from "../data/types";
+import { forgetResume } from "../data/queries";
 import { useBoard } from "../search/use-board";
 import { useBest, useFit } from "../search/use-fit";
 import { useListJob } from "./use-list-job";
@@ -66,22 +67,32 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
     () => toast({ title: t.failed, description: words.t.checkConnection, variant: "error" }),
     [t.failed, words.t.checkConnection],
   );
+  // Open at once: the button shows its press while the jobs are on their way, and a failure closes it.
   const loadSaved = useCallback(
-    (id: string) =>
-      client.fetchQuery(savedJobsQuery(id)).then(() => setSavedOpen(true), loadFailed),
+    (id: string) => {
+      setSavedOpen(true);
+      return client.fetchQuery(savedJobsQuery(id)).catch(() => {
+        setSavedOpen(false);
+        loadFailed();
+      });
+    },
     [client, loadFailed],
   );
   const showSaved = () => {
     if (savedOpen) setSavedOpen(false);
     else if (userId) void loadSaved(userId);
   };
-  const { pro } = viewer;
+  const { pro, loading: unknown } = viewer;
+  useEffect(() => {
+    if (!unknown && !userId) forgetResume();
+  }, [unknown, userId]);
   useEffect(() => {
     if (!userId || takeFromAddress("alert") === null) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
     setAlert({ before: takeAlert() });
   }, [userId]);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
     if (userId && takeFromAddress("saved") !== null) void loadSaved(userId);
   }, [userId, loadSaved]);
 
@@ -100,13 +111,16 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
   }, []);
   const { query, data, applied } = state;
   const pageIds = useMemo(() => (data?.jobs ?? []).map((j) => j.id), [data]);
-  const fit = useFit(data || !state.loading ? pageIds : null, sample ? null : userId);
+  // An old copy's jobs are not asked about: the one question about the fit waits for the new ones.
+  const shownIds = state.old || (!data && state.loading) ? null : pageIds;
+  const fit = useFit(shownIds, sample ? null : userId);
   const byFit = fitSort && fit.hasResume === true && !sample;
   const best = useBest(userId, applied, !state.loading);
 
   const searching =
     !!applied.q.trim() || !!applied.where.trim() || filterChips(applied, words).length > 0;
-  const waiting = useSlow(byFit ? best.loading : state.loading && !savedJobs);
+  const savedOn = savedOpen && userId !== null;
+  const waiting = useSlow(savedOn ? !savedJobs : byFit ? best.loading : state.loading);
   const bestSearch = byFit && pro && searching;
   const bestList = byFit && !bestSearch;
   const bestData = byFit ? best.data : null;
@@ -157,6 +171,7 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
   };
   const turn = (page: number) => {
     open.openOne(null);
+    setSavedOpen(false);
     toTop();
     if (byFit) best.load(page);
     else void board.turn(page);
@@ -200,7 +215,7 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
     pageNow,
     pageCount,
     locked,
-    saved: { jobs: savedJobs, toggle: showSaved },
+    saved: { jobs: savedJobs, on: savedOn, toggle: showSaved },
     fit: { mine: fit, of: fitOf, real: realFit, ask: fitAsk, setAsk: setFitAsk },
     best: { ...best, on: byFit, list: bestList, search: bestSearch, data: bestData },
     sortBy,

@@ -11,10 +11,14 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/components/ui/toast";
+import { dismissToast, toast } from "@/components/ui/toast";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
-import { APPLICATION_LIMITS, type Application } from "@/features/applications/lib/schema";
+import {
+  APPLICATION_LIMITS,
+  type Application,
+  type CreateApplicationBody,
+} from "@/features/applications/lib/schema";
 import { cn } from "@/lib/utils";
 import { APPLICATION_STATUSES, isApplicationStatus } from "@/features/applications/lib/status";
 import { copyJobId } from "@/features/applications/lib/thread";
@@ -44,24 +48,70 @@ export type ApplicationDialogProps = {
   onClose: () => void;
 };
 
+type Refused = {
+  key: string;
+  target: ApplicationDialogTarget;
+  values: ApplicationFormValues;
+  failure: string;
+};
+
 export function ApplicationDialog({ target, resumes, onClose }: ApplicationDialogProps) {
   const { dialog } = useMessages("applications");
-  const fromCard = target?.kind === "add" && target.resumeId !== null;
+  // Saves refused after the dialog closed: each opens again as it was, with the reason.
+  const [refused, setRefused] = useState<readonly Refused[]>([]);
+  const again = target ? undefined : refused[0];
+  const shown = target ?? again?.target ?? null;
+  const idle = useRef(false);
+  useEffect(() => {
+    idle.current = shown === null;
+    return () => {
+      idle.current = false;
+    };
+  }, [shown]);
+  const fromCard = shown?.kind === "add" && shown.resumeId !== null;
+
+  function close() {
+    if (again) setRefused((list) => list.slice(1));
+    onClose();
+  }
+
+  function refuse(from: ApplicationDialogTarget, values: ApplicationFormValues, error: unknown) {
+    const failure = errorMessage(error);
+    setRefused((list) => [...list, { key: crypto.randomUUID(), target: from, values, failure }]);
+    if (!idle.current) toast({ title: failure, variant: "error" });
+  }
+
+  function add(
+    body: CreateApplicationBody,
+    from: ApplicationDialogTarget,
+    values: ApplicationFormValues,
+  ) {
+    const added = toast({ title: dialog.added, description: body.company, variant: "success" });
+    close();
+    addApplication(body).catch((error: unknown) => {
+      dismissToast(added);
+      refuse(from, values, error);
+    });
+  }
+
   return (
     <Dialog
-      open={target !== null}
+      open={shown !== null}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) close();
       }}
-      title={target?.kind === "edit" ? dialog.edit : fromCard ? dialog.markApplied : dialog.add}
-      description={target?.kind === "edit" ? dialog.editNote : dialog.addNote}
+      title={shown?.kind === "edit" ? dialog.edit : fromCard ? dialog.markApplied : dialog.add}
+      description={shown?.kind === "edit" ? dialog.editNote : dialog.addNote}
     >
-      {target ? (
+      {shown ? (
         <ApplicationForm
-          key={target.kind === "edit" ? target.application.id : `add-${target.key}`}
-          target={target}
+          key={again?.key ?? (shown.kind === "edit" ? shown.application.id : `add-${shown.key}`)}
+          target={shown}
+          again={again}
           resumes={resumes}
-          onClose={onClose}
+          onAdd={add}
+          onRefused={refuse}
+          onClose={close}
         />
       ) : null}
     </Dialog>
@@ -78,11 +128,21 @@ function readDraft(): JobDraft | null {
 
 function ApplicationForm({
   target,
+  again,
   resumes,
+  onAdd,
+  onRefused,
   onClose,
 }: {
   target: ApplicationDialogTarget;
+  again: Refused | undefined;
   resumes: readonly Resume[];
+  onAdd: (
+    body: CreateApplicationBody,
+    from: ApplicationDialogTarget,
+    values: ApplicationFormValues,
+  ) => void;
+  onRefused: (from: ApplicationDialogTarget, values: ApplicationFormValues, error: unknown) => void;
   onClose: () => void;
 }) {
   const t = useMessages("applications");
@@ -96,21 +156,30 @@ function ApplicationForm({
   );
   const choices = useMemo(() => versionChoices(resumes), [resumes]);
   const [draft] = useState(readDraft);
-  const [values, setValues] = useState<ApplicationFormValues>(() =>
-    target.kind === "edit"
-      ? formFromApplication(target.application)
-      : emptyForm(Date.now(), target.resumeId ? (byId.get(target.resumeId) ?? null) : null, draft),
+  const [values, setValues] = useState<ApplicationFormValues>(
+    () =>
+      again?.values ??
+      (target.kind === "edit"
+        ? formFromApplication(target.application)
+        : emptyForm(
+            Date.now(),
+            target.resumeId ? (byId.get(target.resumeId) ?? null) : null,
+            draft,
+          )),
   );
   const [errors, setErrors] = useState<FormErrors>({});
-  const [saving, setSaving] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(again?.failure ?? null);
   const [today] = useState(() => toDateInput(Date.now()));
   const [saved, setSaved] = useState<"idle" | "waiting" | "saved">("idle");
   const editing = target.kind === "edit" ? target.application : null;
   const latest = useRef<Application | null>(editing);
+  const lastSent = useRef<ApplicationFormValues | null>(null);
+  const closed = useRef(false);
   const timer = useRef<number | undefined>(undefined);
   const [moreOpen, setMoreOpen] = useState(
-    () => target.kind === "add" && values.resumeId === "" && resumes.length > 0,
+    () =>
+      again !== undefined ||
+      (target.kind === "add" && values.resumeId === "" && resumes.length > 0),
   );
   const [hadResumes, setHadResumes] = useState(resumes.length > 0);
   if (!hadResumes && resumes.length > 0) {
@@ -152,13 +221,17 @@ function ApplicationForm({
       setSaved("saved");
       return;
     }
+    lastSent.current = next;
     try {
       latest.current = await changeApplication(base, patch);
       setFailure(null);
       setSaved("saved");
     } catch (error) {
+      // A newer save carries this change too, and speaks for both.
+      if (lastSent.current !== next) return;
       setFailure(errorMessage(error));
       setSaved("idle");
+      if (closed.current) onRefused({ kind: "edit", application: base }, next, error);
     }
   }
 
@@ -170,7 +243,13 @@ function ApplicationForm({
     if (next) void autosave(next);
   }
   const flushOnClose = useEffectEvent(flush);
-  useEffect(() => () => flushOnClose(), []);
+  useEffect(() => {
+    closed.current = false;
+    return () => {
+      closed.current = true;
+      flushOnClose();
+    };
+  }, []);
 
   function changed(next: ApplicationFormValues) {
     if (!editing) return;
@@ -194,9 +273,10 @@ function ApplicationForm({
     else setValues((current) => switchResume(current, previous, next, draft));
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (editing) {
+      if (failure) pending.current = values;
       flush();
       onClose();
       return;
@@ -210,19 +290,11 @@ function ApplicationForm({
       );
       return;
     }
-    setSaving(true);
-    setFailure(null);
-    try {
-      await addApplication({
-        ...result.body,
-        jobId: copyJobId(byId.get(result.body.resumeId ?? "")),
-      });
-      toast({ title: dialog.added, description: result.body.company, variant: "success" });
-      onClose();
-    } catch (error) {
-      setFailure(errorMessage(error));
-      setSaving(false);
-    }
+    onAdd(
+      { ...result.body, jobId: copyJobId(byId.get(result.body.resumeId ?? "")) },
+      target,
+      values,
+    );
   }
 
   const showMore = editing !== null || moreOpen;
@@ -343,11 +415,7 @@ function ApplicationForm({
             {dialog.cancel}
           </Button>
         )}
-        <Button
-          type="submit"
-          loading={saving}
-          data-autofocus={values.company !== "" ? true : undefined}
-        >
+        <Button type="submit" data-autofocus={values.company !== "" ? true : undefined}>
           {editing ? dialog.done : dialog.addButton}
         </Button>
       </div>

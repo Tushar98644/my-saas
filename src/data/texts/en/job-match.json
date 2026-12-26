@@ -33,7 +33,7 @@
     },
     "stored": {
       "question": "Is my resume stored?",
-      "answer": "No. Pasted text is checked in your browser and never leaves it. An uploaded file goes to our server so its text can be read, the way hiring software reads it, and is then thrown away. A job link goes to our server too, which opens the post and sends its text back. You don't need an account."
+      "answer": "No. Pasted text is checked in your browser and never leaves it. An uploaded file goes to our server so its text can be read, the way hiring software reads it, and is then thrown away. A job link goes to our server too, which opens the post and sends its text back. The resume from your last check stays in your browser tab until you clear it or close the tab. You don't need an account."
     },
     "tailoring": {
       "question": "Can Otto Sensei tailor my resume to a job description?",

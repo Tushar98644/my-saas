@@ -4,6 +4,7 @@ import { Copy, PenLine } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { copyText } from "@/components/ui/copy-text";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useFormat, useMessages } from "@/i18n/client";
 import type { Format } from "@/i18n/intl";
 import type { Resume } from "@/features/resume/lib/schema";
@@ -55,7 +56,7 @@ export function LettersCard({
   pro,
   onWrite,
 }: {
-  letters: HubLetter[];
+  letters: HubLetter[] | null;
   now: number;
   pro: boolean | null;
   onWrite: () => void;
@@ -63,7 +64,7 @@ export function LettersCard({
   const t = useMessages("applications");
   const { hub } = t;
   const format = useFormat();
-  const meta = letters.length ? hubTally(letters, t, format) : undefined;
+  const meta = letters?.length ? hubTally(letters, t, format) : undefined;
   const proBadge =
     pro === false ? (
       <Badge variant="ink" className="h-5 px-1.5">
@@ -72,7 +73,9 @@ export function LettersCard({
     ) : null;
   return (
     <HubCard id="letters" title={hub.letters} meta={meta}>
-      {letters.length > 0 ? (
+      {letters === null ? (
+        <Skeleton className="h-6 w-80 max-w-full" />
+      ) : letters.length > 0 ? (
         <ul className="divide-y divide-border border-y border-border">
           {letters.map((letter) => (
             <li

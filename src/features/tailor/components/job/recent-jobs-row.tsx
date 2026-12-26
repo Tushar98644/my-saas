@@ -9,10 +9,9 @@ import { useMe } from "@/features/account/components/use-me";
 import { Button } from "@/components/ui/button";
 import { useMessages } from "@/i18n/client";
 import { toast } from "@/components/ui/toast";
-import { api } from "@/lib/api/client";
 import type { JobPostResponse, SavedJob } from "@/features/jobs/lib/types";
 import { useAppQueryClient } from "@/lib/queries/client";
-import { savedJobsQuery } from "@/lib/queries/options";
+import { jobPostQuery, savedJobsQuery } from "@/lib/queries/options";
 import { useStudioStore } from "@/features/resume/lib/store/resume-store";
 import { recentJobs, savedJobQueued, type RecentJob } from "./recent-jobs";
 import type { QueuedJob } from "../session";
@@ -56,7 +55,7 @@ export function RecentJobs({ onPick, disabled }: RecentJobsProps) {
     setOpening(item.key);
     let post: Pick<JobPostResponse, "text" | "posting"> | null = null;
     try {
-      post = await api.jobPost(item.saved.id);
+      post = await client.fetchQuery({ ...jobPostQuery(item.saved.id), retry: false });
     } catch {
       post = null;
     }

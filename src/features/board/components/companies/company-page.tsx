@@ -19,7 +19,9 @@ import { Pages } from "../search/pages";
 import { openProSheet } from "../pro/pro-sheet";
 import { useNarrow } from "../ui/sheet";
 import { SiteNav } from "../ui/site-nav";
+import { seenCompany } from "../data/queries";
 import type { BoardFacets, BoardQuery, CompanyDetail, Workplace } from "../data/types";
+import { useAppQueryClient } from "@/lib/queries/client";
 import { useAddress, useBoard } from "../search/use-board";
 import { useOpenJob } from "../job/use-open-job";
 import { useCompany, useFounders } from "./use-companies";
@@ -631,6 +633,7 @@ function CompanyPage({ slug }: { slug: string }) {
   const linkTo = useBoardHref();
   const { c, t, words } = useWords();
   const company = useCompany(slug);
+  const client = useAppQueryClient();
   const board = useBoard(null, { company: slug });
   const { state, setQuery } = board;
   const { openJob, show } = useOpenJob(board);
@@ -648,6 +651,8 @@ function CompanyPage({ slug }: { slug: string }) {
     slug,
   );
   const ready = company && typeof company === "object" ? company : null;
+  // The name and logo of the row that was pressed head the page until the company's facts are in.
+  const head = ready ?? seenCompany(client, slug);
   const name = ready?.name ?? c.thisCompany;
 
   if (data && !roles) setRoles(data.facets.role ?? {});
@@ -693,12 +698,12 @@ function CompanyPage({ slug }: { slug: string }) {
             <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-6 pb-8.5 max-[861px]:grid-cols-1 max-sm:pb-5">
               <div>
                 <div className="flex items-center gap-3.5 [&>:first-child]:size-11.5 [&>:first-child]:rounded-xl [&>:first-child_img]:size-8.5">
-                  {ready ? (
-                    <Logo company={ready.name} src={ready.logo} />
+                  {head ? (
+                    <Logo company={head.name} src={head.logo} />
                   ) : (
                     <span className="grid size-12 flex-none place-items-center overflow-hidden rounded-xl bg-white shadow-line" />
                   )}
-                  <h1 className={H1}>{ready?.name ?? "\u00a0"}</h1>
+                  <h1 className={H1}>{head?.name ?? "\u00a0"}</h1>
                 </div>
                 <p className={LEDE}>
                   {ready ? (

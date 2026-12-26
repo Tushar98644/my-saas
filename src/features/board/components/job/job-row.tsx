@@ -4,7 +4,7 @@ import { memo, type PointerEvent } from "react";
 import { fmt } from "@/i18n/fmt";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { cn } from "@/lib/utils";
-import { postQuery } from "../data/queries";
+import { nearCompany, postQuery } from "../data/queries";
 import { BookmarkIcon } from "../ui/icons";
 import { useSavedJob } from "./use-saved";
 import { useViewer } from "../search/use-viewer";
@@ -168,7 +168,11 @@ export const JobRow = memo(function JobRow({
         </h3>
         <div className="b-line">
           {own ? null : companyHref ? (
-            <a className="b-by" href={companyHref}>
+            <a
+              className="b-by"
+              href={companyHref}
+              {...nearCompany(client, job.companySlug ?? "", { name: job.company, logo: job.logo })}
+            >
               {job.company}
             </a>
           ) : (

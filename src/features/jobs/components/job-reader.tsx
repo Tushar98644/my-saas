@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMessages } from "@/i18n/client";
-import { api } from "@/lib/api/client";
 import type { MatchedJob } from "@/features/jobs/lib/types";
 import { useAppQueryClient } from "@/lib/queries/client";
+import { jobPostQuery } from "@/lib/queries/options";
 import { placeOnly } from "./view";
 
 const NOTICE = "flex flex-wrap items-center gap-3 text-[15.5px] text-muted";
@@ -31,8 +31,8 @@ export function JobReader({
   const id = job?.id ?? "";
   const { data, isError, refetch } = useQuery(
     {
-      queryKey: ["job-post", id],
-      queryFn: async () => (await api.jobPost(id)).text.trim(),
+      ...jobPostQuery(id),
+      select: (post) => post.text.trim(),
       enabled: id !== "",
       staleTime: Infinity,
     },

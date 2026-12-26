@@ -14,7 +14,9 @@ import { Pages } from "../search/pages";
 import { type Picture, Picks } from "../search/picks";
 import { FilterSheet, useNarrow } from "../ui/sheet";
 import { SiteNav } from "../ui/site-nav";
+import { nearCompany } from "../data/queries";
 import type { CompaniesQuery, CompanySummary, CompaniesResponse } from "../data/types";
+import { useAppQueryClient } from "@/lib/queries/client";
 import {
   ALL_COMPANIES,
   companiesFrom,
@@ -40,6 +42,7 @@ const Unit = ({ children }: { children: string }) => (
 );
 
 function Row({ company: c, href }: { company: CompanySummary; href: string }) {
+  const client = useAppQueryClient();
   const words = useBoardWords();
   const t = useMessages("boardCompanies");
   const { n } = words;
@@ -48,6 +51,7 @@ function Row({ company: c, href }: { company: CompanySummary; href: string }) {
     <a
       className="pg-co-row grid grid-cols-[minmax(0,1fr)_168px_92px_100px_76px_60px] items-center gap-x-3.5 gap-y-1 py-3.25 pr-5.5 pl-4.5 text-right text-[15px] text-neutral-950 tabular-nums in-[.pg-list_li]:border-t in-[.pg-list_li]:border-rule in-[.pg-list_li+li]:border-t in-[.pg-list_li+li]:border-rule in-[.pg-list]:hover:bg-[#f4f6fb] max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-px max-sm:px-4 max-sm:py-3 sm:max-[821px]:grid-cols-[minmax(0,1fr)_92px_100px_60px] [&>:first-child]:text-left max-sm:[.pg-list_li:first-child_&]:border-t-0"
       href={href}
+      {...nearCompany(client, c.slug, c)}
     >
       <span className="flex min-w-0 items-center gap-3.5 max-sm:row-[1/3] [&>span:last-child]:grid [&>span:last-child]:min-w-0">
         <Logo company={c.name} src={c.logo} className="size-10 rounded-[10px] [&_img]:size-7.5" />

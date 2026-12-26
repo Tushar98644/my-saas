@@ -84,11 +84,11 @@
       },
       {
         "topic": "review",
-        "fact": "Lever says people still judge the resumes by hand: recruiters skip, advance or archive each applicant.",
+        "fact": "Lever's AI can show recruiters its top candidates first. Lever says recruiters keep the final say.",
         "todo": "Put your best match for the job near the top.",
         "source": {
-          "label": "Lever blog",
-          "url": "https://www.lever.co/blog/applicant-tracking-system-myths-debunked"
+          "label": "Lever",
+          "url": "https://www.lever.co/ai-features"
         }
       }
     ]
@@ -399,7 +399,7 @@
       },
       {
         "topic": "ai",
-        "fact": "Where an employer uses the Workable Agent, it scores you against the team's requirements, and must-haves count double.",
+        "fact": "Where an employer uses the Workable Agent, it scores you against the team's requirements, and must-haves count double. The employer can also have it disqualify applicants who miss a requirement marked “Disqualify if not met”.",
         "todo": "Show each must-have you meet in plain words.",
         "source": {
           "label": "Workable help center",

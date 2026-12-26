@@ -1,57 +1,57 @@
 [
   {
     "route": "/[lang]/dashboard",
-    "initial_kb": 294,
-    "total_kb": 1704
+    "initial_kb": 312,
+    "total_kb": 2616
   },
   {
     "route": "/[lang]/dashboard/account",
-    "initial_kb": 339,
-    "total_kb": 1787
+    "initial_kb": 354,
+    "total_kb": 2756
   },
   {
     "route": "/[lang]/dashboard/applications",
-    "initial_kb": 294,
-    "total_kb": 1704
+    "initial_kb": 312,
+    "total_kb": 2616
   },
   {
     "route": "/[lang]/dashboard/applications/one",
-    "initial_kb": 294,
-    "total_kb": 1704
+    "initial_kb": 312,
+    "total_kb": 2616
   },
   {
     "route": "/[lang]/dashboard/jobs",
-    "initial_kb": 294,
-    "total_kb": 1704
+    "initial_kb": 312,
+    "total_kb": 2616
   },
   {
     "route": "/[lang]/dashboard/resumes",
-    "initial_kb": 294,
-    "total_kb": 1704
+    "initial_kb": 312,
+    "total_kb": 2616
   },
   {
     "route": "/[lang]/dashboard/trash",
-    "initial_kb": 301,
-    "total_kb": 1710
+    "initial_kb": 319,
+    "total_kb": 2623
   },
   {
     "route": "/[lang]/extension/connect",
-    "initial_kb": 260,
-    "total_kb": 432
+    "initial_kb": 274,
+    "total_kb": 461
   },
   {
     "route": "/[lang]/studio",
-    "initial_kb": 357,
-    "total_kb": 1796
+    "initial_kb": 374,
+    "total_kb": 3228
   },
   {
     "route": "/_global-error",
-    "initial_kb": 178,
+    "initial_kb": 177,
     "total_kb": 335
   },
   {
     "route": "/_not-found",
     "initial_kb": 213,
-    "total_kb": 375
+    "total_kb": 374
   }
 ]

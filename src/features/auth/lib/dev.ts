@@ -7,10 +7,9 @@ import { users, type UserRow } from "@/db/schema";
 import { part, selecting, type Part } from "@/db/together";
 import { env } from "@/lib/env";
 import { log, maskEmail } from "@/lib/log";
-import { ensureUser, toSessionUser } from "@/features/auth/lib/users";
+import { ensureUser } from "@/features/auth/lib/users";
 import { DEV_SESSION_COOKIE, devAuthActive } from "./dev-mode";
 import { LOGIN_CODE_DIGITS } from "./policy";
-import type { SessionUser } from "./types";
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
@@ -78,7 +77,7 @@ export async function verifyDevCode(
   email: string,
   code: string,
   now = Date.now(),
-): Promise<SessionUser> {
+): Promise<UserRow> {
   assertDevelopment();
   const db = await getDb();
   // Each guess claims an attempt in the same statement that checks the lock and expiry.
@@ -103,7 +102,7 @@ export async function verifyDevCode(
     .returning({ email: devLoginCodes.email });
   if (used.length === 0) throw new DevCodeError("invalid_code");
 
-  const user = toSessionUser(await ensureUser({ id: await identityFor(email), email }, now));
+  const user = await ensureUser({ id: await identityFor(email), email }, now);
   const sessionId = crypto.randomUUID();
   await db
     .insert(devSessions)

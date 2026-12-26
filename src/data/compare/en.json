@@ -3,6 +3,10 @@
     "freeResumes": {
       "one": "{count} resume",
       "other": "{count} resumes"
+    },
+    "freeApplications": {
+      "one": "{count} application",
+      "other": "{count} applications"
     }
   },
   "otto": {
@@ -218,7 +222,7 @@
           "otto": "score",
           "them": {
             "answer": "The Rezi Score",
-            "detail": "It checks your resume against 23 key metrics, section by section. Limited on Free, full on Pro."
+            "detail": "It runs 27 checks, section by section: up to 23 on Free, all of them on Pro."
           }
         },
         {
@@ -254,7 +258,7 @@
         }
       ],
       "strengths": [
-        "A detailed score: the Rezi Score checks 23 metrics, section by section.",
+        "A detailed score: the Rezi Score runs 27 checks, section by section.",
         "A Lifetime plan: pay $149 once instead of a subscription.",
         "One expert resume review a month on Pro.",
         "A 100% money-back guarantee within 30 days on Pro and Lifetime.",
@@ -284,7 +288,7 @@
           "url": "https://www.rezi.ai/"
         }
       ],
-      "checked": "2026-11-22",
+      "checked": "2026-12-26",
       "search": {
         "title": "Is Rezi worth it? Price, free plan and refunds (2026)",
         "description": "Rezi Pro is $29 a month or $57 for 3 months, and Lifetime is $149 once. What the free plan includes, when Lifetime pays off, and how to get a refund."
@@ -302,7 +306,7 @@
           },
           {
             "title": "What is free?",
-            "text": "One resume, 3 PDF downloads, 1 AI interview and the Standard format. The AI writer, cover letters and the full Rezi Score are paid."
+            "text": "One resume, 3 PDF downloads, 1 AI interview, the Standard format and the AI resume writer. Cover letters and the full Rezi Score are paid."
           },
           {
             "title": "How do you cancel or get a refund?",
@@ -358,7 +362,7 @@
           "otto": "paid",
           "them": {
             "answer": "Premium, priced by country",
-            "detail": "$9 for one month, $18 for three or $48 for a year. It adds 40+ templates, the AI writer, the ATS resume checker, LinkedIn and PDF import, and the mobile apps."
+            "detail": "The amounts differ by country, so its pricing page shows yours. It adds 40+ templates, the AI writer, the ATS resume checker, LinkedIn and PDF import, and the mobile apps."
           }
         },
         {
@@ -407,7 +411,7 @@
           "url": "https://www.kickresume.com/en/"
         }
       ],
-      "checked": "2026-11-22",
+      "checked": "2026-12-26",
       "pricedByCountry": true,
       "search": {
         "title": "Kickresume free plan and pricing, compared with Otto Sensei",
@@ -417,55 +421,55 @@
     "resume-io": {
       "name": "Resume.io",
       "site": "https://resume.io/",
-      "summary": "Resume.io is a resume and cover letter builder with an AI writer, an ATS scorer and 500+ resume examples. Around it sit a job board, recruiter matching, an auto-apply service, interview practice and a salary analyzer.",
+      "summary": "Resume.io is a resume and cover letter builder with an AI writer, an ATS scorer and 500+ resume examples. Around it sit a job board, resume distribution to recruiters, an auto-apply service, interview practice and a salary analyzer.",
       "rows": [
         {
           "label": "What it is",
           "otto": "what",
           "them": {
             "answer": "Resume and letter builder",
-            "detail": "With an AI writer, an ATS scorer, a job board, recruiter matching, auto-apply by its team, interview practice, a salary analyzer and courses."
+            "detail": "With an AI writer, an ATS scorer, a job board, resume distribution to recruiters, auto-apply, interview practice and a salary analyzer."
           }
         },
         {
           "label": "Free plan",
           "otto": "free",
           "them": {
-            "answer": "1 resume, TXT downloads",
-            "detail": "One resume and one cover letter, downloads in TXT only, and limited sharing and analytics."
+            "answer": "1 resume, TXT or one PDF template",
+            "detail": "One resume and one cover letter, and limited sharing and analytics. Its pricing page says downloads in TXT only; its home page adds a PDF in one template."
           }
         },
         {
           "label": "Paid plans",
           "otto": "paid",
           "them": {
-            "answer": "Weekly or yearly plans",
-            "detail": "Priced by country, with unlimited resumes, cover letters and PDF downloads. The plan cards say one-time payment; its FAQ says a 7-day trial becomes a monthly membership unless you cancel."
+            "answer": "7-day trial or 3 months",
+            "detail": "Priced by country, with unlimited resumes, cover letters and PDF downloads. A 7-day trial renews every 4 weeks until you cancel; the 3-month plan is paid once."
           }
         },
         {
           "label": "Downloads",
           "otto": "downloads",
           "them": {
-            "answer": "TXT only on Free",
-            "detail": "PDF downloads come with a paid plan, and its templates download to Word or PDF."
+            "answer": "TXT, or PDF in one template, on Free",
+            "detail": "PDF downloads in every template come with a paid plan, and its templates download to Word or PDF."
           }
         }
       ],
       "strengths": [
         "A large library: 500+ resume examples by job, and resume and cover letter templates in many styles.",
-        "Tools past the resume: a job board, interview practice, a salary analyzer and courses.",
-        "Recruiter Match, which it says sends your resume to recruiters, and Auto Apply, where its team applies to jobs for you.",
+        "Tools past the resume: a job board, interview practice and a salary analyzer.",
+        "Resume Distribution, which it says sends your resume to recruiters, and Auto Apply, which fills out applications for you.",
         "A 7-day money-back guarantee, no questions asked."
       ],
       "differences": [
         {
           "title": "PDF downloads are free",
-          "text": "Checking, editing and downloading one resume as a PDF costs nothing, with no cap on downloads. Resume.io's free plan downloads in TXT only."
+          "text": "Checking, editing and downloading one resume as a PDF costs nothing, with no cap on downloads. Resume.io's free plan downloads as TXT, or as a PDF in one template; PDFs in its other templates need a paid plan."
         },
         {
           "title": "Billed by the month",
-          "text": "Otto Pro is billed every week, every month or every 3 months, and you cancel from your account. Resume.io sells a one-week or a one-year plan."
+          "text": "Otto Pro is billed every week, every month or every 3 months, and you cancel from your account. Resume.io sells a 7-day trial that renews every 4 weeks, or 3 months paid once."
         }
       ],
       "extras": ["shownScore", "employerJobs"],
@@ -481,7 +485,7 @@
           "url": "https://resume.io/"
         }
       ],
-      "checked": "2026-11-22",
+      "checked": "2026-12-26",
       "pricedByCountry": true
     },
     "enhancv": {
@@ -532,7 +536,7 @@
       ],
       "strengths": [
         "Hundreds of templates, tens of sections and thousands of design options, including sections like Day of My Life.",
-        "Resume translation into languages such as French, German, Spanish, Arabic, Chinese, Japanese and Hindi.",
+        "Resume translation into languages such as French, German, Spanish, Korean, Chinese, Japanese and Hindi.",
         "One-click tailoring: paste a job ad and it shows what to add, with a match score.",
         "A job board, a job tracker with reminders, a Chrome extension and AI mock interviews."
       ],
@@ -556,7 +560,7 @@
           "url": "https://enhancv.com/"
         }
       ],
-      "checked": "2026-11-22",
+      "checked": "2026-12-26",
       "pricedByCountry": true
     },
     "novoresume": {
@@ -585,7 +589,7 @@
           "otto": "paid",
           "them": {
             "answer": "Pro, priced by country",
-            "detail": "Monthly, quarterly or yearly until you cancel, or a one-month Pass charged once. Pro adds up to 144 documents of 25 pages, every template, the cover letter builder and 40 AI credits a month."
+            "detail": "Monthly, quarterly or yearly until you cancel, or a one-month Pass charged once. Pro adds up to 144 documents of 25 pages, every template, the cover letter builder and 40 AI credits a month (10 on the Pass)."
           }
         },
         {
@@ -623,7 +627,7 @@
           "url": "https://novoresume.com/"
         }
       ],
-      "checked": "2026-11-22",
+      "checked": "2026-12-26",
       "pricedByCountry": true
     },
     "zety": {
@@ -884,7 +888,7 @@
         "plan": "Simplify+",
         "usd": 39.99
       },
-      "summary": "Simplify is a job search app: a job board with matches, Copilot to autofill applications in your browser, a job tracker and a resume builder. Simplify+ adds AI resume tailoring, AI cover letters and Autopilot, which sends applications to jobs you choose.",
+      "summary": "Simplify is a job search app: a job board with matches, Copilot to autofill applications in your browser, a job tracker and a resume builder. Simplify+ adds AI resume tailoring, AI cover letters and 100 credits a week for Autopilot, which sends applications to jobs you choose; a free account can earn 5 credits a day.",
       "rows": [
         {
           "label": "What it is",
@@ -952,7 +956,7 @@
           "url": "https://simplify.jobs/faq"
         }
       ],
-      "checked": "2026-12-10",
+      "checked": "2026-12-26",
       "search": {
         "title": "Is Simplify+ worth it? Price, free plan and limits (2026)",
         "description": "Simplify+ is $39.99 a month, $19.99 a week or $89.99 for 3 months. Autofill and the tracker stay free. What you pay for, the limits and how to cancel."
@@ -960,7 +964,7 @@
       "worth": {
         "checked": "2026-12-24",
         "title": "Is Simplify+ worth it?",
-        "lead": "Simplify+ costs $39.99 a month, $19.99 a week or $89.99 for 3 months ({date:2026-12-24}). Autofill, the job tracker and the resume builder are free, so pay only if you want AI-tailored resumes, AI cover letters or Autopilot sending applications for you.",
+        "lead": "Simplify+ costs $39.99 a month, $19.99 a week or $89.99 for 3 months ({date:2026-12-24}). Autofill, the job tracker and the resume builder are free, so pay only if you want AI-tailored resumes, AI cover letters or more Autopilot applications than the 5 credits a day a free account can earn.",
         "rival": "We make Otto Sensei, a rival of Simplify, so read this with that in mind. What we say about Simplify comes from its own pages, listed under Sources.",
         "heading": "Before you pay",
         "notes": [
@@ -1057,7 +1061,7 @@
           "url": "https://huntr.co/pricing"
         }
       ],
-      "checked": "2026-12-10",
+      "checked": "2026-12-26",
       "search": {
         "title": "Is Huntr Pro worth it? Price, free plan and limits (2026)",
         "description": "Huntr Pro is $40 a month, $90 for 3 months or $160 for 6. Free tracks 100 jobs and has 2 tailored resumes. What Pro adds, and how to cancel it yourself."
@@ -1105,7 +1109,7 @@
           "otto": "what",
           "them": {
             "answer": "AI job matching app",
-            "detail": "Job matches from your resume, one-click autofill on hiring systems such as Workday, Greenhouse and Lever, tailored resumes, referral connections and an AI copilot, Orion."
+            "detail": "Job matches from your resume, one-click autofill on hiring systems, tailored resumes, referral connections and an AI copilot, Orion."
           }
         },
         {
@@ -1135,7 +1139,7 @@
       ],
       "strengths": [
         "AI job matches from your resume, and a list of U.S. remote jobs updated hourly.",
-        "One-click autofill on many hiring systems, including Workday, Greenhouse, Lever, iCIMS and Ashby.",
+        "One-click autofill on what it calls thousands of hiring systems.",
         "Referral help: it finds alumni and hiring managers to contact, with outreach templates.",
         "An AI career copilot, Orion, for questions during the search."
       ],
@@ -1184,7 +1188,7 @@
           "checked": "2026-12-24"
         }
       ],
-      "checked": "2026-12-10",
+      "checked": "2026-12-26",
       "search": {
         "title": "Is Jobright worth it? Free plan and refund rules (2026)",
         "description": "Browsing jobs, match scores and tracking are free on Jobright. What its paid plan Turbo is, where its price shows, how to cancel and the refund rules."
@@ -1300,7 +1304,7 @@
           "checked": "2026-12-24"
         }
       ],
-      "checked": "2026-12-10",
+      "checked": "2026-12-26",
       "search": {
         "title": "Is LazyApply worth it? Price, limits and refunds (2026)",
         "description": "LazyApply costs $99, $149 or $999 a year, with no free plan and no monthly one. How many applications each plan sends a day, and when it refunds you."
@@ -1416,7 +1420,7 @@
           "checked": "2026-12-24"
         }
       ],
-      "checked": "2026-12-10",
+      "checked": "2026-12-26",
       "search": {
         "title": "Is Careerflow worth it? Price, free plan and limits (2026)",
         "description": "Careerflow Premium is $23.99 a month or $8.99 a week. What the free plan has today, what will be limited soon, how to cancel, and the refund deadline."
@@ -1489,8 +1493,8 @@
           "label": "Paid plans",
           "otto": "paid",
           "them": {
-            "answer": "Pro: $5 a month",
-            "detail": "Billed yearly at $60. Adds unlimited resumes and cover letters, a job tracker and AI writing tools."
+            "answer": "Pro: $60 a year",
+            "detail": "About $5 a month when billed yearly; paying by the month or quarter costs more. Adds unlimited resumes and cover letters, a job tracker and AI writing tools."
           }
         }
       ],
@@ -1522,7 +1526,7 @@
           "url": "https://flowcv.com/"
         }
       ],
-      "checked": "2026-12-17",
+      "checked": "2026-12-26",
       "search": {
         "title": "FlowCV free plan and pricing, compared with Otto Sensei",
         "description": "Is FlowCV free? Yes: 1 resume and 1 cover letter, with unlimited PDFs. Pro is $5 a month, billed yearly. Otto Sensei adds jobs matched to your resume."
@@ -1531,7 +1535,7 @@
     "reactive-resume": {
       "name": "Reactive Resume",
       "site": "https://rxresu.me/",
-      "summary": "Reactive Resume is a free, open-source resume builder under the MIT License, with no paid tier. You can host it yourself, and its AI features use your own key from an AI provider.",
+      "summary": "Reactive Resume is a free, open-source resume builder under the MIT License, with no paid tier. You can host it yourself, and its AI features use your own key from an AI provider. It also checks your fit against a job post you paste in and tracks the role.",
       "rows": [
         {
           "label": "What it is",
@@ -1570,7 +1574,7 @@
         },
         {
           "title": "Jobs found for you",
-          "text": "Otto finds open jobs every day and matches them to your resume. Reactive Resume's home page doesn't list job matching."
+          "text": "Otto finds open jobs every day and matches them to your resume. Reactive Resume checks your fit against a job post you paste in; it doesn't find open jobs for you."
         }
       ],
       "extras": ["employerJobs", "shownScore"],
@@ -1582,7 +1586,7 @@
           "url": "https://rxresu.me/"
         }
       ],
-      "checked": "2026-12-17",
+      "checked": "2026-12-26",
       "search": {
         "title": "Reactive Resume alternative: Otto Sensei compared",
         "description": "Reactive Resume is free and open source, with AI on your own key. Otto Sensei includes AI help in its plans and matches open jobs to your resume daily."
@@ -1598,7 +1602,7 @@
       "worth": {
         "checked": "2026-12-24",
         "title": "Is JobCopilot worth it?",
-        "lead": "JobCopilot starts at $0.93 a day for Premium and $1.05 a day for Elite, about $28 and $32 for 30 days ({date:2026-12-24}). Its pricing page lists no free plan, and refunds cover only technical problems reported in the first 7 days.",
+        "lead": "JobCopilot starts at $0.93 a day for Premium and $1.05 a day for Elite ({date:2026-12-26}). Its pricing page lists no free plan, and refunds cover only technical problems reported in the first 7 days.",
         "rival": "We make Otto Sensei, a rival of JobCopilot, so read this with that in mind. What we say about JobCopilot comes from its own pages, listed under Sources.",
         "heading": "Before you pay",
         "notes": [
@@ -1688,7 +1692,7 @@
           "url": "https://jobcopilot.com/terms/"
         }
       ],
-      "checked": "2026-12-24"
+      "checked": "2026-12-26"
     },
     "aiapply": {
       "name": "AIApply",
@@ -1710,7 +1714,7 @@
           },
           {
             "title": "What is free?",
-            "text": "You can start free, and the home page lists more than 40 free tools. It doesn't say how much of the main product the free side includes."
+            "text": "You can start free, and its free tools page lists more than 40 tools. Its comparison pages list the free plan as unlimited cover letters, a resume scanner and the job board."
           },
           {
             "title": "How do you cancel or get a refund?",
@@ -1738,15 +1742,15 @@
           "otto": "free",
           "them": {
             "answer": "Free to start",
-            "detail": "Its home page lists more than 40 free tools."
+            "detail": "Its free tools page lists more than 40 tools."
           }
         },
         {
           "label": "Paid plans",
           "otto": "paid",
           "them": {
-            "answer": "Shown at checkout",
-            "detail": "Full access is a monthly or yearly subscription. Auto Apply runs on credits you buy in bundles."
+            "answer": "About $29 a month",
+            "detail": "Full access is a monthly or yearly subscription. Its pricing page prints no amounts; its own comparison pages list $29 a month, or about $12 a month paid yearly. Auto Apply runs on credits you buy in bundles."
           }
         },
         {
@@ -1761,12 +1765,12 @@
       "strengths": [
         "Free to start, with more than 40 free tools.",
         "Sends applications for you with Auto Apply.",
-        "Interview Buddy suggests answers during an interview, and practice interviews are scored."
+        "Interview Buddy suggests answers during an interview, and practice interviews give feedback on each answer."
       ],
       "differences": [
         {
           "title": "Prices on the page",
-          "text": "Otto's prices are public: Pro is {proMonthly} a month, {proWeek} for 1 week or {proThreeMonths} for 3 months. AIApply's terms point to the price shown at checkout."
+          "text": "Otto's prices are public: Pro is {proMonthly} a month, {proWeek} for 1 week or {proThreeMonths} for 3 months. AIApply's pricing page prints no amounts; its own comparison pages list $29 a month."
         },
         {
           "title": "You send each application",
@@ -1786,7 +1790,7 @@
           "url": "https://aiapply.co/terms-of-service"
         }
       ],
-      "checked": "2026-12-24"
+      "checked": "2026-12-26"
     }
   }
 }

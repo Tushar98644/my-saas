@@ -27,6 +27,7 @@ import { browserStorage } from "@/lib/browser-storage";
 import { resumeTitle } from "@/features/resume/lib/ops";
 import { useResumeList } from "@/features/resume/lib/store/resume-store";
 import { useWithOlder } from "@/features/resume/lib/sync/older-copies";
+import { useFirstLoadPending } from "@/features/resume/lib/sync/use-cloud-sync";
 import { useJobFacts } from "@/features/jobs/components/use-job-facts";
 import { PAINT, TAG } from "@/features/dashboard/components/paint";
 import { cn } from "@/lib/utils";
@@ -76,6 +77,7 @@ export function ApplicationsPage({ stage }: { stage?: BoardColumn } = {}) {
   const resumes = useResumeList();
   const copies = useWithOlder(resumes);
   const { status, items, retry } = useApplications();
+  const listing = useFirstLoadPending();
   const [filter, setFilter] = useState<ApplicationFilter>("all");
   const [rows, setRows] = useState(PAGE_ROWS);
   const [linked] = useState(linkedApplicationId);
@@ -185,7 +187,7 @@ export function ApplicationsPage({ stage }: { stage?: BoardColumn } = {}) {
         </OttoNote>
       ) : null}
 
-      {status === "loading" || (items.length > 0 && now === 0) ? (
+      {status === "loading" || listing || (items.length > 0 && now === 0) ? (
         <LoadingState />
       ) : status === "error" ? (
         <Alert

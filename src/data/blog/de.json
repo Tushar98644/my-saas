@@ -6,15 +6,15 @@
     "description": "Tinder für Jobs: Sorce, Iris, JobSwipe und Otto Sensei im Vergleich. Welche sich für dich bewerben, welche nur die Stelle merken und was sie 2026 kosten.",
     "topic": "Jobsuche",
     "published": "2026-12-17",
-    "updated": "2026-12-17",
-    "lead": "Ja, es gibt Job-Apps, die wie Tinder funktionieren: Du siehst eine Stelle nach der anderen und wischst nach rechts oder links. Der große Unterschied ist, was ein Wisch nach rechts bewirkt. Bei Sorce und Iris schickt er eine Bewerbung für dich ab. Bei JobSwipe und Otto Sensei merkt er die Stelle, und du bewirbst dich selbst. So schneiden die vier ab, mit den Preisen vom 17. Dezember 2026.",
+    "updated": "2026-12-26",
+    "lead": "Ja, es gibt Job-Apps, die wie Tinder funktionieren: Du siehst eine Stelle nach der anderen und wischst nach rechts oder links. Der große Unterschied ist, was ein Wisch nach rechts bewirkt. Bei Sorce und Iris schickt er eine Bewerbung für dich ab. Bei JobSwipe und Otto Sensei merkt er die Stelle, und du bewirbst dich selbst. So schneiden die vier ab, mit den Preisen vom 26. Dezember 2026.",
     "top": {
       "kind": "checklist",
       "title": "In 30 Sekunden die passende App",
       "intro": "Beantworte diese Fragen und spring dann zur App, die zu dir passt.",
       "items": [
-        "Soll eine App die Bewerbungen für dich abschicken? Sieh dir Sorce (iPhone) oder Iris (iPhone, Android, Web) an.",
-        "Willst du eine kostenlose Merkliste und dich selbst bewerben? JobSwipe (iPhone).",
+        "Soll eine App die Bewerbungen für dich abschicken? Sieh dir Sorce (iPhone, Android, Web) oder Iris (iPhone, Android, Web) an.",
+        "Willst du eine kostenlose Merkliste und dich selbst bewerben? JobSwipe (iPhone, Android).",
         "Willst du jeden Tag Stellen, die zu deinem Lebenslauf passen, per Swipe gemerkt, und dich selbst bewerben? Otto Sensei (jeder Browser).",
         "Unsicher? Fang mit einer App an, die merkt, nicht mit einer, die abschickt, damit nichts rausgeht, was du nicht gelesen hast."
       ]
@@ -26,12 +26,12 @@
         "blocks": [
           {
             "type": "table",
-            "caption": "Was ein Wisch nach rechts in jeder App bewirkt, laut der Seite der jeweiligen App (gelesen am 17. Dezember 2026; Preise in US-Dollar)",
+            "caption": "Was ein Wisch nach rechts in jeder App bewirkt, laut der Seite der jeweiligen App (gelesen am 26. Dezember 2026; Preise in US-Dollar)",
             "head": ["App", "Wo", "Wisch nach rechts", "Preis"],
             "rows": [
               [
                 "[Sorce](https://apps.apple.com/us/app/sorce-ai-job-search/id6504584959)",
-                "iPhone",
+                "iPhone, Android, Web",
                 "Ihre KI bewirbt sich auf der Website des Unternehmens",
                 "Kostenloser Download; In-App-Pässe, etwa $14.99 pro Woche oder $39.99 pro Monat"
               ],
@@ -43,7 +43,7 @@
               ],
               [
                 "[JobSwipe](https://apps.apple.com/us/app/-/id949875493)",
-                "iPhone",
+                "iPhone, Android",
                 "Setzt die Stelle auf deine Merkliste",
                 "Kostenlos, ohne In-App-Käufe"
               ],
@@ -88,11 +88,11 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Sorce ist eine iPhone-App eines Y-Combinator-Unternehmens. Laut seiner YC-Seite bewirbt sich sein KI-Agent in deinem Namen auf der Website des Unternehmens, wenn du nach rechts wischst ([Y Combinator](https://www.ycombinator.com/companies/sorce)). Der Download ist kostenlos. Der App Store listet In-App-Käufe, darunter einen Wochenpass für $14.99, einen Monatspass für $39.99 und Credit-Pakete ([App Store](https://apps.apple.com/us/app/sorce-ai-job-search/id6504584959))."
+            "text": "Sorce ist eine App eines Y-Combinator-Unternehmens. Laut der Website läuft sie auf iPhone, Android und im Web ([Sorce](https://www.sorce.jobs)). Laut seiner YC-Seite bewirbt sich sein KI-Agent in deinem Namen auf der Website des Unternehmens, wenn du nach rechts wischst ([Y Combinator](https://www.ycombinator.com/companies/sorce)). Der Download ist kostenlos. Der App Store listet In-App-Käufe, darunter einen Wochenpass für $14.99, einen Monatspass für $39.99 und Credit-Pakete ([App Store](https://apps.apple.com/us/app/sorce-ai-job-search/id6504584959))."
           },
           {
             "type": "p",
-            "text": "Die App passt zu Leuten, die Masse wollen und kein Problem damit haben, dass eine Software Formulare für sie beantwortet. Wenn du Android nutzt oder am Laptop arbeiten willst, ist sie heute keine Option."
+            "text": "Die App passt zu Leuten, die Masse wollen und kein Problem damit haben, dass eine Software Formulare für sie beantwortet."
           }
         ]
       },
@@ -174,7 +174,7 @@
       },
       {
         "question": "Gibt es Job-Apps zum Swipen für Android?",
-        "answer": "Iris ist für iPhone, Android und das Web gelistet. Otto Sensei läuft in jedem Browser. Sorce und JobSwipe sind in Apples App Store gelistet."
+        "answer": "Ja. Sorce und Iris sind für iPhone, Android und das Web gelistet, und JobSwipe gibt es in Apples App Store und bei Google Play ([Google Play](https://play.google.com/store/apps/details?id=com.adswipe.jobswipe)). Otto Sensei läuft in jedem Browser."
       }
     ],
     "tools": ["jobMatch", "resumeChecker"],
@@ -438,7 +438,7 @@
     "description": "Eine Einstiegsstelle verlangt 2 oder 3 Jahre Berufserfahrung. Wann das eine feste Regel ist, wann du dich trotzdem bewirbst und wie du Praktika zeigst.",
     "topic": "Jobsuche",
     "published": "2026-12-14",
-    "updated": "2026-12-14",
+    "updated": "2026-12-26",
     "lead": "Eine Stelle für Berufseinsteiger, die zwei oder drei Jahre Berufserfahrung verlangt, ist keine Seltenheit, und die Zahl ist nicht immer eine feste Regel. Hier erfährst du, wie du ein Muss von einem Wunsch unterscheidest, wann du dich trotzdem bewirbst und wie du die Erfahrung zeigst, die du hast.",
     "top": {
       "kind": "checklist",
@@ -465,11 +465,11 @@
           },
           {
             "type": "p",
-            "text": "Das ist nicht neu. 2018 untersuchte TalentWorks mehr als 95.000 Stellenanzeigen und fand, dass die meisten Vollzeitstellen für „Einsteiger“ mindestens drei Jahre Erfahrung verlangten, wie [SHRM berichtete](https://www.shrm.org/mena/topics-tools/news/talent-acquisition/entry-level-experience-requirements-hurting-hiring). Die Zahlen sind alt und stammen aus den USA, aber wer heute Jobbörsen liest, sieht dasselbe Muster."
+            "text": "Das ist nicht neu. 2018 untersuchte TalentWorks mehr als 95.000 Stellenanzeigen und fand, dass die meisten Vollzeitstellen für „Einsteiger“ mindestens drei Jahre Erfahrung verlangten, wie [SHRM berichtete](https://www.shrm.org/mena/topics-tools/news/talent-acquisition/entry-level-experience-requirements-hurting-hiring). Die Zahlen stammen aus dem Jahr 2018 und aus den USA."
           },
           {
             "type": "p",
-            "text": "Derselbe [Bericht über die Untersuchung](https://community.thriveglobal.com/survey-61-of-entry-level-jobs-require-3-years-of-experience) zitiert Alison Green von Ask a Manager, die Anforderungen in Stellenanzeigen eher als Wunschliste denn als Regelwerk sieht: „Wenn du glaubst, dass du den Job machen könntest, bewirb dich trotzdem.“"
+            "text": "Ein anderer [Bericht über die Untersuchung](https://community.thriveglobal.com/survey-61-of-entry-level-jobs-require-3-years-of-experience) zitiert Alison Green von Ask a Manager, die Anforderungen in Stellenanzeigen eher als Wunschliste denn als Regelwerk sieht: „Wenn du glaubst, dass du den Job machen könntest, bewirb dich trotzdem.“"
           }
         ]
       },
@@ -643,7 +643,7 @@
     "description": "Drei Vorlagen, um per E-Mail nach einer Bewerbung ohne Antwort nachzufragen, dazu eine LinkedIn-Nachricht: wann du welche sendest, an wen und was nie.",
     "topic": "Bewerbung",
     "published": "2026-12-14",
-    "updated": "2026-12-14",
+    "updated": "2026-12-26",
     "lead": "Hast du nichts gehört, warte nach einer Bewerbung ohne Kontakt ins Unternehmen etwa zwei Wochen (nach einer Empfehlung etwa eine) und schreib dann eine kurze E-Mail an den Recruiter oder die Person, die die Stelle besetzt. Unten findest du drei E-Mails für die erste Nachfrage, die zweite und den Abschluss, dazu eine LinkedIn-Nachricht.",
     "top": {
       "kind": "template",
@@ -775,7 +775,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Bevor du schreibst, sieh im Bewerberportal des Arbeitgebers nach, falls es eines gibt. Steht dort schon Inactive oder Not selected, sparst du dir die E-Mail. Was jeder Status bedeutet, erklären [Greenhouse, iCIMS und Taleo: Status erklärt](/blog/greenhouse-icims-taleo-application-status) und [Workday: was dein Bewerbungsstatus bedeutet](/blog/workday-application-status)."
+            "text": "Bevor du schreibst, sieh im Bewerberportal des Arbeitgebers nach, falls es eines gibt. Steht dort schon Closed by employer oder Not selected, sparst du dir die E-Mail. Was jeder Status bedeutet, erklären [Greenhouse, iCIMS und Taleo: Status erklärt](/blog/greenhouse-icims-taleo-application-status) und [Workday: was dein Bewerbungsstatus bedeutet](/blog/workday-application-status)."
           }
         ]
       },
@@ -840,7 +840,7 @@
     "description": "Was der Status in Greenhouse, iCIMS, Taleo, SuccessFactors, Lever, Ashby und Jobvite bedeutet, laut den Herstellern selbst, und was du jeweils tust.",
     "topic": "Bewerbung",
     "published": "2026-12-14",
-    "updated": "2026-12-24",
+    "updated": "2026-12-26",
     "lead": "Die meisten Bewerbungsstatus sagen dir, wo deine Bewerbung liegt, nicht, was jemand entschieden hat. Jeder Arbeitgeber benennt seine Schritte selbst, deshalb kann dasselbe Label bei zwei Firmen Verschiedenes heißen. Hier steht, was die Dokumentation der Systeme selbst sagt, und was du als Nächstes tust.",
     "top": {
       "kind": "checklist",
@@ -897,8 +897,8 @@
               ],
               [
                 "Greenhouse",
-                "Inactive (in MyGreenhouse)",
-                "Sind Status eingeschaltet, wird sie inaktiv, sobald eine Absage-E-Mail rausgeht, oder vier Tage nach dem Absagedatum, wenn keine geschickt wurde.",
+                "Archived, dir als Closed by employer angezeigt (in MyGreenhouse)",
+                "Sind Status eingeschaltet, wechselt sie zu Archived, sobald eine Absage-E-Mail rausgeht, oder vier Tage nach dem Absagedatum, wenn keine geschickt wurde. Du siehst sie als Closed by employer.",
                 "Weitermachen; nur nach einem Gespräch um Feedback bitten"
               ],
               [
@@ -974,7 +974,7 @@
           },
           {
             "type": "p",
-            "text": "Hast du dich über eine Greenhouse-Jobseite beworben, zeigt dir ein kostenloses MyGreenhouse-Konto deine Bewerbungen an einem Ort. Laut Greenhouse erscheint eine Bewerbung standardmäßig als aktiv und wird nach einer Absage inaktiv, und Bewerber werden über die Änderung nicht benachrichtigt. Eine inaktive Bewerbung ohne E-Mail heißt also meist, dass der Arbeitgeber sie für dich geschlossen hat."
+            "text": "Hast du dich über eine Greenhouse-Jobseite beworben, zeigt dir ein kostenloses MyGreenhouse-Konto deine Bewerbungen an einem Ort. Laut Greenhouse erscheint eine Bewerbung standardmäßig als Active und wechselt nach einer Absage zu Archived, wo du sie als Closed by employer siehst, und Bewerber werden über die Änderung nicht benachrichtigt. Eine als Closed by employer markierte Bewerbung ohne E-Mail heißt also meist, dass der Arbeitgeber dir abgesagt hat."
           },
           {
             "type": "p",
@@ -1010,7 +1010,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Oracle definiert eine abgeschlossene Bewerbung als eine, bei der die Person die Bewerbung ausgefüllt und auf Submit geklickt hat ([Oracle-Dokumentation](https://docs.oracle.com/en/cloud/saas/taleo-enterprise/otfru/c-completedcandidatesubmission.html)). Mehr bedeutet es nicht. Es ist kein Zeichen, dass die Stelle besetzt ist oder du abgelehnt wurdest."
+            "text": "Oracle definiert eine abgeschlossene Bewerbung als eine, bei der die Person die Bewerbung ausgefüllt und auf Submit geklickt hat ([Oracle-Dokumentation](https://docs.oracle.com/en/cloud/saas/taleo-enterprise/otfru/c-completedcandidatesubmission.html)). Mehr bedeutet es für Bewerber nicht. Es ist kein Zeichen, dass die Stelle besetzt ist oder du abgelehnt wurdest."
           },
           {
             "type": "p",
@@ -1047,7 +1047,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Funkstille heißt nicht immer, dass du noch im Rennen bist. Ashby lässt Arbeitgeber Absage-E-Mails tagelang zurückhalten, Workables K.-o.-Antworten schließen dich aus, ohne es dir zu sagen ([Workable-Hilfe](https://help.workable.com/hc/en-us/articles/115012238688)), und wo ein Arbeitgeber die MyGreenhouse-Status einschaltet, markiert Greenhouse eine Bewerbung vier Tage nach einer Absage als inaktiv, auch wenn keine E-Mail rausging. Viele Arbeitgeber schicken nie eine."
+            "text": "Funkstille heißt nicht immer, dass du noch im Rennen bist. Ashby lässt Arbeitgeber Absage-E-Mails tagelang zurückhalten, Workables K.-o.-Antworten schließen dich aus, ohne es dir zu sagen ([Workable-Hilfe](https://help.workable.com/hc/en-us/articles/115012238688)), und wo ein Arbeitgeber die MyGreenhouse-Status einschaltet, archiviert Greenhouse eine Bewerbung vier Tage nach einer Absage, auch wenn keine E-Mail rausging. Viele Arbeitgeber schicken nie eine."
           },
           {
             "type": "p",
@@ -1065,7 +1065,7 @@
               "**Submitted, Complete oder Active:** Notier das Datum. Frag noch nicht nach.",
               "**Nach etwa zwei Wochen unverändert:** Schick dem Recruiter eine kurze Nachfrage. Nimm eine dieser [Vorlagen für die Nachfass-E-Mail](/blog/follow-up-email-after-applying).",
               "**Ein Statuswechsel nach einem Vorstellungsgespräch:** Hat niemand geschrieben, frag die Person, die dein Gespräch vereinbart hat, nach dem Stand.",
-              "**Inactive, Not selected oder Rejected:** Mach weiter. Hattest du ein Gespräch, ist eine höfliche Bitte um Feedback in einer Zeile in Ordnung.",
+              "**Closed by employer, Not selected oder Rejected:** Mach weiter. Hattest du ein Gespräch, ist eine höfliche Bitte um Feedback in einer Zeile in Ordnung.",
               "**Nach einem Monat keine Änderung und keine Antwort auf deine Nachfrage:** Betrachte die Bewerbung als abgeschlossen und steck deine Zeit in neuere Anzeigen."
             ]
           }
@@ -1101,11 +1101,11 @@
       },
       {
         "question": "Kann Greenhouse mir meinen Bewerbungsstatus sagen?",
-        "answer": "Nein. Greenhouse sagt, es verarbeite Bewerbungen für Arbeitgeber und gebe den Status keiner Bewerbung weiter, also wende dich an das Unternehmen. Hast du dich über eine Greenhouse-Jobseite beworben, zeigt MyGreenhouse, ob jede Bewerbung aktiv oder inaktiv ist."
+        "answer": "Nein. Greenhouse sagt, es verarbeite Bewerbungen für Arbeitgeber und gebe den Status keiner Bewerbung weiter, also wende dich an das Unternehmen. Hast du dich über eine Greenhouse-Jobseite beworben, zeigt MyGreenhouse, ob jede Bewerbung Active oder Closed by employer ist."
       },
       {
         "question": "Warum hat sich mein Status ohne E-Mail geändert?",
-        "answer": "Viele Systeme ändern den Status, bevor oder statt dass sie eine E-Mail schicken. Greenhouse etwa benachrichtigt Bewerber nicht, wenn eine Bewerbung inaktiv wird. Lies die Änderung als Hinweis und warte, bis ein Mensch sie bestätigt."
+        "answer": "Viele Systeme ändern den Status, bevor oder statt dass sie eine E-Mail schicken. Greenhouse etwa benachrichtigt Bewerber nicht, wenn eine Bewerbung geschlossen wird. Lies die Änderung als Hinweis und warte, bis ein Mensch sie bestätigt."
       },
       {
         "question": "Kann ich sehen, ob ein Recruiter meine Bewerbung geöffnet hat?",
@@ -1126,7 +1126,7 @@
     "description": "Wo Startups Stellen ausschreiben: eigene Jobseiten auf Ashby, Greenhouse und Lever, YCs Work at a Startup, Hacker News, Investoren. Und die Prüfung.",
     "topic": "Startups",
     "published": "2026-12-14",
-    "updated": "2026-12-24",
+    "updated": "2026-12-26",
     "lead": "Startups schreiben eine Stelle oft zuerst auf ihrer eigenen Karriereseite aus, und viele bezahlen nie dafür, sie anderswo zu listen. Um sie zu finden, durchsuchst du die Bewerbersoftware, die sie nutzen (Ashby, Greenhouse, Lever), YCs Work at a Startup, den monatlichen Hacker-News-Thread und die Jobbörsen von Investoren, und filterst vor der Bewerbung nach Phase.",
     "top": {
       "kind": "checklist",
@@ -1203,7 +1203,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Am ersten Werktag jedes Monats eröffnet ein Konto namens whoishiring einen Thread „Ask HN: Who is hiring?“, und Firmen antworten mit je einem Beitrag ([Hacker-News-FAQ](https://news.ycombinator.com/newsfaq.html)). Die Regeln verlangen, dass nur Leute aus dem einstellenden Unternehmen posten, keine Personalvermittler oder Jobbörsen, und dass jeder Beitrag den Ort nennt, mit REMOTE oder ONSITE."
+            "text": "Am ersten Werktag jedes Monats eröffnet ein Konto namens whoishiring einen Thread „Ask HN: Who is hiring?“, und Firmen antworten mit je einem Beitrag ([Hacker-News-FAQ](https://news.ycombinator.com/newsfaq.html)). Die Regeln oben in jedem Thread verlangen, dass nur Leute aus dem einstellenden Unternehmen posten, keine Personalvermittler oder Jobbörsen, und dass jeder Beitrag den Ort nennt, mit REMOTE oder ONSITE."
           },
           {
             "type": "ul",
@@ -1371,7 +1371,7 @@
     "description": "Wie Startups von Y Combinator einstellen, wie du Work at a Startup nutzt, worauf Gründer bei frühen Leuten achten, und eine Nachricht an einen Gründer.",
     "topic": "Startups",
     "published": "2026-12-14",
-    "updated": "2026-12-24",
+    "updated": "2026-12-26",
     "lead": "Die meisten YC-Startups sind klein, und die Gründer stellen selbst ein. Die sichersten Wege hinein sind YCs eigene Jobbörse Work at a Startup, auf der Gründer dich finden können, und eine kurze, konkrete Nachricht an einen Gründer über sein Produkt. Zeig, dass du genau das schon gebaut oder gemacht hast, was sie brauchen, und dass man gut mit dir arbeiten kann.",
     "top": {
       "kind": "template",
@@ -1406,7 +1406,7 @@
           },
           {
             "type": "p",
-            "text": "Derselbe Text beschreibt einen kurzen Ablauf: ein erstes Gespräch vor den Interviews vor Ort, die Interviews vor Ort, dann ein Angebot, und bei jedem Schritt zählt Tempo. Er hält auch fest, dass der Einstieg als eine der ersten Personen eine viel größere Entscheidung ist als der Wechsel in ein großes Unternehmen, deshalb stecken Gründer echte Mühe in ihren Pitch. Rechne damit, dass sie dir die Firma genauso verkaufen, wie sie dich prüfen."
+            "text": "Derselbe Text beschreibt einen kurzen Ablauf: ein erstes Gespräch vor den Interviews vor Ort, die Interviews vor Ort, dann ein Angebot, und bei jedem Schritt zählt Tempo. Er hält auch fest, dass man von jemandem, der als eine der ersten Personen einsteigen soll, weit mehr verlangt als von einem Investor, den man um Geld bittet, deshalb stecken Gründer echte Mühe in ihren Pitch. Rechne damit, dass sie dir die Firma genauso verkaufen, wie sie dich prüfen."
           },
           {
             "type": "p",
@@ -2224,7 +2224,7 @@
     "description": "Bau dir in drei Minuten eine kostenlose Bewerbungsübersicht in Google Sheets oder Excel: Spalten, Statusliste und eine Formel, die Nachfass-Termine setzt.",
     "topic": "Jobsuche",
     "published": "2026-12-14",
-    "updated": "2026-12-14",
+    "updated": "2026-12-26",
     "lead": "Eine Übersicht für die Jobsuche muss nur drei Fragen beantworten: Wo habe ich mich beworben, wie ist der Stand, und bei wem frage ich heute nach? Diese Vorlage erledigt das in einer Google-Tabelle, mit einem Nachfass-Datum, das sich selbst einträgt. Sie funktioniert auch in Excel.",
     "top": {
       "kind": "template",
@@ -2426,7 +2426,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Beziehst du Arbeitslosengeld oder Bürgergeld, musst du womöglich festhalten, wo du dich beworben hast; die Agentur für Arbeit oder das Jobcenter kann Nachweise deiner Eigenbemühungen verlangen. Zwei Beispiele aus anderen Ländern: Der US-Bundesstaat Washington sagt, du musst ein Protokoll aller Aktivitäten deiner Jobsuche führen, und kann die genannten Arbeitgeber kontaktieren ([Washington ESD](https://esd.wa.gov/job-search)). In Großbritannien kann die Vereinbarung zum Universal Credit regelmäßige Jobsuche umfassen ([GOV.UK](https://www.gov.uk/government/publications/universal-credit-and-your-claimant-commitment-quick-guide/universal-credit-and-your-claimant-commitment))."
+            "text": "Beziehst du Arbeitslosengeld oder Bürgergeld, musst du womöglich festhalten, wo du dich beworben hast; die Agentur für Arbeit oder das Jobcenter kann Nachweise deiner Eigenbemühungen verlangen. Zwei Beispiele aus anderen Ländern: Der US-Bundesstaat Washington sagt, du sollst ein schriftliches Protokoll der Aktivitäten deiner Jobsuche führen, und kann es jederzeit verlangen ([Washington ESD](https://esd.wa.gov/job-search)). In Großbritannien kann die Vereinbarung zum Universal Credit regelmäßige Jobsuche umfassen ([GOV.UK](https://www.gov.uk/government/publications/universal-credit-and-your-claimant-commitment-quick-guide/universal-credit-and-your-claimant-commitment))."
           },
           {
             "type": "p",
@@ -2967,7 +2967,7 @@
     "description": "Was KI-Screening in Workday, Greenhouse, Ashby und Co. laut Herstellern wirklich prüft und wie du einen Lebenslauf schreibst, der jede Anforderung belegt.",
     "topic": "Lebenslauf",
     "published": "2026-12-14",
-    "updated": "2026-12-14",
+    "updated": "2026-12-26",
     "lead": "KI-Screening in echter Recruiting-Software macht vor allem eines: Es prüft deinen Lebenslauf Anforderung für Anforderung gegen die Stelle und zeigt dem Recruiter das Ergebnis. Gut schneidet also der Lebenslauf ab, der für jedes Muss-Kriterium eine klare, wahre Zeile hat, in den Worten der Stellenanzeige.",
     "top": {
       "kind": "template",
@@ -3163,7 +3163,7 @@
       },
       {
         "question": "Kann mich ein KI-Screening automatisch ablehnen?",
-        "answer": "Die Hersteller beschreiben KI meist als Bewertung oder Label für den Recruiter. Greenhouse sagt, dass sein Talent Matching niemanden von selbst weiterkommen lässt oder ablehnt. Automatische Absagen sind vor allem für Antworten im Formular dokumentiert, etwa bei K.-o.-Fragen."
+        "answer": "In der Regel nicht, aber es ist möglich. Die Hersteller beschreiben KI meist als Bewertung oder Label für den Recruiter, und Greenhouse sagt, dass sein Talent Matching niemanden von selbst weiterkommen lässt oder ablehnt. Der KI-Agent von Workable ist eine Ausnahme, wenn der Arbeitgeber ihn so einstellt: Er schließt aus, wer eine Anforderung nicht erfüllt, die mit „Disqualify if not met“ markiert ist ([Workable-Hilfe](https://help.workable.com/hc/en-us/articles/38381544828695-Using-the-Workable-Agent)). Andere automatische Absagen sind vor allem für Antworten im Formular dokumentiert, etwa bei K.-o.-Fragen."
       },
       {
         "question": "Welche Stichwörter brauche ich für ein KI-Screening?",
@@ -4097,7 +4097,7 @@
     "description": "Alle Workday-Status in einer Tabelle: was In Progress (in Bearbeitung), Under Review oder Not Selected auf Deutsch bedeutet und was du jeweils tun kannst.",
     "topic": "Bewerbung",
     "published": "2026-12-14",
-    "updated": "2026-12-24",
+    "updated": "2026-12-26",
     "lead": "Ein Workday-Status zeigt, wo deine Bewerbung im Ablauf eines einzelnen Arbeitgebers steht. Eine Entscheidung verrät er selten, und jeder Arbeitgeber wählt die Wörter, die du siehst, selbst. So liest du sie, mit den Leitfäden zweier Arbeitgeber im direkten Vergleich.",
     "top": {
       "kind": "checklist",
@@ -4237,7 +4237,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Egal, welches Label du siehst: Der Arbeitgeber arbeitet mit Schritten wie diesen. Die deutsche Workday-Dokumentation nennt neun ([Workday-Dokumentation](https://doc.workday.com/admin-guide/de-de/human-capital-management/recruiting/recruiting-setup/san1412355600558.html)). Neue Bewerbungen landen von selbst in der Sichtung, und Vorauswahl und Interview können sich wiederholen. Nicht jede Stelle nutzt jeden Schritt."
+            "text": "Egal, welches Label du siehst: Der Arbeitgeber arbeitet mit Schritten wie diesen. Die deutsche Workday-Dokumentation nennt neun ([Workday-Dokumentation](https://doc.workday.com/admin-guide/de-de/human-capital-management/recruiting/recruiting-setup/san1412355600558.html)). Neue Bewerbungen landen von selbst in der Sichtung, und Vorauswahl und Interview können sich wiederholen ([Workday-Handbuch, auf Englisch](https://doc.workday.com/workday-education/en-us/course-manuals/recruiting-for-administrators/the-job-application-business-process.html)). Nicht jede Stelle nutzt jeden Schritt."
           },
           {
             "type": "table",
@@ -4475,7 +4475,7 @@
     "description": "Workday hat deine Kenntnisse ausgelassen oder Jobs zerlegt? Sieben Lösungen nach Workdays eigener Dokumentation, plus Checkliste vor dem Klick auf Weiter.",
     "topic": "Bewerbung",
     "published": "2026-12-14",
-    "updated": "2026-12-24",
+    "updated": "2026-12-26",
     "lead": "Du hast deinen Lebenslauf hochgeladen, und Workday hat das halbe Formular falsch ausgefüllt: Jobs zusammengelegt, Daten fehlen, Kenntnisse leer. Manches davon ist so gewollt, das meiste andere liegt am Layout der Datei. Hier sind sieben Lösungen, angefangen mit dem, was Workdays eigene Dokumentation sagt.",
     "top": {
       "kind": "checklist",
@@ -4640,7 +4640,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Manchmal ist das Lesen von Lebensläufen auf der Seite eines Arbeitgebers kaputt oder abgeschaltet. Die University of Nevada etwa hat einen Hinweis veröffentlicht, dass das Auslesen von Lebensläufen auf ihrer Karriereseite nichts ausfüllte, und Bewerber gebeten, ihre Angaben von Hand einzugeben ([Hinweis](https://workday.nevada.edu/resume-parsing-on-the-career-site-is-not-functional/)). Wenn eine saubere, einspaltige Datei gar nichts ausfüllt, lass das Autofill weg und nimm „Apply Manually“ (manuell bewerben), wenn die Seite das anbietet."
+            "text": "Manchmal ist das Lesen von Lebensläufen auf der Seite eines Arbeitgebers kaputt oder abgeschaltet. Die staatlichen Hochschulen in Nevada etwa haben einen inzwischen als behoben markierten Hinweis veröffentlicht, dass das Auslesen von Lebensläufen auf ihrer Workday-Karriereseite nichts ausfüllte, und Bewerber gebeten, ihre Angaben von Hand einzugeben ([Hinweis](https://workday.nevada.edu/resume-parsing-on-the-career-site-is-not-functional/)). Wenn eine saubere, einspaltige Datei gar nichts ausfüllt, lass das Autofill weg und nimm „Apply Manually“ (manuell bewerben), wenn die Seite das anbietet."
           }
         ]
       },
@@ -4699,7 +4699,7 @@
     "description": "Die XYZ-Formel für den Lebenslauf, „X erreicht, gemessen an Y, durch Z“, mit Vorlage zum Ausfüllen und 30 Beispielen aus Handel, Pflege, Schule und mehr.",
     "topic": "Lebenslauf",
     "published": "2026-12-14",
-    "updated": "2026-12-14",
+    "updated": "2026-12-26",
     "lead": "Die XYZ-Formel macht aus einer Aufgabe ein Ergebnis: „[X] erreicht, gemessen an [Y], durch [Z].“ X ist, was du erreicht hast, Y die Zahl oder der Beleg und Z, wie du es geschafft hast. Unten findest du eine Vorlage zum Ausfüllen, eine Kurzform und 30 Beispiele aus sechs Berufsfeldern.",
     "top": {
       "kind": "template",
@@ -4730,7 +4730,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Die Formel wird Laszlo Bock zugeschrieben, dem früheren Personalchef von Google, der sie als Tipp für bessere Lebensläufe weitergegeben hat ([Inc.](https://www.inc.com/bill-murphy-jr/google-recruiters-say-these-5-resume-tips-including-x-y-z-formula-will-improve-your-odds-of-getting-hired-at-google.html)). In einem Interview mit der New York Times formulierte er sie so: „I accomplished X, relative to Y, by doing Z“, also: Ich habe X erreicht, gemessen an Y, indem ich Z getan habe ([Government Executive](https://www.govexec.com/management/2016/03/google-just-revealed-incredibly-simple-formula-killer-resumes/126536/))."
+            "text": "Die Formel wird Laszlo Bock zugeschrieben, dem früheren Personalchef von Google, der sie als Tipp für bessere Lebensläufe weitergegeben hat ([Beitrag von Bock selbst, 2014](https://www.linkedin.com/pulse/20140929001534-24454816-my-personal-formula-for-a-better-resume/)). In einem Interview mit der New York Times formulierte er sie so: „I accomplished X, relative to Y, by doing Z“, also: Ich habe X erreicht, gemessen an Y, indem ich Z getan habe ([Government Executive](https://www.govexec.com/management/2016/03/google-just-revealed-incredibly-simple-formula-killer-resumes/126536/))."
           },
           {
             "type": "p",

@@ -33,7 +33,7 @@
       "spot": "A vaga costuma ficar em jobs.smartrecruiters.com ou careers.smartrecruiters.com."
     },
     "workable": {
-      "what": "O Workable é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas e fazer a triagem de candidatos. Ele aceita currículos de até 5 MB, e uma resposta eliminatória desclassifica você sem avisar. Quando o empregador usa o agente de IA, ele pontua você pelos requisitos da vaga.",
+      "what": "O Workable é um software de recrutamento (um sistema de rastreamento de candidatos, ou ATS) que os empregadores usam para publicar vagas e fazer a triagem de candidatos. Ele aceita currículos de até 5 MB, e uma resposta eliminatória desclassifica você sem avisar. Quando o empregador usa o agente de IA, ele pontua você pelos requisitos da vaga e pode desclassificar você se faltar algum que o empregador marcou como obrigatório.",
       "spot": "O formulário costuma ficar em apply.workable.com."
     },
     "bamboohr": {
@@ -114,10 +114,10 @@
         }
       },
       {
-        "fact": "O Lever diz que os currículos ainda são avaliados por pessoas: os recrutadores pulam, avançam ou arquivam cada candidato.",
+        "fact": "A IA do Lever pode mostrar primeiro aos recrutadores os candidatos que ela considera os melhores. O Lever diz que os recrutadores continuam com a palavra final.",
         "todo": "Coloque perto do topo o que mais combina com a vaga.",
         "source": {
-          "label": "Blog do Lever"
+          "label": "Lever"
         }
       }
     ],
@@ -338,7 +338,7 @@
         }
       },
       {
-        "fact": "Quando o empregador usa o Workable Agent, ele dá uma nota a você com base nos requisitos da equipe, e os obrigatórios contam em dobro.",
+        "fact": "Quando o empregador usa o Workable Agent, ele dá uma nota a você com base nos requisitos da equipe, e os obrigatórios contam em dobro. O empregador também pode fazer com que ele desqualifique os candidatos que não atendem a um requisito marcado como “Disqualify if not met”.",
         "todo": "Mostre em palavras simples cada requisito obrigatório que você atende.",
         "source": {
           "label": "Central de ajuda do Workable"

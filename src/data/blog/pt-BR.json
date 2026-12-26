@@ -6,15 +6,15 @@
     "description": "Tinder de vagas: comparamos Sorce, Iris, JobSwipe e Otto Sensei. Quais se candidatam por você, quais só salvam a vaga e quanto cada um custa em 2026.",
     "topic": "Busca de emprego",
     "published": "2026-12-17",
-    "updated": "2026-12-17",
-    "lead": "Sim, existem apps de vagas que funcionam como o Tinder: você vê uma vaga por vez e desliza para a direita ou para a esquerda. A grande diferença entre eles é o que o deslize para a direita faz. No Sorce e no Iris, ele envia uma candidatura por você. No JobSwipe e no Otto Sensei, ele salva a vaga, e você mesmo se candidata. Veja como os quatro se comparam, com os preços publicados em 17 de dezembro de 2026.",
+    "updated": "2026-12-26",
+    "lead": "Sim, existem apps de vagas que funcionam como o Tinder: você vê uma vaga por vez e desliza para a direita ou para a esquerda. A grande diferença entre eles é o que o deslize para a direita faz. No Sorce e no Iris, ele envia uma candidatura por você. No JobSwipe e no Otto Sensei, ele salva a vaga, e você mesmo se candidata. Veja como os quatro se comparam, com os preços publicados em 26 de dezembro de 2026.",
     "top": {
       "kind": "checklist",
       "title": "Escolha um em 30 segundos",
       "intro": "Responda a estas perguntas e vá direto ao app que combina com você.",
       "items": [
-        "Quer que um app envie as candidaturas por você? Veja o Sorce (iPhone) ou o Iris (iPhone, Android, web).",
-        "Quer uma lista de vagas grátis e se candidatar você mesmo? JobSwipe (iPhone).",
+        "Quer que um app envie as candidaturas por você? Veja o Sorce (iPhone, Android, web) ou o Iris (iPhone, Android, web).",
+        "Quer uma lista de vagas grátis e se candidatar você mesmo? JobSwipe (iPhone, Android).",
         "Quer vagas compatíveis com o seu currículo todo dia, salvas com um swipe, e se candidatar você mesmo? Otto Sensei (qualquer navegador).",
         "Na dúvida? Comece por um app que salva, não por um que envia, para que nada saia sem você ter lido."
       ]
@@ -26,12 +26,12 @@
         "blocks": [
           {
             "type": "table",
-            "caption": "O que o swipe para a direita faz em cada app, segundo a página de cada um (lida em 17 de dezembro de 2026; preços em dólares americanos)",
+            "caption": "O que o swipe para a direita faz em cada app, segundo a página de cada um (lida em 26 de dezembro de 2026; preços em dólares americanos)",
             "head": ["App", "Onde", "Swipe para a direita", "Preço"],
             "rows": [
               [
                 "[Sorce](https://apps.apple.com/us/app/sorce-ai-job-search/id6504584959)",
-                "iPhone",
+                "iPhone, Android, web",
                 "A IA dele se candidata no site da empresa",
                 "Download grátis; passes dentro do app, como $14.99 por semana ou $39.99 por mês"
               ],
@@ -43,7 +43,7 @@
               ],
               [
                 "[JobSwipe](https://apps.apple.com/us/app/-/id949875493)",
-                "iPhone",
+                "iPhone, Android",
                 "Coloca a vaga na sua lista",
                 "Grátis, sem compras dentro do app"
               ],
@@ -88,11 +88,11 @@
         "blocks": [
           {
             "type": "p",
-            "text": "O Sorce é um app para iPhone de uma empresa da Y Combinator. A página dele na YC diz que, quando você desliza para a direita, o agente de IA se candidata em seu nome no site da empresa ([Y Combinator](https://www.ycombinator.com/companies/sorce)). O download é grátis. A App Store lista compras dentro do app que incluem um passe de uma semana por $14.99, um passe de um mês por $39.99 e pacotes de créditos ([App Store](https://apps.apple.com/us/app/sorce-ai-job-search/id6504584959))."
+            "text": "O Sorce é um app de uma empresa da Y Combinator. O site dele lista iPhone, Android e a web ([Sorce](https://www.sorce.jobs)). A página dele na YC diz que, quando você desliza para a direita, o agente de IA se candidata em seu nome no site da empresa ([Y Combinator](https://www.ycombinator.com/companies/sorce)). O download é grátis. A App Store lista compras dentro do app que incluem um passe de uma semana por $14.99, um passe de um mês por $39.99 e pacotes de créditos ([App Store](https://apps.apple.com/us/app/sorce-ai-job-search/id6504584959))."
           },
           {
             "type": "p",
-            "text": "Serve para quem quer volume e não se importa de deixar um software responder os formulários. Se você usa Android ou prefere o notebook, hoje ele não é uma opção."
+            "text": "Serve para quem quer volume e não se importa de deixar um software responder os formulários."
           }
         ]
       },
@@ -174,7 +174,7 @@
       },
       {
         "question": "Os apps de vagas com swipe funcionam no Android?",
-        "answer": "O Iris aparece no iPhone, no Android e na web. O Otto Sensei funciona em qualquer navegador. Sorce e JobSwipe aparecem na App Store da Apple."
+        "answer": "Sim. O Sorce e o Iris aparecem no iPhone, no Android e na web, e o JobSwipe está na App Store da Apple e no Google Play ([Google Play](https://play.google.com/store/apps/details?id=com.adswipe.jobswipe)). O Otto Sensei funciona em qualquer navegador."
       }
     ],
     "tools": ["jobMatch", "resumeChecker"],
@@ -442,7 +442,7 @@
     "description": "Vaga júnior ou de primeiro emprego pede 2 ou 3 anos de experiência. Quando é requisito firme, quando se candidatar mesmo assim e o que pôr no currículo.",
     "topic": "Busca de emprego",
     "published": "2026-12-14",
-    "updated": "2026-12-14",
+    "updated": "2026-12-26",
     "lead": "É comum uma vaga de primeiro emprego pedir dois ou três anos de experiência, e esse número nem sempre é uma regra firme. Veja como separar um requisito de um desejo, quando se candidatar mesmo assim e como mostrar a experiência que você tem.",
     "top": {
       "kind": "checklist",
@@ -469,11 +469,11 @@
           },
           {
             "type": "p",
-            "text": "Não é novidade. Em 2018, a TalentWorks analisou mais de 95 mil anúncios de vagas nos Estados Unidos e concluiu que a maioria das vagas de tempo integral “de nível de entrada” pedia pelo menos três anos de experiência, segundo [publicou a SHRM](https://www.shrm.org/mena/topics-tools/news/talent-acquisition/entry-level-experience-requirements-hurting-hiring) (em inglês). São dados antigos e de outro mercado, mas quem olha sites de vagas hoje vê o mesmo padrão."
+            "text": "Não é novidade. Em 2018, a TalentWorks analisou mais de 95 mil anúncios de vagas nos Estados Unidos e concluiu que a maioria das vagas de tempo integral “de nível de entrada” pedia pelo menos três anos de experiência, segundo [publicou a SHRM](https://www.shrm.org/mena/topics-tools/news/talent-acquisition/entry-level-experience-requirements-hurting-hiring) (em inglês). São dados de 2018 e de outro mercado."
           },
           {
             "type": "p",
-            "text": "O mesmo [artigo sobre esse levantamento](https://community.thriveglobal.com/survey-61-of-entry-level-jobs-require-3-years-of-experience) cita Alison Green, do Ask a Manager, que descreve os requisitos de uma vaga mais como uma lista de desejos do que como um regulamento: “Se você acha que conseguiria fazer o trabalho, candidate-se mesmo assim”."
+            "text": "Outro [artigo sobre esse levantamento](https://community.thriveglobal.com/survey-61-of-entry-level-jobs-require-3-years-of-experience) cita Alison Green, do Ask a Manager, que descreve os requisitos de uma vaga mais como uma lista de desejos do que como um regulamento: “Se você acha que conseguiria fazer o trabalho, candidate-se mesmo assim”."
           }
         ]
       },
@@ -651,7 +651,7 @@
     "description": "Três modelos de e-mail de follow-up para uma candidatura sem resposta, mais uma mensagem no LinkedIn: quando mandar cada um, a quem e o que não escrever.",
     "topic": "Candidaturas",
     "published": "2026-12-14",
-    "updated": "2026-12-14",
+    "updated": "2026-12-26",
     "lead": "Se você não teve retorno, espere umas duas semanas depois de uma candidatura sem indicação (uma semana se alguém te indicou) e mande um e-mail curto para o recrutador ou para quem está contratando. Abaixo estão três e-mails, para o primeiro lembrete, o segundo e o encerramento, e uma mensagem para o LinkedIn.",
     "top": {
       "kind": "template",
@@ -783,7 +783,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Antes de escrever, confira o portal de candidatos da empresa, se ela tiver um. Um status que mudou para Inactive ou Not selected te poupa um e-mail. Para saber o que cada etiqueta quer dizer, veja [os status de candidatura no Greenhouse, no iCIMS e no Taleo](/blog/greenhouse-icims-taleo-application-status) ou [os status de candidatura no Workday](/blog/workday-application-status)."
+            "text": "Antes de escrever, confira o portal de candidatos da empresa, se ela tiver um. Um status que mudou para Closed by employer ou Not selected te poupa um e-mail. Para saber o que cada etiqueta quer dizer, veja [os status de candidatura no Greenhouse, no iCIMS e no Taleo](/blog/greenhouse-icims-taleo-application-status) ou [os status de candidatura no Workday](/blog/workday-application-status)."
           }
         ]
       },
@@ -848,7 +848,7 @@
     "description": "O que significam os status do Greenhouse, iCIMS, Taleo, SuccessFactors, Lever, Ashby e Jobvite, segundo os fabricantes, e o que fazer em cada um deles.",
     "topic": "Candidaturas",
     "published": "2026-12-14",
-    "updated": "2026-12-24",
+    "updated": "2026-12-26",
     "lead": "Quase todo status de candidatura diz onde a sua candidatura está, não o que foi decidido. Cada empresa dá nome às próprias etapas, então a mesma etiqueta pode querer dizer coisas diferentes em duas empresas. Veja o que a documentação de cada sistema diz e o que fazer depois.",
     "top": {
       "kind": "checklist",
@@ -905,8 +905,8 @@
               ],
               [
                 "Greenhouse",
-                "**Inactive** (no MyGreenhouse)",
-                "Com os status ativados, passa a inativa quando o e-mail de reprovação é enviado, ou quatro dias depois da data da reprovação se nenhum foi enviado.",
+                "**Archived**, que aparece para você como **Closed by employer** (no MyGreenhouse)",
+                "Com os status ativados, passa para Archived quando o e-mail de reprovação é enviado, ou quatro dias depois da data da reprovação se nenhum foi enviado. Para você, ela aparece como Closed by employer.",
                 "Siga em frente; peça feedback só se você fez entrevista"
               ],
               [
@@ -982,7 +982,7 @@
           },
           {
             "type": "p",
-            "text": "Se você se candidatou em um quadro de vagas do Greenhouse, uma conta gratuita no MyGreenhouse reúne as suas candidaturas em um só lugar. Segundo o Greenhouse, uma candidatura aparece como ativa por padrão e passa a inativa depois de uma reprovação, e o candidato não é avisado da mudança. Então uma candidatura inativa sem nenhum e-mail costuma significar que a empresa a encerrou."
+            "text": "Se você se candidatou em um quadro de vagas do Greenhouse, uma conta gratuita no MyGreenhouse reúne as suas candidaturas em um só lugar. Segundo o Greenhouse, uma candidatura aparece como Active por padrão e, depois de uma reprovação, passa para Archived, que aparece para você como Closed by employer, e o candidato não é avisado da mudança. Então uma candidatura marcada como Closed by employer sem nenhum e-mail costuma significar que a empresa te descartou."
           },
           {
             "type": "p",
@@ -1018,7 +1018,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "A Oracle define uma candidatura concluída como aquela em que o candidato terminou o formulário e clicou em Submit ([documentação da Oracle](https://docs.oracle.com/en/cloud/saas/taleo-enterprise/otfru/c-completedcandidatesubmission.html)). Só isso. Não indica que a vaga foi preenchida nem que você foi descartado."
+            "text": "A Oracle define uma candidatura concluída como aquela em que o candidato terminou o formulário e clicou em Submit ([documentação da Oracle](https://docs.oracle.com/en/cloud/saas/taleo-enterprise/otfru/c-completedcandidatesubmission.html)). Para o candidato, é só isso. Não indica que a vaga foi preenchida nem que você foi descartado."
           },
           {
             "type": "p",
@@ -1055,7 +1055,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Silêncio nem sempre quer dizer que você continua no processo. O Ashby deixa a empresa segurar os e-mails de reprovação por vários dias, as perguntas eliminatórias do Workable te descartam sem aviso ([central de ajuda do Workable](https://help.workable.com/hc/en-us/articles/115012238688)) e, quando uma empresa ativa os status do MyGreenhouse, o Greenhouse marca a candidatura como inativa quatro dias depois da reprovação, mesmo que nenhum e-mail tenha saído. Muitas empresas não mandam nenhum."
+            "text": "Silêncio nem sempre quer dizer que você continua no processo. O Ashby deixa a empresa segurar os e-mails de reprovação por vários dias, as perguntas eliminatórias do Workable te descartam sem aviso ([central de ajuda do Workable](https://help.workable.com/hc/en-us/articles/115012238688)) e, quando uma empresa ativa os status do MyGreenhouse, o Greenhouse arquiva a candidatura quatro dias depois da reprovação, mesmo que nenhum e-mail tenha saído. Muitas empresas não mandam nenhum."
           },
           {
             "type": "p",
@@ -1073,7 +1073,7 @@
               "**Submitted, Complete ou Active:** anote a data. Não faça follow-up ainda.",
               "**Sem mudança depois de umas duas semanas:** mande um follow-up curto para o recrutador. Use um destes [modelos de e-mail de follow-up](/blog/follow-up-email-after-applying).",
               "**Uma mudança de status depois de uma entrevista:** se ninguém te escreveu, pergunte para a pessoa que marcou a sua entrevista como está o processo.",
-              "**Inactive, Not selected ou Rejected:** siga em frente. Se você fez entrevista, tudo bem pedir feedback em uma linha e com educação.",
+              "**Closed by employer, Not selected ou Rejected:** siga em frente. Se você fez entrevista, tudo bem pedir feedback em uma linha e com educação.",
               "**Sem mudança em um mês e sem resposta ao seu follow-up:** considere encerrado e invista o seu tempo em vagas mais recentes."
             ]
           }
@@ -1109,11 +1109,11 @@
       },
       {
         "question": "O Greenhouse pode me dizer o status da minha candidatura?",
-        "answer": "Não. O Greenhouse diz que processa candidaturas para as empresas e não informa o status de nenhuma, então fale com a empresa. Se você se candidatou em um quadro de vagas do Greenhouse, o MyGreenhouse mostra se cada candidatura está ativa ou inativa."
+        "answer": "Não. O Greenhouse diz que processa candidaturas para as empresas e não informa o status de nenhuma, então fale com a empresa. Se você se candidatou em um quadro de vagas do Greenhouse, o MyGreenhouse mostra se cada candidatura está como Active ou Closed by employer."
       },
       {
         "question": "Por que o meu status mudou sem nenhum e-mail?",
-        "answer": "Muitos sistemas mudam o status antes de mandar um e-mail, ou em vez de mandar. O Greenhouse, por exemplo, não avisa o candidato quando uma candidatura passa a inativa. Trate a mudança como uma pista e espere uma pessoa confirmar."
+        "answer": "Muitos sistemas mudam o status antes de mandar um e-mail, ou em vez de mandar. O Greenhouse, por exemplo, não avisa o candidato quando uma candidatura é encerrada. Trate a mudança como uma pista e espere uma pessoa confirmar."
       },
       {
         "question": "Dá para saber se um recrutador abriu a minha candidatura?",
@@ -1134,7 +1134,7 @@
     "description": "Onde as startups publicam vagas: páginas no Ashby, Greenhouse e Lever, Work at a Startup da YC, Hacker News e sites de fundos. E como avaliar cada startup.",
     "topic": "Startups",
     "published": "2026-12-14",
-    "updated": "2026-12-24",
+    "updated": "2026-12-26",
     "lead": "As startups costumam publicar uma vaga primeiro na própria página de carreiras, e muitas nunca pagam para anunciar em outro lugar. Para encontrar essas vagas, procure no software de recrutamento que elas usam (Ashby, Greenhouse, Lever), no Work at a Startup da YC, na thread mensal de contratação do Hacker News e nos quadros de vagas dos investidores, e filtre por estágio antes de se candidatar.",
     "top": {
       "kind": "checklist",
@@ -1211,7 +1211,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "No primeiro dia útil de cada mês, uma conta chamada whoishiring publica uma thread “Ask HN: Who is hiring?”, e cada empresa responde com uma publicação ([perguntas frequentes do Hacker News](https://news.ycombinator.com/newsfaq.html), em inglês). As regras pedem que só publique quem trabalha na empresa que está contratando, não agências de recrutamento nem sites de vagas, e que cada publicação diga o local, com REMOTE ou ONSITE. A thread é em inglês."
+            "text": "No primeiro dia útil de cada mês, uma conta chamada whoishiring publica uma thread “Ask HN: Who is hiring?”, e cada empresa responde com uma publicação ([perguntas frequentes do Hacker News](https://news.ycombinator.com/newsfaq.html), em inglês). As regras no topo de cada thread pedem que só publique quem trabalha na empresa que está contratando, não agências de recrutamento nem sites de vagas, e que cada publicação diga o local, com REMOTE ou ONSITE. A thread é em inglês."
           },
           {
             "type": "ul",
@@ -1379,7 +1379,7 @@
     "description": "Como as startups da Y Combinator contratam, como usar o Work at a Startup, o que os fundadores buscam nos primeiros funcionários e que mensagem mandar.",
     "topic": "Startups",
     "published": "2026-12-14",
-    "updated": "2026-12-24",
+    "updated": "2026-12-26",
     "lead": "A maioria das startups da YC é pequena, e os fundadores contratam pessoalmente. Os caminhos mais diretos são o quadro de vagas da YC, o Work at a Startup, onde os fundadores podem te encontrar, e uma mensagem curta e específica para um fundador sobre o produto dele. Mostre que você já construiu ou fez o que eles precisam, e que seria fácil trabalhar com você.",
     "top": {
       "kind": "template",
@@ -1414,7 +1414,7 @@
           },
           {
             "type": "p",
-            "text": "O mesmo texto descreve um processo curto: uma primeira triagem, entrevistas presenciais e depois uma proposta, com a rapidez como prioridade em cada etapa. Ele também lembra que entrar como um dos primeiros funcionários é um compromisso muito maior do que entrar em uma empresa grande, então os fundadores se esforçam para convencer. Conte com eles tentando te vender a empresa tanto quanto te avaliam."
+            "text": "O mesmo texto descreve um processo curto: uma primeira triagem, entrevistas presenciais e depois uma proposta, com a rapidez como prioridade em cada etapa. Ele também lembra que pedir a alguém para entrar como um dos primeiros funcionários é pedir muito mais do que pedir dinheiro a um investidor, então os fundadores se esforçam para convencer. Conte com eles tentando te vender a empresa tanto quanto te avaliam."
           },
           {
             "type": "p",
@@ -2232,7 +2232,7 @@
     "description": "Monte de graça no Google Sheets ou no Excel uma planilha de controle de candidaturas em três minutos: colunas, lista de status e fórmula de follow-up.",
     "topic": "Busca de emprego",
     "published": "2026-12-14",
-    "updated": "2026-12-14",
+    "updated": "2026-12-26",
     "lead": "Uma planilha para a sua busca de emprego só precisa responder três perguntas: onde eu me candidatei, em que status está e com quem eu preciso falar hoje? Este modelo faz isso em uma única planilha do Google Sheets, com uma data de follow-up que se preenche sozinha. Também funciona no Excel.",
     "top": {
       "kind": "template",
@@ -2430,7 +2430,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Em alguns países, quem recebe seguro-desemprego precisa provar que está procurando emprego e registrar onde se candidatou. Dois exemplos de fora: o estado de Washington (Estados Unidos) diz que você deve manter um registro de todas as suas atividades de busca de emprego e que ele pode entrar em contato com as empresas que você anotar ([Washington ESD](https://esd.wa.gov/job-search), em inglês), e no Reino Unido o compromisso do Universal Credit pode incluir busca de emprego regular ([GOV.UK](https://www.gov.uk/government/publications/universal-credit-and-your-claimant-commitment-quick-guide/universal-credit-and-your-claimant-commitment), em inglês)."
+            "text": "Em alguns países, quem recebe seguro-desemprego precisa provar que está procurando emprego e registrar onde se candidatou. Dois exemplos de fora: o estado de Washington (Estados Unidos) diz para você manter um registro por escrito das suas atividades de busca de emprego e pode pedir esse registro a qualquer momento ([Washington ESD](https://esd.wa.gov/job-search), em inglês), e no Reino Unido o compromisso do Universal Credit pode incluir busca de emprego regular ([GOV.UK](https://www.gov.uk/government/publications/universal-credit-and-your-claimant-commitment-quick-guide/universal-credit-and-your-claimant-commitment), em inglês)."
           },
           {
             "type": "p",
@@ -2964,7 +2964,7 @@
     "description": "O que a IA que filtra currículos no Workday, Greenhouse, Ashby e outros confere, segundo os manuais, e como escrever um currículo que prove cada requisito.",
     "topic": "Currículo",
     "published": "2026-12-14",
-    "updated": "2026-12-14",
+    "updated": "2026-12-26",
     "lead": "A IA dos softwares de recrutamento de verdade faz principalmente uma coisa: compara o seu currículo com os requisitos da vaga, um por um, e mostra o resultado a um recrutador. Então o currículo que funciona é o que tem uma linha clara e verdadeira para cada requisito obrigatório, com as mesmas palavras do anúncio.",
     "top": {
       "kind": "template",
@@ -3160,7 +3160,7 @@
       },
       {
         "question": "Um filtro com IA pode me reprovar automaticamente?",
-        "answer": "Os fabricantes descrevem a IA principalmente como uma ajuda que classifica ou marca candidatos para o recrutador. O Greenhouse diz que o Talent Matching nunca avança nem reprova ninguém sozinho. As reprovações automáticas estão documentadas sobretudo para as respostas do formulário, como as perguntas eliminatórias."
+        "answer": "Em geral não, mas pode. Os fabricantes descrevem a IA principalmente como uma ajuda que classifica ou marca candidatos para o recrutador, e o Greenhouse diz que o Talent Matching nunca avança nem reprova ninguém sozinho. O agente de IA do Workable é uma exceção quando a empresa o configura assim: ele desclassifica os candidatos que não atendem a um requisito marcado como “Disqualify if not met” ([central de ajuda do Workable](https://help.workable.com/hc/en-us/articles/38381544828695-Using-the-Workable-Agent)). As outras reprovações automáticas estão documentadas sobretudo para as respostas do formulário, como as perguntas eliminatórias."
       },
       {
         "question": "Que palavras-chave devo usar para os filtros de IA?",
@@ -4094,7 +4094,7 @@
     "description": "O que significam status do Workday como Submitted, In Process ou No Longer Under Consideration, com fontes, e o que fazer enquanto espera em cada um.",
     "topic": "Candidaturas",
     "published": "2026-12-14",
-    "updated": "2026-12-24",
+    "updated": "2026-12-26",
     "lead": "Um status do Workday mostra onde a sua candidatura está dentro do processo seletivo de uma empresa. Quase nunca diz uma decisão, e cada empresa escolhe as palavras que você vê. Aqui está como lê-los, com os guias de duas empresas lado a lado. Os status aparecem em inglês e em negrito, do jeito que costumam aparecer no portal.",
     "top": {
       "kind": "checklist",
@@ -4238,7 +4238,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Seja qual for o rótulo que você vê, a empresa trabalha com etapas como estas. O guia do Workday cita nove ([documentação do Workday, em inglês](https://doc.workday.com/admin-guide/en-us/human-capital-management/recruiting/recruiting-setup/san1412355600558.html)). As candidaturas novas entram sozinhas em Review, e Screen e Interview podem se repetir. Nem toda vaga usa todas as etapas."
+            "text": "Seja qual for o rótulo que você vê, a empresa trabalha com etapas como estas. O guia do Workday cita nove ([documentação do Workday, em inglês](https://doc.workday.com/admin-guide/en-us/human-capital-management/recruiting/recruiting-setup/san1412355600558.html)). As candidaturas novas entram sozinhas em Review, e Screen e Interview podem se repetir ([manual de curso do Workday, em inglês](https://doc.workday.com/workday-education/en-us/course-manuals/recruiting-for-administrators/the-job-application-business-process.html)). Nem toda vaga usa todas as etapas."
           },
           {
             "type": "table",
@@ -4476,7 +4476,7 @@
     "description": "O preenchimento automático do Workday pulou as suas habilidades ou dividiu os seus empregos? Sete soluções segundo os manuais do Workday e um checklist.",
     "topic": "Candidaturas",
     "published": "2026-12-14",
-    "updated": "2026-12-24",
+    "updated": "2026-12-26",
     "lead": "Você enviou o seu currículo e o Workday preencheu errado metade do formulário: empregos juntados, datas faltando, habilidades em branco. Parte disso é proposital, e quase todo o resto vem do layout do arquivo. Aqui estão sete soluções, começando pelo que diz a própria documentação do Workday.",
     "top": {
       "kind": "checklist",
@@ -4641,7 +4641,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Às vezes a leitura de currículos está quebrada ou desativada no portal de uma empresa. A University of Nevada, por exemplo, publicou um aviso de que a leitura de currículos do portal de vagas não preenchia nada e pediu aos candidatos que digitassem os dados à mão ([aviso](https://workday.nevada.edu/resume-parsing-on-the-career-site-is-not-functional/)). Se um arquivo limpo, de uma coluna, não preenche absolutamente nada, pule o preenchimento automático e use **Apply Manually** (candidatar-se manualmente) se o portal oferecer."
+            "text": "Às vezes a leitura de currículos está quebrada ou desativada no portal de uma empresa. As faculdades públicas de Nevada, por exemplo, publicaram um aviso, depois marcado como resolvido, de que a leitura de currículos do portal de vagas delas no Workday não preenchia nada e pediram aos candidatos que digitassem os dados à mão ([aviso](https://workday.nevada.edu/resume-parsing-on-the-career-site-is-not-functional/)). Se um arquivo limpo, de uma coluna, não preenche absolutamente nada, pule o preenchimento automático e use **Apply Manually** (candidatar-se manualmente) se o portal oferecer."
           }
         ]
       },
@@ -4700,7 +4700,7 @@
     "description": "A fórmula XYZ do Google para o currículo, “conquistei X, medido por Y, fazendo Z”, com modelo para preencher e 30 exemplos de varejo, enfermagem e mais.",
     "topic": "Currículo",
     "published": "2026-12-14",
-    "updated": "2026-12-14",
+    "updated": "2026-12-26",
     "lead": "A fórmula XYZ transforma uma atribuição em um resultado: “Conquistei [X], medido por [Y], fazendo [Z]”. X é o que você conseguiu, Y é o número ou a prova, e Z é como você fez. Abaixo você encontra uma versão para preencher, uma forma mais curta e 30 exemplos de seis tipos de profissão.",
     "top": {
       "kind": "template",
@@ -4731,7 +4731,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "A fórmula é atribuída a Laszlo Bock, ex-líder de pessoas do Google, que a compartilhou como dica para escrever um currículo melhor ([Inc.](https://www.inc.com/bill-murphy-jr/google-recruiters-say-these-5-resume-tips-including-x-y-z-formula-will-improve-your-odds-of-getting-hired-at-google.html)). Em uma entrevista ao The New York Times, ele a formulou como “I accomplished X, relative to Y, by doing Z” (conquistei X, em relação a Y, fazendo Z) ([Government Executive](https://www.govexec.com/management/2016/03/google-just-revealed-incredibly-simple-formula-killer-resumes/126536/))."
+            "text": "A fórmula é atribuída a Laszlo Bock, ex-líder de pessoas do Google, que a compartilhou como dica para escrever um currículo melhor ([publicação do próprio Bock, 2014](https://www.linkedin.com/pulse/20140929001534-24454816-my-personal-formula-for-a-better-resume/)). Em uma entrevista ao The New York Times, ele a formulou como “I accomplished X, relative to Y, by doing Z” (conquistei X, em relação a Y, fazendo Z) ([Government Executive](https://www.govexec.com/management/2016/03/google-just-revealed-incredibly-simple-formula-killer-resumes/126536/))."
           },
           {
             "type": "p",

@@ -33,7 +33,7 @@
       "spot": "L'offre se trouve souvent sur jobs.smartrecruiters.com ou careers.smartrecruiters.com."
     },
     "workable": {
-      "what": "Workable est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres et filtrer les candidats. Il accepte les CV jusqu'à 5 Mo, et une réponse éliminatoire te disqualifie sans te prévenir. Si l'employeur utilise son agent IA, celui-ci te note selon les critères du poste.",
+      "what": "Workable est un logiciel de recrutement (un système de suivi des candidatures, ou ATS) que les employeurs utilisent pour publier des offres et filtrer les candidats. Il accepte les CV jusqu'à 5 Mo, et une réponse éliminatoire te disqualifie sans te prévenir. Si l'employeur utilise son agent IA, celui-ci te note selon les critères du poste et peut te disqualifier s'il t'en manque un que l'employeur a marqué comme obligatoire.",
       "spot": "Le formulaire se trouve souvent sur apply.workable.com."
     },
     "bamboohr": {
@@ -114,10 +114,10 @@
         }
       },
       {
-        "fact": "Selon Lever, ce sont toujours des personnes qui jugent les CV : les recruteurs passent, font avancer ou archivent chaque candidat.",
+        "fact": "L'IA de Lever peut montrer d'abord aux recruteurs les candidats qu'elle classe en tête. Selon Lever, les recruteurs gardent le dernier mot.",
         "todo": "Place vers le haut ce qui correspond le mieux au poste.",
         "source": {
-          "label": "Blog Lever"
+          "label": "Lever"
         }
       }
     ],
@@ -338,7 +338,7 @@
         }
       },
       {
-        "fact": "Quand un employeur utilise le Workable Agent, celui-ci te note par rapport aux exigences de l'équipe, et les critères indispensables comptent double.",
+        "fact": "Quand un employeur utilise le Workable Agent, celui-ci te note par rapport aux exigences de l'équipe, et les critères indispensables comptent double. L'employeur peut aussi lui faire disqualifier les candidats qui ne remplissent pas une exigence marquée « Disqualify if not met ».",
         "todo": "Montre en mots simples chaque critère indispensable que tu remplis.",
         "source": {
           "label": "Centre d'aide de Workable"

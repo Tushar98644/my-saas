@@ -32,7 +32,7 @@ beforeEach(() => {
     removeItem: (key: string) => void kept.delete(key),
   };
   vi.stubGlobal("document", page);
-  vi.stubGlobal("location", { protocol: "https:" });
+  vi.stubGlobal("location", { protocol: "https:", search: "" });
   vi.stubGlobal("localStorage", localStorage);
   vi.stubGlobal("window", { localStorage });
   me.mockReset().mockResolvedValue(answer(ADA));
@@ -62,10 +62,55 @@ describe("the kept account answer", () => {
   });
 
   it("is not trusted where people sign in or come back from paying", async () => {
-    for (const path of ["/login", "/fr/login", "/account"]) {
+    for (const [path, search] of [
+      ["/login", ""],
+      ["/fr/login", ""],
+      ["/account", "?checkout=success"],
+      ["/account", "?portal=done"],
+      ["/dashboard/account", "?upgrade=1&plan=pro"],
+    ] as const) {
+      vi.stubGlobal("location", { protocol: "https:", search });
       keep(ADA, 1_000);
       expect((await open(path)).first).toBeNull();
     }
-    expect(me).toHaveBeenCalledTimes(3);
+    expect(me).toHaveBeenCalledTimes(5);
+  });
+
+  it("shows on the account pages at once, and is asked again however fresh", async () => {
+    for (const path of ["/account", "/de/dashboard/account"]) {
+      keep(ADA, 1_000);
+      expect(await open(path)).toEqual({ first: ADA, then: ADA });
+    }
+    expect(me).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the account that comes with an accepted sign-in code", () => {
+  it("is shown and kept without asking, and an older answer is dropped", async () => {
+    page.cookie = "";
+    me.mockResolvedValue({ user: null, usage: null });
+    vi.resetModules();
+    const store = await import("./use-me");
+    store.loadMeFor("/login");
+    store.setMe(answer(ADA) as never);
+    expect(store.meSnapshot()).toMatchObject({ status: "ready", me: { user: { id: ADA } } });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(store.meSnapshot().me?.user?.id).toBe(ADA);
+    expect(me).toHaveBeenCalledOnce();
+    expect(kept.get("otto.me.1")).toContain(ADA);
+  });
+});
+
+describe("signing out", () => {
+  it("is told apart from a session that ended", async () => {
+    keep(ADA, 1_000);
+    me.mockResolvedValue({ user: null, usage: null });
+    expect(await open("/account")).toEqual({ first: ADA, then: ADA });
+    const store = await import("./use-me");
+    await store.refreshMe();
+    expect(store.signedInUserId()).toBeNull();
+    expect(store.hasLeft()).toBe(false);
+    store.patchMe({ user: null, usage: null, period: null });
+    expect(store.hasLeft()).toBe(true);
   });
 });

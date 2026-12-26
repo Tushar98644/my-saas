@@ -1,8 +1,10 @@
+import { mePayload } from "@/app/api/me/payload";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { VerifyCodeSchema, type VerifyCodeResponse } from "@/lib/api/types";
 import { sessionHintHeader } from "@/features/account/components/sign-in/session-hint";
 import { AuthError, normalizeEmail, verifyLoginCode } from "@/features/auth/lib/codes";
 import { rejectNonJson } from "@/features/auth/lib/route-guards";
+import { accountOf } from "@/features/auth/lib/session";
 import { clientNetwork, readJson } from "@/lib/http";
 import { log } from "@/lib/log";
 import { rateLimitsInTurn, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
@@ -38,8 +40,10 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
         retryAfterHeader(retryAfterMs),
       );
     }
-    const user = await verifyLoginCode(body.data.email, body.data.code);
-    const response: Omit<VerifyCodeResponse, "ok"> = { user };
+    const { user, billing } = accountOf(await verifyLoginCode(body.data.email, body.data.code));
+    // What /api/me would say, so the form asks nothing more; if it fails the form asks as before.
+    const me = await mePayload(user, billing).catch(() => undefined);
+    const response: Omit<VerifyCodeResponse, "ok"> = { user, me };
     return ok(response, { headers: { ...NO_STORE, "Set-Cookie": sessionHintHeader(user.id) } });
   } catch (error) {
     if (error instanceof AuthError) {

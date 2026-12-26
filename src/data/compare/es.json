@@ -153,7 +153,7 @@
           "otto": "score",
           "them": {
             "answer": "El Rezi Score",
-            "detail": "Revisa tu currículum según 23 métricas clave, sección por sección. Limitado en Free, completo en Pro."
+            "detail": "Hace 27 comprobaciones, sección por sección: hasta 23 en Free, todas en Pro."
           }
         },
         {
@@ -232,7 +232,7 @@
           "otto": "paid",
           "them": {
             "answer": "Premium, con precio por país",
-            "detail": "{usd:9} por un mes, {usd:18} por tres o {usd:48} por un año. Suma más de 40 plantillas, el redactor con IA, el revisor de currículum ATS, la importación desde LinkedIn y PDF, y las apps móviles."
+            "detail": "Los importes varían según el país, así que su página de precios muestra los tuyos. Premium suma más de 40 plantillas, el redactor con IA, el revisor de currículum ATS, la importación desde LinkedIn y PDF, y las apps móviles."
           }
         },
         {
@@ -278,42 +278,42 @@
           "otto": "what",
           "them": {
             "answer": "Creador de currículums y cartas",
-            "detail": "Con un redactor con IA, un evaluador ATS, una bolsa de empleo, conexión con reclutadores, postulación automática a cargo de su equipo, práctica de entrevistas, un analizador de salarios y cursos."
+            "detail": "Con un redactor con IA, un evaluador ATS, una bolsa de empleo, distribución del currículum a reclutadores, postulación automática, práctica de entrevistas y un analizador de salarios."
           }
         },
         {
           "label": "Plan gratis",
           "otto": "free",
           "them": {
-            "answer": "1 currículum, descargas en TXT",
-            "detail": "Un currículum y una carta de presentación, descargas solo en TXT, y opciones limitadas para compartir y de estadísticas."
+            "answer": "1 currículum, TXT o PDF con una sola plantilla",
+            "detail": "Un currículum y una carta de presentación, y opciones limitadas para compartir y de estadísticas. Su página de precios dice que las descargas son solo en TXT; su página de inicio añade un PDF con una sola plantilla."
           }
         },
         {
           "label": "Planes de pago",
           "otto": "paid",
           "them": {
-            "answer": "Planes semanales o anuales",
-            "detail": "Con precio por país, con currículums, cartas de presentación y descargas en PDF ilimitados. Las tarjetas de los planes dicen pago único; sus preguntas frecuentes dicen que una prueba de 7 días se convierte en una membresía mensual si no cancelas."
+            "answer": "Prueba de 7 días o plan de 3 meses",
+            "detail": "Con precio por país, con currículums, cartas de presentación y descargas en PDF ilimitados. Una prueba de 7 días se renueva cada 4 semanas hasta que canceles; el plan de 3 meses se paga una sola vez."
           }
         },
         {
           "label": "Descargas",
           "otto": "downloads",
           "them": {
-            "answer": "Solo TXT en Free",
-            "detail": "Las descargas en PDF vienen con un plan de pago, y sus plantillas se descargan en Word o PDF."
+            "answer": "TXT, o PDF con una sola plantilla, en Free",
+            "detail": "Las descargas en PDF con todas las plantillas vienen con un plan de pago, y sus plantillas se descargan en Word o PDF."
           }
         }
       ],
       "differences": [
         {
           "title": "Las descargas en PDF son gratis",
-          "text": "Revisar, editar y descargar un currículum en PDF no cuesta nada, sin límite de descargas. El plan gratis de Resume.io solo descarga en TXT."
+          "text": "Revisar, editar y descargar un currículum en PDF no cuesta nada, sin límite de descargas. El plan gratis de Resume.io descarga en TXT, o en PDF con una sola plantilla; los PDF con sus otras plantillas requieren un plan de pago."
         },
         {
           "title": "Cobro por mes",
-          "text": "Otto Pro se cobra cada semana, cada mes o cada 3 meses, y lo cancelas desde tu cuenta. Resume.io vende un plan de una semana o de un año."
+          "text": "Otto Pro se cobra cada semana, cada mes o cada 3 meses, y lo cancelas desde tu cuenta. Resume.io vende una prueba de 7 días que se renueva cada 4 semanas, o un plan de 3 meses que se paga una sola vez."
         }
       ],
       "extras": ["shownScore", "employerJobs"],
@@ -409,7 +409,7 @@
           "otto": "paid",
           "them": {
             "answer": "Pro, con precio por país",
-            "detail": "Mensual, trimestral o anual hasta que canceles, o un Pass de un mes que se cobra una sola vez. Pro suma hasta 144 documentos de 25 páginas, todas las plantillas, el creador de cartas de presentación y 40 créditos de IA al mes."
+            "detail": "Mensual, trimestral o anual hasta que canceles, o un Pass de un mes que se cobra una sola vez. Pro suma hasta 144 documentos de 25 páginas, todas las plantillas, el creador de cartas de presentación y 40 créditos de IA al mes (10 en el Pass)."
           }
         },
         {
@@ -683,7 +683,7 @@
           "otto": "what",
           "them": {
             "answer": "Empleos compatibles con IA",
-            "detail": "Empleos compatibles según tu currículum, autocompletado con un clic en sistemas de selección como Workday, Greenhouse y Lever, currículums adaptados, contactos para referidos y un copiloto con IA, Orion."
+            "detail": "Empleos compatibles según tu currículum, autocompletado con un clic en sistemas de selección, currículums adaptados, contactos para referidos y un copiloto con IA, Orion."
           }
         },
         {
@@ -873,8 +873,8 @@
           "label": "Planes de pago",
           "otto": "paid",
           "them": {
-            "answer": "Pro: {usd:5} al mes",
-            "detail": "Se factura al año, {usd:60}. Suma currículums y cartas de presentación ilimitados, un seguimiento de empleos y herramientas de escritura con IA."
+            "answer": "Pro: {usd:60} al año",
+            "detail": "Unos {usd:5} al mes si se factura al año; pagar por mes o por trimestre cuesta más. Suma currículums y cartas de presentación ilimitados, un seguimiento de empleos y herramientas de escritura con IA."
           }
         }
       ],
@@ -932,7 +932,7 @@
         },
         {
           "title": "Empleos que se buscan por ti",
-          "text": "Otto encuentra vacantes abiertas cada día y las compara con tu currículum. La página de inicio de Reactive Resume no menciona la búsqueda de empleos compatibles."
+          "text": "Otto encuentra vacantes abiertas cada día y las compara con tu currículum. Reactive Resume revisa tu compatibilidad con una oferta que pegas; no encuentra vacantes abiertas por ti."
         }
       ],
       "extras": ["employerJobs", "shownScore"],
@@ -1015,15 +1015,15 @@
           "otto": "free",
           "them": {
             "answer": "Gratis para empezar",
-            "detail": "Su página de inicio menciona más de {number:40} herramientas gratis."
+            "detail": "Su página de herramientas gratis menciona más de {number:40} herramientas."
           }
         },
         {
           "label": "Planes de pago",
           "otto": "paid",
           "them": {
-            "answer": "Se ve al pagar",
-            "detail": "El acceso completo es una suscripción mensual o anual. Auto Apply usa créditos que compras en paquetes."
+            "answer": "Unos {usd:29} al mes",
+            "detail": "El acceso completo es una suscripción mensual o anual. Su página de precios no muestra importes; sus propias páginas de comparación mencionan {usd:29} al mes, o unos {usd:12} al mes con pago anual. Auto Apply usa créditos que compras en paquetes."
           }
         },
         {
@@ -1038,7 +1038,7 @@
       "differences": [
         {
           "title": "Precios a la vista",
-          "text": "Los precios de Otto son públicos: Pro cuesta {proMonthly} al mes, {proWeek} por 1 semana o {proThreeMonths} por 3 meses. Los términos de AIApply remiten al precio que se muestra al pagar."
+          "text": "Los precios de Otto son públicos: Pro cuesta {proMonthly} al mes, {proWeek} por 1 semana o {proThreeMonths} por 3 meses. La página de precios de AIApply no muestra importes; sus propias páginas de comparación mencionan {usd:29} al mes."
         },
         {
           "title": "Tú envías cada solicitud",

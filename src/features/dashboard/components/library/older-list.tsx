@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Spinner } from "@/components/ui/spinner";
 import { trashWithUndo } from "@/components/ui/trash-with-undo";
 import { useNow } from "@/features/studio/components/use-now";
 import { resumeTitle } from "@/features/resume/lib/ops";
@@ -26,11 +27,14 @@ export function OlderList({
   const format = useFormat();
   const now = useNow();
   const [all, setAll] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<{ id: string; opening: boolean } | null>(null);
 
-  async function remove(id: string) {
-    setBusy(id);
-    if (await bringCopy(id)) trashWithUndo(id);
+  async function bring(id: string, opening: boolean) {
+    setBusy({ id, opening });
+    if (await bringCopy(id)) {
+      if (opening) actions.open(id, "fix");
+      else trashWithUndo(id);
+    }
     setBusy(null);
   }
 
@@ -46,6 +50,7 @@ export function OlderList({
       <ul className="mt-2">
         {(all ? copies : copies.slice(0, FIRST)).map((copy) => {
           const titleId = `older-${copy.id}`;
+          const opening = busy?.opening === true && busy.id === copy.id;
           return (
             <li
               key={copy.id}
@@ -67,16 +72,19 @@ export function OlderList({
                 <button
                   type="button"
                   className={KEY}
-                  onClick={() => actions.open(copy.id, "fix")}
+                  disabled={busy !== null}
+                  aria-busy={opening || undefined}
+                  onClick={() => void bring(copy.id, true)}
                   aria-describedby={titleId}
                 >
+                  {opening ? <Spinner /> : null}
                   {card.open}
                 </button>
                 <button
                   type="button"
                   className={QUIET}
                   disabled={busy !== null}
-                  onClick={() => void remove(copy.id)}
+                  onClick={() => void bring(copy.id, false)}
                   aria-describedby={titleId}
                 >
                   {card.delete}

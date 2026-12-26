@@ -6,7 +6,7 @@ Every document about the project lives in this folder. The repo root keeps only 
 
 | Doc                                | What it covers                                                                                 |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [handoff.md](handoff.md)           | New laptop, the gate to run before every push, deploys, house rules and open to-dos            |
+| [handoff.md](handoff.md)           | New laptop, the gate GitHub runs before the day's push, deploys, house rules and open to-dos |
 | [setup.md](setup.md)               | Every outside service, step by step: Supabase, Google, Resend, Dodo, OpenRouter, Vercel, crons |
 | [architecture.md](architecture.md) | How the code fits: stack, contracts, folder structure, security, scale                         |
 | [design.md](design.md)             | How every screen looks: colours, type, cards, buttons and drawings                             |

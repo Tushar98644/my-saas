@@ -2,13 +2,20 @@ import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { MeResponse } from "@/lib/api/types";
 import { askMeWith } from "@/features/account/components/use-me";
 import { accountApi } from "@/lib/api/account";
-import { readJsonItem, writeJsonItem } from "@/lib/browser-storage";
+import {
+  readItem,
+  readJsonItem,
+  removeItem,
+  writeItem,
+  writeJsonItem,
+} from "@/lib/browser-storage";
 import { FIT_KEY, queryKeys } from "@/lib/queries/keys";
 import { savedJobsQuery } from "@/lib/queries/options";
 import type { ReadyName } from "@/features/board/lib/ready";
 import { readShownPost } from "@/features/jobs/lib/read/read-post";
 import { apiJson, apiJsonOrNull, askBoard, askCompany } from "./ask";
 import {
+  EMPTY_QUERY,
   queryParams,
   type BoardBestResponse,
   type BoardFitAndMe,
@@ -61,6 +68,16 @@ export const searchQuery = (query: BoardQuery, correct: boolean) =>
     },
     ...SHARED,
   });
+
+// One search, the last the board's address stood for: a reload shows it at once.
+const SEARCH_KEY = "otto.search.1";
+type KeptSearch = { asked: string; at: number; answer: Search };
+export function keptSearch(asked: string): Search | undefined {
+  const kept = readJsonItem(SEARCH_KEY, "session") as KeptSearch | null;
+  return kept?.asked === asked && Date.now() - kept.at < SHARED_MS ? kept.answer : undefined;
+}
+export const keepSearch = (asked: string, answer: Search, at: number) =>
+  writeJsonItem(SEARCH_KEY, { asked, at, answer } satisfies KeptSearch, "session");
 
 export const answerQuery = <T>(name: ReadyName, params: string) =>
   queryOptions({
@@ -119,6 +136,29 @@ export const companyQuery = (slug: string) =>
     ...SHARED,
   });
 
+type SeenCompany = Pick<CompanyDetail, "name" | "logo">;
+const seenKey = (slug: string) => ["board", "company-seen", slug] as const;
+export const seenCompany = (client: QueryClient, slug: string) =>
+  client.getQueryData<SeenCompany>(seenKey(slug));
+type Press = Pick<MouseEvent, "type" | "button" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey"> & {
+  pointerType?: string;
+};
+// A company link's props: its view's two questions are asked as the mouse goes down, or at a tap.
+export function nearCompany(client: QueryClient, of: string, seen: SeenCompany) {
+  const ask = (press: Press) => {
+    const { button, ctrlKey, metaKey, shiftKey, altKey } = press;
+    if (!of || button !== 0 || ctrlKey || metaKey || shiftKey || altKey) return;
+    if (press.type !== "click" && press.pointerType !== "mouse") return;
+    // Only where the view takes this page's place (lean/app/switch.ts): a full load asks anew.
+    if (!("lightGo" in globalThis)) return;
+    const slug = of.toLowerCase();
+    client.setQueryData(seenKey(slug), seen);
+    void client.prefetchQuery(companyQuery(slug));
+    void client.prefetchQuery(searchQuery({ ...EMPTY_QUERY, company: slug }, false));
+  };
+  return { onPointerDown: ask, onClick: ask };
+}
+
 export const jobQuery = (id: string) =>
   queryOptions({
     queryKey: ["board", "job", id] as const,
@@ -156,8 +196,15 @@ export const foundersQuery = (userId: string, slug: string) =>
 
 export type FitAbout = { hasResume: boolean; locked: boolean };
 export const fitAboutKey = (userId: string) => ["board-fit", userId, "about"] as const;
-const noteAbout = (client: QueryClient, userId: string, { hasResume, locked }: FitAbout) =>
+// Whose last fit answer on this device found a resume. A "no" isn't kept: they may have added one since.
+const RESUME_KEY = "otto.has-resume.1";
+export const hadResume = (userId: string) => readItem(RESUME_KEY) === userId;
+export const forgetResume = () => removeItem(RESUME_KEY);
+function noteAbout(client: QueryClient, userId: string, { hasResume, locked }: FitAbout) {
   client.setQueryData<FitAbout>(fitAboutKey(userId), { hasResume, locked });
+  if (hasResume) writeItem(RESUME_KEY, userId);
+  else forgetResume();
+}
 
 const zone = () => encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC");
 

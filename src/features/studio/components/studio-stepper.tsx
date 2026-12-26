@@ -2,6 +2,7 @@
 
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { hoverIntent } from "@/features/dashboard/components/hover-intent";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { StudioStep } from "@/features/resume/lib/store/resume-store";
@@ -20,9 +21,16 @@ export type StudioStepperProps = {
   context: StepContext;
   applying?: boolean;
   onSelect: (step: StudioStep) => void;
+  onIntent: (step: StudioStep) => void;
 };
 
-export function StudioStepper({ step, context, applying = false, onSelect }: StudioStepperProps) {
+export function StudioStepper({
+  step,
+  context,
+  applying = false,
+  onSelect,
+  onIntent,
+}: StudioStepperProps) {
   const steps = visibleSteps(context);
   const position = steps.indexOf(step) + 1;
   const previous = adjacentStep(step, -1, context);
@@ -55,6 +63,7 @@ export function StudioStepper({ step, context, applying = false, onSelect }: Stu
           size="icon"
           disabled={!next}
           aria-label={next ? fmt(t.stepper.nextTo, { step: labels[next] }) : t.stepper.next}
+          {...hoverIntent().handlers(() => next && onIntent(next))}
           onClick={() => next && onSelect(next)}
         >
           <ChevronRight />
@@ -72,6 +81,7 @@ export function StudioStepper({ step, context, applying = false, onSelect }: Stu
               current={item === step}
               done={stepDone(item, step, context)}
               onSelect={onSelect}
+              onIntent={onIntent}
             />
             {index < steps.length - 1 ? (
               <span aria-hidden className="h-px min-w-4 flex-1 bg-border" />
@@ -91,9 +101,19 @@ type StepButtonProps = {
   current: boolean;
   done: boolean;
   onSelect: (step: StudioStep) => void;
+  onIntent: (step: StudioStep) => void;
 };
 
-function StepButton({ step, label, number, status, current, done, onSelect }: StepButtonProps) {
+function StepButton({
+  step,
+  label,
+  number,
+  status,
+  current,
+  done,
+  onSelect,
+  onIntent,
+}: StepButtonProps) {
   const upcoming = !current && !done;
   return (
     <button
@@ -101,6 +121,7 @@ function StepButton({ step, label, number, status, current, done, onSelect }: St
       disabled={status !== "available"}
       aria-current={current ? "step" : undefined}
       data-step={step}
+      {...hoverIntent().handlers(() => onIntent(step))}
       onClick={() => onSelect(step)}
       className="group flex shrink-0 items-center gap-2 rounded-full py-2 pr-3 pl-2 text-left transition-colors hover:bg-ink/5 disabled:pointer-events-none aria-[current=step]:hover:bg-transparent"
     >

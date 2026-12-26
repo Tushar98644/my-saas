@@ -93,7 +93,7 @@ Checked 2026-12-16 against the registry docs (mcp-publisher v1.8.33, schema 2025
 
 ### Official MCP Registry
 
-- **Published 2026-12-16** as `com.ottosensei/jobs@1.1.0` (DNS proof: one TXT record at `@` in Cloudflare; key in `~/Desktop/Development/Backups/server/mcp-registry-key.pem` on the owner's Mac, outside the repo). The steps below are kept for the next version.
+- **Published 2026-12-16** as `com.ottosensei/jobs@1.1.0`, and **2026-12-26 as `@1.1.1`** (new description, after the deploy that serves 1.1.1) (DNS proof: one TXT record at `@` in Cloudflare; key in `~/Desktop/Development/Backups/server/mcp-registry-key.pem` on the owner's Mac, outside the repo). The steps below are kept for the next version.
 
 - [mcp/server.json](mcp/server.json) passes the 2025-12-11 schema: name `com.ottosensei/jobs`, version `1.1.1` (same as `OTTO_JOBS_SERVER.version`), one `streamable-http` remote, the public GitHub repo and the 512 px icon.
 - **DNS proves the domain, not HTTP.** HTTP auth reads `https://ottosensei.com/.well-known/mcp-registry-auth` and fails on any redirect, and the bare domain 308s to www in Vercel's domain settings, before the app runs. One TXT record in Cloudflare changes nothing else.

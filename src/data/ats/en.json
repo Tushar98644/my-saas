@@ -33,7 +33,7 @@
       "spot": "The job is often on jobs.smartrecruiters.com or careers.smartrecruiters.com."
     },
     "workable": {
-      "what": "Workable is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and screen applicants. It takes resumes up to 5 MB, and a knock-out answer disqualifies you without telling you. Where the employer uses its AI agent, it scores you against the job's requirements.",
+      "what": "Workable is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and screen applicants. It takes resumes up to 5 MB, and a knock-out answer disqualifies you without telling you. Where the employer uses its AI agent, it scores you against the job's requirements and can disqualify you if you miss one the employer marked as required.",
       "spot": "The form is often on apply.workable.com."
     },
     "bamboohr": {

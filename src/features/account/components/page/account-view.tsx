@@ -28,7 +28,7 @@ const ACTIVATION_SCREEN_MS = 10_000;
 export function AccountView({ heading }: { heading?: ReactNode } = {}) {
   const words = useMessages("account");
   const upgradeToasts = useMessages("upgrade").toast;
-  const { me, user, loading, refresh } = useMe();
+  const { me, user, loading, failed, refresh } = useMe();
   const arrival = useAccountArrival(words.arrival);
   const [upgradeRequested, setUpgradeRequested] = useState(arrival.upgrade);
   const [checkoutFromPage, setCheckoutFromPage] = useState<boolean | null>(null);
@@ -87,24 +87,24 @@ export function AccountView({ heading }: { heading?: ReactNode } = {}) {
     return () => window.clearTimeout(timer);
   }, [straightToCheckout]);
 
+  const loadFailed = (
+    <Alert
+      variant="error"
+      title={words.view.loadFailed}
+      action={
+        <SiteButton variant="ghost" onClick={() => void refresh()}>
+          {words.tryAgain}
+        </SiteButton>
+      }
+    >
+      {words.checkConnection}
+    </Alert>
+  );
   let content: ReactNode;
   if (loading) {
     content = <AccountSkeleton words={words.skeleton} />;
   } else if (!me) {
-    content = (
-      <Alert
-        data-narrow
-        variant="error"
-        title={words.view.loadFailed}
-        action={
-          <SiteButton variant="ghost" onClick={() => void refresh()}>
-            {words.tryAgain}
-          </SiteButton>
-        }
-      >
-        {words.checkConnection}
-      </Alert>
-    );
+    content = <div data-narrow>{loadFailed}</div>;
   } else if (!user) {
     content = (
       <AccountSignIn
@@ -148,6 +148,7 @@ export function AccountView({ heading }: { heading?: ReactNode } = {}) {
   return (
     <>
       {heading && !user ? heading : null}
+      {failed && user ? loadFailed : null}
       {content}
       {/* Must stay mounted through sign-in to reach checkout. */}
       <LazyUpgradeDialog

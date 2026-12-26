@@ -4564,7 +4564,7 @@
       },
       {
         "title": "Escreva a certificação e o registro por extenso",
-        "text": "Liste a CPhT da PTCB ou a ExCPT da NHA, mais a sua licença ou registro estadual com o estado e o ano. As regras mudam de estado para estado, então confira o conselho de farmácia do seu."
+        "text": "Liste a CPhT e quem a emitiu, a PTCB ou a NHA (o exame dela é o ExCPT), mais a sua licença ou registro estadual com o estado e o ano. As regras mudam de estado para estado, então confira o conselho de farmácia do seu."
       },
       {
         "title": "Diga o ambiente e os sistemas",
@@ -4588,7 +4588,7 @@
     "faq": [
       {
         "question": "O que um currículo de técnico em farmácia deve incluir?",
-        "answer": "Sua certificação (CPhT ou ExCPT), sua licença ou registro estadual, o tipo de farmácia, o volume de receitas ou doses, a precisão e os sistemas de farmácia que usou."
+        "answer": "Sua certificação (CPhT, da PTCB ou da NHA), sua licença ou registro estadual, o tipo de farmácia, o volume de receitas ou doses, a precisão e os sistemas de farmácia que usou."
       },
       {
         "question": "Preciso ser certificado para trabalhar como técnico em farmácia?",

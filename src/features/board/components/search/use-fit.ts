@@ -4,7 +4,14 @@ import { refusedWith } from "../data/ask";
 import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
 import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { useAppQueryClient } from "@/lib/queries/client";
-import { bestQuery, fitAboutKey, fitQuery, showsFit, type FitAbout } from "../data/queries";
+import {
+  bestQuery,
+  fitAboutKey,
+  fitQuery,
+  hadResume,
+  showsFit,
+  type FitAbout,
+} from "../data/queries";
 import { queryParams, type BoardBestResponse, type BoardFit, type BoardQuery } from "../data/types";
 
 // As many as a page of jobs has; the API takes no more.
@@ -36,13 +43,14 @@ export function useFit(
     },
     client,
   );
+  const had = useMemo(() => userId !== null && hadResume(userId), [userId]);
   return useMemo(
     () => ({
       fits: new Map(userId ? data?.fits.map((fit) => [fit.id, fit]) : []),
-      hasResume: userId === null ? null : ((about ?? data)?.hasResume ?? null),
+      hasResume: userId === null ? null : ((about ?? data)?.hasResume ?? (had || null)),
       locked: userId !== null && !!(about ?? data)?.locked,
     }),
-    [userId, data, about],
+    [userId, data, about, had],
   );
 }
 

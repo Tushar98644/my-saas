@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LivePill } from "@/components/ui/live-pill";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ResumeThumbnail } from "@/features/dashboard/components/resume-thumbnail";
 import type { PdfPageSize } from "@/features/resume/lib/pdf/page-size";
+import type { Resume } from "@/features/resume/lib/schema";
 import { useMessages } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "../use-media-query";
@@ -20,6 +21,7 @@ const ASPECT: Record<PdfPageSize, string> = {
 };
 
 export type PdfFrameProps = {
+  resume: Resume;
   url: string | null;
   pageSize: PdfPageSize;
   updating: boolean;
@@ -31,12 +33,14 @@ const PAINT_MS = 150;
 const LOAD_FALLBACK_MS = 1500;
 const FADE_MS = 200;
 
-export function PdfFrame({ url, pageSize, updating, className }: PdfFrameProps) {
+export function PdfFrame({ resume, url, pageSize, updating, className }: PdfFrameProps) {
   const [{ frames, shown }, setView] = useState<FrameView>(() => ({
     frames: url ? [url] : [],
     shown: null,
   }));
   const newest = frames.at(-1) ?? null;
+  // The page drawn as a web page shows at once and stays under the first PDF while it fades in.
+  const [faded, setFaded] = useState(false);
   const t = useMessages("studioDownload");
   if (url && url !== newest) setView((view) => addFrame(view, url));
 
@@ -54,7 +58,10 @@ export function PdfFrame({ url, pageSize, updating, className }: PdfFrameProps) 
     };
     later(PAINT_MS, () => {
       setView((view) => showFrame(view, frame));
-      later(FADE_MS, () => setView((view) => dropHiddenFrames(view, frame)));
+      later(FADE_MS, () => {
+        setView((view) => dropHiddenFrames(view, frame));
+        setFaded(true);
+      });
     });
   }, []);
 
@@ -72,7 +79,7 @@ export function PdfFrame({ url, pageSize, updating, className }: PdfFrameProps) 
         className,
       )}
     >
-      {shown === null ? <Skeleton className="absolute inset-0 size-full rounded-none" /> : null}
+      {faded ? null : <ResumeThumbnail resume={resume} className="absolute inset-0 aspect-auto" />}
       {frames.map((frame) => (
         <iframe
           key={frame}

@@ -49,6 +49,14 @@ describe.each(LOCALES.filter((locale) => locale !== "en"))("%s guides", (locale)
   });
 });
 
+// A count with no words is filled with nothing, and the sentence still reads as finished.
+it("gives every language the words for the same counts", () => {
+  const counted = (locale: string) =>
+    Object.keys((read(`compare/${locale}`) as CompareFile).counts).sort();
+  const all = [...new Set(LOCALES.flatMap(counted))].sort();
+  for (const locale of LOCALES) expect(counted(locale), locale).toEqual(all);
+});
+
 it("fills every figure in English", () => {
   expect(JSON.stringify(COMPETITORS)).not.toMatch(/\{\w+[:}]/);
 });

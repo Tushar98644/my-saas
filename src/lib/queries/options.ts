@@ -32,11 +32,12 @@ export async function fetchAllApplications(): Promise<Application[]> {
   return items;
 }
 
-export const applicationThreadQuery = (userId: string, id: string) =>
+// The whole answer is kept, so Tailor opens from a post the reader has already fetched.
+export const jobPostQuery = (id: string) =>
   queryOptions({
-    queryKey: queryKeys.applicationThread(userId, id),
-    queryFn: async () => (await api.applicationThread(id)).thread,
-    staleTime: 0,
+    queryKey: queryKeys.jobPost(id),
+    queryFn: () => api.jobPost(id),
+    staleTime: 5 * MINUTE,
   });
 
 export const extensionConnectionQuery = (userId: string) =>

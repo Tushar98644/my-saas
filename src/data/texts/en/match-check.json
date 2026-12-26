@@ -23,6 +23,7 @@
     "label": "Resume text",
     "placeholder": "Paste your resume here",
     "hint": "All of it, with headings.",
+    "kept": "From your last check. Kept in this tab only.",
     "problems": {
       "noFile": "Choose your resume file, or paste the text instead.",
       "empty": "Paste your resume first.",

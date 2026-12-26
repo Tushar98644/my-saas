@@ -7,6 +7,8 @@ import type { Messages } from "@/i18n/messages";
 import { MessagesContext } from "@/i18n/provider";
 import type { RecruiterReport } from "@/features/resume/lib/checks/types";
 import type { MatchCheck } from "@/features/match-check/lib/check";
+import { sessionHint } from "@/features/account/components/sign-in/session-hint";
+import { readJsonItem, removeItem, writeJsonItem } from "@/lib/browser-storage";
 import { cn } from "@/lib/utils";
 import { focusUpload } from "@/features/tools/components/shared/upload-box";
 import { StaleWords, TwoInputs, WorkActions } from "@/features/tools/components/shared/workbench";
@@ -42,6 +44,10 @@ type Result = {
 };
 type Typed = { mode: ResumeMode; resume: string; jobMode: JobMode; job: string };
 
+// The resume of the last check stays in this tab only, so coming back needs no second read of the file.
+const RESUME_KEY = "otto.match-resume.1";
+type KeptResume = { who: string | null; text: string };
+
 const loadChecker = () => import("@/features/match-check/lib/from-text");
 const loadSample = () => import("./sample");
 const warm = (load: () => Promise<unknown>) => () => void load().catch(() => undefined);
@@ -71,6 +77,7 @@ export function JobMatchTool({
   );
   const [mode, setMode] = useState<ResumeMode>("paste");
   const [resumeText, setResumeText] = useState("");
+  const [kept, setKept] = useState<string | null>(null);
   const [upload, setUpload] = useState<ResumeFile>({ status: "idle" });
   const [jobMode, setJobMode] = useState<JobMode>("paste");
   const [jobText, setJobText] = useState("");
@@ -164,6 +171,12 @@ export function JobMatchTool({
     const timer = window.setTimeout(() => {
       const link = jobLinkParam(new URLSearchParams(window.location.search).get(JOB_MATCH_PARAM));
       if (link) prefill(link);
+      const last = readJsonItem(RESUME_KEY, "session") as KeptResume | null;
+      if (!last) return;
+      // Its account has signed out since.
+      if (last.who && last.who !== sessionHint()) return removeItem(RESUME_KEY, "session");
+      setKept(last.text);
+      setResumeText((now) => now || last.text);
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
@@ -189,6 +202,14 @@ export function JobMatchTool({
       file: report ? { checks: report.checks, fixes: fileFixes } : null,
     });
     setResult({ check, score, resume, job, mode, jobMode, sample });
+    const keep: KeptResume = { who: sessionHint(), text: resume };
+    if (!sample && writeJsonItem(RESUME_KEY, keep, "session")) setKept(resume);
+  }
+
+  function forgetResume() {
+    removeItem(RESUME_KEY, "session");
+    setKept(null);
+    setResumeText("");
   }
 
   async function working(work: () => Promise<void>) {
@@ -321,6 +342,8 @@ export function JobMatchTool({
             onModeChange={changeMode}
             text={resumeText}
             onTextChange={setResumeText}
+            kept={kept !== null && resumeText === kept}
+            onClear={forgetResume}
             error={resumeError}
             textRef={resumeRef}
             uploadRef={uploadRef}

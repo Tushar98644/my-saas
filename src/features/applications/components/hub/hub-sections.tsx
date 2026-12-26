@@ -3,6 +3,7 @@
 import { PanelsTopLeft, PenLine } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Application } from "@/features/applications/lib/schema";
@@ -46,12 +47,14 @@ export function HubCard({
 
 export function StepsCard({
   steps,
+  pending,
   interviewAt,
   now,
   line,
   action,
 }: {
   steps: TimelineStep[];
+  pending: boolean;
   interviewAt: number | null;
   now: number;
   line: string;
@@ -66,7 +69,7 @@ export function StepsCard({
         {steps.map((step) => {
           const at = step.status === "interview" ? (interviewAt ?? step.at) : step.at;
           const day = at !== null ? formatDay(format, at, now || at) : null;
-          const when = day ?? (step.state === "done" ? hub.noDate : null);
+          const when = day ?? (step.state === "done" && !pending ? hub.noDate : null);
           return (
             <li
               key={step.status}
@@ -118,12 +121,13 @@ export function JobCard({
   onEdit,
 }: {
   application: Application;
-  job: ApplicationThread["job"];
+  job: ApplicationThread["job"] | undefined;
   now: number;
   onEdit: () => void;
 }) {
   const { hub } = useMessages("applications");
   const format = useFormat();
+  const waiting = job === undefined && application.jobId !== null;
   const url = job?.url || application.jobUrl;
   const place = job
     ? [job.remote ? hub.remote : "", placeOnly(job)].filter(Boolean).join(", ")
@@ -137,6 +141,7 @@ export function JobCard({
         {job ? (
           <p>{fmt(hub.postedVia, { day: formatDay(format, job.postedAt, now || job.postedAt) })}</p>
         ) : null}
+        {waiting ? <Skeleton className="mt-1.5 h-10 w-44" /> : null}
         {job?.closed ? <p className={`${TAG} ${PAINT.coral} mt-2`}>{hub.postClosed}</p> : null}
       </div>
       {url ? (
@@ -149,7 +154,7 @@ export function JobCard({
           {hub.openPost}
           <span className="sr-only">{hub.newTab}</span>
         </a>
-      ) : (
+      ) : waiting ? null : (
         <div className="flex flex-col items-start gap-2">
           <p>{hub.noLink}</p>
           <Button variant="ghost" size="sm" onClick={onEdit}>

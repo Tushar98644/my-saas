@@ -76,8 +76,8 @@
     "intro": "Otto Jobs is a free, read-only connector for AI assistants. Ask for open jobs in plain words, and each answer links to the job on Otto Sensei. No sign-in.",
     "url": "Server URL",
     "claude": {
-      "one": "Open Settings, then Connectors, and choose “Add custom connector”.",
-      "two": "Paste the server URL and leave authentication empty.",
+      "one": "Open claude.ai/customize/connectors, choose “+ Add”, then “Add custom connector”.",
+      "two": "Paste the server URL, choose “Continue”, and set “Sign-in method” to “No sign-in”.",
       "three": "In a chat, turn it on from the + menu, under Connectors.",
       "team": "On a Team or Enterprise plan, an Owner adds it."
     },
@@ -86,7 +86,7 @@
       "one": "Open chatgpt.com/plugins, choose +, then “Add custom MCP server”.",
       "two": "Paste the server URL and choose no authentication.",
       "three": "Choose “Create as a plugin”.",
-      "plans": "ChatGPT doesn't say which plans allow custom servers."
+      "plans": "OpenAI lists custom servers for ChatGPT Business, Enterprise and Edu, on the web."
     },
     "never": "It never shows full job descriptions: each result names its source and links to the job on Otto Sensei.",
     "listed": "Listed in"

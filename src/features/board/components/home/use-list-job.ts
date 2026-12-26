@@ -38,9 +38,13 @@ export function useListJob({
   const listed =
     jobs.find((j) => j.id === openId) ?? data?.related?.jobs.find((j) => j.id === openId) ?? null;
   // A job that is not on this page of results is read on its own, once the results are in.
-  const alone = openId !== null && !listed && state.ready && !state.loading;
+  const alone = openId !== null && !listed && state.ready && !state.loading && !state.old;
   const lone = useQuery({ ...jobQuery(openId ?? ""), enabled: alone }, client);
   const openJob = listed ?? (openId ? (lone.data ?? null) : null);
+  // Opened from the tab's old copy, a job stays open when the new results don't hold it.
+  useEffect(() => {
+    if (state.old && listed) client.setQueryData(jobQuery(listed.id).queryKey, listed);
+  }, [state.old, listed, client]);
 
   const anchor = useRef<{ id: string; top: number } | null>(null);
   const keepRow = useCallback(

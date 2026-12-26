@@ -21,6 +21,7 @@ export const queryKeys = {
   writings: (userId: string) => [...WRITINGS, userId] as const,
   workProfile: (userId: string) => [...WORK_PROFILE, userId] as const,
   applicationThread: (userId: string, id: string) => ["application-thread", userId, id] as const,
+  jobPost: (id: string) => ["job-post", id] as const,
   extensionConnection: (userId: string) => [...EXTENSION_CONNECTION, userId] as const,
   // A plan change shows up in /api/me first, so the plan's state is part of the key.
   billingHistory: (userId: string, planState: string) =>

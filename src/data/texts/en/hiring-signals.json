@@ -48,7 +48,7 @@
     "title": "Use it in Claude or ChatGPT",
     "intro": "Hiring signals is the {tool} tool in {connector}, the free connector from {brand}. It needs no account and no sign-in.",
     "url": "Connector address",
-    "claude": "In Claude, open Settings, then Connectors, then Add custom connector. Paste the address and leave authentication empty.",
+    "claude": "In Claude, open claude.ai/customize/connectors, choose “+ Add”, then “Add custom connector”. Paste the address and set “Sign-in method” to “No sign-in”.",
     "chatgpt": "In ChatGPT, open Plugins, then add a custom MCP server. Paste the address and choose no authentication.",
     "code": "In Claude Code, run:",
     "ask": "Then ask, for example:",

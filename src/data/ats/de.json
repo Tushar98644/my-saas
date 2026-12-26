@@ -33,7 +33,7 @@
       "spot": "Der Job steht oft auf jobs.smartrecruiters.com oder careers.smartrecruiters.com."
     },
     "workable": {
-      "what": "Workable ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben und Bewerbende sichten. Es nimmt Lebensläufe bis 5 MB an, und eine K.-o.-Antwort schließt dich aus, ohne dass du es erfährst. Nutzt der Arbeitgeber den KI-Agenten, bewertet er dich anhand der Anforderungen.",
+      "what": "Workable ist Recruiting-Software (ein Bewerbermanagementsystem, kurz ATS), mit der Arbeitgeber Stellen ausschreiben und Bewerbende sichten. Es nimmt Lebensläufe bis 5 MB an, und eine K.-o.-Antwort schließt dich aus, ohne dass du es erfährst. Nutzt der Arbeitgeber den KI-Agenten, bewertet er dich anhand der Anforderungen und kann dich ausschließen, wenn du eine nicht erfüllst, die der Arbeitgeber als Pflicht markiert hat.",
       "spot": "Das Formular liegt oft auf apply.workable.com."
     },
     "bamboohr": {
@@ -114,10 +114,10 @@
         }
       },
       {
-        "fact": "Laut Lever beurteilen weiterhin Menschen die Lebensläufe: Recruiter überspringen, befördern oder archivieren jede Bewerbung.",
+        "fact": "Levers KI kann Recruitern zuerst die Bewerbenden zeigen, die sie am höchsten einstuft. Laut Lever behalten Recruiter das letzte Wort.",
         "todo": "Stell das, was am besten zur Stelle passt, weit nach oben.",
         "source": {
-          "label": "Lever-Blog"
+          "label": "Lever"
         }
       }
     ],
@@ -338,7 +338,7 @@
         }
       },
       {
-        "fact": "Wo ein Arbeitgeber den Workable Agent nutzt, bewertet er dich anhand der Anforderungen des Teams, und Muss-Kriterien zählen doppelt.",
+        "fact": "Wo ein Arbeitgeber den Workable Agent nutzt, bewertet er dich anhand der Anforderungen des Teams, und Muss-Kriterien zählen doppelt. Der Arbeitgeber kann ihn außerdem Bewerbende ausschließen lassen, die eine mit „Disqualify if not met“ markierte Anforderung nicht erfüllen.",
         "todo": "Zeig jedes Muss-Kriterium, das du erfüllst, in klaren Worten.",
         "source": {
           "label": "Workable-Hilfecenter"

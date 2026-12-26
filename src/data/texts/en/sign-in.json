@@ -11,6 +11,7 @@
   "sentNew": "We sent a new code to {email}.",
   "codeSent": "We sent a {length}-digit code to <b>{email}</b>.",
   "codeSentNew": "We sent a new code to <b>{email}</b>. Only the newest one works.",
+  "codeSending": "Sending a {length}-digit code to <b>{email}</b>…",
   "devCode": "Dev mode: your code is <b>{code}</b>",
   "codeLabel": "{length}-digit code",
   "codeHint": "Type or paste it. You're signed in as soon as all {length} digits are in.",

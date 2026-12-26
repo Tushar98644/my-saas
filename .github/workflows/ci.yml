@@ -1,6 +1,6 @@
 name: CI
 
-# By hand only (Actions > CI > Run workflow). The same gate runs locally before every push (docs/handoff.md section 3), and a run on each push billed 11 to 15 minutes.
+# Started by scripts/checks/github-check.sh before the day's push (docs/handoff.md section 3); the laptop no longer runs the full gate.
 on:
   workflow_dispatch:
 

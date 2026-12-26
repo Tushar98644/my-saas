@@ -1,5 +1,6 @@
 import { AuthApiError, AuthRetryableFetchError } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mePayload } from "@/app/api/me/payload";
 import { execSql } from "@/db/testing";
 import { getCurrentUser } from "@/features/auth/lib/session";
 import {
@@ -17,6 +18,7 @@ import { HUMAN_HEADER } from "@/lib/api/request-id";
 import { resetEnvForTests } from "@/lib/env";
 import { resetBurstLimitsForTests } from "@/lib/limits/burst-limit";
 import { freezeClock } from "@/lib/timing-testing";
+import { GET as whoAmI } from "../me/route";
 import { POST as logout } from "./logout/route";
 import { POST as requestCode } from "./request-code/route";
 import { POST as verify } from "./verify/route";
@@ -25,6 +27,11 @@ vi.mock(
   "next/headers",
   async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
 );
+
+vi.mock("@/app/api/me/payload", async (original) => {
+  const payload = await original<typeof import("@/app/api/me/payload")>();
+  return { mePayload: vi.fn(payload.mePayload) };
+});
 
 const ask = (email: string, ip?: string) =>
   requestCode(jsonRequest("/api/auth/request-code", { email }, ip ? { ip } : undefined));
@@ -269,6 +276,26 @@ describe("POST /api/auth/verify", () => {
       user: { email: "ada@example.com", plan: "free" },
     });
     expect(cookieJar.get(AUTH_COOKIE)?.value).not.toBe("");
+    await expect(getCurrentUser()).resolves.toMatchObject({ email: "ada@example.com" });
+  });
+
+  it("carries what /api/me says about the same person, so the form asks nothing more", async () => {
+    freezeClock();
+    await ask("ada@example.com");
+    const body = await (await check("ada@example.com", fakeAuth.lastCode())).json();
+    expect(body.me.user).toEqual(body.user);
+    expect({ ok: true, ...body.me }).toEqual(await (await whoAmI()).json());
+  });
+
+  it("still signs in when the account data can't be read, and leaves it to the form", async () => {
+    vi.mocked(mePayload).mockRejectedValueOnce(new Error("no database"));
+    await ask("ada@example.com");
+    const res = await check("ada@example.com", fakeAuth.lastCode());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      ok: true,
+      user: expect.objectContaining({ email: "ada@example.com" }),
+    });
     await expect(getCurrentUser()).resolves.toMatchObject({ email: "ada@example.com" });
   });
 

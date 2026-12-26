@@ -23,7 +23,9 @@ import type {
 import type { AskedAppliedAnswer, FeedJob } from "@/features/jobs/lib/types";
 import type { Resume } from "@/features/resume/lib/schema";
 import type { CopyRef } from "@/features/resume/lib/sync/api-types";
+import { getQueryClient } from "@/lib/queries/client";
 import { forgetPassedMatch } from "@/lib/queries/matches-memory";
+import { jobPostQuery } from "@/lib/queries/options";
 import { forgetSavedJobs } from "@/features/applications/components/board/use-board-extras";
 import { formatDay } from "@/features/dashboard/components/i18n";
 import type { StudioActions } from "@/features/dashboard/components/use-studio-actions";
@@ -32,6 +34,9 @@ import { logJobApplied } from "./job-actions";
 import type { SavedMark } from "./use-job-matches";
 import { answerAppliedPrompt, rememberOpenedJob } from "./use-opened-jobs";
 import { readsLink, tailoredFor } from "./view";
+
+// A post the reader has just fetched is used as it is; a failed read is not asked again.
+const readPost = (id: string) => getQueryClient().fetchQuery({ ...jobPostQuery(id), retry: false });
 
 function savedFull(): void {
   limitReached("saved_jobs");
@@ -122,7 +127,7 @@ export function useJobActions({
     let text = "";
     let posting: QueuedJob["posting"];
     try {
-      const post = await api.jobPost(job.id);
+      const post = await readPost(job.id);
       text = post.text;
       posting = post.posting ?? undefined;
     } catch (error) {
@@ -149,7 +154,7 @@ export function useJobActions({
     }
     setBusy({ id, action: "tailor" });
     try {
-      const post = await api.jobPost(id);
+      const post = await readPost(id);
       const copy = tailoredFor(copies, post.job);
       if (copy) {
         rememberJobOrigin(id, from);

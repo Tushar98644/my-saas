@@ -15,7 +15,7 @@ import { refreshMe } from "@/features/account/components/use-me";
 import { isApiError } from "@/lib/api/account";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { queryFromAddress } from "./address";
-import { searchQuery, type Search } from "../data/queries";
+import { keepSearch, keptSearch, searchQuery, type Search } from "../data/queries";
 import { EMPTY_QUERY, queryParams, type BoardQuery, type BoardResponse } from "../data/types";
 import { lockOf, nextSearch, type PageViewer } from "./lock";
 import { useViewer } from "./use-viewer";
@@ -29,6 +29,8 @@ type BoardState = {
   loading: boolean;
   failed: boolean;
   refused: string | null;
+  // The tab's copy of a search, shown while the search is asked again.
+  old: boolean;
   ready: boolean;
   openId: string | null;
   applied: BoardQuery;
@@ -74,15 +76,22 @@ export function useBoard(
     () => lockOf(asked.query, viewer, asked.refused),
     [asked.query, asked.refused, viewer],
   );
+  const options = optionsFor(question, asked.exact);
+  // Only a search that stands in the address is kept for a reload, under its own key.
+  const tabKey = address && queryParams(question) ? JSON.stringify(options.queryKey) : null;
   const answer = useQuery(
     {
-      ...optionsFor(question, asked.exact),
+      ...options,
       enabled: asked.ready,
       placeholderData: asked.keep ? keepPreviousData : undefined,
       initialData: (): Search | undefined =>
         initial && asked.query === first
           ? { query: first, data: initial, instead: null }
-          : undefined,
+          : tabKey && !asked.keep
+            ? keptSearch(tabKey)
+            : undefined,
+      // The tab's copy counts as old, so it is asked again behind what is shown.
+      initialDataUpdatedAt: asked.keep ? undefined : 0,
     },
     client,
   );
@@ -99,6 +108,10 @@ export function useBoard(
     [settled, asked.query],
   );
   const instead = settled?.instead ?? asked.instead;
+  const { dataUpdatedAt } = answer;
+  useEffect(() => {
+    if (tabKey && settled && dataUpdatedAt) keepSearch(tabKey, settled, dataUpdatedAt);
+  }, [tabKey, settled, dataUpdatedAt]);
   const query = useMemo(() => (typed ? { ...applied, ...typed } : applied), [applied, typed]);
 
   // What is on screen now, for two changes in the same moment.
@@ -179,6 +192,7 @@ export function useBoard(
     loading: !failed && (settled === null || holding),
     failed,
     refused: refusedWith(answer.error),
+    old: settled !== null && dataUpdatedAt === 0 && answer.isFetching,
     ready: asked.ready,
     openId,
     applied,

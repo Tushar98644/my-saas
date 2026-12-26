@@ -361,7 +361,7 @@ export function JobsPage() {
     title.focus({ preventScroll: true });
   }
 
-  if (hydrated && resumes.length === 0)
+  if (!loadingResumes && resumes.length === 0)
     return <NoResumeYet actions={actions} reading={busy !== null} />;
 
   const filtered = !locked && (searchedOrNarrowed(filters) || pickedCountry !== null);

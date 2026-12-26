@@ -6,15 +6,15 @@
     "description": "Swipe job apps compared: Sorce, Iris, JobSwipe and Otto Sensei. Which ones apply for you, which only save the job, and what each one costs in 2026.",
     "topic": "Job search",
     "published": "2026-12-17",
-    "updated": "2026-12-17",
-    "lead": "Yes, there are job apps that work like Tinder: you see one job at a time and swipe right or left. The big difference between them is what a right swipe does. In Sorce and Iris, a right swipe sends an application for you. In JobSwipe and Otto Sensei, it saves the job, and you apply yourself. Here is how the four compare, with prices as listed on December 17, 2026.",
+    "updated": "2026-12-26",
+    "lead": "Yes, there are job apps that work like Tinder: you see one job at a time and swipe right or left. The big difference between them is what a right swipe does. In Sorce and Iris, a right swipe sends an application for you. In JobSwipe and Otto Sensei, it saves the job, and you apply yourself. Here is how the four compare, with prices as listed on December 26, 2026.",
     "top": {
       "kind": "checklist",
       "title": "Pick one in 30 seconds",
       "intro": "Answer these, then jump to the app that fits.",
       "items": [
-        "Want an app to send applications for you? Look at Sorce (iPhone) or Iris (iPhone, Android, web).",
-        "Want a free shortlist and to apply yourself? JobSwipe (iPhone).",
+        "Want an app to send applications for you? Look at Sorce (iPhone, Android, web) or Iris (iPhone, Android, web).",
+        "Want a free shortlist and to apply yourself? JobSwipe (iPhone, Android).",
         "Want jobs matched to your resume every day, saved with a swipe, and applied by you? Otto Sensei (any browser).",
         "Not sure? Start with an app that saves, not one that sends, so nothing goes out you haven't read."
       ]
@@ -26,12 +26,12 @@
         "blocks": [
           {
             "type": "table",
-            "caption": "What a right swipe does in each app, from each app's own page (read December 17, 2026)",
+            "caption": "What a right swipe does in each app, from each app's own page (read December 26, 2026)",
             "head": ["App", "Where", "Right swipe", "Price"],
             "rows": [
               [
                 "[Sorce](https://apps.apple.com/us/app/sorce-ai-job-search/id6504584959)",
-                "iPhone",
+                "iPhone, Android, web",
                 "Its AI applies on the company's website",
                 "Free to download; in-app passes, such as $14.99 a week or $39.99 a month"
               ],
@@ -43,7 +43,7 @@
               ],
               [
                 "[JobSwipe](https://apps.apple.com/us/app/-/id949875493)",
-                "iPhone",
+                "iPhone, Android",
                 "Shortlists the job",
                 "Free, with no in-app purchases listed"
               ],
@@ -88,11 +88,11 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Sorce is an iPhone app from a Y Combinator company. Its YC page says that when you swipe right, its AI agent applies on your behalf on the company's website ([Y Combinator](https://www.ycombinator.com/companies/sorce)). The app is free to download. The App Store lists in-app purchases that include a one-week pass at $14.99, a one-month pass at $39.99 and packs of credits ([App Store](https://apps.apple.com/us/app/sorce-ai-job-search/id6504584959))."
+            "text": "Sorce is an app from a Y Combinator company. Its site lists iPhone, Android and the web ([Sorce](https://www.sorce.jobs)). Its YC page says that when you swipe right, its AI agent applies on your behalf on the company's website ([Y Combinator](https://www.ycombinator.com/companies/sorce)). The app is free to download. The App Store lists in-app purchases that include a one-week pass at $14.99, a one-month pass at $39.99 and packs of credits ([App Store](https://apps.apple.com/us/app/sorce-ai-job-search/id6504584959))."
           },
           {
             "type": "p",
-            "text": "It suits people who want volume and are comfortable letting software answer forms for them. If you're on Android or want to use a laptop, it isn't an option today."
+            "text": "It suits people who want volume and are comfortable letting software answer forms for them."
           }
         ]
       },
@@ -174,7 +174,7 @@
       },
       {
         "question": "Do swipe job apps work on Android?",
-        "answer": "Iris lists iPhone, Android and the web. Otto Sensei runs in any browser. Sorce and JobSwipe are listed in Apple's App Store."
+        "answer": "Yes. Sorce and Iris list iPhone, Android and the web, and JobSwipe is in Apple's App Store and on Google Play ([Google Play](https://play.google.com/store/apps/details?id=com.adswipe.jobswipe)). Otto Sensei runs in any browser."
       }
     ],
     "tools": ["jobMatch", "resumeChecker"],
@@ -433,7 +433,7 @@
     "description": "An entry-level job asks for 2 or 3 years of experience. Learn when that's a hard rule, when to apply anyway, and how to show internships and projects.",
     "topic": "Job search",
     "published": "2026-12-09",
-    "updated": "2026-12-09",
+    "updated": "2026-12-26",
     "lead": "An entry-level post that asks for two or three years of experience is common, and the number isn't always a hard rule. Here's how to tell a must-have from a wish, when to apply anyway, and how to show the experience you do have.",
     "top": {
       "kind": "checklist",
@@ -460,11 +460,11 @@
           },
           {
             "type": "p",
-            "text": "This isn't new. In 2018, TalentWorks studied more than 95,000 job posts and found that most full-time “entry-level” posts asked for at least three years of experience, as [SHRM reported](https://www.shrm.org/mena/topics-tools/news/talent-acquisition/entry-level-experience-requirements-hurting-hiring). Those numbers are old, but anyone reading job boards today sees the same pattern."
+            "text": "This isn't new. In 2018, TalentWorks studied more than 95,000 job posts and found that most full-time “entry-level” posts asked for at least three years of experience, as [SHRM reported](https://www.shrm.org/mena/topics-tools/news/talent-acquisition/entry-level-experience-requirements-hurting-hiring). Those numbers are from 2018."
           },
           {
             "type": "p",
-            "text": "The same [write-up of that study](https://community.thriveglobal.com/survey-61-of-entry-level-jobs-require-3-years-of-experience) quotes Alison Green of Ask a Manager, who calls job qualifications a wish list more than a set of rules: “If you think you could do the job, apply anyway.”"
+            "text": "Another [write-up of that study](https://community.thriveglobal.com/survey-61-of-entry-level-jobs-require-3-years-of-experience) quotes Alison Green of Ask a Manager, who calls job qualifications a wish list more than a set of rules: “If you think you could do the job, apply anyway.”"
           }
         ]
       },
@@ -642,7 +642,7 @@
     "description": "Three follow-up email templates for a job application with no response, plus a LinkedIn note: when to send each, who gets it, and what never to write.",
     "topic": "Applications",
     "published": "2026-12-09",
-    "updated": "2026-12-09",
+    "updated": "2026-12-26",
     "lead": "If you've heard nothing, wait about two weeks after a cold application (about one after a referral), then send one short email to the recruiter or hiring manager. Below are three emails for the first nudge, the second and the close-out, plus a LinkedIn note.",
     "top": {
       "kind": "template",
@@ -774,7 +774,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Before you write, look at the employer's candidate portal if it has one. A status that changed to Inactive or Not selected saves you an email. For what each label means, see [Greenhouse, iCIMS and Taleo status meanings](/blog/greenhouse-icims-taleo-application-status) or [Workday application status meanings](/blog/workday-application-status)."
+            "text": "Before you write, look at the employer's candidate portal if it has one. A status that changed to Closed by employer or Not selected saves you an email. For what each label means, see [Greenhouse, iCIMS and Taleo status meanings](/blog/greenhouse-icims-taleo-application-status) or [Workday application status meanings](/blog/workday-application-status)."
           }
         ]
       },
@@ -839,7 +839,7 @@
     "description": "What Greenhouse, iCIMS, Taleo, SuccessFactors, Lever, Ashby and Jobvite application statuses mean, from each maker's docs, and what to do at each one.",
     "topic": "Applications",
     "published": "2026-12-09",
-    "updated": "2026-12-24",
+    "updated": "2026-12-26",
     "lead": "Most application statuses tell you where your application sits, not what anyone decided. Each employer names its own steps, so the same label can mean different things at two companies. Here's what each system's own documentation says, and what to do next.",
     "top": {
       "kind": "checklist",
@@ -896,8 +896,8 @@
               ],
               [
                 "Greenhouse",
-                "Inactive (in MyGreenhouse)",
-                "With statuses on, it turns inactive after a rejection email is sent, or four days after the rejection date if none was sent.",
+                "Archived, shown to you as Closed by employer (in MyGreenhouse)",
+                "With statuses on, it moves to Archived after a rejection email is sent, or four days after the rejection date if none was sent. You see it as Closed by employer.",
                 "Move on; ask for feedback only if you interviewed"
               ],
               [
@@ -968,7 +968,7 @@
           },
           {
             "type": "p",
-            "text": "If you applied on a Greenhouse job board, a free MyGreenhouse account shows your applications in one place. According to Greenhouse, an application shows as active by default and turns inactive after a rejection, and candidates aren't notified when it changes. So an inactive application with no email usually means the employer has closed it for you."
+            "text": "If you applied on a Greenhouse job board, a free MyGreenhouse account shows your applications in one place. According to Greenhouse, an application shows as Active by default and moves to Archived after a rejection, where you see it as Closed by employer, and candidates aren't notified when it changes. So an application marked Closed by employer with no email usually means the employer has turned you down."
           },
           {
             "type": "p",
@@ -1004,7 +1004,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Oracle defines a completed submission as one where the candidate finished the application and clicked Submit ([Oracle docs](https://docs.oracle.com/en/cloud/saas/taleo-enterprise/otfru/c-completedcandidatesubmission.html)). That's all it means. It isn't a sign that the job is filled or that you were turned down."
+            "text": "Oracle defines a completed submission as one where the candidate finished the application and clicked Submit ([Oracle docs](https://docs.oracle.com/en/cloud/saas/taleo-enterprise/otfru/c-completedcandidatesubmission.html)). For a candidate, that's all it means. It isn't a sign that the job is filled or that you were turned down."
           },
           {
             "type": "p",
@@ -1041,7 +1041,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Silence doesn't always mean you're still in the running. Ashby lets employers hold rejection emails back for days, Workable's knock-out answers disqualify you without telling you ([Workable help center](https://help.workable.com/hc/en-us/articles/115012238688)), and where an employer turns on MyGreenhouse statuses, Greenhouse marks an application inactive four days after a rejection even when no email went out. Many employers never send one at all."
+            "text": "Silence doesn't always mean you're still in the running. Ashby lets employers hold rejection emails back for days, Workable's knock-out answers disqualify you without telling you ([Workable help center](https://help.workable.com/hc/en-us/articles/115012238688)), and where an employer turns on MyGreenhouse statuses, Greenhouse archives an application four days after a rejection even when no email went out. Many employers never send one at all."
           },
           {
             "type": "p",
@@ -1059,7 +1059,7 @@
               "**Submitted, Complete or Active:** note the date. Don't follow up yet.",
               "**Still the same after about two weeks:** send a short follow-up to the recruiter. Use one of these [follow-up email templates](/blog/follow-up-email-after-applying).",
               "**A status change after an interview:** if nobody has emailed, ask the person who scheduled your interview where things stand.",
-              "**Inactive, Not selected or Rejected:** move on. If you interviewed, a polite one-line request for feedback is fine.",
+              "**Closed by employer, Not selected or Rejected:** move on. If you interviewed, a polite one-line request for feedback is fine.",
               "**No change after a month and no reply to your follow-up:** treat it as closed and spend your time on newer posts."
             ]
           }
@@ -1095,11 +1095,11 @@
       },
       {
         "question": "Can Greenhouse tell me my application status?",
-        "answer": "No. Greenhouse says it processes applications for employers and won't share the status of any application, so contact the company. If you applied on a Greenhouse job board, MyGreenhouse shows whether each application is active or inactive."
+        "answer": "No. Greenhouse says it processes applications for employers and won't share the status of any application, so contact the company. If you applied on a Greenhouse job board, MyGreenhouse shows whether each application is Active or Closed by employer."
       },
       {
         "question": "Why did my status change with no email?",
-        "answer": "Many systems change the status before, or instead of, sending an email. Greenhouse, for example, doesn't notify candidates when an application turns inactive. Read the change as a hint and wait for a person to confirm it."
+        "answer": "Many systems change the status before, or instead of, sending an email. Greenhouse, for example, doesn't notify candidates when an application is closed. Read the change as a hint and wait for a person to confirm it."
       },
       {
         "question": "Can I see if a recruiter opened my application?",
@@ -1120,7 +1120,7 @@
     "description": "Where startups really post jobs: their own Ashby, Greenhouse and Lever boards, YC's Work at a Startup, Hacker News, investor boards. Plus how to judge one.",
     "topic": "Startups",
     "published": "2026-12-09",
-    "updated": "2026-12-24",
+    "updated": "2026-12-26",
     "lead": "Startups often post a job on their own careers page first, and many never pay to list it anywhere else. To find them, search the hiring software they use (Ashby, Greenhouse, Lever), YC's Work at a Startup, the monthly Hacker News hiring thread and investors' job boards, then filter by stage before you apply.",
     "top": {
       "kind": "checklist",
@@ -1197,7 +1197,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "On the first weekday of each month, an account called whoishiring posts an “Ask HN: Who is hiring?” thread, and companies reply with one post each ([Hacker News FAQ](https://news.ycombinator.com/newsfaq.html)). The rules ask that only people who are part of the hiring company post, not recruiting firms or job boards, and that each post state the location, with REMOTE or ONSITE."
+            "text": "On the first weekday of each month, an account called whoishiring posts an “Ask HN: Who is hiring?” thread, and companies reply with one post each ([Hacker News FAQ](https://news.ycombinator.com/newsfaq.html)). The rules at the top of each thread ask that only people who are part of the hiring company post, not recruiting firms or job boards, and that each post state the location, with REMOTE or ONSITE."
           },
           {
             "type": "ul",
@@ -1365,7 +1365,7 @@
     "description": "How Y Combinator startups hire, how to use YC's Work at a Startup, what founders look for in early hires, and a short outreach note to send a YC founder.",
     "topic": "Startups",
     "published": "2026-12-09",
-    "updated": "2026-12-24",
+    "updated": "2026-12-26",
     "lead": "Most YC startups are small, and the founders do the hiring themselves. The surest routes in are YC's own job board, Work at a Startup, where founders can find you, and a short, specific note to a founder about their product. Show that you've built or done the thing they need, and that you'd be easy to work with.",
     "top": {
       "kind": "template",
@@ -1400,7 +1400,7 @@
           },
           {
             "type": "p",
-            "text": "The same essay describes a short process: a screen before the onsite interviews, onsite interviews, then an offer, with speed mattering at every step. It also notes that joining as an early hire is a much bigger commitment than joining a large company, so founders spend real effort on the pitch. Expect them to sell you on the company as much as they test you."
+            "text": "The same essay describes a short process: a screen before the onsite interviews, onsite interviews, then an offer, with speed mattering at every step. It also notes that asking someone to join as a first hire is a far bigger ask than asking an investor for money, so founders spend real effort on the pitch. Expect them to sell you on the company as much as they test you."
           },
           {
             "type": "p",
@@ -2210,7 +2210,7 @@
     "description": "Build a free job application tracker in Google Sheets or Excel in three minutes: copy the columns, the status list and a formula that sets follow-up dates.",
     "topic": "Job search",
     "published": "2026-12-09",
-    "updated": "2026-12-09",
+    "updated": "2026-12-26",
     "lead": "A job search tracker only has to answer three questions: where did I apply, what's the status, and who do I follow up with today? This template does that in one Google Sheet, with a follow-up date that fills itself in. It works in Excel too.",
     "top": {
       "kind": "template",
@@ -2393,7 +2393,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "If you claim unemployment benefits, you may have to record where you applied. Washington State, for example, says you must keep a log of all your job search activities and may contact the employers you list ([Washington ESD](https://esd.wa.gov/job-search)). In the UK, a Universal Credit claimant commitment can include regular work search activity ([GOV.UK](https://www.gov.uk/government/publications/universal-credit-and-your-claimant-commitment-quick-guide/universal-credit-and-your-claimant-commitment))."
+            "text": "If you claim unemployment benefits, you may have to record where you applied. Washington State, for example, says to keep a written log of your job search activities and may ask for it at any time ([Washington ESD](https://esd.wa.gov/job-search)). In the UK, a Universal Credit claimant commitment can include regular work search activity ([GOV.UK](https://www.gov.uk/government/publications/universal-credit-and-your-claimant-commitment-quick-guide/universal-credit-and-your-claimant-commitment))."
           },
           {
             "type": "p",
@@ -2914,7 +2914,7 @@
     "description": "What AI resume screening really checks in Workday, Greenhouse, Ashby and others, from their docs, and how to write a resume that proves each requirement.",
     "topic": "Resumes",
     "published": "2026-12-09",
-    "updated": "2026-12-09",
+    "updated": "2026-12-26",
     "lead": "AI screening in real hiring software mostly does one thing: it checks your resume against the job's requirements, one at a time, and shows a recruiter the result. So the resume that does well is the one with a clear, true line for each must-have, in the post's own words.",
     "top": {
       "kind": "template",
@@ -3110,7 +3110,7 @@
       },
       {
         "question": "Can AI screening reject me automatically?",
-        "answer": "The makers mostly describe AI as grading or labeling for a recruiter. Greenhouse says its Talent Matching never advances or rejects anyone by itself. Automatic rejections are documented mainly for form answers, such as knockout questions."
+        "answer": "Usually not, but it can. The makers mostly describe AI as grading or labeling for a recruiter, and Greenhouse says its Talent Matching never advances or rejects anyone by itself. Workable's AI agent is an exception when the employer sets it so: it disqualifies applicants who miss a requirement marked “Disqualify if not met” ([Workable help center](https://help.workable.com/hc/en-us/articles/38381544828695-Using-the-Workable-Agent)). Other automatic rejections are documented mainly for form answers, such as knockout questions."
       },
       {
         "question": "What keywords should I use for AI screening?",
@@ -3830,7 +3830,7 @@
     "description": "What Workday statuses like Submitted, In Process and No Longer Under Consideration mean, with employer sources, and what to do while you wait at each one.",
     "topic": "Applications",
     "published": "2026-12-09",
-    "updated": "2026-12-24",
+    "updated": "2026-12-26",
     "lead": "A Workday status shows where your application sits in one employer's process. It rarely tells you a decision, and each employer picks the words you see. Here's how to read them, with two employers' own guides side by side.",
     "top": {
       "kind": "checklist",
@@ -3970,7 +3970,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Whatever label you see, an employer works with steps like these. Workday's admin guide names nine ([Workday docs](https://doc.workday.com/admin-guide/en-us/human-capital-management/recruiting/recruiting-setup/san1412355600558.html)). New applications land in Review on their own, and an employer can repeat Screen and Interview. Not every job uses every step."
+            "text": "Whatever label you see, an employer works with steps like these. Workday's admin guide names nine ([Workday docs](https://doc.workday.com/admin-guide/en-us/human-capital-management/recruiting/recruiting-setup/san1412355600558.html)). New applications land in Review on their own, and an employer can repeat Screen and Interview ([Workday course manual](https://doc.workday.com/workday-education/en-us/course-manuals/recruiting-for-administrators/the-job-application-business-process.html)). Not every job uses every step."
           },
           {
             "type": "table",
@@ -4204,7 +4204,7 @@
     "description": "Workday's resume autofill skipped your skills or split your jobs? Seven fixes based on Workday's own docs, plus a checklist to run before you press Next.",
     "topic": "Applications",
     "published": "2026-12-09",
-    "updated": "2026-12-24",
+    "updated": "2026-12-26",
     "lead": "You uploaded your resume, and Workday filled in half the form wrong: jobs merged, dates missing, skills empty. Some of that is by design, and most of the rest comes from the file's layout. Here are seven fixes, starting with what Workday's own documentation says.",
     "top": {
       "kind": "checklist",
@@ -4369,7 +4369,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Sometimes resume reading is broken or switched off on an employer's site. The University of Nevada, for example, posted a notice that its career site's resume parsing wasn't filling anything in, and told applicants to enter their details by hand ([notice](https://workday.nevada.edu/resume-parsing-on-the-career-site-is-not-functional/)). If a clean, one-column file fills nothing at all, skip autofill and use “Apply Manually” if the site offers it."
+            "text": "Sometimes resume reading is broken or switched off on an employer's site. Nevada's public colleges, for example, posted a notice, since marked resolved, that resume parsing on their Workday career site wasn't filling anything in, and told applicants to enter their details by hand ([notice](https://workday.nevada.edu/resume-parsing-on-the-career-site-is-not-functional/)). If a clean, one-column file fills nothing at all, skip autofill and use “Apply Manually” if the site offers it."
           }
         ]
       },
@@ -4428,7 +4428,7 @@
     "description": "The XYZ resume formula, “accomplished X as measured by Y, by doing Z,” with a fill-in template and 30 examples for retail, nursing, teaching and more.",
     "topic": "Resumes",
     "published": "2026-12-09",
-    "updated": "2026-12-09",
+    "updated": "2026-12-26",
     "lead": "The XYZ formula turns a duty into a result: “Accomplished [X] as measured by [Y], by doing [Z].” X is what you achieved, Y is the number or proof, and Z is how you did it. Below is a fill-in version, a shorter form, and 30 examples across six kinds of jobs.",
     "top": {
       "kind": "template",
@@ -4459,7 +4459,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "The formula is credited to Laszlo Bock, Google's former head of people operations, who shared it as advice for writing a better resume ([Inc.](https://www.inc.com/bill-murphy-jr/google-recruiters-say-these-5-resume-tips-including-x-y-z-formula-will-improve-your-odds-of-getting-hired-at-google.html)). In an interview with The New York Times, he put it as “I accomplished X, relative to Y, by doing Z” ([Government Executive](https://www.govexec.com/management/2016/03/google-just-revealed-incredibly-simple-formula-killer-resumes/126536/))."
+            "text": "The formula is credited to Laszlo Bock, Google's former head of people operations, who shared it as advice for writing a better resume ([Bock's own post, 2014](https://www.linkedin.com/pulse/20140929001534-24454816-my-personal-formula-for-a-better-resume/)). In an interview with The New York Times, he put it as “I accomplished X, relative to Y, by doing Z” ([Government Executive](https://www.govexec.com/management/2016/03/google-just-revealed-incredibly-simple-formula-killer-resumes/126536/))."
           },
           {
             "type": "p",

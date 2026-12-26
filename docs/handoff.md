@@ -59,25 +59,36 @@ bun dev                                       # http://localhost:3000
 
 ---
 
-## 3. The gate: run before every commit
+## 3. The gate: GitHub runs it, once, before the day's push
 
-Run these locally before every push. CI (`.github/workflows/ci.yml`) runs the same checks only when started by hand from the Actions tab:
+Owner, 2026-12-26: do all the tasks first and check once at the end, on GitHub and not on the laptop (the full run
+took about 6 minutes of all 10 cores). While working, run at most the tests of the files you changed, once:
+`bunx vitest related --run <files>`.
+
+When the owner says push, and the day's commit is made:
+
+```bash
+bash scripts/checks/github-check.sh   # sends the commit to the tag `check`, starts CI on it, waits (6 to 7 minutes)
+git push origin HEAD:main             # only after a green run
+```
+
+The tag is used and not a branch because Vercel builds every branch that is pushed and no tag. CI
+(`.github/workflows/ci.yml`) runs types, lint, knip, the full tests and the bundle budget; the repo is public, so
+the minutes are free. The same checks by hand, if GitHub is down (heavy jobs go through the laptop's lock):
 
 ```bash
 printf '{ "extends": "./tsconfig.json", "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx"], "exclude": ["node_modules", ".next"] }' > tsconfig.gate.json
 bunx tsc -p tsconfig.gate.json --noEmit; rm tsconfig.gate.json   # types (skips stale .next types)
 bun run lint                                                     # lint; warnings fail too
-bunx vitest run --maxWorkers=2                                   # ~290 files, ~3,700 tests
+bunx vitest run --maxWorkers=2                                   # ~285 files, ~4,500 tests
 ```
 
-All three must pass with zero errors and zero warnings. `--maxWorkers=2` keeps an 8 GB machine responsive; raise it on a bigger laptop.
-
-CI adds these; run the one a change touches locally too, since Vercel builds and ships every push to `main`:
+What CI checks besides types, lint and tests:
 
 - **Route types:** `next typegen` runs before `tsc`, so CI also checks page and route exports the way `next build` does.
 - **knip** (`knip.json`): unused files and dependencies.
 - **squawk** (`.squawk.toml`, `scripts/db/migrations-check.sh`) on each new file in `supabase/migrations/` (`bash scripts/db/migrations-check.sh origin/main`): it flags locking or breaking statements such as dropped columns and constraints added without `not valid`. Put `-- squawk-ignore <rule>` above one that is deliberate.
-- **Bundle budget** (`scripts/checks/bundle-check.sh`, from `next analyze`): fails when a page's first-load JS grows more than 10 KB past `scripts/checks/bundle-baseline.json`, all its JS more than 50 KB, or a page has no baseline yet. When the growth is intended, commit that run's `bundle-routes` artifact as `scripts/checks/bundle-baseline.json`, or run `bash scripts/checks/bundle-check.sh --update` (a full production compile, so nothing else heavy at the same time) and commit the file.
+- **Bundle budget** (`scripts/checks/bundle-check.sh`, from `next analyze`): fails when a page's first-load JS grows more than 10 KB past `scripts/checks/bundle-baseline.json`, all its JS more than 50 KB, or a page has no baseline yet. When the growth is intended, commit that run's `bundle-routes` artifact as `scripts/checks/bundle-baseline.json`, or run `bash scripts/checks/bundle-check.sh --update` (a full production compile, so nothing else heavy at the same time) and commit the file. The "all JS" figure counts a library once for every lazily loaded part that uses it: `next.config.ts` keeps one file per part (`turbopackChunking`, fewest requests, since 23 Dec 2026), so shared code is not split out. Baseline set again on 26 Dec 2026 for that reason (dashboard 312 KB first load, 2,616 KB in all; 1,159 KB when each piece is counted once).
 
 ---
 
@@ -85,7 +96,7 @@ CI adds these; run the one a change touches locally too, since Vercel builds and
 
 - **Never** add a `Co-Authored-By:` line or any "Generated with Claude" line to a commit or PR.
 - When someone else (or another agent) has unfinished edits in the tree, commit only your files: `git commit -m "…" -- path/one path/two`.
-- Push straight to `main`: `git push`. CI runs on the push.
+- Push straight to `main` after the green run of section 3: `git push origin HEAD:main`. Nothing runs on the push itself.
 
 ---
 

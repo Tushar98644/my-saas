@@ -13,6 +13,7 @@ import {
 import { usePathname } from "next/navigation";
 import { startApp } from "@/features/dashboard/components/start";
 import { useAccountGate } from "@/features/account/components/account-gate";
+import { useProTools } from "@/features/account/components/upgrade/pro-tools";
 import { UpgradePromptHost } from "@/features/account/components/upgrade/upgrade-prompt";
 import { refreshMe } from "@/features/account/components/use-me";
 import { PauseOffscreenLoops } from "@/components/mascot/offscreen-loops";
@@ -26,8 +27,11 @@ import {
   useStudioStore,
   type StudioStep,
 } from "@/features/resume/lib/store/resume-store";
+import { preloadPdfRenderer } from "@/features/resume/lib/pdf/render";
 import { useCloudSync, useFirstLoadPending } from "@/features/resume/lib/sync/use-cloud-sync";
 import { FirstMatchesRedirect } from "@/features/onboarding/components/setup/first-matches-redirect";
+import { preparePdf, printedResume } from "./download/pdf-cache";
+import { usePageSize } from "./download/use-page-size";
 import { createStepLoader, type StepLoader } from "./step-loader";
 import {
   adjacentStep,
@@ -100,6 +104,8 @@ function StudioSteps() {
   const savedStep = useStudioStore((s) => s.step);
   const setStep = useStudioStore((s) => s.setStep);
   const steps = useMessages("studio").steps;
+  const pro = useProTools();
+  const pageSize = usePageSize();
   const context: StepContext = { hasResume, hasReport: report !== null, hasTailored };
   const step = resolveStep(savedStep, context);
   const next = adjacentStep(step, 1, context);
@@ -126,9 +132,25 @@ function StudioSteps() {
     return () => window.clearTimeout(timer);
   }, [step, next]);
 
+  // The pointer or the keyboard on the download step: its PDF starts before the press.
+  function intent(target: StudioStep) {
+    const { activeId, resumes } = useStudioStore.getState();
+    const active = activeId ? resumes[activeId] : undefined;
+    if (target !== "download" || step === "download" || !active) return;
+    preloadPdfRenderer();
+    // Before the plan is known the file could be made in a format the download step won't use.
+    if (pro !== null) preparePdf(printedResume(active, pro), pageSize);
+  }
+
   return (
     <>
-      <StudioStepper step={step} context={context} applying={applying} onSelect={setStep} />
+      <StudioStepper
+        step={step}
+        context={context}
+        applying={applying}
+        onSelect={setStep}
+        onIntent={intent}
+      />
       <h1 ref={headingRef} tabIndex={-1} className="sr-only">
         {applying && visibleStep === "download" ? steps.apply : steps[visibleStep]}
       </h1>

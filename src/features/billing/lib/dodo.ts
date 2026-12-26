@@ -531,7 +531,7 @@ export async function portalUrl(customerId: string): Promise<string> {
     {
       method: "POST",
       path: `/customers/${segment(customerId)}/customer-portal/session`,
-      query: { return_url: `${appUrl()}/account`, send_email: "false" },
+      query: { return_url: `${appUrl()}/account?portal=done`, send_email: "false" },
     },
     PortalResponse,
   );

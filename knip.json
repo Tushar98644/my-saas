@@ -14,5 +14,5 @@
     "src/lean/site.css",
     "workers/guard/src/index.ts"
   ],
-  "ignoreDependencies": ["server-only", "@react-pdf/reconciler", "@react-pdf/hyphenate", "fontkit"]
+  "ignoreDependencies": ["server-only", "@react-pdf/reconciler", "@react-pdf/hyphenate", "fontkit", "@generated/light"]
 }

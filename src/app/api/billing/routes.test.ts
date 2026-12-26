@@ -289,7 +289,7 @@ describe("POST /api/billing/portal with Dodo", () => {
     const [session, ...rest] = dodo.callsTo(`POST /customers/${CUS_1}/customer-portal/session`);
     expect(rest).toEqual([]);
     expect(Object.fromEntries(session!.query)).toEqual({
-      return_url: `${APP_URL}/account`,
+      return_url: `${APP_URL}/account?portal=done`,
       send_email: "false",
     });
   });

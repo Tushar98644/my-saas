@@ -210,7 +210,7 @@
     "guidedDetail": "Answer a few questions and I'll write the first draft.",
     "other": "Other ways to start",
     "linkedin": "Import from LinkedIn",
-    "linkedinDetail": "Use the ZIP from LinkedIn's “Get a copy of your data”. It stays on your device.",
+    "linkedinDetail": "Use the ZIP from LinkedIn's “Download your data”. It stays on your device.",
     "jsonResume": "Import a JSON Resume",
     "jsonResumeDetail": "A resume.json file from jsonresume.org or another resume tool.",
     "scratch": "Start from scratch",

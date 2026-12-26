@@ -19,6 +19,9 @@ export type ResumeCardProps = {
   onModeChange: (mode: ResumeMode) => void;
   text: string;
   onTextChange: (text: string) => void;
+  // The box holds the resume kept from the last check: its foot says so, and Clear removes the copy.
+  kept: boolean;
+  onClear: () => void;
   error: string | null;
   textRef: RefObject<HTMLTextAreaElement | null>;
   uploadRef: RefObject<HTMLDivElement | null>;
@@ -35,6 +38,8 @@ export function ResumeCard({
   onModeChange,
   text,
   onTextChange,
+  kept,
+  onClear,
   error,
   textRef,
   uploadRef,
@@ -64,9 +69,11 @@ export function ResumeCard({
         <PasteText
           ref={textRef}
           label={t.resume.label}
-          hint={t.resume.hint}
+          hint={kept ? t.resume.kept : t.resume.hint}
           error={error}
           value={text}
+          count={kept ? 0 : undefined}
+          onClear={onClear}
           max={TEXT_LIMITS.resumeChars}
           format={format}
           spellCheck={false}

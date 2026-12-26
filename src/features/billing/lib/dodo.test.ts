@@ -724,7 +724,7 @@ describe("portalUrl", () => {
   it("opens a portal session that returns to the account page, without emailing", async () => {
     expect(await portalUrl(CUS_1)).toBe(`https://customer-portal.dodo.test/${CUS_1}`);
     const call = dodo.callsTo(`POST /customers/${CUS_1}/customer-portal/session`)[0];
-    expect(call?.query.get("return_url")).toBe(`${APP}/account`);
+    expect(call?.query.get("return_url")).toBe(`${APP}/account?portal=done`);
     expect(call?.query.get("send_email")).toBe("false");
     expect(call?.body).toBeUndefined();
   });

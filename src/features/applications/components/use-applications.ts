@@ -78,6 +78,17 @@ async function created(id: string): Promise<void> {
   await creating.get(id);
 }
 
+// A row just added can be opened before the server has it.
+export const applicationThreadQuery = (userId: string, id: string) =>
+  queryOptions({
+    queryKey: queryKeys.applicationThread(userId, id),
+    queryFn: async () => {
+      await created(id);
+      return (await api.applicationThread(id)).thread;
+    },
+    staleTime: 0,
+  });
+
 async function create(body: CreateApplicationBody) {
   try {
     return await api.createApplication(body);
@@ -112,41 +123,47 @@ export async function addApplication(body: CreateApplicationBody): Promise<Appli
   }
 }
 
+// A row deleted meanwhile, or whose add was refused, must not come back.
+function replace(application: Application): void {
+  apply((items) =>
+    items.some(({ id }) => id === application.id) ? upsertApplication(items, application) : items,
+  );
+}
+
 export async function changeApplication(
   original: Application,
   patch: UpdateApplicationBody,
 ): Promise<Application> {
-  const { status, followUpAt, interviewAt, interviewTime, interviewZone } = patch;
-  if (status !== undefined || followUpAt !== undefined || interviewAt !== undefined) {
-    const optimistic: Application = {
-      ...original,
-      ...(status === undefined
-        ? {}
-        : {
-            status,
-            stageReached: stageAfter(original.stageReached, status),
-            ...(status === "applied" ? {} : { followUpAt: null }),
-          }),
-      ...(followUpAt === undefined ? {} : { followUpAt }),
-      ...(interviewAt === undefined
-        ? {}
-        : {
-            interviewAt,
-            interviewTime: interviewAt === null ? null : (interviewTime ?? null),
-            interviewZone:
-              interviewAt === null || interviewTime == null ? null : (interviewZone ?? null),
-          }),
-    };
-    apply((items) => upsertApplication(items, optimistic));
-  }
+  const { status, followUpAt, interviewAt, interviewTime, interviewZone, ...rest } = patch;
+  const optimistic: Application = {
+    ...original,
+    ...rest,
+    ...(status === undefined
+      ? {}
+      : {
+          status,
+          stageReached: stageAfter(original.stageReached, status),
+          ...(status === "applied" ? {} : { followUpAt: null }),
+        }),
+    ...(followUpAt === undefined ? {} : { followUpAt }),
+    ...(interviewAt === undefined
+      ? {}
+      : {
+          interviewAt,
+          interviewTime: interviewAt === null ? null : (interviewTime ?? null),
+          interviewZone:
+            interviewAt === null || interviewTime == null ? null : (interviewZone ?? null),
+        }),
+  };
+  replace(optimistic);
   try {
     await created(original.id);
     const { application } = await api.updateApplication(original.id, patch);
-    apply((items) => upsertApplication(items, application));
+    replace(application);
     return application;
   } catch (error) {
     if (isApiError(error, "not_found")) apply((items) => withoutApplication(items, original.id));
-    else apply((items) => upsertApplication(items, original));
+    else replace(original);
     throw error;
   }
 }

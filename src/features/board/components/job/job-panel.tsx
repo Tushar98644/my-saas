@@ -8,14 +8,13 @@ import { fmt } from "@/i18n/fmt";
 import { track } from "@/lib/analytics/client";
 import { useLimitReached } from "@/lib/analytics/free-limit";
 import { cn } from "@/lib/utils";
-import { titleText } from "../ui/format";
 import { FullPost } from "./full-post";
 import { BookmarkIcon, LockIcon } from "../ui/icons";
 import { JobCompany } from "./job-company";
 import { JobMore } from "./job-more";
+import { JobHead } from "./job-sheet";
 import { FitBadge, FitRing, FIT_SHOWN, fitLevel, PILL, SaveButton } from "./job-row";
 import { BOARD_PATHS, tailorHref, useBoardHref, useSignInLink } from "../ui/links";
-import { Logo } from "../ui/logo";
 import { openProSheet } from "../pro/pro-sheet";
 import { matchedSkills, SAMPLE_RESUME, sampleFit } from "../tour/sample-resume";
 import { CloseIcon } from "../ui/sheet";
@@ -391,20 +390,7 @@ export function JobPanel({
         className="sticky top-[calc(var(--navH)_+_8px)] flex max-h-[calc(100dvh_-_var(--navH)_-_24px)] flex-col overflow-hidden rounded-2xl bg-white shadow-lift in-[.b-job-sheet]:static in-[.b-job-sheet]:max-h-none in-[.b-job-sheet]:min-h-0 in-[.b-job-sheet]:flex-1 in-[.b-job-sheet]:rounded-none in-[.b-job-sheet]:shadow-none"
         aria-label={job.title}
       >
-        <div className="flex items-start gap-3.5 pt-5 pr-5 pb-3 pl-5.5 max-sm:in-[.b-job-sheet]:px-4 max-sm:in-[.b-job-sheet]:pt-4 max-sm:in-[.b-job-sheet]:pb-2.5 max-sm:in-[.b-job-sheet]:[&_.b-logo]:hidden [&_h2]:m-0 [&_h2]:font-title [&_h2]:text-[30px] [&_h2]:leading-[1.08] [&_h2]:font-normal [&_h2]:text-balance max-sm:in-[.b-job-sheet]:[&_h2]:text-[26px] [&_p]:mt-1.25 [&_p]:text-[13.5px] [&_p]:text-neutral-600">
-          <Logo company={job.company} src={job.logo} />
-          <div className="min-w-0 flex-1">
-            <p className="mb-1 flex flex-wrap gap-x-3 gap-y-0 text-[13.5px] text-neutral-600">
-              <b className="font-semibold text-neutral-950">{job.company}</b>
-              <span>
-                {job.places
-                  ? fmt(t.places, { place: job.place, count: words.n(job.places) })
-                  : job.place}
-              </span>
-              <span>{words.ago(job.postedAt)}</span>
-            </p>
-            <h2>{titleText(job.title)}</h2>
-          </div>
+        <JobHead job={job}>
           <button
             type="button"
             className="grid size-7.5 flex-none cursor-pointer place-items-center rounded-lg text-soft hover:bg-[#eef0f7] hover:text-neutral-950 in-[.b-job-sheet]:hidden"
@@ -413,7 +399,7 @@ export function JobPanel({
           >
             <CloseIcon />
           </button>
-        </div>
+        </JobHead>
         <div className="b-p-acts flex flex-wrap items-center gap-2 px-5.5 pb-4 max-sm:in-[.b-job-sheet]:order-10 max-sm:in-[.b-job-sheet]:border-t max-sm:in-[.b-job-sheet]:border-rule max-sm:in-[.b-job-sheet]:bg-white max-sm:in-[.b-job-sheet]:px-4 max-sm:in-[.b-job-sheet]:pt-2.5 max-sm:in-[.b-job-sheet]:pb-[calc(10px_+_env(safe-area-inset-bottom))]">
           {pro ? (
             <button type="button" className={MAIN_BUTTON} onClick={() => void openApplyLink()}>
@@ -435,7 +421,7 @@ export function JobPanel({
             </button>
           )}
           {user ? (
-            <SaveButton job={job} full />
+            <SaveButton key={job.id} job={job} full />
           ) : (
             <a className={PILL} {...signIn}>
               <BookmarkIcon />

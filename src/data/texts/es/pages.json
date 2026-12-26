@@ -3136,8 +3136,8 @@
       "intro": "Otto Jobs es un conector gratis y de solo lectura para asistentes de IA. Pide ofertas abiertas con tus propias palabras, y cada respuesta enlaza al empleo en Otto Sensei. Sin iniciar sesión.",
       "url": "URL del servidor",
       "claude": {
-        "one": "Abre Configuración, luego Connectors, y elige “Add custom connector”.",
-        "two": "Pega la URL del servidor y deja la autenticación vacía.",
+        "one": "Abre claude.ai/customize/connectors, elige “+ Add” y luego “Add custom connector”.",
+        "two": "Pega la URL del servidor, elige “Continue” y pon “Sign-in method” en “No sign-in”.",
         "three": "En un chat, actívalo desde el menú +, en Connectors.",
         "team": "En un plan Team o Enterprise, lo añade un Owner."
       },
@@ -3146,7 +3146,7 @@
         "one": "Abre chatgpt.com/plugins, elige + y luego “Add custom MCP server”.",
         "two": "Pega la URL del servidor y elige sin autenticación.",
         "three": "Elige “Create as a plugin”.",
-        "plans": "ChatGPT no dice qué planes permiten servidores propios."
+        "plans": "OpenAI ofrece los servidores propios en ChatGPT Business, Enterprise y Edu, en la web."
       },
       "never": "Nunca muestra descripciones completas de puestos: cada resultado nombra su fuente y enlaza al empleo en Otto Sensei.",
       "listed": "Aparece en"
@@ -3217,7 +3217,7 @@
       "title": "Úsalo en Claude o ChatGPT",
       "intro": "Las señales de contratación son la herramienta {tool} de {connector}, el conector gratuito de {brand}. No necesitas cuenta ni iniciar sesión.",
       "url": "Dirección del conector",
-      "claude": "En Claude, abre Configuración, luego Conectores, luego Añadir conector personalizado. Pega la dirección y deja vacía la autenticación.",
+      "claude": "En Claude, abre claude.ai/customize/connectors, elige “+ Add” y luego “Add custom connector”. Pega la dirección y pon “Sign-in method” en “No sign-in”.",
       "chatgpt": "En ChatGPT, abre Plugins y añade un servidor MCP personalizado. Pega la dirección y elige sin autenticación.",
       "code": "En Claude Code, ejecuta:",
       "ask": "Luego pregunta, por ejemplo:",
@@ -3429,7 +3429,7 @@
       },
       "stored": {
         "question": "¿Se guarda mi currículum?",
-        "answer": "No. El texto pegado se revisa en tu navegador y nunca sale de él. Un archivo subido va a nuestro servidor para que se lea su texto, como lo lee el software de selección, y luego se descarta. El enlace de una oferta también va a nuestro servidor, que abre la oferta y devuelve su texto. No necesitas una cuenta."
+        "answer": "No. El texto pegado se revisa en tu navegador y nunca sale de él. Un archivo subido va a nuestro servidor para que se lea su texto, como lo lee el software de selección, y luego se descarta. El enlace de una oferta también va a nuestro servidor, que abre la oferta y devuelve su texto. El currículum de tu última revisión se queda en la pestaña de tu navegador hasta que lo borres o la cierres. No necesitas una cuenta."
       },
       "tailoring": {
         "question": "¿Otto Sensei puede adaptar mi currículum a una oferta?",
@@ -5105,6 +5105,7 @@
       "label": "Texto del currículum",
       "placeholder": "Pega aquí tu currículum",
       "hint": "Todo, con los títulos.",
+      "kept": "De tu última revisión. Solo se guarda en esta pestaña.",
       "problems": {
         "noFile": "Elige el archivo de tu currículum, o pega el texto.",
         "empty": "Primero pega tu currículum.",
@@ -6553,6 +6554,7 @@
     "sentNew": "Enviamos un código nuevo a {email}.",
     "codeSent": "Enviamos un código de {length} dígitos a <b>{email}</b>.",
     "codeSentNew": "Enviamos un código nuevo a <b>{email}</b>. Solo funciona el más reciente.",
+    "codeSending": "Enviando un código de {length} dígitos a <b>{email}</b>…",
     "devCode": "Modo de desarrollo: tu código es <b>{code}</b>",
     "codeLabel": "Código de {length} dígitos",
     "codeHint": "Escríbelo o pégalo. Inicias sesión en cuanto estén los {length} dígitos.",
@@ -6944,7 +6946,7 @@
       "guidedDetail": "Responde unas preguntas y escribiré el primer borrador.",
       "other": "Otras formas de empezar",
       "linkedin": "Importar desde LinkedIn",
-      "linkedinDetail": "Usa el ZIP de “Obtener una copia de tus datos” de LinkedIn. Se queda en tu dispositivo.",
+      "linkedinDetail": "Usa el ZIP de “Descarga tus datos” de LinkedIn. Se queda en tu dispositivo.",
       "jsonResume": "Importar un JSON Resume",
       "jsonResumeDetail": "Un archivo resume.json de jsonresume.org u otra herramienta de currículums.",
       "scratch": "Empezar desde cero",

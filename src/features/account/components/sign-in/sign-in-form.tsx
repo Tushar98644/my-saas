@@ -20,13 +20,14 @@ import {
   RESEND_COOLDOWN_SECONDS,
   codeDigits,
   looksLikeEmail,
+  shownStep,
+  type Pending,
+  type Step,
 } from "./sign-in-rules";
 import { useCooldown } from "./use-cooldown";
 import { useSignInWords, type SignInWords } from "./use-sign-in-words";
-import { patchMe, refreshMe, useMe } from "../use-me";
+import { patchMe, refreshMe, setMe, useMe, type Me } from "../use-me";
 
-type Step = "email" | "code" | "done";
-type Pending = "send" | "resend" | "verify";
 type ErrorPlacement = "field" | "form";
 type FormError = { id: number; message: string; placement: ErrorPlacement };
 
@@ -97,11 +98,29 @@ export function SignInForm({
     }
   }
 
+  async function signIn(address: string, value: string) {
+    let user: SessionUser;
+    let me: Me | undefined;
+    try {
+      ({ user, me } = await api.verifyCode(address, value));
+    } catch (failure) {
+      showError(errorMessage(failure), codeRef, placementOf(failure));
+      codeRef.current?.select();
+      return;
+    }
+    if (me) setMe(me);
+    else {
+      patchMe({ user });
+      await refreshMe();
+    }
+    setStep("done");
+    onSignedIn?.(user);
+  }
+
   async function sendCode(address: string, kind: "send" | "resend") {
     try {
       const response = await tools.requestCode(address);
-      setEmail(address);
-      setCode("");
+      if (kind === "resend") setCode("");
       setDevCode(response.devCode);
       setSends((count) => count + 1);
       setStep("code");
@@ -114,8 +133,14 @@ export function SignInForm({
       if (kind === "send") track("signup_started", { method: "email" });
       if (kind === "resend") codeRef.current?.focus();
     } catch (failure) {
-      const field = kind === "send" ? emailRef : undefined;
-      showError(errorMessage(failure), field, placementOf(failure));
+      showError(errorMessage(failure), undefined, placementOf(failure));
+      return;
+    }
+    // Digits typed while the first code was on its way waited for this answer.
+    const typed = kind === "send" ? codeDigits(codeRef.current?.value ?? "") : "";
+    if (typed.length === CODE_LENGTH) {
+      setPending("verify");
+      await signIn(address, typed);
     }
   }
 
@@ -127,6 +152,10 @@ export function SignInForm({
       showError(t.badEmail, emailRef);
       return;
     }
+    setEmail(address);
+    setCode("");
+    // A refused send comes back to this field.
+    setFocusEmail(true);
     void run("send", () => sendCode(address, "send"));
   }
 
@@ -141,20 +170,7 @@ export function SignInForm({
       showError(fmt(t.badCode, { length: CODE_LENGTH }), codeRef);
       return;
     }
-    void run("verify", async () => {
-      let user: SessionUser;
-      try {
-        ({ user } = await api.verifyCode(email, value));
-      } catch (failure) {
-        showError(errorMessage(failure), codeRef, placementOf(failure));
-        codeRef.current?.select();
-        return;
-      }
-      patchMe({ user });
-      await refreshMe();
-      setStep("done");
-      onSignedIn?.(user);
-    });
+    void run("verify", () => signIn(email, value));
   }
 
   function handleCodeChange(event: ChangeEvent<HTMLInputElement>) {
@@ -166,6 +182,7 @@ export function SignInForm({
   }
 
   function changeEmail() {
+    if (busy.current) return;
     setStep("email");
     setCode("");
     setDevCode(undefined);
@@ -175,6 +192,7 @@ export function SignInForm({
     setFocusEmail(true);
   }
 
+  const shown = shownStep(step, pending);
   const fieldError = error?.placement === "field" ? error.message : undefined;
   const formAlert =
     error?.placement === "form" ? (
@@ -192,7 +210,7 @@ export function SignInForm({
 
   return (
     <div className="flex flex-col [--color-field:var(--bg)]">
-      {step === "email" ? (
+      {shown === "email" ? (
         <form noValidate onSubmit={handleEmailSubmit} className="flex flex-col gap-4">
           <GoogleSignIn
             words={t}
@@ -230,19 +248,14 @@ export function SignInForm({
             />
           </Field>
           {formAlert}
-          <Button
-            type="submit"
-            variant={emailVariant}
-            loading={pending === "send"}
-            className="w-full"
-          >
+          <Button type="submit" variant={emailVariant} className="w-full">
             {t.emailMe}
           </Button>
           <SignInTerms words={t} links={legal} />
         </form>
       ) : null}
 
-      {step === "code" ? (
+      {shown === "code" ? (
         <form
           noValidate
           onSubmit={(event) => {
@@ -253,7 +266,7 @@ export function SignInForm({
         >
           <p className="text-sm text-muted">
             {rich(
-              sends > 1 ? t.codeSentNew : t.codeSent,
+              pending === "send" ? t.codeSending : sends > 1 ? t.codeSentNew : t.codeSent,
               { b: (chunk) => <span className="font-medium break-all text-ink">{chunk}</span> },
               { length: CODE_LENGTH, email },
             )}
@@ -298,14 +311,19 @@ export function SignInForm({
             >
               {resendLabel}
             </Button>
-            <Button variant="link" onClick={changeEmail} className={LINK_BUTTON}>
+            <Button
+              variant="link"
+              onClick={changeEmail}
+              aria-disabled={pending !== null || undefined}
+              className={LINK_BUTTON}
+            >
               {t.otherEmail}
             </Button>
           </div>
         </form>
       ) : null}
 
-      {step === "done" ? <Alert variant="success" title={t.done} /> : null}
+      {shown === "done" ? <Alert variant="success" title={t.done} /> : null}
 
       <p role="status" className="sr-only">
         {status}

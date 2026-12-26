@@ -27,19 +27,18 @@ export function useSavedJob(jobId: string): { saved: boolean; toggle: () => void
   const client = useAppQueryClient();
   const { user, pro } = useViewer();
   const userId = user?.id ?? "";
-  const saved = useSavedIds((ids) => ids.has(jobId)) ?? false;
+  const listed = useSavedIds((ids) => ids.has(jobId));
   const { t } = useBoardWords();
   const { queryKey } = savedIdsQuery(userId);
-  const { mutate } = useMutation(
+  const { mutate, status, variables } = useMutation(
     {
-      // The open panel goes from job to job: with its own key, a save stays with the job it is for.
-      mutationKey: ["save-job", userId, jobId],
       // Two quick clicks reach the server in their order.
       scope: { id: `save-${jobId}` },
       mutationFn: (on: boolean) => (on ? api.saveJob(jobId) : api.unsaveJob(jobId)),
       onMutate: async (on) => {
         await client.cancelQueries({ queryKey });
         mark(on);
+        return client.getQueryData(queryKey) !== undefined;
       },
       onError: (error, on) => {
         mark(!on);
@@ -51,7 +50,7 @@ export function useSavedJob(jobId: string): { saved: boolean; toggle: () => void
             variant: "error",
           });
       },
-      onSettled: () => {
+      onSettled: (_answer, error, on, marked) => {
         void client.invalidateQueries({
           queryKey: queryKeys.savedJobs(userId),
           refetchType: "none",
@@ -65,11 +64,21 @@ export function useSavedJob(jobId: string): { saved: boolean; toggle: () => void
           (memory) => memory.forgetMatches(),
           () => {},
         );
-        if (!client.getQueryData(queryKey)) void client.invalidateQueries({ queryKey });
+        if (marked) return;
+        // The list that came since, or comes now, can be from a fit answer older than this save.
+        const list = client.getQueryData(queryKey)
+          ? Promise.resolve()
+          : client.invalidateQueries({ queryKey });
+        void list.then(() => {
+          if (!error) mark(on);
+        });
       },
     },
     client,
   );
+  // The button's own press, shown while it is on its way or the list of saved jobs isn't known.
+  const pressed = status === "error" ? !variables : (variables ?? false);
+  const saved = status === "pending" || listed === undefined ? pressed : listed;
   function mark(on: boolean) {
     client.setQueryData(queryKey, (ids) => {
       if (!ids) return undefined;

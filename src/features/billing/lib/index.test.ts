@@ -476,7 +476,7 @@ describe("dodo mode", () => {
     });
     expect(await createPortalUrl(user)).toBe(portal(cus(7)));
     const opened = dodo.callsTo(`POST /customers/${cus(7)}/customer-portal/session`)[0];
-    expect(opened?.query.get("return_url")).toBe(`${APP_URL}/account`);
+    expect(opened?.query.get("return_url")).toBe(`${APP_URL}/account?portal=done`);
     expect(opened?.query.get("send_email")).toBe("false");
     await expect(createPortalUrl(await createUser())).rejects.toMatchObject({
       code: "no_subscription",

@@ -58,12 +58,10 @@ const RETRY_MS = 1_000;
 const PLAN_MS = 5 * 60_000;
 // What is kept is used only while the hint cookie names the same person.
 const KEPT_MS = 5 * 60_000;
-// Signing in must not trust an ended session, and people return here from Dodo with a new plan.
-const NEVER_KEPT: ReadonlySet<string> = new Set([
-  ROUTES.login,
-  ROUTES.account,
-  ROUTES.dashboardAccount,
-]);
+// Kept data shows here at once but is always asked again: people return from Dodo with a new plan.
+const ACCOUNT_PATHS: ReadonlySet<string> = new Set([ROUTES.account, ROUTES.dashboardAccount]);
+// Signing in must not trust an ended session.
+const NEVER_KEPT: ReadonlySet<string> = new Set([ROUTES.login, ...ACCOUNT_PATHS]);
 let inflight: { version: number; promise: Promise<void> } | null = null;
 
 let askOnce: (() => Promise<MeResponse>) | null = null;
@@ -124,23 +122,7 @@ export function refreshMe(): Promise<void> {
       await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
       return accountApi.me();
     })
-    .then((res) => {
-      if (asked !== version) return askAgain();
-      answered = asked;
-      answeredAt = Date.now();
-      if (res.user) setSessionHint(res.user.id);
-      setState({
-        status: "ready",
-        me: {
-          user: res.user,
-          usage: res.usage,
-          period: res.period ?? null,
-          aiBudget: res.aiBudget ?? null,
-          billing: res.billing,
-          auth: res.auth,
-        },
-      });
-    })
+    .then((res) => (asked === version ? accept(res) : askAgain()))
     .catch(() => {
       if (asked !== version) return askAgain();
       setState({ status: "error", me: state.me });
@@ -156,6 +138,34 @@ function askAgain(): Promise<void> | undefined {
   return answered === version ? undefined : refreshMe();
 }
 
+// Signed out by hand in this tab, not by a session that ended.
+let left = false;
+export const hasLeft = (): boolean => left;
+
+function accept(res: Me): void {
+  if (res.user) left = false;
+  answered = version;
+  answeredAt = Date.now();
+  if (res.user) setSessionHint(res.user.id);
+  setState({
+    status: "ready",
+    me: {
+      user: res.user,
+      usage: res.usage,
+      period: res.period ?? null,
+      aiBudget: res.aiBudget ?? null,
+      billing: res.billing,
+      auth: res.auth,
+    },
+  });
+}
+
+// The answer to a sign-in code carries the account, so nothing more is asked.
+export function setMe(me: Me): void {
+  version += 1;
+  accept(me);
+}
+
 function keptMe(): { at: number; me: Me } | null {
   const kept = readJsonItem(KEPT_ME_KEY) as { at?: unknown; me?: Me } | null;
   if (!kept || typeof kept.at !== "number" || !kept.me?.user) return null;
@@ -169,17 +179,20 @@ export function forgetKeptMe(): void {
 
 export function loadMeFor(pathname: string): void {
   const sales = isSalesPath(pathname);
-  const kept =
-    state.status === "idle" && !NEVER_KEPT.has(unprefixedPath(pathname)) ? keptMe() : null;
+  const path = unprefixedPath(pathname);
+  const account = ACCOUNT_PATHS.has(path);
+  // An address with a question (back from paying, an upgrade link) acts on the plan, so it waits.
+  const trusted = account ? location.search === "" : !NEVER_KEPT.has(path);
+  const kept = state.status === "idle" && trusted ? keptMe() : null;
   if (kept) {
     answeredAt = kept.at;
     setState({ status: "ready", me: kept.me });
     const age = Date.now() - kept.at;
-    if (age < 0 || age > KEPT_MS) void refreshMe();
+    if (account || age < 0 || age > KEPT_MS) void refreshMe();
     return;
   }
   if (state.status === "idle") {
-    const out = hasSessionHint() || NEVER_KEPT.has(unprefixedPath(pathname)) ? null : signedOut();
+    const out = hasSessionHint() || NEVER_KEPT.has(path) ? null : signedOut();
     if (out) {
       setState({ status: "ready", me: out });
       return;
@@ -197,7 +210,7 @@ export function loadMeFor(pathname: string): void {
   if (!sales) {
     setState(LOADING);
     void refreshMe();
-  } else if (unprefixedPath(pathname) === ROUTES.login) {
+  } else if (path === ROUTES.login) {
     void refreshMe();
   }
 }
@@ -218,6 +231,7 @@ export async function currentPlan(): Promise<PlanId | null> {
 
 export function patchMe(patch: Partial<Me>) {
   version += 1;
+  if (patch.user === null) left = true;
   if (patch.user !== undefined && patch.user?.id !== state.me?.user?.id) answeredAt = 0;
   if (state.me) setState({ status: state.status, me: { ...state.me, ...patch } });
 }
@@ -234,6 +248,7 @@ function viewOf(snapshot: MeState, pathname: string) {
       snapshot.status === "idle" ||
       snapshot.status === "loading" ||
       (snapshot.guessed === true && !isSalesPath(pathname)),
+    failed: snapshot.status === "error",
     refresh: refreshMe,
   };
 }

@@ -5,6 +5,14 @@ export const CODE_LENGTH = LOGIN_CODE_DIGITS;
 export const RESEND_COOLDOWN_SECONDS = 60;
 export const EMAIL_MAX_LENGTH = 254;
 
+export type Step = "email" | "code" | "done";
+export type Pending = "send" | "resend" | "verify";
+
+// The code step shows while the first code is on its way; a refused send shows the email step.
+export function shownStep(step: Step, pending: Pending | null): Step {
+  return pending === "send" ? "code" : step;
+}
+
 // No lookbehind: Safari before 16.4 can't parse it, and the form must work on older phones.
 const STANDALONE_CODE = new RegExp(`(?:^|\\D)(\\d{${CODE_LENGTH}})(?!\\d)`);
 const SIMPLE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

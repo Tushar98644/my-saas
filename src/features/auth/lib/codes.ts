@@ -18,13 +18,13 @@ import {
   type ServerSupabase,
 } from "@/features/auth/lib/supabase/server";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
-import { ensureUser, toSessionUser } from "@/features/auth/lib/users";
+import type { UserRow } from "@/db/schema";
+import { ensureUser } from "@/features/auth/lib/users";
 import { AUTH_LOCALE_KEY } from "./code-email";
 import { DevCodeError, requestDevCode, verifyDevCode } from "./dev";
 import { devAuthActive } from "./dev-mode";
 import { normalizeEmail } from "./policy";
 import { authErrorFields } from "./supabase-errors";
-import type { SessionUser } from "./types";
 
 // Per-address and per-IP limits stop the form mail-bombing an inbox or draining the SMTP quota.
 
@@ -159,7 +159,7 @@ export async function verifyLoginCode(
   email: string,
   code: string,
   now = Date.now(),
-): Promise<SessionUser> {
+): Promise<UserRow> {
   const address = normalizeEmail(email);
   if (devAuthActive()) {
     try {
@@ -185,5 +185,5 @@ export async function verifyLoginCode(
   }
   const user = data.user;
   if (!user?.email) throw new Error("verifyOtp succeeded without a user");
-  return toSessionUser(await ensureUser({ id: user.id, email: user.email }, now));
+  return ensureUser({ id: user.id, email: user.email }, now);
 }

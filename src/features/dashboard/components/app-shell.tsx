@@ -1,18 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, type ReactNode } from "react";
 import { UpgradePromptHost } from "@/features/account/components/upgrade/upgrade-prompt";
-import { useMe } from "@/features/account/components/use-me";
+import { hasLeft, useMe } from "@/features/account/components/use-me";
 import { PauseOffscreenLoops } from "@/components/mascot/offscreen-loops";
-import { useOttoLoadingScreen } from "@/components/mascot/otto-loading-screen";
 import { FirstMatchesRedirect } from "@/features/onboarding/components/setup/first-matches-redirect";
 import { ROUTES } from "@/components/site/routes";
 import { lazyModule, useLazy, whenIdle } from "@/components/ui/lazy";
-import { useMessages } from "@/i18n/client";
 import { getQueryClient } from "@/lib/queries/client";
 import { recallMatches } from "@/lib/queries/matches-memory";
-import { useCloudSync, useFirstLoadPending } from "@/features/resume/lib/sync/use-cloud-sync";
+import { useCloudSync } from "@/features/resume/lib/sync/use-cloud-sync";
 import { cn } from "@/lib/utils";
 import { DashboardNav } from "./dashboard-nav";
 import { FileDropOverlay } from "./file-drop-overlay";
@@ -33,7 +31,6 @@ export function AppShell({
   className?: string;
   children: ReactNode;
 }) {
-  const { shell } = useMessages("dashboard");
   const router = useRouter();
   const { me, user, loading } = useMe();
   const userId = user?.id ?? null;
@@ -41,23 +38,20 @@ export function AppShell({
     if (userId) recallMatches(getQueryClient(), userId);
   }, [userId]);
   useCloudSync();
-  useOttoLoadingScreen(useFirstLoadPending() && userId !== null, shell.loadingResumes);
   const setup = useLazy(setupDefaults, false);
 
   useEffect(() => whenIdle(preloadAllPageCode), []);
 
   const signedOut = !loading && me !== null && user === null;
-  const wasIn = useRef(false);
   useEffect(() => {
-    if (userId) wasIn.current = true;
     if (!signedOut) return;
-    if (wasIn.current) router.replace(ROUTES.home);
+    if (hasLeft()) router.replace(ROUTES.home);
     else {
       // A dead cookie goes through /api/auth/expired, which clears it.
       const next = `${window.location.pathname}${window.location.search}`;
       window.location.replace(`/api/auth/expired?next=${encodeURIComponent(next)}`);
     }
-  }, [userId, signedOut, router]);
+  }, [signedOut, router]);
 
   return (
     <div data-app-shell className={cn("flex min-h-dvh flex-col bg-(--bg)", className)}>

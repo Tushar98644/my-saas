@@ -153,7 +153,7 @@
           "otto": "score",
           "them": {
             "answer": "Der Rezi Score",
-            "detail": "Er prüft deinen Lebenslauf anhand von 23 zentralen Kennzahlen, Abschnitt für Abschnitt. Eingeschränkt bei Free, vollständig bei Pro."
+            "detail": "Er führt 27 Prüfungen durch, Abschnitt für Abschnitt: bis zu 23 bei Free, alle bei Pro."
           }
         },
         {
@@ -232,7 +232,7 @@
           "otto": "paid",
           "them": {
             "answer": "Premium, Preis je nach Land",
-            "detail": "{usd:9} für einen Monat, {usd:18} für drei oder {usd:48} für ein Jahr. Premium bringt 40+ Vorlagen, den KI-Schreibassistenten, den ATS-Lebenslauf-Checker, LinkedIn- und PDF-Import und die mobilen Apps."
+            "detail": "Die Beträge unterscheiden sich je nach Land; die Preisseite zeigt dir, was für dich gilt. Premium bringt 40+ Vorlagen, den KI-Schreibassistenten, den ATS-Lebenslauf-Checker, LinkedIn- und PDF-Import und die mobilen Apps."
           }
         },
         {
@@ -278,42 +278,42 @@
           "otto": "what",
           "them": {
             "answer": "Generator für Lebenslauf und Anschreiben",
-            "detail": "Mit einem KI-Schreibassistenten, einem ATS-Scorer, einer Jobbörse, Recruiter-Matching, automatischem Bewerben durch das eigene Team, Interviewtraining, einem Gehaltsanalysator und Kursen."
+            "detail": "Mit einem KI-Schreibassistenten, einem ATS-Scorer, einer Jobbörse, Lebenslauf-Versand an Recruiter, automatischem Bewerben, Interviewtraining und einem Gehaltsanalysator."
           }
         },
         {
           "label": "Kostenloser Tarif",
           "otto": "free",
           "them": {
-            "answer": "1 Lebenslauf, TXT-Downloads",
-            "detail": "Ein Lebenslauf und ein Anschreiben, Downloads nur als TXT und eingeschränktes Teilen und eingeschränkte Analysen."
+            "answer": "1 Lebenslauf, TXT oder eine PDF-Vorlage",
+            "detail": "Ein Lebenslauf und ein Anschreiben sowie eingeschränktes Teilen und eingeschränkte Analysen. Laut Preisseite gibt es Downloads nur als TXT; die Startseite nennt zusätzlich ein PDF in nur einer Vorlage."
           }
         },
         {
           "label": "Bezahltarife",
           "otto": "paid",
           "them": {
-            "answer": "Wöchentliche oder jährliche Tarife",
-            "detail": "Preise je nach Land, mit unbegrenzten Lebensläufen, Anschreiben und PDF-Downloads. Auf den Tarifkarten steht Einmalzahlung; laut FAQ wird eine 7-tägige Testphase zur monatlichen Mitgliedschaft, wenn du nicht kündigst."
+            "answer": "7-tägige Testphase oder 3 Monate",
+            "detail": "Preise je nach Land, mit unbegrenzten Lebensläufen, Anschreiben und PDF-Downloads. Eine 7-tägige Testphase verlängert sich alle 4 Wochen, bis du kündigst; der 3-Monats-Tarif wird einmal bezahlt."
           }
         },
         {
           "label": "Downloads",
           "otto": "downloads",
           "them": {
-            "answer": "Nur TXT bei Free",
-            "detail": "PDF-Downloads gibt es mit einem Bezahltarif, und die Vorlagen lassen sich als Word oder PDF herunterladen."
+            "answer": "TXT oder PDF in nur einer Vorlage bei Free",
+            "detail": "PDF-Downloads in jeder Vorlage gibt es mit einem Bezahltarif, und die Vorlagen lassen sich als Word oder PDF herunterladen."
           }
         }
       ],
       "differences": [
         {
           "title": "PDF-Downloads sind kostenlos",
-          "text": "Einen Lebenslauf zu prüfen, zu bearbeiten und als PDF herunterzuladen kostet nichts, ohne Limit bei den Downloads. Beim kostenlosen Tarif von Resume.io gibt es Downloads nur als TXT."
+          "text": "Einen Lebenslauf zu prüfen, zu bearbeiten und als PDF herunterzuladen kostet nichts, ohne Limit bei den Downloads. Beim kostenlosen Tarif von Resume.io gibt es Downloads als TXT oder als PDF in einer Vorlage; für PDFs in den anderen Vorlagen brauchst du einen Bezahltarif."
         },
         {
           "title": "Monatliche Abrechnung",
-          "text": "Otto Pro wird jede Woche, jeden Monat oder alle 3 Monate abgerechnet, und du kündigst in deinem Konto. Resume.io verkauft einen Tarif für eine Woche oder für ein Jahr."
+          "text": "Otto Pro wird jede Woche, jeden Monat oder alle 3 Monate abgerechnet, und du kündigst in deinem Konto. Resume.io verkauft eine 7-tägige Testphase, die sich alle 4 Wochen verlängert, oder 3 Monate, die einmal bezahlt werden."
         }
       ],
       "extras": ["shownScore", "employerJobs"],
@@ -409,7 +409,7 @@
           "otto": "paid",
           "them": {
             "answer": "Pro, Preis je nach Land",
-            "detail": "Monatlich, vierteljährlich oder jährlich bis zur Kündigung, oder ein einmonatiger Pass, der einmal berechnet wird. Pro bringt bis zu 144 Dokumente mit 25 Seiten, alle Vorlagen, den Anschreiben-Generator und 40 KI-Credits pro Monat."
+            "detail": "Monatlich, vierteljährlich oder jährlich bis zur Kündigung, oder ein einmonatiger Pass, der einmal berechnet wird. Pro bringt bis zu 144 Dokumente mit 25 Seiten, alle Vorlagen, den Anschreiben-Generator und 40 KI-Credits pro Monat (10 beim Pass)."
           }
         },
         {
@@ -683,7 +683,7 @@
           "otto": "what",
           "them": {
             "answer": "KI-Jobvorschläge",
-            "detail": "Passende Jobs zu deinem Lebenslauf, Ausfüllen per Klick in Bewerbermanagementsystemen wie Workday, Greenhouse und Lever, angepasste Lebensläufe, Kontakte für Empfehlungen und ein KI-Copilot namens Orion."
+            "detail": "Passende Jobs zu deinem Lebenslauf, Ausfüllen per Klick in Bewerbermanagementsystemen, angepasste Lebensläufe, Kontakte für Empfehlungen und ein KI-Copilot namens Orion."
           }
         },
         {
@@ -873,8 +873,8 @@
           "label": "Bezahltarife",
           "otto": "paid",
           "them": {
-            "answer": "Pro: {usd:5} im Monat",
-            "detail": "Jährlich abgerechnet, {usd:60}. Dazu kommen unbegrenzte Lebensläufe und Anschreiben, ein Job-Tracker und KI-Schreibwerkzeuge."
+            "answer": "Pro: {usd:60} im Jahr",
+            "detail": "Etwa {usd:5} im Monat bei jährlicher Abrechnung; monatlich oder vierteljährlich zu zahlen kostet mehr. Dazu kommen unbegrenzte Lebensläufe und Anschreiben, ein Job-Tracker und KI-Schreibwerkzeuge."
           }
         }
       ],
@@ -932,7 +932,7 @@
         },
         {
           "title": "Stellen, die für dich gefunden werden",
-          "text": "Otto findet jeden Tag offene Stellen und gleicht sie mit deinem Lebenslauf ab. Die Startseite von Reactive Resume nennt keinen Stellenabgleich."
+          "text": "Otto findet jeden Tag offene Stellen und gleicht sie mit deinem Lebenslauf ab. Reactive Resume prüft, wie gut du zu einer Stellenanzeige passt, die du einfügst; offene Stellen findet es nicht für dich."
         }
       ],
       "extras": ["employerJobs", "shownScore"],
@@ -1015,15 +1015,15 @@
           "otto": "free",
           "them": {
             "answer": "Kostenlos zum Start",
-            "detail": "Die Startseite nennt mehr als {number:40} kostenlose Tools."
+            "detail": "Die Seite mit den kostenlosen Tools nennt mehr als {number:40} Tools."
           }
         },
         {
           "label": "Bezahltarife",
           "otto": "paid",
           "them": {
-            "answer": "Beim Bezahlen angezeigt",
-            "detail": "Der volle Zugang ist ein Monats- oder Jahresabo. Auto Apply läuft über Credits, die du in Paketen kaufst."
+            "answer": "Etwa {usd:29} pro Monat",
+            "detail": "Der volle Zugang ist ein Monats- oder Jahresabo. Die Preisseite nennt keine Beträge; die eigenen Vergleichsseiten nennen {usd:29} pro Monat oder etwa {usd:12} pro Monat bei jährlicher Zahlung. Auto Apply läuft über Credits, die du in Paketen kaufst."
           }
         },
         {
@@ -1038,7 +1038,7 @@
       "differences": [
         {
           "title": "Preise auf der Seite",
-          "text": "Ottos Preise sind öffentlich: Pro kostet {proMonthly} pro Monat, {proWeek} für 1 Woche oder {proThreeMonths} für 3 Monate. Die Nutzungsbedingungen von AIApply verweisen auf den Preis beim Bezahlen."
+          "text": "Ottos Preise sind öffentlich: Pro kostet {proMonthly} pro Monat, {proWeek} für 1 Woche oder {proThreeMonths} für 3 Monate. Die Preisseite von AIApply nennt keine Beträge; die eigenen Vergleichsseiten nennen {usd:29} pro Monat."
         },
         {
           "title": "Du schickst jede Bewerbung ab",

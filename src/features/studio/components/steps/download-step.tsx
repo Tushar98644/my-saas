@@ -166,6 +166,7 @@ function DownloadWorkspace({ resume }: { resume: Resume }) {
             className="md:sticky md:top-20 md:col-start-1 md:row-start-1 md:self-start lg:col-span-3"
           >
             <PdfFrame
+              resume={printed}
               url={formatPending ? null : (pdf.file?.url ?? null)}
               pageSize={pageSize}
               updating={!pdf.isCurrent && !pdf.failed}

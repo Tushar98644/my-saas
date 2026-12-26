@@ -3136,8 +3136,8 @@
       "intro": "Otto Jobs ist ein kostenloser Connector für KI-Assistenten, der nur liest. Frag in einfachen Worten nach offenen Stellen, und jede Antwort verlinkt den Job auf Otto Sensei. Ohne Anmeldung.",
       "url": "Server-URL",
       "claude": {
-        "one": "Öffne die Einstellungen, dann Connectors, und wähle „Add custom connector“.",
-        "two": "Füge die Server-URL ein und lass die Authentifizierung leer.",
+        "one": "Öffne claude.ai/customize/connectors, wähle „+ Add“ und dann „Add custom connector“.",
+        "two": "Füge die Server-URL ein, wähle „Continue“ und stelle „Sign-in method“ auf „No sign-in“.",
         "three": "Schalte ihn in einem Chat über das Menü + unter Connectors ein.",
         "team": "Bei einem Team- oder Enterprise-Plan fügt ihn ein Owner hinzu."
       },
@@ -3146,7 +3146,7 @@
         "one": "Öffne chatgpt.com/plugins, wähle + und dann „Add custom MCP server“.",
         "two": "Füge die Server-URL ein und wähle keine Authentifizierung.",
         "three": "Wähle „Create as a plugin“.",
-        "plans": "ChatGPT sagt nicht, welche Pläne eigene Server erlauben."
+        "plans": "OpenAI bietet eigene Server für ChatGPT Business, Enterprise und Edu an, im Web."
       },
       "never": "Es zeigt nie ganze Stellenbeschreibungen: Jedes Ergebnis nennt seine Quelle und verlinkt den Job auf Otto Sensei.",
       "listed": "Gelistet bei"
@@ -3217,7 +3217,7 @@
       "title": "Nutze es in Claude oder ChatGPT",
       "intro": "Hiring-Signale ist das Tool {tool} in {connector}, dem kostenlosen Connector von {brand}. Du brauchst kein Konto und keine Anmeldung.",
       "url": "Adresse des Connectors",
-      "claude": "Öffne in Claude die Einstellungen, dann Konnektoren, dann „Benutzerdefinierten Konnektor hinzufügen“. Füge die Adresse ein und lass die Authentifizierung leer.",
+      "claude": "Öffne in Claude claude.ai/customize/connectors, wähle „+ Add“ und dann „Add custom connector“. Füge die Adresse ein und stelle „Sign-in method“ auf „No sign-in“.",
       "chatgpt": "Öffne in ChatGPT die Plugins und füge einen eigenen MCP-Server hinzu. Füge die Adresse ein und wähle keine Authentifizierung.",
       "code": "In Claude Code führst du aus:",
       "ask": "Dann frag zum Beispiel:",
@@ -3429,7 +3429,7 @@
       },
       "stored": {
         "question": "Wird mein Lebenslauf gespeichert?",
-        "answer": "Nein. Eingefügter Text wird in deinem Browser geprüft und verlässt ihn nie. Eine hochgeladene Datei geht an unseren Server, damit ihr Text gelesen werden kann, so wie Bewerbermanagementsysteme sie lesen, und wird dann verworfen. Ein Job-Link geht ebenfalls an unseren Server, der die Anzeige öffnet und ihren Text zurückschickt. Du brauchst kein Konto."
+        "answer": "Nein. Eingefügter Text wird in deinem Browser geprüft und verlässt ihn nie. Eine hochgeladene Datei geht an unseren Server, damit ihr Text gelesen werden kann, so wie Bewerbermanagementsysteme sie lesen, und wird dann verworfen. Ein Job-Link geht ebenfalls an unseren Server, der die Anzeige öffnet und ihren Text zurückschickt. Der Lebenslauf deiner letzten Prüfung bleibt in deinem Browser-Tab, bis du ihn löschst oder den Tab schließt. Du brauchst kein Konto."
       },
       "tailoring": {
         "question": "Kann Otto Sensei meinen Lebenslauf an eine Stellenanzeige anpassen?",
@@ -5105,6 +5105,7 @@
       "label": "Lebenslauf-Text",
       "placeholder": "Füge deinen Lebenslauf hier ein",
       "hint": "Alles, mit Überschriften.",
+      "kept": "Von deiner letzten Prüfung. Bleibt nur in diesem Tab.",
       "problems": {
         "noFile": "Wähle deine Lebenslauf-Datei oder füge stattdessen den Text ein.",
         "empty": "Füge zuerst deinen Lebenslauf ein.",
@@ -6553,6 +6554,7 @@
     "sentNew": "Wir haben einen neuen Code an {email} geschickt.",
     "codeSent": "Wir haben einen {length}-stelligen Code an <b>{email}</b> geschickt.",
     "codeSentNew": "Wir haben einen neuen Code an <b>{email}</b> geschickt. Nur der neueste funktioniert.",
+    "codeSending": "Ein {length}-stelliger Code wird an <b>{email}</b> geschickt…",
     "devCode": "Entwicklermodus: Dein Code ist <b>{code}</b>",
     "codeLabel": "{length}-stelliger Code",
     "codeHint": "Tipp ihn ein oder füg ihn ein. Du bist angemeldet, sobald alle {length} Ziffern drin sind.",
@@ -6944,7 +6946,7 @@
       "guidedDetail": "Beantworte ein paar Fragen und ich schreibe den ersten Entwurf.",
       "other": "Andere Wege zu starten",
       "linkedin": "Aus LinkedIn importieren",
-      "linkedinDetail": "Nutze die ZIP-Datei aus „Kopie Ihrer Daten anfordern“ bei LinkedIn. Sie bleibt auf deinem Gerät.",
+      "linkedinDetail": "Nutze die ZIP-Datei aus „Ihre Daten herunterladen“ bei LinkedIn. Sie bleibt auf deinem Gerät.",
       "jsonResume": "JSON Resume importieren",
       "jsonResumeDetail": "Eine resume.json-Datei von jsonresume.org oder einem anderen Lebenslauf-Tool.",
       "scratch": "Bei null anfangen",

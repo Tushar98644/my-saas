@@ -153,7 +153,7 @@
           "otto": "score",
           "them": {
             "answer": "Le Rezi Score",
-            "detail": "Il évalue ton CV selon 23 indicateurs clés, section par section. Limité avec Free, complet avec Pro."
+            "detail": "Il effectue 27 vérifications, section par section : jusqu'à 23 avec Free, toutes avec Pro."
           }
         },
         {
@@ -232,7 +232,7 @@
           "otto": "paid",
           "them": {
             "answer": "Premium, prix selon le pays",
-            "detail": "{usd:9} pour un mois, {usd:18} pour trois ou {usd:48} pour un an. Il ajoute plus de 40 modèles, le rédacteur IA, le vérificateur de CV ATS, l'import LinkedIn et PDF, et les applis mobiles."
+            "detail": "Les montants varient selon le pays : sa page des tarifs affiche ceux du tien. Il ajoute plus de 40 modèles, le rédacteur IA, le vérificateur de CV ATS, l'import LinkedIn et PDF, et les applis mobiles."
           }
         },
         {
@@ -278,42 +278,42 @@
           "otto": "what",
           "them": {
             "answer": "Créateur de CV et de lettres",
-            "detail": "Avec un rédacteur IA, un outil de score ATS, un site d'offres d'emploi, la mise en relation avec des recruteurs, la candidature automatique par son équipe, l'entraînement aux entretiens, un analyseur de salaire et des cours."
+            "detail": "Avec un rédacteur IA, un outil de score ATS, un site d'offres d'emploi, la diffusion de ton CV auprès de recruteurs, la candidature automatique, l'entraînement aux entretiens et un analyseur de salaire."
           }
         },
         {
           "label": "Forfait gratuit",
           "otto": "free",
           "them": {
-            "answer": "1 CV, téléchargements TXT",
-            "detail": "Un CV et une lettre de motivation, des téléchargements en TXT uniquement, ainsi qu'un partage et des statistiques limités."
+            "answer": "1 CV, TXT ou un modèle PDF",
+            "detail": "Un CV et une lettre de motivation, ainsi qu'un partage et des statistiques limités. Sa page des tarifs indique des téléchargements en TXT uniquement ; sa page d'accueil ajoute un PDF dans un seul modèle."
           }
         },
         {
           "label": "Forfaits payants",
           "otto": "paid",
           "them": {
-            "answer": "Forfaits à la semaine ou à l'année",
-            "detail": "Prix selon le pays, avec CV, lettres de motivation et téléchargements PDF illimités. Les fiches des forfaits indiquent un paiement unique ; sa FAQ indique qu'un essai de 7 jours devient un abonnement mensuel sauf si tu annules."
+            "answer": "Essai de 7 jours ou 3 mois",
+            "detail": "Prix selon le pays, avec CV, lettres de motivation et téléchargements PDF illimités. Un essai de 7 jours se renouvelle toutes les 4 semaines jusqu'à ce que tu annules ; le forfait de 3 mois est facturé une seule fois."
           }
         },
         {
           "label": "Téléchargements",
           "otto": "downloads",
           "them": {
-            "answer": "TXT uniquement avec Free",
-            "detail": "Les téléchargements PDF sont inclus avec un forfait payant, et ses modèles se téléchargent en Word ou en PDF."
+            "answer": "TXT, ou PDF dans un seul modèle, avec Free",
+            "detail": "Les téléchargements PDF dans tous les modèles sont inclus avec un forfait payant, et ses modèles se téléchargent en Word ou en PDF."
           }
         }
       ],
       "differences": [
         {
           "title": "Les téléchargements PDF sont gratuits",
-          "text": "Vérifier, modifier et télécharger un CV en PDF ne coûte rien, sans limite de téléchargements. Le forfait gratuit de Resume.io ne télécharge qu'en TXT."
+          "text": "Vérifier, modifier et télécharger un CV en PDF ne coûte rien, sans limite de téléchargements. Le forfait gratuit de Resume.io télécharge en TXT, ou en PDF dans un seul modèle ; les PDF dans ses autres modèles demandent un forfait payant."
         },
         {
           "title": "Facturé au mois",
-          "text": "Otto Pro est facturé toutes les semaines, tous les mois ou tous les 3 mois, et tu annules depuis ton compte. Resume.io vend un forfait d'une semaine ou d'un an."
+          "text": "Otto Pro est facturé toutes les semaines, tous les mois ou tous les 3 mois, et tu annules depuis ton compte. Resume.io vend un essai de 7 jours qui se renouvelle toutes les 4 semaines, ou 3 mois facturés une seule fois."
         }
       ],
       "extras": ["shownScore", "employerJobs"],
@@ -409,7 +409,7 @@
           "otto": "paid",
           "them": {
             "answer": "Pro, prix selon le pays",
-            "detail": "Au mois, au trimestre ou à l'année jusqu'à ce que tu annules, ou un Pass d'un mois facturé une seule fois. Pro ajoute jusqu'à 144 documents de 25 pages, tous les modèles, le créateur de lettres de motivation et 40 crédits IA par mois."
+            "detail": "Au mois, au trimestre ou à l'année jusqu'à ce que tu annules, ou un Pass d'un mois facturé une seule fois. Pro ajoute jusqu'à 144 documents de 25 pages, tous les modèles, le créateur de lettres de motivation et 40 crédits IA par mois (10 avec le Pass)."
           }
         },
         {
@@ -683,7 +683,7 @@
           "otto": "what",
           "them": {
             "answer": "Offres compatibles par IA",
-            "detail": "Des offres compatibles avec ton CV, le remplissage en un clic sur des logiciels de recrutement comme Workday, Greenhouse et Lever, des CV adaptés, des contacts pour être recommandé et un copilote IA, Orion."
+            "detail": "Des offres compatibles avec ton CV, le remplissage en un clic sur des logiciels de recrutement, des CV adaptés, des contacts pour être recommandé et un copilote IA, Orion."
           }
         },
         {
@@ -873,8 +873,8 @@
           "label": "Forfaits payants",
           "otto": "paid",
           "them": {
-            "answer": "Pro : {usd:5} par mois",
-            "detail": "Facturé à l'année, {usd:60}. Ajoute des CV et des lettres de motivation illimités, un suivi de candidatures et des outils de rédaction par IA."
+            "answer": "Pro : {usd:60} par an",
+            "detail": "Environ {usd:5} par mois avec une facturation annuelle ; payer au mois ou au trimestre coûte plus cher. Ajoute des CV et des lettres de motivation illimités, un suivi de candidatures et des outils de rédaction par IA."
           }
         }
       ],
@@ -932,7 +932,7 @@
         },
         {
           "title": "Des offres trouvées pour toi",
-          "text": "Otto trouve des offres ouvertes chaque jour et les compare à ton CV. La page d'accueil de Reactive Resume ne mentionne pas de recommandation d'offres."
+          "text": "Otto trouve des offres ouvertes chaque jour et les compare à ton CV. Reactive Resume vérifie ta compatibilité avec une offre que tu y colles ; il ne trouve pas d'offres ouvertes pour toi."
         }
       ],
       "extras": ["employerJobs", "shownScore"],
@@ -1015,15 +1015,15 @@
           "otto": "free",
           "them": {
             "answer": "Gratuit pour commencer",
-            "detail": "Sa page d'accueil annonce plus de {number:40} outils gratuits."
+            "detail": "Sa page d'outils gratuits annonce plus de {number:40} outils."
           }
         },
         {
           "label": "Forfaits payants",
           "otto": "paid",
           "them": {
-            "answer": "Affiché au paiement",
-            "detail": "L'accès complet est un abonnement mensuel ou annuel. Auto Apply fonctionne avec des crédits achetés par lots."
+            "answer": "Environ {usd:29} par mois",
+            "detail": "L'accès complet est un abonnement mensuel ou annuel. Sa page des tarifs n'affiche aucun montant ; ses propres pages de comparaison indiquent {usd:29} par mois, ou environ {usd:12} par mois en payant à l'année. Auto Apply fonctionne avec des crédits achetés par lots."
           }
         },
         {
@@ -1038,7 +1038,7 @@
       "differences": [
         {
           "title": "Des prix affichés",
-          "text": "Les prix d'Otto sont publics : Pro coûte {proMonthly} par mois, {proWeek} pour 1 semaine ou {proThreeMonths} pour 3 mois. Les conditions d'AIApply renvoient au prix affiché au paiement."
+          "text": "Les prix d'Otto sont publics : Pro coûte {proMonthly} par mois, {proWeek} pour 1 semaine ou {proThreeMonths} pour 3 mois. La page des tarifs d'AIApply n'affiche aucun montant ; ses propres pages de comparaison indiquent {usd:29} par mois."
         },
         {
           "title": "Tu envoies chaque candidature",

@@ -4556,7 +4556,7 @@
       },
       {
         "title": "Écris en entier ta certification et ton enregistrement",
-        "text": "Indique la CPhT du PTCB ou l'ExCPT de la NHA, plus ta licence ou ton enregistrement auprès de l'État, avec l'État et l'année. Les règles changent d'un État à l'autre, alors vérifie auprès de ton ordre des pharmaciens."
+        "text": "Indique la CPhT et l'organisme qui l'a délivrée, le PTCB ou la NHA (son examen est l'ExCPT), plus ta licence ou ton enregistrement auprès de l'État, avec l'État et l'année. Les règles changent d'un État à l'autre, alors vérifie auprès de ton ordre des pharmaciens."
       },
       {
         "title": "Nomme le lieu et les systèmes",
@@ -4580,7 +4580,7 @@
     "faq": [
       {
         "question": "Que doit contenir un CV de préparateur en pharmacie ?",
-        "answer": "Ta certification (CPhT ou ExCPT), ta licence ou ton enregistrement auprès de l'État, le type de pharmacie, le volume d'ordonnances ou de doses, la précision et les logiciels de pharmacie utilisés."
+        "answer": "Ta certification (CPhT, du PTCB ou de la NHA), ta licence ou ton enregistrement auprès de l'État, le type de pharmacie, le volume d'ordonnances ou de doses, la précision et les logiciels de pharmacie utilisés."
       },
       {
         "question": "Faut-il être certifié pour travailler comme préparateur en pharmacie ?",

@@ -3136,8 +3136,8 @@
       "intro": "Otto Jobs est un connecteur gratuit, en lecture seule, pour les assistants IA. Demande des offres ouvertes avec tes propres mots, et chaque réponse renvoie vers l'offre sur Otto Sensei. Sans connexion.",
       "url": "URL du serveur",
       "claude": {
-        "one": "Ouvre les Paramètres, puis Connectors, et choisis « Add custom connector ».",
-        "two": "Colle l'URL du serveur et laisse l'authentification vide.",
+        "one": "Ouvre claude.ai/customize/connectors, choisis « + Add », puis « Add custom connector ».",
+        "two": "Colle l'URL du serveur, choisis « Continue » et mets « Sign-in method » sur « No sign-in ».",
         "three": "Dans une conversation, active-le depuis le menu +, sous Connectors.",
         "team": "Sur un forfait Team ou Enterprise, c'est un Owner qui l'ajoute."
       },
@@ -3146,7 +3146,7 @@
         "one": "Ouvre chatgpt.com/plugins, choisis +, puis « Add custom MCP server ».",
         "two": "Colle l'URL du serveur et choisis aucune authentification.",
         "three": "Choisis « Create as a plugin ».",
-        "plans": "ChatGPT ne dit pas quels forfaits autorisent les serveurs personnalisés."
+        "plans": "OpenAI propose les serveurs personnalisés sur ChatGPT Business, Enterprise et Edu, sur le web."
       },
       "never": "Il ne montre jamais les descriptions de poste complètes : chaque résultat cite sa source et renvoie vers l'offre sur Otto Sensei.",
       "listed": "Référencé sur"
@@ -3217,7 +3217,7 @@
       "title": "Utilise-le dans Claude ou ChatGPT",
       "intro": "Les signaux de recrutement sont l'outil {tool} de {connector}, le connecteur gratuit de {brand}. Pas besoin de compte ni de connexion.",
       "url": "Adresse du connecteur",
-      "claude": "Dans Claude, ouvre Paramètres, puis Connecteurs, puis Ajouter un connecteur personnalisé. Colle l'adresse et laisse l'authentification vide.",
+      "claude": "Dans Claude, ouvre claude.ai/customize/connectors, choisis « + Add », puis « Add custom connector ». Colle l'adresse et mets « Sign-in method » sur « No sign-in ».",
       "chatgpt": "Dans ChatGPT, ouvre Plugins et ajoute un serveur MCP personnalisé. Colle l'adresse et choisis aucune authentification.",
       "code": "Dans Claude Code, lance :",
       "ask": "Puis demande, par exemple :",
@@ -3429,7 +3429,7 @@
       },
       "stored": {
         "question": "Mon CV est-il conservé ?",
-        "answer": "Non. Le texte collé est vérifié dans ton navigateur et n'en sort jamais. Un fichier importé est envoyé à notre serveur pour que son texte soit lu, comme le lit un logiciel de recrutement, puis il est supprimé. Le lien d'une offre est aussi envoyé à notre serveur, qui ouvre l'offre et renvoie son texte. Tu n'as pas besoin de compte."
+        "answer": "Non. Le texte collé est vérifié dans ton navigateur et n'en sort jamais. Un fichier importé est envoyé à notre serveur pour que son texte soit lu, comme le lit un logiciel de recrutement, puis il est supprimé. Le lien d'une offre est aussi envoyé à notre serveur, qui ouvre l'offre et renvoie son texte. Le CV de ton dernier test reste dans l'onglet de ton navigateur jusqu'à ce que tu l'effaces ou fermes l'onglet. Tu n'as pas besoin de compte."
       },
       "tailoring": {
         "question": "Otto Sensei peut-il adapter mon CV à une offre ?",
@@ -5105,6 +5105,7 @@
       "label": "Texte du CV",
       "placeholder": "Colle ton CV ici",
       "hint": "En entier, avec les titres.",
+      "kept": "De ton dernier test. Gardé dans cet onglet seulement.",
       "problems": {
         "noFile": "Choisis ton fichier CV, ou colle plutôt le texte.",
         "empty": "Colle d'abord ton CV.",
@@ -6553,6 +6554,7 @@
     "sentNew": "Nous avons envoyé un nouveau code à {email}.",
     "codeSent": "Nous avons envoyé un code à {length} chiffres à <b>{email}</b>.",
     "codeSentNew": "Nous avons envoyé un nouveau code à <b>{email}</b>. Seul le plus récent fonctionne.",
+    "codeSending": "Envoi d'un code à {length} chiffres à <b>{email}</b>…",
     "devCode": "Mode développement : ton code est <b>{code}</b>",
     "codeLabel": "Code à {length} chiffres",
     "codeHint": "Tape-le ou colle-le. Tu es connecté dès que les {length} chiffres sont saisis.",
@@ -6944,7 +6946,7 @@
       "guidedDetail": "Réponds à quelques questions et j’écris le premier jet.",
       "other": "Autres façons de commencer",
       "linkedin": "Importer depuis LinkedIn",
-      "linkedinDetail": "Utilise le ZIP de « Obtenir une copie de vos données » de LinkedIn. Il reste sur ton appareil.",
+      "linkedinDetail": "Utilise le ZIP de « Télécharger vos données » de LinkedIn. Il reste sur ton appareil.",
       "jsonResume": "Importer un JSON Resume",
       "jsonResumeDetail": "Un fichier resume.json de jsonresume.org ou d’un autre outil de CV.",
       "scratch": "Partir de zéro",

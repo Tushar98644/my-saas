@@ -3,6 +3,7 @@
 import { IntentLink } from "@/components/site/intent-link";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { toast } from "@/components/ui/toast";
 import {
   saveLookingForChoice,
   useWorkProfile,
@@ -72,9 +73,14 @@ export function JobAlert({
 
   const save = useMutation(
     {
+      // The choice first: a refused choice must not start emails.
       mutationFn: async ({ id, next }: { id: string; next: LookingForChoice }) => {
         await saveLookingForChoice(id, next);
         await saveEmailUpdates(id, { optIn: true, source: "account" });
+      },
+      // A box closed by then can't show its message, so a toast says it.
+      onError: () => {
+        if (!dialog.current?.open) toast({ title: t.failed, variant: "error" });
       },
     },
     client,
@@ -83,8 +89,9 @@ export function JobAlert({
     { mutationFn: (id: string) => saveEmailUpdates(id, { optIn: false }), onSuccess: onClose },
     client,
   );
-  const done = save.isSuccess;
-  const busy = save.isPending || stop.isPending || (before !== null && save.isIdle);
+  // Shown as saved at once: a refusal brings the form back with its message.
+  const done = save.isPending || save.isSuccess;
+  const busy = stop.isPending || (before !== null && save.isIdle);
   const failed = save.isError || stop.isError;
 
   useLayoutEffect(() => {

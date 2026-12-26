@@ -209,7 +209,7 @@ function Toolbar({ home }: { home: Home }) {
             <BellIcon />
             {t.alert}
           </button>
-          <button className={TOOL} type="button" aria-pressed={!!saved.jobs} onClick={saved.toggle}>
+          <button className={TOOL} type="button" aria-pressed={saved.on} onClick={saved.toggle}>
             <BookmarkIcon />
             {savedCount ? fmt(t.savedN, { count: n(savedCount) }) : t.saved}
           </button>

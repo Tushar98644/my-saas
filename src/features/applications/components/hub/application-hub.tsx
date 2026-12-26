@@ -23,16 +23,15 @@ import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { isApiError } from "@/lib/api/client";
 import { useAppQueryClient } from "@/lib/queries/client";
-import { applicationThreadQuery } from "@/lib/queries/options";
 import type { Application } from "@/features/applications/lib/schema";
 import { followsUp } from "@/features/applications/lib/follow-up";
 import { nextStep, type ApplicationStatus } from "@/features/applications/lib/status";
 import { applicationHref, copyLetter } from "@/features/applications/lib/thread";
 import { savedJobText } from "@/features/applications/lib/saved-job";
 import { resumeTitle } from "@/features/resume/lib/ops";
-import { useResumeList, useStudioHydrated } from "@/features/resume/lib/store/resume-store";
+import { useResumeList } from "@/features/resume/lib/store/resume-store";
 import { useOlderCopies } from "@/features/resume/lib/sync/older-copies";
-import { bringCopy } from "@/features/resume/lib/sync/use-cloud-sync";
+import { bringCopy, useFirstLoadPending } from "@/features/resume/lib/sync/use-cloud-sync";
 import { LazyWriteDialog } from "@/features/letters/components/lazy-write-dialog";
 import { forgetWritings } from "@/features/letters/components/use-writings";
 import { useJobFacts } from "@/features/jobs/components/use-job-facts";
@@ -41,7 +40,7 @@ import { useStudioActions } from "@/features/dashboard/components/use-studio-act
 import type { ApplicationDialogTarget } from "../application-dialog";
 import { FollowUpChip } from "../follow-up-chip";
 import { StatusMenu } from "../status-menu";
-import { changeApplication, useApplications } from "../use-applications";
+import { applicationThreadQuery, changeApplication, useApplications } from "../use-applications";
 import { formatDay } from "@/features/dashboard/components/i18n";
 import { sentLine } from "../copy";
 import { useStatusMenuCopy } from "../use-status-copy";
@@ -56,7 +55,7 @@ export function ApplicationHub({ applicationId }: { applicationId: string }) {
   const statusCopy = useStatusMenuCopy();
   const router = useRouter();
   const now = useNow();
-  const hydrated = useStudioHydrated();
+  const listed = !useFirstLoadPending();
   const resumes = useResumeList();
   const actions = useStudioActions();
   const pro = useProTools();
@@ -91,7 +90,7 @@ export function ApplicationHub({ applicationId }: { applicationId: string }) {
     [thread, copy],
   );
   const steps = useMemo(
-    () => (application && thread ? timelineSteps(application, thread.history) : []),
+    () => (application ? timelineSteps(application, thread?.history ?? []) : []),
     [application, thread],
   );
 
@@ -189,18 +188,7 @@ export function ApplicationHub({ applicationId }: { applicationId: string }) {
         ) : null}
       </header>
 
-      {(!thread && !error) || !hydrated ? (
-        <div aria-busy className="flex flex-col gap-6">
-          <span className="sr-only" role="status">
-            {hub.loading}
-          </span>
-          <Skeleton aria-hidden className="h-12 w-72 max-w-full" />
-          <div aria-hidden className="grid gap-6 lg:grid-cols-3">
-            <Skeleton className="h-72 rounded-2xl bg-surface lg:col-span-2 app:border app:border-border" />
-            <Skeleton className="h-72 rounded-2xl bg-surface app:border app:border-border" />
-          </div>
-        </div>
-      ) : isApiError(error, "not_found") ? (
+      {isApiError(error, "not_found") ? (
         <Alert
           variant="warn"
           title={hub.missing}
@@ -227,10 +215,11 @@ export function ApplicationHub({ applicationId }: { applicationId: string }) {
         >
           {errorMessage(error)}
         </Alert>
-      ) : thread && application ? (
+      ) : application && listed ? (
         <>
           <StepsCard
             steps={steps}
+            pending={!thread}
             interviewAt={application.interviewAt}
             now={now}
             line={nextStepLine(application, now, t, format)}
@@ -243,7 +232,7 @@ export function ApplicationHub({ applicationId }: { applicationId: string }) {
 
           <div className="grid grid-cols-[minmax(0,1fr)_372px] items-start gap-5 max-lg:grid-cols-1">
             <div className="grid min-w-0 gap-5">
-              <LettersCard letters={letters} now={now} pro={pro} onWrite={write} />
+              <LettersCard letters={thread ? letters : null} now={now} pro={pro} onWrite={write} />
               <NotesCard
                 notes={application.notes}
                 onEdit={() => setDialog({ kind: "edit", application })}
@@ -252,7 +241,7 @@ export function ApplicationHub({ applicationId }: { applicationId: string }) {
             <div className="grid min-w-0 gap-5 max-lg:-order-1">
               <JobCard
                 application={application}
-                job={thread.job}
+                job={thread?.job}
                 now={now}
                 onEdit={() => setDialog({ kind: "edit", application })}
               />
@@ -279,7 +268,18 @@ export function ApplicationHub({ applicationId }: { applicationId: string }) {
             </Button>
           </div>
         </>
-      ) : null}
+      ) : (
+        <div aria-busy className="flex flex-col gap-6">
+          <span className="sr-only" role="status">
+            {hub.loading}
+          </span>
+          <Skeleton aria-hidden className="h-12 w-72 max-w-full" />
+          <div aria-hidden className="grid gap-6 lg:grid-cols-3">
+            <Skeleton className="h-72 rounded-2xl bg-surface lg:col-span-2 app:border app:border-border" />
+            <Skeleton className="h-72 rounded-2xl bg-surface app:border app:border-border" />
+          </div>
+        </div>
+      )}
 
       <LazyApplicationDialog
         target={dialog}

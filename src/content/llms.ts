@@ -119,7 +119,7 @@ export function mcpNote(base: string): string {
   return [
     mcp.intro,
     `Server URL: ${url} (Streamable HTTP, no authentication; always use www).`,
-    "Claude: Settings, Connectors, Add custom connector, then paste the URL.",
+    "Claude: claude.ai/customize/connectors, + Add, Add custom connector, paste the URL, no sign-in.",
     "ChatGPT: chatgpt.com/plugins, +, Add custom MCP server, no authentication.",
     `Claude Code: ${claudeCodeCommand(url)}.`,
     mcp.never,
